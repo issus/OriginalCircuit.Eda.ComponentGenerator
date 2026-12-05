@@ -29,6 +29,8 @@ public static class PackageFamilies
         new AluminiumElectrolyticFamily(),
         new WoundInductorFamily(),
         new LgaFamily(),
+        new SojFamily(),
+        new PlccFamily(),
         new BgaFamily(),
         new PinHeaderFamily(),
         new CustomFamily(),

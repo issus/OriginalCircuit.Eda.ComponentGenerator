@@ -32,6 +32,8 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`aluminium-electrolytic`](#aluminium-electrolytic) | Aluminium electrolytic capacitor (V-chip) |
 | [`wound-inductor`](#wound-inductor) | Wire-wound power inductor |
 | [`lga`](#lga) | LGA (perimeter lands) |
+| [`soj`](#soj) | SOJ (J-lead small outline) |
+| [`plcc`](#plcc) | PLCC (J-lead chip carrier) |
 | [`bga`](#bga) | BGA (ball grid array) |
 | [`pin-header`](#pin-header) | Pin header (through-hole) |
 | [`custom`](#custom) | Custom outline (manufacturer land pattern) |
@@ -502,6 +504,52 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `ne` | integer | no | Lands on each of the top and bottom sides (0 for none) |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+
+### soj
+
+SOJ (J-lead small outline). J leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. E is the span over the leads; T is each lead's contact with the board, measured inwards from its outer face.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the rows |
+| `E1` | yes | Body width across the rows |
+| `E` | yes | Overall span over the leads |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff from the seating plane to the body's underside |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `T` | yes | Terminal length: the lead's contact with the board, from its outer face inwards (IPC-7351 T) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+
+### plcc
+
+PLCC (J-lead chip carrier). J leads on four sides. Draw it with pin 1 at the centre of the top side, numbered counter-clockwise. D and E are the spans over the leads, D1 and E1 the body; T is each lead's contact with the board, measured inwards from its outer face. ne (leads on the top and bottom) must be odd.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Overall length over the leads, along Y (the left and right rows) |
+| `D1` | yes | Body length along Y |
+| `E` | yes | Overall width over the leads, along X (the top and bottom rows) |
+| `E1` | yes | Body width along X |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `T` | yes | Terminal length: the lead's contact with the board, from its outer face inwards (IPC-7351 T) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `nd` | integer | yes | Leads on each of the left and right sides (JEDEC ND) |
+| `ne` | integer | yes | Leads on each of the top and bottom sides (JEDEC NE) |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the centre of the top side, counter-clockwise) |
 
 ### bga
 
