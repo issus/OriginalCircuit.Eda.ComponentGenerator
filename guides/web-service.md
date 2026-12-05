@@ -5,6 +5,7 @@ The same definition gives the same files from either.
 
 - **REST API** under `/api/v1`, for scripts and tools.
 - **MCP server** at `/mcp` (Streamable HTTP, stateless), for agents.
+- **Browser UI** at `/`, for people.
 
 ## Running it
 
@@ -21,6 +22,27 @@ docker run --rm -p 8080:8080 ocgen-web
 ```
 
 The image listens on port 8080 as a non-root user. `GET /health` answers `"ok"`.
+
+
+## Browser UI
+
+Open the service's root (`http://localhost:8080/`) for the editor. You can:
+
+- start from an example (`/?example=ti-tlv9002-opamp.json` opens one directly) or from a definition file;
+- fill in the part, the package and the symbol;
+- paste the pin table from the datasheet and set each pin's role.
+
+The issues and pictures of the symbol, the footprints and (optionally) the 3D model update as you
+edit. **Download the files** returns the zip from the REST API. **Save the JSON** keeps the
+definition for later.
+
+For the chip, SOIC/SOP/SOT-23 and QFP/QFN families the form shows a sketch of what each
+dimension letter measures. For other families, read each dimension's description, since the same
+letter means different things in different families.
+
+The form edits the definition JSON, which stays the source of truth. Fields the form does not
+show, such as land patterns and pin placements, are kept, and you can edit them in the
+**Definition JSON** panel.
 
 ## REST API
 
