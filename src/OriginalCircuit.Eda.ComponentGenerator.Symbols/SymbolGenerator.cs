@@ -235,7 +235,7 @@ public static class SymbolGenerator
     }
 
     /// <summary>The order of pins within a side: zone, then explicit order, role rank, bus order, group and number.</summary>
-    internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins) => pins
+    internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins) => Pairs(pins
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
         .ThenBy(p => p.Role.Rank)
@@ -243,7 +243,68 @@ public static class SymbolGenerator
         .ThenBy(p => p.Pin.Group ?? "", NaturalComparer.Instance)
         .ThenBy(p => Roles.BusOrder(p.RoleId))
         .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? 0)
-        .ThenBy(p => p.Pin.Number, NaturalComparer.Instance);
+        .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
+        .ToList());
+
+    /// <summary>The suffixes that mark the two halves of a differential pair, positive first.</summary>
+    private static readonly (string Positive, string Negative)[] s_pairSuffixes = [("_P", "_N"), ("+", "-"), ("DP", "DM"), ("P", "N")];
+
+    /// <summary>
+    /// Keeps differential pairs together, positive then negative (TX_P before TX_N, D+ before
+    /// D-): where both halves of a pair have the same role and zone, the second is moved to follow
+    /// the first.
+    /// </summary>
+    internal static List<PlacedPin> Pairs(List<PlacedPin> ordered)
+    {
+        var byName = ordered.GroupBy(p => p.Pin.Name.Trim().ToUpperInvariant(), StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        PlacedPin? Partner(PlacedPin p, out bool positive)
+        {
+            string n = p.Pin.Name.Trim().ToUpperInvariant();
+            foreach ((string pos, string neg) in s_pairSuffixes)
+            {
+                if (n.Length > pos.Length && n.EndsWith(pos, StringComparison.Ordinal) && byName.TryGetValue(n[..^pos.Length] + neg, out PlacedPin? other))
+                {
+                    positive = true;
+                    return other;
+                }
+
+                if (n.Length > neg.Length && n.EndsWith(neg, StringComparison.Ordinal) && byName.TryGetValue(n[..^neg.Length] + pos, out other))
+                {
+                    positive = false;
+                    return other;
+                }
+            }
+
+            positive = false;
+            return null;
+        }
+
+        var result = new List<PlacedPin>(ordered.Count);
+        var placed = new HashSet<PlacedPin>(ReferenceEqualityComparer.Instance);
+        foreach (PlacedPin p in ordered)
+        {
+            if (placed.Contains(p))
+            {
+                continue;
+            }
+
+            PlacedPin? other = Partner(p, out bool positive);
+            if (other is not null && !placed.Contains(other) && other.Role == p.Role && other.Zone == p.Zone)
+            {
+                (PlacedPin first, PlacedPin second) = positive ? (p, other) : (other, p);
+                result.Add(first);
+                result.Add(second);
+                placed.Add(first);
+                placed.Add(second);
+                continue;
+            }
+
+            result.Add(p);
+            placed.Add(p);
+        }
+
+        return result;
+    }
 
     /// <summary>A side's slots from the top: pins, with null for a gap. Returns the top block and the bottom (lower zone) block.</summary>
     internal static (List<PlacedPin?> Top, List<PlacedPin?> Bottom) Column(IEnumerable<PlacedPin> pins, int gap)

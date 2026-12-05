@@ -208,3 +208,24 @@ public class SymbolGeneratorTests
         Assert.Contains(r!.Symbol.Parts.Single(p => p.Id == 3).Pins, p => p.Number == "1");
     }
 }
+
+public class DiffPairTests
+{
+    [Fact]
+    public void Differential_pairs_sit_together_positive_first()
+    {
+        var d = SymbolGeneratorTests.Definition([
+            SymbolGeneratorTests.Pin("1", "VDD"), SymbolGeneratorTests.Pin("2", "GND"),
+            SymbolGeneratorTests.Pin("3", "RX_N", "signal.bidir"), SymbolGeneratorTests.Pin("4", "TX_N", "signal.bidir"),
+            SymbolGeneratorTests.Pin("5", "STATUS", "signal.bidir"), SymbolGeneratorTests.Pin("6", "TX_P", "signal.bidir"),
+            SymbolGeneratorTests.Pin("7", "RX_P", "signal.bidir"),
+        ]);
+        var r = SymbolGenerator.Generate(d, new OriginalCircuit.Eda.ComponentGenerator.Profile.StyleProfile(), new OriginalCircuit.Eda.ComponentGenerator.Validation.IssueList())!;
+        var right = r.Symbol.AllPins.Where(p => p.Side == OriginalCircuit.Eda.ComponentGenerator.Definitions.SymbolSide.Right)
+            .OrderByDescending(p => p.Location.Y).Select(p => p.Name).ToList();
+        Assert.Equal(["RX_P", "RX_N", "TX_P", "TX_N", "STATUS"], right);
+
+        // TX_N is not active low when TX_P is beside it.
+        Assert.DoesNotContain(r.Symbol.AllPins, p => p.Name.Contains('\\', StringComparison.Ordinal));
+    }
+}
