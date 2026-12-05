@@ -299,6 +299,47 @@ public sealed class DefinitionDraft
         }
     }
 
+    /// <summary>
+    /// Takes an imported part's definition: its pins replace any there are, its part fields
+    /// (manufacturer, part number, parameters) are set where it has them, and a symbol is made.
+    /// </summary>
+    public void ApplyImport(JsonObject imported)
+    {
+        ArgumentNullException.ThrowIfNull(imported);
+        if (imported["pins"] is JsonArray pins)
+        {
+            _root["pins"] = pins.DeepClone();
+        }
+
+        if (imported["part"] is JsonObject part)
+        {
+            JsonObject target = Object("part", create: true)!;
+            foreach ((string key, JsonNode? value) in part)
+            {
+                if (key == "parameters" && value is JsonObject parameters && target["parameters"] is JsonObject existing)
+                {
+                    foreach ((string name, JsonNode? p) in parameters)
+                    {
+                        existing[name] = p?.DeepClone();
+                    }
+                }
+                else
+                {
+                    target[key] = value?.DeepClone();
+                }
+            }
+        }
+
+        if (Family.Length == 0)
+        {
+            // No package yet: the import is symbol-only until one is given.
+            SetOutput("pcblib", false);
+            SetOutput("step", false);
+        }
+
+        SetOutput("schlib", true);
+    }
+
     /// <summary>Sets one pin's role; "" removes it, so the pin is classified from its name.</summary>
     public void SetPinRole(int index, string? role)
     {

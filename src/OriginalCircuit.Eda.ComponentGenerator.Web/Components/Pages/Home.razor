@@ -25,7 +25,27 @@
                 Open a definition
                 <InputFile OnChange="OpenFileAsync" accept=".json,application/json" />
             </label>
+            <label class="file" title="A vendor pin file (CubeMX, SysConfig, MCUXpresso, ATDF, …), a KiCad, Eagle or Altium library, BXL, IBIS or a CSV pin table. Select PORTIO.portio with a Simplicity Studio .device file.">
+                Import pins
+                <InputFile OnChange="ImportFileAsync" multiple />
+            </label>
+            @if (_imported.Count > 1)
+            {
+                <label>
+                    Imported part
+                    <select @onchange="ChooseImported">
+                        @for (int i = 0; i < _imported.Count; i++)
+                        {
+                            <option value="@i" selected="@(i == _importedIndex)">@_imported[i].PartNumber@(_imported[i].Package is null ? "" : $" ({_imported[i].Package})")</option>
+                        }
+                    </select>
+                </label>
+            }
         </div>
+        @if (_importMessage is not null)
+        {
+            <p class="@(_importFailed ? "error" : "note")">@_importMessage</p>
+        }
 
         <fieldset>
             <legend>Outputs</legend>

@@ -11,6 +11,27 @@ public sealed class DefinitionDraftTests
     private static JsonNode Json(DefinitionDraft d) => JsonNode.Parse(d.ToJson())!;
 
     [Fact]
+    public void An_import_replaces_the_pins_and_sets_the_part_keeping_the_package()
+    {
+        DefinitionDraft d = DefinitionDraft.Parse(Repo.Example("ti-tlv75533p-dbv.json")).Draft!;
+        d.SetOutput("schlib", false);
+        var imported = JsonNode.Parse("""{"part":{"manufacturer":"Example","partNumber":"P1","parameters":{"Package":"SOT-23"}},"pins":[{"number":"1","name":"PA0","alternateFunctions":["TX"]}]}""")!.AsObject();
+        d.ApplyImport(imported);
+        JsonNode j = Json(d);
+        Assert.Equal("P1", (string?)j["part"]!["partNumber"]);
+        Assert.Equal("SOT-23", (string?)j["part"]!["parameters"]!["Package"]);
+        Assert.Equal("PA0", (string?)Assert.Single(j["pins"]!.AsArray())!["name"]);
+        Assert.Equal("TX", (string?)j["pins"]![0]!["alternateFunctions"]![0]);
+        Assert.Equal("sot-23", (string?)j["package"]!["family"]);
+        Assert.True(d.HasOutput("schlib"));
+        Assert.True(d.HasOutput("pcblib"));
+
+        var fresh = new DefinitionDraft();
+        fresh.ApplyImport(imported);
+        Assert.Equal(["schlib"], Json(fresh)["outputs"]!.AsArray().Select(n => (string?)n));
+    }
+
+    [Fact]
     public void A_new_draft_is_a_minimal_definition()
     {
         JsonNode j = Json(new DefinitionDraft());

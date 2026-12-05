@@ -82,7 +82,7 @@ internal sealed class DelimitedTextImporter : PinImporter
                 }
             }
 
-            parts.Add(new ImportedPart($"{file.Stem} {headers[column]}", pins) { Package = headers[column] });
+            parts.Add(new ImportedPart(file.Stem, pins) { Package = headers[column] });
         }
 
         if (parts.Count == 0)

@@ -403,6 +403,7 @@ public class ImporterTests
         ImportResult result = PinImporters.Import(File("LDO1.tsv", text));
         Assert.True(result.Success, string.Join("\n", result.Issues));
         Assert.Equal(["SOT-23", "SC-70"], result.Parts.Select(p => p.Package));
+        Assert.All(result.Parts, p => Assert.Equal("LDO1", p.PartNumber));
         Assert.Equal(["1", "2", "3"], result.Parts[0].Pins.Select(p => p.Number));
         Assert.Equal(["4", "2", "5"], result.Parts[1].Pins.Select(p => p.Number));
     }

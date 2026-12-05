@@ -35,6 +35,10 @@ public sealed partial class Home : IDisposable
     private bool _success;
     private bool _show3d;
     private CancellationTokenSource? _pending;
+    private List<Api.ImportedPartResponse> _imported = [];
+    private int _importedIndex;
+    private string? _importMessage;
+    private bool _importFailed;
 
     private IEnumerable<string> _formErrors => _fieldErrors.Values;
 
@@ -177,6 +181,81 @@ public sealed partial class Home : IDisposable
         await using Stream stream = e.File.OpenReadStream(limit);
         using var reader = new StreamReader(stream);
         Load(await reader.ReadToEndAsync().ConfigureAwait(true));
+    }
+
+    private async Task ImportFileAsync(InputFileChangeEventArgs e)
+    {
+        long remaining = Generator.Limits.MaxImportBytes;
+        var files = new List<Import.ImportFile>();
+        foreach (IBrowserFile browserFile in e.GetMultipleFiles(1 + Api.ImportRequest.MaxCompanions))
+        {
+            if (browserFile.Size > remaining)
+            {
+                Imported(null, $"The files are larger than the limit of {Generator.Limits.MaxImportBytes} bytes.");
+                return;
+            }
+
+            remaining -= browserFile.Size;
+            await using Stream stream = browserFile.OpenReadStream(browserFile.Size);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer).ConfigureAwait(true);
+            files.Add(new Import.ImportFile(Path.GetFileName(browserFile.Name), buffer.ToArray()));
+        }
+
+        // Files a format reads beside the main one (PORTIO.portio) are companions; the first other file is the one to import.
+        var companionNames = Import.PinImporters.All.SelectMany(i => i.Companions).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Import.ImportFile? main = files.FirstOrDefault(f => !companionNames.Contains(f.Name)) ?? files.FirstOrDefault();
+        if (main is null)
+        {
+            return;
+        }
+
+        try
+        {
+            Import.ImportResult result = await Generator.ImportAsync(main, [.. files.Where(f => f != main)], null, CancellationToken.None).ConfigureAwait(true);
+            Imported(Api.ImportResponse.From(result), null);
+        }
+        catch (ServiceBusyException ex)
+        {
+            Imported(null, ex.Message);
+        }
+        catch (TimeoutException ex)
+        {
+            Imported(null, ex.Message);
+        }
+    }
+
+    private void Imported(Api.ImportResponse? response, string? error)
+    {
+        _imported = response is { Success: true } ? [.. response.Parts] : [];
+        _importedIndex = 0;
+        _importFailed = response is not { Success: true };
+        string issues = response is null ? "" : string.Join(" ", response.Issues.Select(i => i.Message));
+        if (_importFailed)
+        {
+            _importMessage = error ?? issues;
+            return;
+        }
+
+        string reader = Import.PinImporters.Find(response!.Importer)?.Name ?? response.Importer!;
+        _importMessage = $"Read {_imported.Count} part(s) as {reader}. The roles are classified from the pin names: check them against the datasheet. {issues}".Trim();
+        ApplyImported();
+    }
+
+    private void ChooseImported(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value as string, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int index) && index >= 0 && index < _imported.Count)
+        {
+            _importedIndex = index;
+            ApplyImported();
+        }
+    }
+
+    private void ApplyImported()
+    {
+        _draft.ApplyImport(_imported[_importedIndex].Definition);
+        _pinErrors = [];
+        Refresh(schedule: true);
     }
 
     /// <summary>Updates the JSON view and the family, and (after a pause in typing) the results.</summary>
