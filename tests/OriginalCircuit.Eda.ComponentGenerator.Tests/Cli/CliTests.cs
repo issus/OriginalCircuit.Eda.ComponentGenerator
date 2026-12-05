@@ -78,4 +78,56 @@ public sealed class CliTests : IDisposable
         Assert.Equal(CliApp.Ok, exit);
         Assert.Equal(["TI TLV9002IDR part 1 symbol.svg", "TI TLV9002IDR part 2 symbol.svg"], Directory.GetFiles(_dir, "*.svg").Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
+
+    [Fact]
+    public async Task Import_writes_a_definition_per_package_that_generates()
+    {
+        string table = Write("LDO1.tsv", "Name\tSOT-23\tSC-70\nVIN\t1\t4\nGND\t2\t2\nEN\t3\t1\nVOUT\t5\t3\n");
+        string output = Path.Combine(_dir, "defs");
+        (int exit, string text, string err) = await RunAsync("import", table, "-o", output, "--manufacturer", "Example");
+        Assert.True(exit == CliApp.Ok, text + err);
+        Assert.Contains("read as Pin table", text, StringComparison.Ordinal);
+        string[] files = [.. Directory.GetFiles(output, "*.json").Select(Path.GetFileName).Order(StringComparer.Ordinal)!];
+        Assert.Equal(["LDO1 SC-70.json", "LDO1 SOT-23.json"], files);
+        Assert.Contains("\"manufacturer\": \"Example\"", File.ReadAllText(Path.Combine(output, files[0])), StringComparison.Ordinal);
+
+        (exit, text, _) = await RunAsync("validate", Path.Combine(output, files[1]));
+        Assert.True(exit == CliApp.Ok, text);
+    }
+
+    [Fact]
+    public async Task Import_reads_companions_from_beside_the_file_and_reports_as_JSON()
+    {
+        string device = Write("sim/EFR32X.device", """
+            <?xml version="1.0"?>
+            <device:Device xmlns:device="http://www.silabs.com/ss/hwconfig/device.ecore">
+              <mcu label="EFR32X"><pinOut description="QFN8"><pin number="1" defaultLabel="PC0" portBankIndex="2" pinIndex="0"/><pin number="2" defaultLabel="VDD"/></pinOut></mcu>
+            </device:Device>
+            """);
+        Write("sim/PORTIO.portio", """
+            <?xml version="1.0"?>
+            <portio:Portio xmlns:portio="http://www.silabs.com/ss/hwconfig/portio.ecore"><module name="USART0"><selector><route name="TX"><location portBankIndex="2" pinIndex="0"/></route></selector></module></portio:Portio>
+            """);
+        string output = Path.Combine(_dir, "out");
+        (int exit, string json, _) = await RunAsync("import", device, "-o", output, "--json");
+        Assert.Equal(CliApp.Ok, exit);
+        using JsonDocument report = JsonDocument.Parse(json);
+        Assert.Equal("simplicity", report.RootElement.GetProperty("importer").GetString());
+        Assert.Empty(report.RootElement.GetProperty("issues").EnumerateArray());
+        Assert.Contains("USART0_TX", File.ReadAllText(Path.Combine(output, "EFR32X.json")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Import_of_an_unknown_file_fails_and_importers_lists_the_formats()
+    {
+        (int exit, string text, _) = await RunAsync("import", Write("x.bin", "nothing"), "-o", _dir);
+        Assert.Equal(CliApp.Invalid, exit);
+        Assert.Contains("not a file any importer recognises", text, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(_dir, "*.json"));
+
+        (exit, text, _) = await RunAsync("importers");
+        Assert.Equal(CliApp.Ok, exit);
+        Assert.Contains("cubemx", text, StringComparison.Ordinal);
+        Assert.Contains("sysconfig", text, StringComparison.Ordinal);
+    }
 }

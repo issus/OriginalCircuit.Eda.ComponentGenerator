@@ -1,4 +1,6 @@
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using System.Text.Json.Nodes;
+using OriginalCircuit.Eda.ComponentGenerator.Import;
 using System.Text.Json;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
@@ -37,6 +39,12 @@ public static class CliApp
               Draw what each definition generates: SVG of every symbol part and footprint, PNG of the 3D model.
           ocgen validate <definition.json>... [--profile <profile.json>] [--json]
               Check definitions as generation does (every error it would report), without writing files.
+          ocgen import <pin-file> [-o <dir>] [--importer <id>] [--manufacturer <name>] [--json]
+              Read a part's pins from a vendor pin tool's file or another library and write a symbol-only
+              definition for each part in it into <dir> (default: the current directory), to finish by
+              hand. Companion files (PORTIO.portio) are read from beside it.
+          ocgen importers [--json]
+              List the pin file formats import reads.
           ocgen families [--json]
               List the package families and the dimensions each reads.
           ocgen schema
@@ -88,6 +96,8 @@ public static class CliApp
                 "profile" => Profile(stdout),
                 "schema" => Schema(stdout),
                 "reference" => Reference(stdout),
+                "import" => Import(options, stdout, stderr),
+                "importers" => Importers(options, stdout),
                 "inspect" => await InspectAsync(options, stdout, stderr).ConfigureAwait(false),
                 _ => Fail(stderr, $"Unknown command '{args[0]}'.\n\n{Help}"),
             };
@@ -390,6 +400,101 @@ public static class CliApp
         }
     }
 
+    /// <summary>The largest pin file import reads.</summary>
+    private const long MaxImportBytes = 256L * 1024 * 1024;
+
+    private static int Import(Options options, TextWriter stdout, TextWriter stderr)
+    {
+        if (options.Files.Count != 1)
+        {
+            return Fail(stderr, "Give one pin file to import.");
+        }
+
+        string path = options.Files[0];
+        if (new FileInfo(path).Length > MaxImportBytes)
+        {
+            return Fail(stderr, $"{path} is larger than the {MaxImportBytes / (1024 * 1024)} MiB import reads.");
+        }
+
+        var file = new ImportFile(Path.GetFileName(path), File.ReadAllBytes(path));
+        PinImporter? importer = options.Importer is null ? PinImporters.Detect(file) : PinImporters.Find(options.Importer);
+        string folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        var companions = (importer?.Companions ?? [])
+            .Select(name => Path.Combine(folder, name))
+            .Where(File.Exists)
+            .Where(p => new FileInfo(p).Length <= MaxImportBytes)
+            .Select(p => new ImportFile(Path.GetFileName(p), File.ReadAllBytes(p)))
+            .ToList();
+        ImportResult result = PinImporters.Import(file, companions, options.Importer);
+
+        string outDir = Path.GetFullPath(options.Output ?? Directory.GetCurrentDirectory());
+        IReadOnlyList<string> names = PinImporters.FileNames(result.Parts);
+        var written = new List<string>();
+        if (result.Success)
+        {
+            Directory.CreateDirectory(outDir);
+            for (int i = 0; i < result.Parts.Count; i++)
+            {
+                ImportedPart part = options.Manufacturer is { Length: > 0 } m ? result.Parts[i] with { Manufacturer = m } : result.Parts[i];
+                string target = Path.Combine(outDir, names[i] + ".json");
+                File.WriteAllText(target, PinImporters.ToDefinition(part).ToJsonString(s_json) + "\n");
+                written.Add(target);
+            }
+        }
+
+        if (options.Json)
+        {
+            var report = new JsonObject
+            {
+                ["importer"] = result.Importer,
+                ["success"] = result.Success,
+                ["parts"] = new JsonArray([.. result.Parts.Select((p, i) => (JsonNode)new JsonObject
+                {
+                    ["partNumber"] = p.PartNumber,
+                    ["package"] = p.Package,
+                    ["pins"] = p.Pins.Count,
+                    ["file"] = i < written.Count ? written[i] : null,
+                })]),
+                ["issues"] = JsonSerializer.SerializeToNode(result.Issues, s_json),
+            };
+            stdout.WriteLine(report.ToJsonString(s_json));
+        }
+        else
+        {
+            if (result.Importer is not null && PinImporters.Find(result.Importer) is PinImporter used)
+            {
+                stdout.WriteLine($"{path}: read as {used.Name}.");
+            }
+
+            for (int i = 0; i < written.Count; i++)
+            {
+                ImportedPart p = result.Parts[i];
+                stdout.WriteLine($"  {p.PartNumber}{(p.Package is null ? "" : $" ({p.Package})")}: {p.Pins.Count} pins -> {written[i]}");
+            }
+
+            WriteIssues(stdout, result.Issues);
+        }
+
+        return result.Success ? Ok : Invalid;
+    }
+
+    private static int Importers(Options options, TextWriter stdout)
+    {
+        if (options.Json)
+        {
+            var list = new JsonArray([.. PinImporters.All.Select(i => (JsonNode)new JsonObject { ["id"] = i.Id, ["name"] = i.Name, ["files"] = i.Files })]);
+            stdout.WriteLine(list.ToJsonString(s_json));
+            return Ok;
+        }
+
+        foreach (PinImporter i in PinImporters.All)
+        {
+            stdout.WriteLine($"{i.Id,-12} {i.Name}\n             {i.Files}");
+        }
+
+        return Ok;
+    }
+
     private sealed class Options
     {
         public List<string> Files { get; } = [];
@@ -407,6 +512,10 @@ public static class CliApp
         public string? Footprints { get; private set; }
 
         public int? Jobs { get; private set; }
+
+        public string? Importer { get; private set; }
+
+        public string? Manufacturer { get; private set; }
 
         public static Options Parse(string[] args, out string? error)
         {
@@ -451,6 +560,24 @@ public static class CliApp
                         }
 
                         o.Jobs = jobs;
+                        break;
+                    case "--importer":
+                        if (++i >= args.Length)
+                        {
+                            error = "--importer needs an importer id (see ocgen importers).";
+                            return o;
+                        }
+
+                        o.Importer = args[i];
+                        break;
+                    case "--manufacturer":
+                        if (++i >= args.Length)
+                        {
+                            error = "--manufacturer needs a name.";
+                            return o;
+                        }
+
+                        o.Manufacturer = args[i];
                         break;
                     case "--json":
                         o.Json = true;

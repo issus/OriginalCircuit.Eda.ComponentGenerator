@@ -43,6 +43,9 @@ public abstract class PinImporter
     /// <summary>Which files to give it, and where vendors keep them.</summary>
     public abstract string Files { get; }
 
+    /// <summary>Files this importer reads from beside the main one, when they are there (by name).</summary>
+    public virtual IReadOnlyList<string> Companions => [];
+
     /// <summary>Whether the file looks like one this importer reads.</summary>
     public abstract bool CanRead(ImportFile file);
 

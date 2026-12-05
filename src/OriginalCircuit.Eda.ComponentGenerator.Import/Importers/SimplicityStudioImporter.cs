@@ -15,6 +15,8 @@ internal sealed class SimplicityStudioImporter : PinImporter
 
     public override string Files => "The part's .device file and, beside it, PORTIO.portio (both from the Simplicity Studio hardware configurator's device folder).";
 
+    public override IReadOnlyList<string> Companions => [PortIo];
+
     public override bool CanRead(ImportFile file) => Head(file).Contains("http://www.silabs.com/ss/hwconfig/device.ecore", StringComparison.Ordinal);
 
     public override IReadOnlyList<ImportedPart> Read(ImportFile file, ImportContext context)

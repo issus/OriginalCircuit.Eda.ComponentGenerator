@@ -109,6 +109,38 @@ public static class PinImporters
     }
 
     /// <summary>
+    /// A file name (without extension) for each part's definition: the part number, with the
+    /// package when parts share a number, made safe on every platform and unique.
+    /// </summary>
+    public static IReadOnlyList<string> FileNames(IReadOnlyList<ImportedPart> parts)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new List<string>();
+        foreach (ImportedPart part in parts)
+        {
+            bool shared = parts.Count(p => p.PartNumber == part.PartNumber) > 1;
+            string name = Safe(shared && part.Package is { Length: > 0 } ? $"{part.PartNumber} {part.Package}" : part.PartNumber);
+            string unique = name;
+            for (int n = 2; !used.Add(unique); n++)
+            {
+                unique = $"{name}-{n}";
+            }
+
+            names.Add(unique);
+        }
+
+        return names;
+    }
+
+    private static string Safe(string name)
+    {
+        var chars = name.Select(c => c is '/' or '\\' or ':' or '*' or '?' or '"' or '<' or '>' or '|' || char.IsControl(c) ? '_' : c).ToArray();
+        string safe = new string(chars).Trim().TrimEnd('.');
+        return safe.Length == 0 ? "part" : safe.Length > 100 ? safe[..100] : safe;
+    }
+
+    /// <summary>
     /// A symbol-only definition for an imported part: its identity and pins. Pins keep the names
     /// the source gives; roles come from the source where it has them, otherwise the generator
     /// classifies them, and the report lists each decision.
