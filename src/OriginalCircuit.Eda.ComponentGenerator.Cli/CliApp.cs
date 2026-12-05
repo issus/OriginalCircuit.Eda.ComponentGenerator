@@ -1,3 +1,4 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using System.Text.Json;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
@@ -29,6 +30,8 @@ public static class CliApp
               Check definitions without generating.
           ocgen families [--json]
               List the package families and the dimensions each reads.
+          ocgen schema
+              Print the JSON Schema of the definition format.
           ocgen profile
               Print the built-in style profile as JSON (a starting point for --profile).
           ocgen inspect <file.PcbLib|file.SchLib> [--all]
@@ -70,6 +73,7 @@ public static class CliApp
                 "validate" => await GenerateAsync(options, stdout, stderr, write: false).ConfigureAwait(false),
                 "families" => Families(options, stdout),
                 "profile" => Profile(stdout),
+                "schema" => Schema(stdout),
                 "inspect" => await InspectAsync(options, stdout, stderr).ConfigureAwait(false),
                 _ => Fail(stderr, $"Unknown command '{args[0]}'.\n\n{Help}"),
             };
@@ -178,6 +182,12 @@ public static class CliApp
         {
             stdout.WriteLine($"  {issue}");
         }
+    }
+
+    private static int Schema(TextWriter stdout)
+    {
+        stdout.Write(DefinitionSchema.Generate());
+        return Ok;
     }
 
     private static int Families(Options options, TextWriter stdout)

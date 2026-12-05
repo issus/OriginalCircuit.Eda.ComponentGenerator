@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json.Serialization;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Definitions;
@@ -81,15 +82,19 @@ public enum SymbolZone
 public sealed class PinPlacement
 {
     /// <summary>The side.</summary>
+    [Description("The side.")]
     public SymbolSide Side { get; set; }
 
     /// <summary>The zone along the side (default middle).</summary>
+    [Description("The zone along the side (default middle).")]
     public SymbolZone? Zone { get; set; }
 
     /// <summary>The order within the zone (lower first).</summary>
+    [Description("The order within the zone (lower first).")]
     public int? Order { get; set; }
 
     /// <summary>The part (1-based) for multi-part symbols.</summary>
+    [Description("The part (1-based) for multi-part symbols.")]
     public int? Part { get; set; }
 }
 
@@ -97,35 +102,46 @@ public sealed class PinPlacement
 public sealed class PinDefinition
 {
     /// <summary>The pin number as on the footprint ("1", "A1", "EP").</summary>
+    [Description("The pin number as on the footprint (\"1\", \"A1\", \"EP\").")]
     public string Number { get; set; } = "";
 
     /// <summary>The pin name ("VIN", "PA0", "RESET"). Active-low pins are named without a bar and marked <see cref="ActiveLow"/>.</summary>
+    [Description("The pin name (\"VIN\", \"PA0\", \"RESET\"). Active-low pins are named without a bar and marked ActiveLow.")]
     public string Name { get; set; } = "";
 
     /// <summary>The pin's role from the role vocabulary ("power.in", "ground", "io.port", …). Missing roles are classified from the name and reported.</summary>
+    [Description("The pin's role from the role vocabulary (\"power.in\", \"ground\", \"io.port\", …). Missing roles are classified from the name and reported.")]
     public string? Role { get; set; }
 
     /// <summary>The electrical type (default from the role).</summary>
+    [Description("The electrical type (default from the role).")]
     public PinElectrical? Electrical { get; set; }
 
     /// <summary>Whether the signal is active low (drawn with a bar).</summary>
+    [Description("Whether the signal is active low (drawn with a bar).")]
     public bool ActiveLow { get; set; }
 
     /// <summary>The port or bus the pin belongs to ("PA", "SPI1", "D") for grouping.</summary>
+    [Description("The port or bus the pin belongs to (\"PA\", \"SPI1\", \"D\") for grouping.")]
     public string? Group { get; set; }
 
     /// <summary>The pin's index within its group (bit number), for ordering.</summary>
+    [Description("The pin's index within its group (bit number), for ordering.")]
     public int? Index { get; set; }
 
     /// <summary>The datasheet's pin description.</summary>
+    [Description("The datasheet's pin description.")]
     public string? Description { get; set; }
 
     /// <summary>Alternate functions of a multiplexed pin ("USART1_TX", "TIM2_CH1").</summary>
+    [Description("Alternate functions of a multiplexed pin (\"USART1_TX\", \"TIM2_CH1\").")]
     public List<string>? AlternateFunctions { get; set; }
 
     /// <summary>Whether the pin is hidden on the symbol (for example a duplicate ground pin).</summary>
+    [Description("Whether the pin is hidden on the symbol (for example a duplicate ground pin).")]
     public bool Hidden { get; set; }
 
     /// <summary>An explicit placement, overriding the rules.</summary>
+    [Description("An explicit placement, overriding the rules.")]
     public PinPlacement? Placement { get; set; }
 }

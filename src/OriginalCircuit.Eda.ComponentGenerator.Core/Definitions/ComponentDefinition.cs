@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -31,27 +32,35 @@ public sealed class ComponentDefinition
     public const string CurrentSchemaVersion = "1.0";
 
     /// <summary>The definition's schema version ("1.0").</summary>
+    [Description("The definition's schema version (\"1.0\").")]
     public string SchemaVersion { get; set; } = CurrentSchemaVersion;
 
     /// <summary>The outputs to generate. Each is independent: a symbol needs no package, a footprint needs no pins.</summary>
+    [Description("The outputs to generate. Each is independent: a symbol needs no package, a footprint needs no pins.")]
     public List<OutputKind> Outputs { get; set; } = [];
 
     /// <summary>What the part is.</summary>
+    [Description("What the part is.")]
     public PartInfo Part { get; set; } = new();
 
     /// <summary>The package: its family and dimensions. Required for footprint and STEP outputs.</summary>
+    [Description("The package: its family and dimensions. Required for footprint and STEP outputs.")]
     public PackageDefinition? Package { get; set; }
 
     /// <summary>The manufacturer's recommended land pattern, if the datasheet gives one.</summary>
+    [Description("The manufacturer's recommended land pattern, if the datasheet gives one.")]
     public LandPatternsDefinition? LandPatterns { get; set; }
 
     /// <summary>Where pin 1 sits in the machine frame. Required for footprint outputs.</summary>
+    [Description("Where pin 1 sits in the machine frame. Required for footprint outputs.")]
     public OrientationDefinition? Orientation { get; set; }
 
     /// <summary>The pins. Required for a symbol.</summary>
+    [Description("The pins. Required for a symbol.")]
     public List<PinDefinition>? Pins { get; set; }
 
     /// <summary>Symbol options.</summary>
+    [Description("Symbol options.")]
     public SymbolOptions? Symbol { get; set; }
 
     /// <summary>Whether the definition asks for <paramref name="kind"/>.</summary>
@@ -62,21 +71,27 @@ public sealed class ComponentDefinition
 public sealed class PartInfo
 {
     /// <summary>The manufacturer ("Texas Instruments"). Optional for generic passives.</summary>
+    [Description("The manufacturer (\"Texas Instruments\"). Optional for generic passives.")]
     public string? Manufacturer { get; set; }
 
     /// <summary>The manufacturer's part number ("TPS62840DLCR"). Optional for generic passives.</summary>
+    [Description("The manufacturer's part number (\"TPS62840DLCR\"). Optional for generic passives.")]
     public string? PartNumber { get; set; }
 
     /// <summary>A one-line description.</summary>
+    [Description("A one-line description.")]
     public string? Description { get; set; }
 
     /// <summary>The library category ("Power - Switchmode", "Resistor - Chip").</summary>
+    [Description("The library category (\"Power - Switchmode\", \"Resistor - Chip\").")]
     public string? Category { get; set; }
 
     /// <summary>The datasheet URL.</summary>
+    [Description("The datasheet URL.")]
     public string? Datasheet { get; set; }
 
     /// <summary>Extra component parameters to write into the symbol.</summary>
+    [Description("Extra component parameters to write into the symbol.")]
     public Dictionary<string, string>? Parameters { get; set; }
 }
 
@@ -84,24 +99,31 @@ public sealed class PartInfo
 public sealed class PackageDefinition
 {
     /// <summary>The package family id ("chip-resistor", "soic", "qfn", …): see the family list.</summary>
+    [Description("The package family id (\"chip-resistor\", \"soic\", \"qfn\", …): see the family list.")]
     public string Family { get; set; } = "";
 
     /// <summary>The manufacturer's package name ("SOT-23-6", "TSSOP-24", "0603").</summary>
+    [Description("The manufacturer's package name (\"SOT-23-6\", \"TSSOP-24\", \"0603\").")]
     public string? Name { get; set; }
 
     /// <summary>The manufacturer's package code ("DBV0006A", "SOT108-1").</summary>
+    [Description("The manufacturer's package code (\"DBV0006A\", \"SOT108-1\").")]
     public string? Code { get; set; }
 
     /// <summary>An explicit footprint base name, overriding the profile's naming template.</summary>
+    [Description("An explicit footprint base name, overriding the profile's naming template.")]
     public string? FootprintName { get; set; }
 
     /// <summary>The dimensions, by their JEDEC/datasheet letter (D, E, E1, e, b, L, A, …), in mm.</summary>
+    [Description("The dimensions, by their JEDEC/datasheet letter (D, E, E1, e, b, L, A, …), in mm.")]
     public Dictionary<string, Dimension> Dims { get; set; } = new(StringComparer.Ordinal);
 
     /// <summary>Family parameters that are not dimensions (pin counts, lead form, kind, omitted pins).</summary>
+    [Description("Family parameters that are not dimensions (pin counts, lead form, kind, omitted pins).")]
     public Dictionary<string, JsonElement>? Params { get; set; }
 
     /// <summary>The 3D body's appearance overrides.</summary>
+    [Description("The 3D body's appearance overrides.")]
     public BodyOptions? Body { get; set; }
 }
 
@@ -109,9 +131,11 @@ public sealed class PackageDefinition
 public sealed class BodyOptions
 {
     /// <summary>The moulding colour as #RRGGBB.</summary>
+    [Description("The moulding colour as #RRGGBB.")]
     public string? Colour { get; set; }
 
     /// <summary>Whether to build the simplified body (no cosmetic rounds or markings).</summary>
+    [Description("Whether to build the simplified body (no cosmetic rounds or markings).")]
     public bool Simplified { get; set; }
 }
 
@@ -119,6 +143,7 @@ public sealed class BodyOptions
 public sealed class LandPatternsDefinition
 {
     /// <summary>The manufacturer's recommended land pattern.</summary>
+    [Description("The manufacturer's recommended land pattern.")]
     public ManufacturerLandPattern? Manufacturer { get; set; }
 }
 
@@ -131,33 +156,43 @@ public sealed class LandPatternsDefinition
 public sealed class ManufacturerLandPattern
 {
     /// <summary>Where the pattern came from ("Datasheet p.31, Recommended land pattern").</summary>
+    [Description("Where the pattern came from (\"Datasheet p.31, Recommended land pattern\").")]
     public string? Source { get; set; }
 
     /// <summary>The pad length (across the row, along the lead).</summary>
+    [Description("The pad length (across the row, along the lead).")]
     public double? PadLength { get; set; }
 
     /// <summary>The pad width (along the row).</summary>
+    [Description("The pad width (along the row).")]
     public double? PadWidth { get; set; }
 
     /// <summary>The centre-to-centre distance between the left and right pad rows (C).</summary>
+    [Description("The centre-to-centre distance between the left and right pad rows (C).")]
     public double? RowSpacing { get; set; }
 
     /// <summary>The centre-to-centre distance between the top and bottom pad rows, for quad packages (default <see cref="RowSpacing"/>).</summary>
+    [Description("The centre-to-centre distance between the top and bottom pad rows, for quad packages (default RowSpacing).")]
     public double? RowSpacingY { get; set; }
 
     /// <summary>The shape of the uniform pads.</summary>
+    [Description("The shape of the uniform pads.")]
     public PadShapeName? Shape { get; set; }
 
     /// <summary>The corner radius of rounded-rectangle pads as a fraction of the shorter side.</summary>
+    [Description("The corner radius of rounded-rectangle pads as a fraction of the shorter side.")]
     public double? CornerRatio { get; set; }
 
     /// <summary>Explicit pads (replacing uniform pads of the same number).</summary>
+    [Description("Explicit pads (replacing uniform pads of the same number).")]
     public List<ManufacturerPad>? Pads { get; set; }
 
     /// <summary>Separate paste apertures (for exposed pads drawn with a windowpane stencil).</summary>
+    [Description("Separate paste apertures (for exposed pads drawn with a windowpane stencil).")]
     public List<PasteApertureDefinition>? PasteApertures { get; set; }
 
     /// <summary>A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.</summary>
+    [Description("A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.")]
     public double? Rotation { get; set; }
 }
 
@@ -186,42 +221,55 @@ public enum PadShapeName
 public sealed class ManufacturerPad
 {
     /// <summary>The pad number ("1", "EP").</summary>
+    [Description("The pad number (\"1\", \"EP\").")]
     public string Number { get; set; } = "";
 
     /// <summary>The centre X.</summary>
+    [Description("The centre X.")]
     public double X { get; set; }
 
     /// <summary>The centre Y.</summary>
+    [Description("The centre Y.")]
     public double Y { get; set; }
 
     /// <summary>The X size.</summary>
+    [Description("The X size.")]
     public double Width { get; set; }
 
     /// <summary>The Y size.</summary>
+    [Description("The Y size.")]
     public double Height { get; set; }
 
     /// <summary>The shape (default the profile's pad shape).</summary>
+    [Description("The shape (default the profile's pad shape).")]
     public PadShapeName? Shape { get; set; }
 
     /// <summary>The corner ratio for rounded rectangles.</summary>
+    [Description("The corner ratio for rounded rectangles.")]
     public double? CornerRatio { get; set; }
 
     /// <summary>The pad rotation, degrees.</summary>
+    [Description("The pad rotation, degrees.")]
     public double? Rotation { get; set; }
 
     /// <summary>A plated hole diameter, for a through-hole pad.</summary>
+    [Description("A plated hole diameter, for a through-hole pad.")]
     public double? Drill { get; set; }
 
     /// <summary>Whether the pad is the exposed (thermal) pad.</summary>
+    [Description("Whether the pad is the exposed (thermal) pad.")]
     public bool ExposedPad { get; set; }
 
     /// <summary>Whether the pad has its own paste opening (false when paste apertures replace it).</summary>
+    [Description("Whether the pad has its own paste opening (false when paste apertures replace it).")]
     public bool? Paste { get; set; }
 
     /// <summary>A paste expansion override (negative shrinks).</summary>
+    [Description("A paste expansion override (negative shrinks).")]
     public double? PasteExpansion { get; set; }
 
     /// <summary>A solder mask expansion override.</summary>
+    [Description("A solder mask expansion override.")]
     public double? MaskExpansion { get; set; }
 }
 
@@ -229,15 +277,19 @@ public sealed class ManufacturerPad
 public sealed class PasteApertureDefinition
 {
     /// <summary>The centre X.</summary>
+    [Description("The centre X.")]
     public double X { get; set; }
 
     /// <summary>The centre Y.</summary>
+    [Description("The centre Y.")]
     public double Y { get; set; }
 
     /// <summary>The X size.</summary>
+    [Description("The X size.")]
     public double Width { get; set; }
 
     /// <summary>The Y size.</summary>
+    [Description("The Y size.")]
     public double Height { get; set; }
 }
 
@@ -286,9 +338,11 @@ public enum Pin1Position
 public sealed class OrientationDefinition
 {
     /// <summary>The corner (or, for two-terminal parts, the side) pin 1 sits at.</summary>
+    [Description("The corner (or, for two-terminal parts, the side) pin 1 sits at.")]
     public Pin1Position? Pin1 { get; set; }
 
     /// <summary>An explicit rotation of the IPC zero-orientation pattern, degrees counter-clockwise.</summary>
+    [Description("An explicit rotation of the IPC zero-orientation pattern, degrees counter-clockwise.")]
     public double? Rotation { get; set; }
 }
 
@@ -296,20 +350,26 @@ public sealed class OrientationDefinition
 public sealed class SymbolOptions
 {
     /// <summary>The symbol name, overriding the profile's naming template.</summary>
+    [Description("The symbol name, overriding the profile's naming template.")]
     public string? Name { get; set; }
 
     /// <summary>The designator prefix ("U", "Q", "D"; default "U").</summary>
+    [Description("The designator prefix (\"U\", \"Q\", \"D\"; default \"U\").")]
     public string? DesignatorPrefix { get; set; }
 
     /// <summary>The layout ("auto", "rectangle", "opamp", "comparator", …; default "auto").</summary>
+    [Description("The layout (\"auto\", \"rectangle\", \"opamp\", \"comparator\", …; default \"auto\").")]
     public string? Layout { get; set; }
 
     /// <summary>The existing footprint the symbol is used with, for a symbol-only request.</summary>
+    [Description("The existing footprint the symbol is used with, for a symbol-only request.")]
     public string? Footprint { get; set; }
 
     /// <summary>A PcbLib holding that footprint, to check the symbol's pin numbers against its pads.</summary>
+    [Description("A PcbLib holding that footprint, to check the symbol's pin numbers against its pads.")]
     public string? FootprintLibrary { get; set; }
 
     /// <summary>The most pins on one side of one part before the symbol is split into parts.</summary>
+    [Description("The most pins on one side of one part before the symbol is split into parts.")]
     public int? MaxPinsPerSide { get; set; }
 }
