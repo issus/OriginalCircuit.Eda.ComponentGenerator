@@ -30,7 +30,7 @@ Open the service's root (`http://localhost:8080/` in the container) for the edit
 
 - start from an example (`/?example=ti-tlv9002-opamp.json` opens one directly) or from a definition file;
 - fill in the part, the package and the symbol;
-- paste the pin table from the datasheet and set each pin's role.
+- paste the pin table from the datasheet and set each pin's role;
 - import the pins from a vendor pin tool's file or another library (see
   [Importing pins](importing-pins.md)).
 
