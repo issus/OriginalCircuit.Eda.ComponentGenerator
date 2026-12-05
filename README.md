@@ -19,3 +19,11 @@ dotnet test OriginalCircuit.Eda.ComponentGenerator.slnx
 ```
 
 AltiumSharp and OriginalCircuit.Mech.STEP are vendored as git submodules under `shared/`.
+
+## Documentation
+
+- [The component definition format](guides/definition-format.md): how to write a definition.
+- [Definition reference](guides/reference.md): every package family, pin role and symbol layout
+  (generated from the code by `ocgen reference`).
+- [JSON Schema](schemas/component-definition.schema.json) of the definition format.
+- [Examples](examples/): complete definitions for real parts.

@@ -1,0 +1,232 @@
+# The component definition format
+
+A component definition is one JSON document describing one part: what to generate, the part's
+identity, its pins (for a symbol), and its package (for footprints and the 3D model). The
+generator turns it into an Altium SchLib, a PcbLib with the manufacturer's land pattern and the
+IPC-7351 least, nominal and most density footprints (each with the embedded STEP body), and a
+standalone STEP model, together with a manifest and a report.
+
+- The JSON Schema is [`schemas/component-definition.schema.json`](../schemas/component-definition.schema.json)
+  (also printed by `ocgen schema`).
+- Every package family, dimension, parameter, pin role and symbol layout is listed in
+  [reference.md](reference.md) (also printed by `ocgen reference`).
+- Complete, working definitions for each kind of request are in [`examples/`](../examples).
+
+All lengths are in millimetres.
+
+## Top level
+
+```json
+{
+  "schemaVersion": "1.0",
+  "outputs": ["schlib", "pcblib", "step"],
+  "part": { ... },
+  "pins": [ ... ],
+  "symbol": { ... },
+  "package": { ... },
+  "landPatterns": { ... },
+  "orientation": { ... }
+}
+```
+
+| Field | Needed for | Meaning |
+|---|---|---|
+| `schemaVersion` | always | `"1.0"`. |
+| `outputs` | always | Any of `"schlib"`, `"pcblib"`, `"step"`. Each is generated only when asked for. |
+| `part` | always | Manufacturer, part number, description, category, extra parameters. |
+| `pins` | `schlib` | The pins, with their numbers, names and (ideally) roles. |
+| `symbol` | — | Symbol options: name, designator prefix, layout, the existing footprint. |
+| `package` | `pcblib`, `step` | The package family and its dimensions. |
+| `landPatterns` | — | The manufacturer's recommended land pattern, when the datasheet gives one. |
+| `orientation` | `pcblib` | Where pin 1 sits with the part in its tape or tray. |
+
+The outputs are independent. A symbol-only request needs no package; a footprint-only request
+needs no pins. Validation reports only on what was asked for, with the JSON path of every
+problem (`pins[3].role`, `package.dims.E`).
+
+## part
+
+```json
+"part": {
+  "manufacturer": "Texas Instruments",
+  "partNumber": "TLV75533PDBV",
+  "description": "500 mA low-dropout linear regulator, 3.3 V fixed output",
+  "category": "Power - LDO",
+  "datasheet": "https://www.ti.com/lit/gpn/tlv755p",
+  "parameters": { "Output Voltage": "3.3 V" }
+}
+```
+
+`manufacturer` is written in names in its short form ("Texas Instruments" → "TI"); the style
+profile holds the table. `category` becomes part of the file names
+(`SCH - POWER - LDO - TI TLV75533PDBV SOT-23-5.SchLib`). `parameters` are added to the symbol
+as hidden component parameters.
+
+## pins
+
+```json
+"pins": [
+  { "number": "1", "name": "IN", "role": "power.in" },
+  { "number": "2", "name": "GND", "role": "ground" },
+  { "number": "3", "name": "EN", "role": "control.enable", "description": "Enable input, active high" },
+  { "number": "4", "name": "nRESET", "role": "control.reset", "activeLow": true },
+  { "number": "5", "name": "PA0", "role": "io.port", "group": "PA", "index": 0,
+    "alternateFunctions": ["ADC_IN0", "TIM2_CH1"] }
+]
+```
+
+| Field | Meaning |
+|---|---|
+| `number` | The pin number, which is the footprint pad designator. Unique. |
+| `name` | The name as the datasheet prints it. |
+| `role` | Where the pin belongs, from the role vocabulary in [reference.md](reference.md#pin-roles). |
+| `electrical` | An explicit electrical type, used when the profile takes types from roles. |
+| `activeLow` | Draws the name with an overbar. Names such as `nRESET`, `RESET#` and `~CS` are recognised without it. |
+| `group`, `index` | The port or bus a pin belongs to and its bit (`PA`, `7`). Port names such as PA7, P1_3 and GPIO12 are recognised. |
+| `alternateFunctions` | The pin's other functions. They are written to Altium's pin Functions and joined into the name (`PA0/ADC_IN0/TIM2_CH1`), as the v2 library does. |
+| `description` | The pin description. |
+| `hidden` | Hides the pin. |
+| `placement` | Overrides the role table: `{ "side": "right", "zone": "lower", "order": 2, "part": 3 }`. |
+
+**Give each pin its role.** The role is what the symbol layout works from, and the datasheet's
+pin-description table settles it far better than the name alone. A pin without a role is
+classified from its name. Each decision is listed in the report, and a name the classifier
+cannot settle (no rule matches, or two roles score too close, as `CSN` can be an SPI chip select
+or a current-sense input) is an error that asks for the role.
+
+The house style places power inputs top left, grounds at the bottom left with configuration
+straps above them, controls, inputs, clocks and buses on the left, and outputs, I/O ports and
+status signals on the right. Pins are grouped by role, port and bus with a gap between groups.
+Bus signals follow a canonical order (SPI: SCK, MOSI, MISO, CS).
+
+## symbol
+
+```json
+"symbol": {
+  "name": "TI TLV9002IDR",
+  "designatorPrefix": "IC",
+  "layout": "opamp",
+  "footprint": "TI SOIC-8 D0008A",
+  "footprintLibrary": "../footprints/PCB - SOIC - TI SOIC-8 D0008A.PcbLib",
+  "maxPinsPerSide": 30
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `name` | The symbol name; by default `{manufacturer} {partNumber} {package name}`. |
+| `designatorPrefix` | Default `IC`, written as `IC?`. |
+| `layout` | `rectangle` (the default), `logic`, `opamp` or `comparator`. See [reference.md](reference.md#symbol-layouts). |
+| `footprint` | For a symbol-only request: the existing footprint the symbol links to. When footprints are generated in the same request, the symbol links to all of them instead (the manufacturer pattern current, else IPC nominal). |
+| `footprintLibrary` | A PcbLib holding that footprint, so the pins can be checked against its pads. A path relative to the definition, read by the command line only. The web service takes the library as an upload. |
+| `maxPinsPerSide` | Above this many pins on a side, the symbol is split into parts. The default is 30. |
+
+When footprints are generated with the symbol, or a footprint library is supplied, every pin
+must have a pad of its number (an error otherwise), and a numbered pad without a pin is
+reported as a warning.
+
+Large parts are split into a multi-part symbol. Power, ground, configuration, control, clock and
+bus pins stay on part 1; I/O ports fill part 1's right side and then further parts, each port
+kept whole where it fits.
+
+## package
+
+```json
+"package": {
+  "family": "sot-23",
+  "name": "SOT-23-5",
+  "code": "DBV0005A",
+  "dims": {
+    "D": { "min": 2.75, "max": 3.05 },
+    "E1": { "min": 1.45, "max": 1.75 },
+    "E": { "min": 2.6, "max": 3.0 },
+    "A": { "max": 1.45 },
+    "e": 0.95,
+    "b": { "min": 0.25, "max": 0.5 },
+    "L": { "min": 0.3, "max": 0.6 }
+  },
+  "params": { "pinsPerSide": 3, "omit": [5] }
+}
+```
+
+`family` chooses the package family. The [reference](reference.md#package-families) lists
+each family's dimensions by their usual drawing letters, and its parameters (pin counts,
+omitted places, lead form).
+
+Each dimension is a number or an object:
+
+| Form | Meaning |
+|---|---|
+| `0.95` | A basic or nominal value with no tolerance (pitch, BSC dimensions). |
+| `{ "min": 0.25, "max": 0.5 }` | A range, as most drawings give it. |
+| `{ "nom": 1.6, "tol": 0.1 }` | A nominal value with a symmetric tolerance. |
+| `{ "min": 0.3, "nom": 0.4, "max": 0.5 }` | All three. |
+
+Take the values straight from the manufacturer's package drawing, with their tolerances: the
+IPC-7351 calculation uses the extremes. Lead places are numbered as if every place were filled
+(pin 1 at the top of the left row, counter-clockwise), and `omit` lists the empty places. The
+remaining leads are numbered in sequence, skipping the empty places.
+
+`name` and `code` make the footprint name: `{manufacturer} {name} {code}`, so the example above
+gives `TI SOT-23-5 DBV0005A`, plus ` - IPC L`, ` - IPC N` and ` - IPC M` for the three density
+levels. The manufacturer pattern has no suffix. `footprintName` overrides the template.
+
+`body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model.
+
+## landPatterns.manufacturer
+
+The datasheet's recommended land pattern becomes the footprint without a suffix, beside the
+three IPC levels. It is given in IPC zero orientation: pin 1 at the top left, with the rows
+vertical (left and right) for dual-row parts.
+
+Uniform pads, the usual case:
+
+```json
+"landPatterns": {
+  "manufacturer": {
+    "source": "TI DBV0006A package outline 4214840/G, example board layout",
+    "padLength": 1.1,
+    "padWidth": 0.6,
+    "rowSpacing": 2.6,
+    "shape": "roundrect",
+    "cornerRatio": 0.0833
+  }
+}
+```
+
+`rowSpacing` is the centre-to-centre distance between the left and right pad rows (C), and
+`rowSpacingY` the distance between the top and bottom rows of a quad package. Explicit `pads`
+replace uniform pads of the same number, or describe the whole pattern: give each pad's
+`number`, centre (`x`, `y`), `width` and `height`, and optionally `shape`, `exposedPad`,
+`paste`, `pasteExpansion` and `maskExpansion`. `pasteApertures` draws a windowpane stencil for an
+exposed pad. [`examples/ti-vson-10-drc0010k.json`](../examples/ti-vson-10-drc0010k.json) and
+[`examples/diodes-sot-89.json`](../examples/diodes-sot-89.json) show both.
+
+## orientation
+
+```json
+"orientation": { "pin1": "bottom-left" }
+```
+
+A footprint's 0° is the part as it sits in its tape pocket or tray. The machine frame has
+X across the machine front, feeders loaded from the front, and the tape's sprocket holes on the
+left. Trays sit with their long side along X. `pin1` says which corner pin 1 is at in that frame
+(`top-left`, `top-right`, `bottom-left`, `bottom-right`), or for two-terminal parts which side
+(`left`, `right`, `top`, `bottom`). The tape drawing in the datasheet's packaging section shows
+it. `rotation` (degrees counter-clockwise from IPC zero orientation) may be given instead.
+
+## Running it
+
+```bash
+ocgen validate part.json                         # check without generating
+ocgen generate part.json -o out/                 # write the requested files
+ocgen generate symbol.json --footprints lib.PcbLib  # check a symbol against an existing footprint
+ocgen families                                   # list the package families
+ocgen reference                                  # the reference, as Markdown
+ocgen schema                                     # the JSON Schema
+ocgen inspect out/part.PcbLib                    # dump a generated library
+```
+
+The exit code is 0 on success, 1 for a usage or file error, and 2 when a definition has errors.
+`--json` prints machine-readable results. The report (`*.report.txt`) shows every IPC
+calculation, classification and decision behind the output.

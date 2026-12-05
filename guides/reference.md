@@ -1,0 +1,563 @@
+# Definition reference
+
+Generated from the code by `ocgen reference`; do not edit by hand. See
+[definition-format.md](definition-format.md) for how a definition is put together.
+
+## Package families
+
+Dimensions are in millimetres, each a number (a basic or nominal value) or an object with any
+of `min`, `nom`, `max` and `tol`, as the drawing gives them.
+
+| Family | Package |
+|---|---|
+| [`chip-resistor`](#chip-resistor) | Chip resistor |
+| [`chip-capacitor`](#chip-capacitor) | Chip capacitor (MLCC) |
+| [`chip-inductor`](#chip-inductor) | Chip inductor / ferrite bead |
+| [`soic`](#soic) | SOIC |
+| [`sop`](#sop) | SOP / SSOP / TSSOP / MSOP / TSOP-II |
+| [`sot-23`](#sot-23) | SOT-23 / SC-70 / SC-88 |
+| [`sot-flat-lead`](#sot-flat-lead) | Flat-lead SOT (SOT-563, SOT-723, SOT-23F) |
+| [`sot-143`](#sot-143) | SOT-143 / SOT-343 |
+| [`sot-223`](#sot-223) | SOT-223 |
+| [`qfp`](#qfp) | QFP / LQFP / TQFP |
+| [`qfn`](#qfn) | QFN |
+| [`dfn`](#dfn) | DFN / SON |
+| [`sod`](#sod) | SOD-123 / SOD-323 / SOD-523 |
+| [`do-214`](#do-214) | DO-214 (SMA / SMB / SMC) |
+| [`moulded-capacitor`](#moulded-capacitor) | Moulded capacitor (tantalum / polymer) |
+| [`melf`](#melf) | MELF / MiniMELF |
+| [`sot-89`](#sot-89) | SOT-89 |
+| [`power-tab`](#power-tab) | DPAK / D²PAK (TO-252 / TO-263) |
+| [`chip-array`](#chip-array) | Chip array (resistor / capacitor network) |
+| [`aluminium-electrolytic`](#aluminium-electrolytic) | Aluminium electrolytic capacitor (V-chip) |
+| [`wound-inductor`](#wound-inductor) | Wire-wound power inductor |
+| [`lga`](#lga) | LGA (perimeter lands) |
+
+### chip-resistor
+
+Chip resistor. Rectangular two-terminal chip (EIA 01005 to 2512). Drawn with the terminals at the left and right ends, pin 1 on the left. Take L, W, H and the termination length T from the manufacturer's dimension table, with their tolerances.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Length over the terminations, along the terminal axis |
+| `W` | yes | Width, across the terminal axis |
+| `H` | yes | Height above the board (T on some datasheets) |
+| `T` | yes | Termination length from each end, on the underside (a, l1 or L2 on some datasheets) |
+
+### chip-capacitor
+
+Chip capacitor (MLCC). Rectangular two-terminal chip (EIA 01005 to 2512). Drawn with the terminals at the left and right ends, pin 1 on the left. Take L, W, H and the termination length T from the manufacturer's dimension table, with their tolerances.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Length over the terminations, along the terminal axis |
+| `W` | yes | Width, across the terminal axis |
+| `H` | yes | Height above the board (T on some datasheets) |
+| `T` | yes | Termination length from each end, on the underside (a, l1 or L2 on some datasheets) |
+
+### chip-inductor
+
+Chip inductor / ferrite bead. Rectangular two-terminal chip (EIA 01005 to 2512). Drawn with the terminals at the left and right ends, pin 1 on the left. Take L, W, H and the termination length T from the manufacturer's dimension table, with their tolerances.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Length over the terminations, along the terminal axis |
+| `W` | yes | Width, across the terminal axis |
+| `H` | yes | Height above the board (T on some datasheets) |
+| `T` | yes | Termination length from each end, on the underside (a, l1 or L2 on some datasheets) |
+
+### soic
+
+SOIC. Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the rows |
+| `E1` | yes | Body width across the rows (without leads) |
+| `E` | yes | Overall span from lead tip to lead tip |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff from the seating plane to the body's underside |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+
+### sop
+
+SOP / SSOP / TSSOP / MSOP / TSOP-II. Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the rows |
+| `E1` | yes | Body width across the rows (without leads) |
+| `E` | yes | Overall span from lead tip to lead tip |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff from the seating plane to the body's underside |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `kind` | string | no | The package family name, for the 3D model One of: `SOP`, `SSOP`, `TSSOP`, `MSOP`, `TSOP`. |
+
+### sot-23
+
+SOT-23 / SC-70 / SC-88. Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the rows |
+| `E1` | yes | Body width across the rows (without leads) |
+| `E` | yes | Overall span from lead tip to lead tip |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff from the seating plane to the body's underside |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `kind` | string | no | The package family name, for the 3D model One of: `SOT-23`, `SC-70`, `SC-88`, `SOT-26`, `SOT-363`, `TSOT-23`. |
+
+### sot-flat-lead
+
+Flat-lead SOT (SOT-563, SOT-723, SOT-23F). Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the rows |
+| `E1` | yes | Body width across the rows (without leads) |
+| `E` | yes | Overall span from lead tip to lead tip |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff from the seating plane to the body's underside |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `kind` | string | no | The package family name, for the 3D model One of: `SOT-563`, `SOT-666`, `SOT-723`, `SOT-23F`, `SC-89`, `SOT-FL`. |
+
+### sot-143
+
+SOT-143 / SOT-343. Four gull-wing leads with a wide pin 1. Draw it with pins 1 (top) and 2 on the left, 3 (bottom) and 4 on the right; pins 2, 3 and 4 sit at ±e/2 and pin 1 is e1 above pin 2.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the leads |
+| `E1` | yes | Body width (without leads) |
+| `E` | yes | Overall span from lead tip to lead tip |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff |
+| `e` | yes | Pitch between pins 3 and 4 (and from pin 2 to the centre line, doubled) |
+| `e1` | yes | Pitch from pin 2 to the wide pin 1 |
+| `b` | yes | Lead width |
+| `b1` | yes | Width of pin 1 |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Foot length (JEDEC L) |
+
+### sot-223
+
+SOT-223. Gull-wing leads on one side and a wide tab lead opposite. Draw it with the leads on the left (pin 1 at the top) and the tab on the right; the tab is pin pinsPerSide + 1.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the leads |
+| `E1` | yes | Body width (without leads) |
+| `E` | yes | Overall span from lead tip to tab tip |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `b2` | yes | Tab lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Foot length (JEDEC L) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Leads on the left side (3 for SOT-223, 5 for SOT-223-5) |
+
+### qfp
+
+QFP / LQFP / TQFP. Gull-wing leads on four sides. Draw it with pin 1 at the top of the left side, numbered counter-clockwise. D and E are the spans over the leads, D1 and E1 the body. Give D2 and E2 for an exposed pad.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Overall length over the leads, along Y (the left and right rows) |
+| `D1` | yes | Body length along Y |
+| `E` | yes | Overall width over the leads, along X (the top and bottom rows) |
+| `E1` | yes | Body width along X |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Foot length (JEDEC L) |
+| `D2` | no | Exposed pad length along Y |
+| `E2` | no | Exposed pad width along X |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `nd` | integer | yes | Leads on each of the left and right sides (JEDEC ND) |
+| `ne` | integer | yes | Leads on each of the top and bottom sides (JEDEC NE) |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
+| `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+| `kind` | string | no | The package family name, for the 3D model One of: `QFP`, `LQFP`, `TQFP`, `MQFP`, `VQFP`, `HTQFP`. |
+
+### qfn
+
+QFN. Terminals on four sides of a no-lead body. Draw it with pin 1 at the top of the left side, numbered counter-clockwise. E is the body along X, D along Y; D2 and E2 the exposed pad.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along Y |
+| `E` | yes | Body width along X |
+| `A` | yes | Height (maximum) |
+| `A1` | no | Terminal standoff |
+| `A3` | no | Lead frame thickness (for the 3D body) |
+| `e` | yes | Terminal pitch |
+| `b` | yes | Terminal width |
+| `L` | yes | Terminal length, in from the body edge |
+| `D2` | no | Exposed pad length along Y |
+| `E2` | no | Exposed pad width along X |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `nd` | integer | yes | Leads on each of the left and right sides (JEDEC ND) |
+| `ne` | integer | yes | Leads on each of the top and bottom sides (JEDEC NE) |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
+| `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+| `kind` | string | no | The package family name, for the 3D model One of: `QFN`, `VQFN`, `WQFN`, `UQFN`, `TQFN`, `MLF`. |
+
+### dfn
+
+DFN / SON. Terminals on the left and right of a no-lead body. Draw it with the rows vertical, pin 1 at the top of the left row, numbered down the left and up the right. E is the body across the rows (X), D along them (Y); D2 and E2 the exposed pad.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along Y |
+| `E` | yes | Body width along X |
+| `A` | yes | Height (maximum) |
+| `A1` | no | Terminal standoff |
+| `A3` | no | Lead frame thickness (for the 3D body) |
+| `e` | yes | Terminal pitch |
+| `b` | yes | Terminal width |
+| `L` | yes | Terminal length, in from the body edge |
+| `D2` | no | Exposed pad length along Y |
+| `E2` | no | Exposed pad width along X |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Terminal places on each side, including empty places |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
+| `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+| `kind` | string | no | The package family name, for the 3D model One of: `DFN`, `SON`, `VSON`, `WSON`, `USON`, `TDFN`, `UDFN`. |
+
+### sod
+
+SOD-123 / SOD-323 / SOD-523. Moulded diode with a lead at each end, gull-wing (SOD-123) or flat (SOD-123F, SOD-323F). Draw it with the leads at the left and right, pin 1 (cathode) on the left.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `E1` | yes | Body length between its ends (X) |
+| `D` | yes | Body width (Y) |
+| `E` | yes | Overall length from lead end to lead end (X) |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff |
+| `b` | yes | Lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Lead contact length on the board, from its outer end |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `form` | string | no | Lead form: gull-wing (default) or flat One of: `gull-wing`, `flat`. |
+| `kind` | string | no | The package name for the 3D model ("SOD-123") |
+
+### do-214
+
+DO-214 (SMA / SMB / SMC). Moulded diode with J-bend leads folded under the body (SMA, SMB, SMC). Draw it with the leads at the left and right, pin 1 (cathode) on the left. L is the lead's contact length under the body, from its outer end.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `E1` | yes | Body length between its ends (X) |
+| `D` | yes | Body width (Y) |
+| `E` | yes | Overall length from lead end to lead end (X) |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff |
+| `b` | yes | Lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Lead contact length on the board, from its outer end |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `kind` | string | no | The package name for the 3D model ("SMA") |
+
+### moulded-capacitor
+
+Moulded capacitor (tantalum / polymer). Moulded-body capacitor with terminations folded under each end. Draw it with the terminations at the left and right, pin 1 (anode, +) on the left. L, W, H the body, F the termination width, S its contact length under the body from the end.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Overall length over the terminations (X) |
+| `W` | yes | Body width (Y) |
+| `H` | yes | Height (maximum) |
+| `F` | yes | Termination width |
+| `S` | yes | Termination contact length under the body, from the end |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `dielectric` | string | no | Sets the 3D body's colours: tantalum (default), polymer or niobium One of: `tantalum`, `polymer`, `niobium`. |
+| `caseCode` | string | no | The EIA case code ("3528-21") |
+
+### melf
+
+MELF / MiniMELF. Cylindrical part with an end cap at each end. Draw it lying along X, pin 1 on the left. Set polarised for diodes (pin 1 = cathode).
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Overall length (X) |
+| `D` | yes | Diameter |
+| `T` | yes | End cap length |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `polarised` | boolean | no | Whether pin 1 is marked (diodes); default false |
+
+### sot-89
+
+SOT-89. Flat leads on one side, the centre lead running under the body to a tab on the other. Draw it with the leads on the left (pin 1 at the top) and the tab on the right. E is the overall length from lead tips to tab end, E1 the body, L how far the leads stand out of the body.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the row of leads (Y) |
+| `E1` | yes | Body width from the lead side to the tab side (X) |
+| `E` | yes | Overall length from the lead tips to the tab end (X; HE) |
+| `A` | yes | Height (maximum) |
+| `e` | yes | Lead pitch |
+| `b` | yes | Outer lead width |
+| `b1` | yes | Centre lead width |
+| `b2` | yes | Tab width (D1 on some drawings) |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | How far the leads stand out of the body |
+| `L1` | no | The tab land's contact length from the tab end inwards, including the paddle under the body (default: the tab protrusion plus three quarters of E1) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `leads` | integer | no | Number of leads (odd; the centre one carries the tab); default 3 |
+
+### power-tab
+
+DPAK / D²PAK (TO-252 / TO-263). Gull-wing leads on one side and a heat-sink tab on the other. Draw it with the leads on the left (place 1 at the top) and the tab on the right. D is the body length from the lead side to the tab side, H the overall length from lead tips to tab end, L3 how far the tab stands out of the body, D1 the tab's exposed underside.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length from the lead side to the tab side (X) |
+| `E` | yes | Body width along the row of leads (Y) |
+| `H` | yes | Overall length from the lead tips to the tab end (X) |
+| `A` | yes | Height (maximum) |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Foot length (JEDEC L) |
+| `b3` | yes | Tab width (Y; E1 on some drawings) |
+| `c2` | no | Tab thickness (for the 3D body) |
+| `L3` | yes | How far the tab stands out of the body |
+| `D1` | yes | Length of the tab's exposed underside, from its end inwards |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `leads` | integer | yes | Number of lead places, including a cut one |
+| `cutLead` | integer | no | The place (1 at the top) whose lead is cut to a stub, if any |
+| `tabPin` | string | no | The tab's pin number (default: the cut lead's number, else one past the last lead) |
+| `kind` | string | no | The package name for the 3D model One of: `TO-252`, `TO-263`, `TO-268`, `DPAK`, `D2PAK`, `D3PAK`. |
+
+### chip-array
+
+Chip array (resistor / capacitor network). Chip array with terminations along both long sides. Draw it with the rows vertical, pin 1 at the top of the left row. E is the width across the rows (X), D the length along them (Y), L how far each termination reaches in from the edge on the underside.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Length along the rows (Y) |
+| `E` | yes | Width across the rows (X) |
+| `A` | yes | Height (maximum) |
+| `e` | yes | Termination pitch |
+| `b` | yes | Termination width |
+| `L` | yes | Termination length on the underside, in from the edge |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Terminations on each side |
+| `style` | string | no | convex (default: terminations wrap the straight edge) or concave (terminations in half-round notches) One of: `convex`, `concave`. |
+
+### aluminium-electrolytic
+
+Aluminium electrolytic capacitor (V-chip). Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Can diameter |
+| `H` | yes | Overall height |
+| `A` | yes | Seat plate side (square) |
+| `C` | yes | Overall length over the terminals (X) |
+| `W` | yes | Terminal width |
+| `P` | yes | Gap between the terminals' inner ends |
+
+### wound-inductor
+
+Wire-wound power inductor. Power inductor with a terminal under each end, shielded (ferrite block) or unshielded (drum core). Draw it with the terminals at the left and right. L the length over the terminals, W the width, H the height, b the terminal width, T the terminal length under the body from each end.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Length over the terminals (X) |
+| `W` | yes | Width (Y) |
+| `H` | yes | Height (maximum) |
+| `b` | yes | Terminal width |
+| `T` | yes | Terminal length under the body, from each end |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `style` | string | no | shielded (default) or unshielded One of: `shielded`, `unshielded`. |
+
+### lga
+
+LGA (perimeter lands). Lands on the underside along the edges, stopping short of them. Draw it with pin 1 at the top of the left side, numbered counter-clockwise; nd lands on each of the left and right sides, ne on the top and bottom (0 for two rows). L1 is how far the lands stop short of the edge.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along Y |
+| `E` | yes | Body width along X |
+| `A` | yes | Height (maximum) |
+| `e` | yes | Land pitch |
+| `b` | yes | Land width |
+| `L` | yes | Land length |
+| `L1` | no | How far the lands stop short of the body edge |
+| `D2` | no | Central pad length along Y |
+| `E2` | no | Central pad width along X |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `nd` | integer | yes | Lands on each of the left and right sides |
+| `ne` | integer | no | Lands on each of the top and bottom sides (0 for none) |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
+| `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+
+## Pin roles
+
+A pin's `role` decides where the symbol puts it. Bus roles may name the signal (`bus.spi.sck`,
+`bus.i2c.sda`), which orders the bus's pins canonically. A pin without a role is classified
+from its name; the report lists every such decision, and a name the classifier cannot
+settle is an error asking for the role.
+
+| Role | Side | Zone | Meaning |
+|---|---|---|---|
+| `power.in` | left | upper | Supply input (VIN, VDD, VCC) |
+| `power.in.analog` | left | upper | Analog supply input (AVDD, VDDA) |
+| `power.in.io` | left | upper | I/O supply input (VDDIO, VIO) |
+| `power.core` | left | upper | Core regulator capacitor of a microcontroller (VCAP, DECOUPLE, VDDCORE); v2 puts 523 of 527 VCAP pins here |
+| `power.ref` | left | upper | Reference voltage input (VREF, REFIN) |
+| `control.enable` | left | middle | Enable or shutdown (EN, SHDN, CE) |
+| `control.reset` | left | middle | Reset (RST, NRST, MR) |
+| `control.other` | left | middle | Other control input (WAKE, LATCH, LE) |
+| `signal.in` | left | middle | Digital input |
+| `analog.in` | left | middle | Analog input (AIN, IN+, IN−, SENSE) |
+| `rf.in` | left | middle | RF input (RFIN, LNA_IN) |
+| `clock.in` | left | middle | Clock input (CLKIN, SYNC) |
+| `clock.xtal` | left | middle | Crystal connection (XIN, XOUT, OSC_IN) |
+| `config.mode` | left | lower | Mode select (MODE, BOOT0) |
+| `config.strap` | left | lower | Configuration strap or setting component (ADDR, ILIM, RT, SS, COMP) |
+| `ground` | left | lower | Ground (GND, VSS) |
+| `ground.analog` | left | lower | Analog ground (AGND, VSSA) |
+| `ground.power` | left | lower | Power ground (PGND) |
+| `power.negative` | left | lower | Negative supply (VEE, V−) |
+| `thermal` | left | lower | Exposed or thermal pad (EP, PAD) |
+| `power.out` | right | upper | Supply output (VOUT, OUT) |
+| `power.switch` | right | upper | Switch node (SW, LX, PH) |
+| `power.boot` | right | upper | Bootstrap capacitor (BOOT, BST, CB) |
+| `feedback` | right | upper | Feedback or output sense (FB, VSENSE, VOS) |
+| `signal.out` | right | middle | Digital output |
+| `analog.out` | right | middle | Analog output (AOUT, DAC) |
+| `signal.bidir` | right | middle | Bidirectional signal |
+| `rf` | right | middle | RF port or output (ANT, RFOUT, RFIO) |
+| `io.port` | right | middle | General-purpose I/O port pin (PA0, P1_3, GPIO5) |
+| `clock.out` | right | middle | Clock output (CLKOUT, MCO) |
+| `bus.spi` | right | middle | SPI (SCK, MOSI/SDI, MISO/SDO, CS) |
+| `bus.qspi` | right | middle | Quad SPI (CLK, IO0–IO3, CS) |
+| `bus.i2c` | right | middle | I²C / SMBus (SCL, SDA) |
+| `bus.uart` | right | middle | UART (TX, RX, RTS, CTS) |
+| `bus.usb` | right | middle | USB (D+, D−, VBUS, ID) |
+| `bus.can` | right | middle | CAN (CANH, CANL, TXD, RXD) |
+| `bus.i2s` | right | middle | I²S / audio serial (BCLK, LRCLK, SDIN, SDOUT, MCLK) |
+| `bus.other` | right | middle | Another serial or parallel bus |
+| `debug` | right | middle | Debug and programming (SWDIO, SWCLK, TCK, TMS) |
+| `status.out` | right | middle | Status or interrupt output (PG, FAULT, INT, ALERT) |
+| `power.decouple` | right | lower | Decoupling or noise-reduction capacitor of a regulator or reference (BYP, NR, CAP) |
+| `nc` | right | lower | Not connected (NC, DNC) |
+
+## Symbol layouts
+
+| Layout | Draws |
+|---|---|
+| `auto` | The same as rectangle. |
+| `rectangle` | A rectangular body: supplies top left, grounds and straps bottom left, inputs left, outputs right. Parts with more pins than symbol.maxPinsPerSide on a side are split, the system pins on part 1 and I/O ports on further parts. |
+| `logic` | A rectangle in which each gate's inputs sit level with its outputs, gates one under another. A gate is a pin's group, or the number in its name (1A, A1, 1Y). On a logic part A–F are read as inputs, Y and Q as outputs and OE and G as output enables. |
+| `opamp` | One triangle per amplifier: + above −, the output at the apex, the supplies on part 1's slopes. Inputs are found by + or − in the name (IN+, +INA, IN1−, VIN−) or INP/INN; outputs by OUT (OUTA, 1OUT). Not-connected pins are hidden; other pins go on a last, rectangular part. |
+| `comparator` | The same as opamp. |

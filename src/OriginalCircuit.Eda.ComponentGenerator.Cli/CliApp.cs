@@ -34,6 +34,8 @@ public static class CliApp
               List the package families and the dimensions each reads.
           ocgen schema
               Print the JSON Schema of the definition format.
+          ocgen reference
+              Print the definition reference (families, pin roles, symbol layouts) as Markdown.
           ocgen profile
               Print the built-in style profile as JSON (a starting point for --profile).
           ocgen inspect <file.PcbLib|file.SchLib> [--all]
@@ -76,6 +78,7 @@ public static class CliApp
                 "families" => Families(options, stdout),
                 "profile" => Profile(stdout),
                 "schema" => Schema(stdout),
+                "reference" => Reference(stdout),
                 "inspect" => await InspectAsync(options, stdout, stderr).ConfigureAwait(false),
                 _ => Fail(stderr, $"Unknown command '{args[0]}'.\n\n{Help}"),
             };
@@ -204,6 +207,12 @@ public static class CliApp
         {
             stdout.WriteLine($"  {issue}");
         }
+    }
+
+    private static int Reference(TextWriter stdout)
+    {
+        stdout.Write(ReferenceDocs.Generate());
+        return Ok;
     }
 
     private static int Schema(TextWriter stdout)
