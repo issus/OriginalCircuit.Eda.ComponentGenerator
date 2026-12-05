@@ -1,0 +1,263 @@
+@page "/"
+@using OriginalCircuit.Eda.ComponentGenerator.Packages
+@using OriginalCircuit.Eda.ComponentGenerator.Preview
+@using OriginalCircuit.Eda.ComponentGenerator.Symbols
+@using OriginalCircuit.Eda.ComponentGenerator.Validation
+@inject GeneratorService Generator
+
+<PageTitle>Component generator</PageTitle>
+
+<div class="workspace">
+    <section class="editor">
+        <div class="toolbar">
+            <label>
+                Start from
+                <select @onchange="LoadExampleAsync">
+                    <option value="">—</option>
+                    <option value="@NewDefinition">A new definition</option>
+                    @foreach (string name in Catalog.ExampleNames())
+                    {
+                        <option value="@name">@name</option>
+                    }
+                </select>
+            </label>
+            <label class="file">
+                Open a definition
+                <InputFile OnChange="OpenFileAsync" accept=".json,application/json" />
+            </label>
+        </div>
+
+        <fieldset>
+            <legend>Outputs</legend>
+            @foreach ((string id, string label) in Outputs)
+            {
+                <label class="check"><input type="checkbox" checked="@_draft.HasOutput(id)" @onchange="e => Change(() => _draft.SetOutput(id, e.Value is true))" /> @label</label>
+            }
+        </fieldset>
+
+        <fieldset>
+            <legend>Part</legend>
+            <div class="grid2">
+                @foreach ((string field, string label) in PartFields)
+                {
+                    <label>@label <input value="@_draft.Part(field)" @onchange="e => Change(() => _draft.SetPart(field, e.Value as string))" /></label>
+                }
+            </div>
+        </fieldset>
+
+        @if (_draft.HasOutput("pcblib") || _draft.HasOutput("step"))
+        {
+            <fieldset>
+                <legend>Package</legend>
+                <div class="grid2">
+                    <label>
+                        Family
+                        <select value="@_draft.Family" @onchange="e => Change(() => _draft.SetFamily(e.Value as string ?? string.Empty))">
+                            <option value="">—</option>
+                            @foreach (PackageFamily f in PackageFamilies.All)
+                            {
+                                <option value="@f.Id">@f.Title</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Package name <input value='@_draft.Package("name")' placeholder="SOIC-8" @onchange='e => Change(() => _draft.SetPackage("name", e.Value as string))' /></label>
+                    <label>Package code <input value='@_draft.Package("code")' placeholder="D0008A" @onchange='e => Change(() => _draft.SetPackage("code", e.Value as string))' /></label>
+                    @if (_family is not null)
+                    {
+                        <label>
+                            Pin 1 in the tape or tray
+                            <select value="@_draft.Pin1" @onchange="e => Change(() => _draft.SetPin1(e.Value as string))">
+                                <option value="">—</option>
+                                @foreach (string p in _family.IsTwoTerminal ? Sides : Corners)
+                                {
+                                    <option value="@p">@p</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                </div>
+
+                @if (_family is not null)
+                {
+                    <p class="hint">@_family.Description</p>
+                    <div class="dims">
+                        <table>
+                            <thead><tr><th></th><th>min</th><th>nom</th><th>max</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (DimensionSpec d in _family.Dimensions)
+                                {
+                                    DimensionText value = _draft.Dimension(d.Name);
+                                    <tr>
+                                        <th>@d.Name</th>
+                                        <td><input class="num" value="@value.Min" @onchange="e => SetDimension(d.Name, value with { Min = e.Value as string ?? string.Empty })" /></td>
+                                        <td><input class="num" value="@value.Nom" @onchange="e => SetDimension(d.Name, value with { Nom = e.Value as string ?? string.Empty })" /></td>
+                                        <td><input class="num" value="@value.Max" @onchange="e => SetDimension(d.Name, value with { Max = e.Value as string ?? string.Empty })" /></td>
+                                        <td class="desc">@(d.Required ? "" : "(optional) ")@d.Description</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (PackageDiagrams.Svg(_family.Id) is string diagram)
+                        {
+                            <img class="diagram" alt="What the dimensions measure" src="@DataUri("image/svg+xml", System.Text.Encoding.UTF8.GetBytes(diagram))" />
+                        }
+                    </div>
+                    @if (_family.Parameters.Count > 0)
+                    {
+                        <div class="grid2">
+                            @foreach (ParameterSpec p in _family.Parameters)
+                            {
+                                <label title="@p.Description">
+                                    @p.Name @(p.Required ? "" : "(optional)")
+                                    @if (p.Allowed is { Count: > 0 } allowed)
+                                    {
+                                        <select value="@_draft.Parameter(p.Name)" @onchange="e => SetParameter(p, e.Value as string)">
+                                            <option value="">—</option>
+                                            @foreach (string a in allowed)
+                                            {
+                                                <option value="@a">@a</option>
+                                            }
+                                        </select>
+                                    }
+                                    else
+                                    {
+                                        <input value="@_draft.Parameter(p.Name)" placeholder="@(p.Type == ParameterType.IntegerList ? "5, 6" : "")" @onchange="e => SetParameter(p, e.Value as string)" />
+                                    }
+                                    <small>@p.Description</small>
+                                </label>
+                            }
+                        </div>
+                    }
+                }
+            </fieldset>
+        }
+
+        @if (_draft.HasOutput("schlib"))
+        {
+            <fieldset>
+                <legend>Symbol</legend>
+                <div class="grid2">
+                    <label>
+                        Layout
+                        <select value='@_draft.Symbol("layout")' @onchange='e => Change(() => _draft.SetSymbol("layout", e.Value as string))'>
+                            <option value="">rectangle</option>
+                            @foreach ((string id, string _) in Catalog.Layouts().Where(l => l.Id is not ("auto" or "rectangle")))
+                            {
+                                <option value="@id">@id</option>
+                            }
+                        </select>
+                    </label>
+                    @if (!_draft.HasOutput("pcblib"))
+                    {
+                        <label>Existing footprint <input value='@_draft.Symbol("footprint")' @onchange='e => Change(() => _draft.SetSymbol("footprint", e.Value as string))' /></label>
+                    }
+                </div>
+
+                <label class="block">
+                    Paste pins: one per line, the number then the name, optionally a role and a description (tab, comma or space separated)
+                    <textarea rows="6" @bind="_pinText" placeholder="@PinPlaceholder"></textarea>
+                </label>
+                <button type="button" @onclick="ApplyPins">Replace the pins</button>
+                @foreach (string error in _pinErrors)
+                {
+                    <p class="error">@error</p>
+                }
+
+                @if (_draft.Pins.Count > 0)
+                {
+                    <table class="pins">
+                        <thead><tr><th>Pin</th><th>Name</th><th>Role</th></tr></thead>
+                        <tbody>
+                            @for (int i = 0; i < _draft.Pins.Count; i++)
+                            {
+                                int index = i;
+                                (string number, string name, string role) = _draft.Pins[i];
+                                <tr>
+                                    <td>@number</td>
+                                    <td>@name</td>
+                                    <td>
+                                        <select value="@role" @onchange="e => Change(() => _draft.SetPinRole(index, e.Value as string))">
+                                            <option value="">(from the name)</option>
+                                            @if (role.Length > 0 && Roles.All.All(r => r.Id != role))
+                                            {
+                                                <option value="@role">@role</option>
+                                            }
+                                            @foreach (PinRole r in Roles.All)
+                                            {
+                                                <option value="@r.Id" title="@r.Description">@r.Id</option>
+                                            }
+                                        </select>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </fieldset>
+        }
+
+        <details>
+            <summary>Definition JSON</summary>
+            <p class="hint">Everything the form shows, and anything it does not (land patterns, pin placements). Edit and apply to replace the definition.</p>
+            <textarea class="json" rows="20" @bind="_json" spellcheck="false"></textarea>
+            <button type="button" @onclick="ApplyJson">Apply the JSON</button>
+            @if (_jsonError is not null)
+            {
+                <p class="error">@_jsonError</p>
+            }
+        </details>
+
+        @foreach (string error in _formErrors)
+        {
+            <p class="error">@error</p>
+        }
+    </section>
+
+    <section class="results">
+        <div class="toolbar">
+            <form method="post" action="api/v1/generate" enctype="multipart/form-data" target="_blank">
+                <textarea name="definition" hidden>@_json</textarea>
+                <button type="submit" disabled="@(!_success)">Download the files</button>
+                @if (_draft.HasOutput("schlib") && !_draft.HasOutput("pcblib"))
+                {
+                    <label class="file" title="A PcbLib holding the existing footprint, to check the pins against its pads">
+                        Check against
+                        <input type="file" name="footprintLibrary" accept=".PcbLib" />
+                    </label>
+                }
+            </form>
+            <a class="button" download="@JsonFileName" href="@DataUri("application/json", System.Text.Encoding.UTF8.GetBytes(_json))">Save the JSON</a>
+            <label class="check"><input type="checkbox" checked="@_show3d" @onchange="e => { _show3d = e.Value is true; Schedule(); }" /> Show the 3D model</label>
+        </div>
+
+        @if (_busy)
+        {
+            <p class="status">Generating…</p>
+        }
+
+        @if (_message is not null)
+        {
+            <p class="error">@_message</p>
+        }
+
+        @if (_issues.Count > 0)
+        {
+            <ul class="issues">
+                @foreach (Issue issue in _issues)
+                {
+                    <li class="@issue.Severity.ToString().ToLowerInvariant()"><span class="path">@(issue.Path.Length > 0 ? issue.Path : "definition")</span> @issue.Message</li>
+                }
+            </ul>
+        }
+
+        <div class="previews">
+            @foreach (PreviewImage image in _previews)
+            {
+                <figure>
+                    <img alt="@Caption(image)" src="@DataUri(image.MediaType, image.Content)" />
+                    <figcaption>@Caption(image)</figcaption>
+                </figure>
+            }
+        </div>
+    </section>
+</div>

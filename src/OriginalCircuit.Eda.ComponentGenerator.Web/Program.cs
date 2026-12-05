@@ -17,6 +17,12 @@ builder.WebHost.ConfigureKestrel(k =>
 });
 
 builder.Services.AddSingleton<GeneratorService>();
+
+// The browser UI: interactive server rendering, so it calls the generator directly and needs no
+// JavaScript toolchain. Messages from the browser can carry a whole definition.
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents()
+    .AddHubOptions(o => o.MaximumReceiveMessageSize = limits.MaxDefinitionBytes + (64 * 1024));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<BusyExceptionHandler>();
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -56,10 +62,14 @@ WebApplication app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseRateLimiter();
+app.UseAntiforgery();
 
 app.MapGet("/health", () => TypedResults.Ok("ok"));
 app.MapComponentApi();
 app.MapMcp("/mcp").RequireRateLimiting(ApiEndpoints.GenerationPolicy);
+app.MapStaticAssets();
+app.MapRazorComponents<OriginalCircuit.Eda.ComponentGenerator.Web.Components.App>()
+    .AddInteractiveServerRenderMode();
 
 app.Run();
 
