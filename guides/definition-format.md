@@ -221,6 +221,7 @@ it. `rotation` (degrees counter-clockwise from IPC zero orientation) may be give
 ocgen validate part.json                         # check without generating
 ocgen generate part.json -o out/                 # write the requested files
 ocgen generate symbol.json --footprints lib.PcbLib  # check a symbol against an existing footprint
+ocgen batch definitions/ -o library/             # regenerate every definition under a folder
 ocgen families                                   # list the package families
 ocgen reference                                  # the reference, as Markdown
 ocgen schema                                     # the JSON Schema

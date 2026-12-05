@@ -29,10 +29,14 @@ public static class CliApp
               Generate the outputs each definition asks for into <dir> (default: the current directory).
               --footprints: the PcbLib holding the existing footprint a symbol-only definition names, to
               check its pins against (default: the definition's symbol.footprintLibrary).
+          ocgen batch <folder> [-o <dir>] [--profile <profile.json>] [--jobs <n>] [--json]
+              Regenerate a library: every definition (*.json) under <folder>, each written to the same
+              relative folder under <dir>, several at a time. A definition's symbol.footprintLibrary is
+              read relative to it.
           ocgen preview <definition.json>... [-o <dir>] [--profile <profile.json>] [--no-model]
               Draw what each definition generates: SVG of every symbol part and footprint, PNG of the 3D model.
           ocgen validate <definition.json>... [--profile <profile.json>] [--json]
-              Check definitions without generating.
+              Check definitions as generation does (every error it would report), without writing files.
           ocgen families [--json]
               List the package families and the dimensions each reads.
           ocgen schema
@@ -76,9 +80,10 @@ public static class CliApp
         {
             return args[0] switch
             {
-                "generate" => await GenerateAsync(options, stdout, stderr, write: true).ConfigureAwait(false),
-                "preview" => await GenerateAsync(options, stdout, stderr, write: true, preview: true).ConfigureAwait(false),
-                "validate" => await GenerateAsync(options, stdout, stderr, write: false).ConfigureAwait(false),
+                "generate" => await GenerateAsync(options, stdout, stderr, Mode.Generate).ConfigureAwait(false),
+                "batch" => await BatchAsync(options, stdout, stderr).ConfigureAwait(false),
+                "preview" => await GenerateAsync(options, stdout, stderr, Mode.Preview).ConfigureAwait(false),
+                "validate" => await GenerateAsync(options, stdout, stderr, Mode.Validate).ConfigureAwait(false),
                 "families" => Families(options, stdout),
                 "profile" => Profile(stdout),
                 "schema" => Schema(stdout),
@@ -103,13 +108,90 @@ public static class CliApp
         return Usage;
     }
 
-    private static async Task<int> GenerateAsync(Options options, TextWriter stdout, TextWriter stderr, bool write, bool preview = false)
+    private enum Mode
+    {
+        Validate,
+        Generate,
+        Preview,
+    }
+
+    /// <summary>What happened to one definition.</summary>
+    private sealed record FileResult(string File, bool Success, IReadOnlyList<string> Written, IReadOnlyList<Issue> Issues, string? Error = null);
+
+    private static async Task<int> GenerateAsync(Options options, TextWriter stdout, TextWriter stderr, Mode mode)
     {
         if (options.Files.Count == 0)
         {
             return Fail(stderr, "Give at least one definition file.");
         }
 
+        if (await GeneratorAsync(options, stderr).ConfigureAwait(false) is not ComponentGenerator generator)
+        {
+            return Usage;
+        }
+
+        string outDir = Path.GetFullPath(options.Output ?? Directory.GetCurrentDirectory());
+        var results = new List<FileResult>();
+        foreach (string file in options.Files)
+        {
+            FileResult result = await ProcessAsync(generator, file, outDir, mode, options).ConfigureAwait(false);
+            if (result.Error is not null && result.Issues.Count == 0)
+            {
+                return Fail(stderr, result.Error);
+            }
+
+            results.Add(result);
+        }
+
+        Report(results, mode, options, stdout);
+        return results.All(r => r.Success) ? Ok : Invalid;
+    }
+
+    /// <summary>
+    /// Regenerates a library: every definition under a folder (any *.json but manifests), each
+    /// written to the same relative folder under the output, several at a time.
+    /// </summary>
+    private static async Task<int> BatchAsync(Options options, TextWriter stdout, TextWriter stderr)
+    {
+        if (options.Files.Count != 1 || !Directory.Exists(options.Files[0]))
+        {
+            return Fail(stderr, "Give one folder of definitions.");
+        }
+
+        if (await GeneratorAsync(options, stderr).ConfigureAwait(false) is not ComponentGenerator generator)
+        {
+            return Usage;
+        }
+
+        string root = Path.GetFullPath(options.Files[0]);
+        string outRoot = Path.GetFullPath(options.Output ?? Directory.GetCurrentDirectory());
+        string[] files = Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories)
+            .Where(f => !f.EndsWith(".manifest.json", StringComparison.OrdinalIgnoreCase))
+            .Where(f => !Path.GetFullPath(f).StartsWith(outRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal) || outRoot == root)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        var results = new FileResult[files.Length];
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, files.Length),
+            new ParallelOptions { MaxDegreeOfParallelism = options.Jobs ?? Environment.ProcessorCount },
+            async (i, _) =>
+            {
+                string relative = Path.GetRelativePath(root, Path.GetDirectoryName(files[i])!);
+                string outDir = Path.GetFullPath(Path.Combine(outRoot, relative));
+                results[i] = await ProcessAsync(generator, files[i], outDir, Mode.Generate, options).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+
+        Report(results, Mode.Generate, options, stdout);
+        if (!options.Json)
+        {
+            stdout.WriteLine($"{results.Count(r => r.Success)} of {results.Length} definitions generated, {results.Count(r => !r.Success)} failed.");
+        }
+
+        return results.All(r => r.Success) ? Ok : Invalid;
+    }
+
+    private static async Task<ComponentGenerator?> GeneratorAsync(Options options, TextWriter stderr)
+    {
         StyleProfile profile = new();
         if (options.Profile is string profilePath)
         {
@@ -119,74 +201,82 @@ public static class CliApp
             }
             catch (JsonException ex)
             {
-                return Fail(stderr, $"{profilePath}: {ex.Message}");
+                Fail(stderr, $"{profilePath}: {ex.Message}");
+                return null;
             }
         }
 
-        var generator = new ComponentGenerator(profile);
-        string outDir = Path.GetFullPath(options.Output ?? Directory.GetCurrentDirectory());
-        bool anyInvalid = false;
-        var results = new List<object>();
-        foreach (string file in options.Files)
+        return new ComponentGenerator(profile);
+    }
+
+    /// <summary>Generates one definition and, unless only validating, writes its files or previews.</summary>
+    private static async Task<FileResult> ProcessAsync(ComponentGenerator generator, string file, string outDir, Mode mode, Options options)
+    {
+        string json;
+        GenerationInputs? inputs;
+        try
         {
-            string json = await File.ReadAllTextAsync(file).ConfigureAwait(false);
-            if (!write)
+            json = await File.ReadAllTextAsync(file).ConfigureAwait(false);
+            inputs = await InputsAsync(file, json, options).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new FileResult(file, false, [], [], ex.Message);
+        }
+
+        // Validation runs the whole generation, so it reports every error generation would.
+        GenerationResult result = await generator.GenerateAsync(json, inputs).ConfigureAwait(false);
+        var written = new List<string>();
+        if (result.Success && mode != Mode.Validate)
+        {
+            Directory.CreateDirectory(outDir);
+            IEnumerable<(string Name, byte[] Content)> outputs = mode == Mode.Preview
+                ? (await PreviewRenderer.RenderAsync(result.Files, new PreviewOptions { Model = !options.NoModel }).ConfigureAwait(false)).Select(p => (PreviewName(p), p.Content))
+                : result.Files.Select(f => (f.Name, f.Content));
+            foreach ((string name, byte[] content) in outputs)
             {
-                IReadOnlyList<Issue> issues = generator.Validate(json);
-                bool valid = issues.All(i => i.Severity != IssueSeverity.Error);
-                anyInvalid |= !valid;
-                results.Add(new { file, valid, issues });
-                if (!options.Json)
+                string path = Path.GetFullPath(Path.Combine(outDir, name));
+                if (!path.StartsWith(outDir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                 {
-                    stdout.WriteLine($"{file}: {(valid ? "valid" : "invalid")}");
-                    WriteIssues(stdout, issues);
+                    return new FileResult(file, false, written, result.Issues, $"Refusing to write outside the output directory: {name}");
                 }
 
-                continue;
-            }
-
-            GenerationInputs? inputs = await InputsAsync(file, json, options).ConfigureAwait(false);
-            GenerationResult result = await generator.GenerateAsync(json, inputs).ConfigureAwait(false);
-            anyInvalid |= !result.Success;
-            var written = new List<string>();
-            if (result.Success)
-            {
-                Directory.CreateDirectory(outDir);
-                IEnumerable<(string Name, byte[] Content)> outputs = preview
-                    ? (await PreviewRenderer.RenderAsync(result.Files, new PreviewOptions { Model = !options.NoModel }).ConfigureAwait(false)).Select(p => (PreviewName(p), p.Content))
-                    : result.Files.Select(f => (f.Name, f.Content));
-                foreach ((string name, byte[] content) in outputs)
-                {
-                    string path = Path.GetFullPath(Path.Combine(outDir, name));
-                    if (!path.StartsWith(outDir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-                    {
-                        return Fail(stderr, $"Refusing to write outside the output directory: {name}");
-                    }
-
-                    await File.WriteAllBytesAsync(path, content).ConfigureAwait(false);
-                    written.Add(path);
-                }
-            }
-
-            results.Add(new { file, success = result.Success, files = written, issues = result.Issues });
-            if (!options.Json)
-            {
-                stdout.WriteLine($"{file}: {(result.Success ? "generated" : "failed")}");
-                foreach (string path in written)
-                {
-                    stdout.WriteLine($"  wrote {path}");
-                }
-
-                WriteIssues(stdout, result.Issues);
+                await File.WriteAllBytesAsync(path, content).ConfigureAwait(false);
+                written.Add(path);
             }
         }
 
+        return new FileResult(file, result.Success, written, result.Issues);
+    }
+
+    private static void Report(IEnumerable<FileResult> results, Mode mode, Options options, TextWriter stdout)
+    {
         if (options.Json)
         {
-            stdout.WriteLine(JsonSerializer.Serialize(results, s_json));
+            stdout.WriteLine(JsonSerializer.Serialize(
+                results.Select(r => mode == Mode.Validate
+                    ? (object)new { file = r.File, valid = r.Success, issues = r.Issues, error = r.Error }
+                    : new { file = r.File, success = r.Success, files = r.Written, issues = r.Issues, error = r.Error }),
+                s_json));
+            return;
         }
 
-        return anyInvalid ? Invalid : Ok;
+        foreach (FileResult r in results)
+        {
+            string outcome = mode == Mode.Validate ? (r.Success ? "valid" : "invalid") : (r.Success ? "generated" : "failed");
+            stdout.WriteLine($"{r.File}: {outcome}");
+            if (r.Error is not null)
+            {
+                stdout.WriteLine($"  {r.Error}");
+            }
+
+            foreach (string path in r.Written)
+            {
+                stdout.WriteLine($"  wrote {path}");
+            }
+
+            WriteIssues(stdout, r.Issues);
+        }
     }
 
     /// <summary>
@@ -316,6 +406,8 @@ public static class CliApp
 
         public string? Footprints { get; private set; }
 
+        public int? Jobs { get; private set; }
+
         public static Options Parse(string[] args, out string? error)
         {
             var o = new Options();
@@ -350,6 +442,15 @@ public static class CliApp
                         }
 
                         o.Footprints = args[i];
+                        break;
+                    case "--jobs":
+                        if (++i >= args.Length || !int.TryParse(args[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int jobs) || jobs < 1)
+                        {
+                            error = "--jobs needs a whole number of at least 1.";
+                            return o;
+                        }
+
+                        o.Jobs = jobs;
                         break;
                     case "--json":
                         o.Json = true;
