@@ -25,6 +25,10 @@ public static class PackageFamilies
         new MelfFamily(),
         new Sot89Family(),
         new PowerTabFamily(),
+        new ChipArrayFamily(),
+        new AluminiumElectrolyticFamily(),
+        new WoundInductorFamily(),
+        new LgaFamily(),
     ];
 
     private static readonly Dictionary<string, PackageFamily> s_byId = s_all.ToDictionary(f => f.Id, StringComparer.Ordinal);

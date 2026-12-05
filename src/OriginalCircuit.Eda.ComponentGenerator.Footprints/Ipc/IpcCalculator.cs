@@ -98,10 +98,12 @@ public static class IpcCalculator
         double g = sMax - (2 * jh) - Rss(sTolRms, f, p);
         double zr = Snap.Up(z, goals.Round.Outer);
         double gr = Snap.Down(g, goals.Round.Inner);
-        if (gr < 0 && !row.IsTab)
+        // Opposite lands must keep the minimum copper gap across the centre (tabs may cross it).
+        string raised = "";
+        if (gr < style.MinPadSpacing - 1e-9 && !row.IsTab)
         {
-            issues.Warning("package", $"The {row.Side.ToString().ToLowerInvariant()} lands' inner extent G = {Fmt(gr)} is negative; limited to 0.");
-            gr = 0;
+            raised = $" (G raised to the {Fmt(style.MinPadSpacing)} minimum pad spacing)";
+            gr = Snap.Up(style.MinPadSpacing, 0.01);
         }
 
         double pitch = row.Pitch ?? double.PositiveInfinity;
@@ -123,7 +125,7 @@ public static class IpcCalculator
         string explanation =
             $"Table {goals.Table}: JT={Fmt(jt)} JH={Fmt(jh)}{(underBody ? " (heel under body)" : "")} JS={Fmt(js)}; " +
             $"L={Fmt(l.Min)}..{Fmt(l.Max)} T={Fmt(t.Min)}..{Fmt(t.Max)} Smin={Fmt(sMin)} Stol(RMS)={Fmt(sTolRms)}; " +
-            $"Z={Fmt(z)}→{Fmt(zr)} G={Fmt(g)}→{Fmt(gr)}";
+            $"Z={Fmt(z)}→{Fmt(zr)} G={Fmt(g)}→{Fmt(gr)}{raised}";
         return new RowLand(row, Snap.Clean(gr / 2), Snap.Clean(zr / 2), widths, goals, explanation);
     }
 

@@ -102,9 +102,38 @@ internal static class LeadedBodies
         TabPin = Str(p, "tabPin"),
     };
 
+    public static PackageTemplate ChipArray(PackageDefinition p, string name, Palette palette) => new ChipArray
+    {
+        Name = name,
+        Style = Str(p, "style") == "concave" ? ChipArrayStyle.Concave : ChipArrayStyle.Convex,
+        D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), Pitch = D(p, "e"), PinsPerSide = Int(p, "pinsPerSide"),
+        LeadWidth = D(p, "b"), L = D(p, "L"),
+    };
+
+    public static PackageTemplate Electrolytic(PackageDefinition p, string name, Palette palette) => new AluminiumElectrolytic
+    {
+        Name = name,
+        D = D(p, "D"), H = D(p, "H"), A = D(p, "A"), C = D(p, "C"), W = D(p, "W"), P = D(p, "P"),
+    };
+
+    public static PackageTemplate WoundInductor(PackageDefinition p, string name, Palette palette) => new WireWoundInductor
+    {
+        Name = name,
+        Style = Str(p, "style") == "unshielded" ? InductorStyle.Unshielded : InductorStyle.Shielded,
+        L = D(p, "L"), W = D(p, "W"), H = D(p, "H"), TerminalWidth = D(p, "b"), TerminalLength = D(p, "T"),
+    };
+
+    public static PackageTemplate Lga(PackageDefinition p, string name, Palette palette) => new Lga
+    {
+        Name = name,
+        D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), Pitch = D(p, "e"),
+        ND = Int(p, "nd"), NE = Int(p, "ne"), LeadWidth = D(p, "b"), L = D(p, "L"), EdgeInset = Opt(p, "L1"),
+        D2 = Opt(p, "D2"), E2 = Opt(p, "E2"),
+    };
+
     /// <summary>Whether the template can model the definition (the quad templates have no omitted places).</summary>
     public static string? Unsupported(PackageDefinition p) =>
-        p.Family is "qfp" or "qfn" or "dfn" && IntList(p, "omit").Count > 0
+        p.Family is "qfp" or "qfn" or "dfn" or "lga" && IntList(p, "omit").Count > 0
             ? "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"
             : null;
 

@@ -79,6 +79,36 @@ public class FamilyGenerationTests
             ["e"] = 2.285, ["b"] = Dimension.Range(0.64, 0.89), ["L"] = Dimension.Range(0.9, 1.5),
             ["b3"] = Dimension.Range(5.21, 5.46), ["L3"] = Dimension.Range(0.89, 1.27), ["D1"] = Dimension.Range(4.95, 5.46),
         }, """{ "leads": 3, "cutLead": 2, "kind": "TO-252" }"""),
+        ["chip-array"] = () => PackageFamilyTests.Package("chip-array", new()
+        {
+            ["D"] = Dimension.Tolerance(2.0, 0.1), ["E"] = Dimension.Tolerance(1.0, 0.1), ["A"] = Dimension.Tolerance(0.45, 0.05), ["e"] = 0.5,
+            ["b"] = Dimension.Tolerance(0.3, 0.05), ["L"] = Dimension.Tolerance(0.2, 0.1),
+        }, """{ "pinsPerSide": 4 }"""),
+        ["chip-array-concave"] = () => PackageFamilyTests.Package("chip-array", new()
+        {
+            ["D"] = Dimension.Tolerance(3.2, 0.2), ["E"] = Dimension.Tolerance(1.6, 0.2), ["A"] = Dimension.Tolerance(0.5, 0.1), ["e"] = 0.8,
+            ["b"] = Dimension.Tolerance(0.4, 0.1), ["L"] = Dimension.Tolerance(0.3, 0.1),
+        }, """{ "pinsPerSide": 4, "style": "concave" }"""),
+        ["aluminium-electrolytic"] = () => PackageFamilyTests.Package("aluminium-electrolytic", new()
+        {
+            ["D"] = Dimension.Tolerance(6.3, 0.5), ["H"] = Dimension.Tolerance(5.8, 0.3), ["A"] = Dimension.Tolerance(6.6, 0.2),
+            ["C"] = Dimension.Tolerance(7.3, 0.3), ["W"] = Dimension.Range(0.5, 0.8), ["P"] = Dimension.Tolerance(2.2, 0.2),
+        }),
+        ["wound-inductor"] = () => PackageFamilyTests.Package("wound-inductor", new()
+        {
+            ["L"] = Dimension.Tolerance(4.0, 0.2), ["W"] = Dimension.Tolerance(4.0, 0.2), ["H"] = new Dimension(null, null, 2.1),
+            ["b"] = Dimension.Tolerance(1.5, 0.2), ["T"] = Dimension.Tolerance(1.0, 0.2),
+        }),
+        ["wound-inductor-unshielded"] = () => PackageFamilyTests.Package("wound-inductor", new()
+        {
+            ["L"] = Dimension.Tolerance(5.2, 0.2), ["W"] = Dimension.Tolerance(5.2, 0.2), ["H"] = new Dimension(null, null, 3.0),
+            ["b"] = Dimension.Tolerance(1.8, 0.2), ["T"] = Dimension.Tolerance(1.2, 0.2),
+        }, """{ "style": "unshielded" }"""),
+        ["lga"] = () => PackageFamilyTests.Package("lga", new()
+        {
+            ["D"] = Dimension.Tolerance(3.0, 0.1), ["E"] = Dimension.Tolerance(3.0, 0.1), ["A"] = new Dimension(null, null, 0.86), ["e"] = 0.5,
+            ["b"] = Dimension.Tolerance(0.25, 0.05), ["L"] = Dimension.Tolerance(0.475, 0.05),
+        }, """{ "nd": 4, "ne": 4 }"""),
     };
 
     [Fact]
@@ -103,7 +133,7 @@ public class FamilyGenerationTests
     public async Task Generates_pcblib_and_step_without_warnings(string sample)
     {
         PackageDefinition package = Samples[sample]();
-        package.Name = sample.ToUpperInvariant();
+        package.Name = "PKG";
         PackageFamily family = PackageFamilies.Find(package.Family)!;
         var definition = new ComponentDefinition
         {

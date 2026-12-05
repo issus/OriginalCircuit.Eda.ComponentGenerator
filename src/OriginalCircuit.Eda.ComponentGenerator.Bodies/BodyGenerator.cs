@@ -105,6 +105,10 @@ public static class BodyGenerator
         "moulded-capacitor" => LeadedBodies.MouldedCapacitor,
         "sot-89" => LeadedBodies.Sot89,
         "power-tab" => LeadedBodies.PowerTab,
+        "chip-array" => LeadedBodies.ChipArray,
+        "aluminium-electrolytic" => LeadedBodies.Electrolytic,
+        "wound-inductor" => LeadedBodies.WoundInductor,
+        "lga" => LeadedBodies.Lga,
         _ => null,
     };
 

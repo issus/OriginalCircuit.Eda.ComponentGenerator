@@ -1,0 +1,306 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
+
+/// <summary>
+/// Chip resistor (or capacitor) arrays: terminations along each long side of a substrate.
+/// IPC zero orientation: the rows run along Y, pin 1 at the top of the left side, numbered down
+/// the left and up the right.
+/// </summary>
+public sealed class ChipArrayFamily : PackageFamily
+{
+    private static readonly string[] s_styles = ["convex", "concave"];
+
+    /// <inheritdoc/>
+    public override string Id => "chip-array";
+
+    /// <inheritdoc/>
+    public override string Title => "Chip array (resistor / capacitor network)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Chip array with terminations along both long sides. Draw it with the rows vertical, pin 1 at the top of the left row. " +
+        "E is the width across the rows (X), D the length along them (Y), L how far each termination reaches in from the edge on the underside.";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("D", "Length along the rows (Y)"),
+        new("E", "Width across the rows (X)"),
+        new("A", "Height (maximum)"),
+        new("e", "Termination pitch"),
+        new("b", "Termination width"),
+        new("L", "Termination length on the underside, in from the edge"),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("pinsPerSide", ParameterType.Integer, "Terminations on each side", Required: true),
+        new("style", ParameterType.String, "convex (default: terminations wrap the straight edge) or concave (terminations in half-round notches)", Allowed: s_styles),
+    ];
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "RN";
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+        Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), l = reader.Positive("L");
+        foreach (string name in new[] { "E", "b", "L" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        int perSide = QuadReading.Count(reader, "pinsPerSide", 1, 32);
+        if (perSide < 0 || reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        if (l.Max * 2 >= e.Min)
+        {
+            reader.Issues.Error(reader.DimPath("L"), "The terminations (2 × L) must be shorter than the width E.");
+            return null;
+        }
+
+        // IPC-7351 (2005) has no chip array table: convex terminations wrap the edge like a chip's
+        // (Table 3-5); concave ones form a castellation (Table 3-9).
+        LeadType type = reader.String("style", "convex") == "concave" ? LeadType.Castellated : LeadType.Chip;
+        Dictionary<PackageSide, List<Lead>> rows = LeadLayout.Number(LeadLayout.Dual(perSide, pitch.Nominal), []);
+        return new PackageGeometry(Id, e, d, a.Max, rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, type, e.Scale(0.5), l, b, r.Value)).ToList())
+        {
+            Standoff = 0,
+        };
+    }
+}
+
+/// <summary>
+/// Surface-mount aluminium electrolytic capacitors (V-chip): a can on a square seat plate with a
+/// flat terminal running out under each side. IPC zero orientation: the terminals along X, pin 1
+/// (positive, at the chamfered corners of the plate) on the left. Names follow the Panasonic
+/// drawings.
+/// </summary>
+public sealed class AluminiumElectrolyticFamily : PackageFamily
+{
+    /// <inheritdoc/>
+    public override string Id => "aluminium-electrolytic";
+
+    /// <inheritdoc/>
+    public override string Title => "Aluminium electrolytic capacitor (V-chip)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. " +
+        "D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends.";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("D", "Can diameter"),
+        new("H", "Overall height"),
+        new("A", "Seat plate side (square)"),
+        new("C", "Overall length over the terminals (X)"),
+        new("W", "Terminal width"),
+        new("P", "Gap between the terminals' inner ends"),
+    ];
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "C";
+
+    /// <inheritdoc/>
+    public override bool IsTwoTerminal => true;
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension d = reader.Positive("D"), h = reader.Positive("H"), a = reader.Positive("A");
+        Dimension c = reader.Positive("C"), w = reader.Positive("W"), p = reader.Positive("P");
+        foreach (string name in new[] { "C", "W", "P" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        if (reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        if (p.Max >= c.Min)
+        {
+            reader.Issues.Error(reader.DimPath("P"), "The terminal gap P must be less than the overall length C.");
+            return null;
+        }
+
+        Dimension terminal = DimensionMath.Difference(c, p).Scale(0.5);
+
+        // IPC-7351 (2005) has no table for V-chip terminals; they lie flat on the board and stand
+        // out from under the plate, so Table 3-12 (flat lug) is used.
+        return new PackageGeometry(Id, a, a, h.Max, TwoTerminal.Rows(LeadType.FlatLug, c.Scale(0.5), terminal, w)) { Standoff = 0 };
+    }
+}
+
+/// <summary>
+/// SMD wire-wound power inductors: a terminal under each end. IPC zero orientation: the terminals
+/// along X, pin 1 on the left.
+/// </summary>
+public sealed class WoundInductorFamily : PackageFamily
+{
+    private static readonly string[] s_styles = ["shielded", "unshielded"];
+
+    /// <inheritdoc/>
+    public override string Id => "wound-inductor";
+
+    /// <inheritdoc/>
+    public override string Title => "Wire-wound power inductor";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Power inductor with a terminal under each end, shielded (ferrite block) or unshielded (drum core). Draw it with the terminals at the left and right. " +
+        "L the length over the terminals, W the width, H the height, b the terminal width, T the terminal length under the body from each end.";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("L", "Length over the terminals (X)"),
+        new("W", "Width (Y)"),
+        new("H", "Height (maximum)"),
+        new("b", "Terminal width"),
+        new("T", "Terminal length under the body, from each end"),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("style", ParameterType.String, "shielded (default) or unshielded", Allowed: s_styles),
+    ];
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "L";
+
+    /// <inheritdoc/>
+    public override bool IsTwoTerminal => true;
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension l = reader.Positive("L"), w = reader.Positive("W"), h = reader.Positive("H"), b = reader.Positive("b"), t = reader.Positive("T");
+        foreach (string name in new[] { "L", "b", "T" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        if (reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        if (t.Max * 2 >= l.Min)
+        {
+            reader.Issues.Error(reader.DimPath("T"), "The terminals (2 × T) must be shorter than the length L.");
+            return null;
+        }
+
+        // A shielded part's terminals run up its end faces and take a toe fillet like a chip's
+        // (IPC-7351 (2005) Table 3-5); a drum core's lie under its base plate (Table 3-8, bottom only).
+        LeadType type = reader.String("style", "shielded") == "unshielded" ? LeadType.BottomOnly : LeadType.Chip;
+        return new PackageGeometry(Id, l, w, h.Max, TwoTerminal.Rows(type, l.Scale(0.5), t, b)) { Polarised = false, Standoff = 0 };
+    }
+}
+
+/// <summary>
+/// Land grid arrays with perimeter lands (sensor and module packages): lands on the underside a
+/// little in from the body's edges, with an optional central pad. IPC zero orientation: pin 1 at
+/// the top of the left side, numbered counter-clockwise. Grid LGAs come with the BGA families.
+/// </summary>
+public sealed class LgaFamily : PackageFamily
+{
+    /// <inheritdoc/>
+    public override string Id => "lga";
+
+    /// <inheritdoc/>
+    public override string Title => "LGA (perimeter lands)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Lands on the underside along the edges, stopping short of them. Draw it with pin 1 at the top of the left side, numbered counter-clockwise; nd lands on each of the left and right sides, ne on the top and bottom (0 for two rows). " +
+        "L1 is how far the lands stop short of the edge.";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("D", "Body length along Y"),
+        new("E", "Body width along X"),
+        new("A", "Height (maximum)"),
+        new("e", "Land pitch"),
+        new("b", "Land width"),
+        new("L", "Land length"),
+        new("L1", "How far the lands stop short of the body edge", Required: false),
+        new("D2", "Central pad length along Y", Required: false),
+        new("E2", "Central pad width along X", Required: false),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("nd", ParameterType.Integer, "Lands on each of the left and right sides", Required: true),
+        new("ne", ParameterType.Integer, "Lands on each of the top and bottom sides (0 for none)"),
+        QuadReading.Omit,
+        QuadReading.ExposedPadNumber,
+    ];
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+        Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), l = reader.Positive("L");
+        Dimension inset = reader.OptionalDim("L1") ?? Dimension.Exact(0.1);
+        foreach (string name in new[] { "D", "E", "b", "L" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        int nd = QuadReading.Count(reader, "nd", 1, 256);
+        int ne = reader.Int("ne", 0);
+        if (ne is < 0 or > 256)
+        {
+            reader.Issues.Error(reader.ParamPath("ne"), "ne must be between 0 and 256.");
+            return null;
+        }
+
+        if (nd < 0 || reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        // The rows must fit between the corners: each row's outer lands stay clear of the
+        // perpendicular rows' lands (or of the edge, with no perpendicular row).
+        double reach = inset.Nominal + l.Nominal;
+        bool fitsLeft = ((nd - 1) * pitch.Nominal / 2) + (b.Nominal / 2) < (d.Nominal / 2) - (ne > 0 ? reach : inset.Nominal);
+        bool fitsTop = ne == 0 || ((ne - 1) * pitch.Nominal / 2) + (b.Nominal / 2) < (e.Nominal / 2) - reach;
+        if (!fitsLeft || !fitsTop)
+        {
+            reader.Issues.Error(reader.ParamPath(fitsLeft ? "ne" : "nd"), $"{nd} x {ne} lands at {PackageReader.F(pitch.Nominal)} pitch do not fit the body.");
+            return null;
+        }
+
+        IReadOnlyList<LeadPlace> places = ne > 0 ? LeadLayout.Quad(nd, ne, pitch.Nominal) : LeadLayout.Dual(nd, pitch.Nominal);
+        if (QuadReading.Omitted(reader, places.Count) is not { } omit)
+        {
+            return null;
+        }
+
+        Dictionary<PackageSide, List<Lead>> rows = LeadLayout.Number(places, omit.ToHashSet());
+
+        // IPC-7351 (2005) has no LGA table; lands wholly under the body are Table 3-8 (bottom only).
+        var leadRows = rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, LeadType.BottomOnly,
+            DimensionMath.Difference((r.Key is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), inset), l, b, r.Value)).ToList();
+        int count = leadRows.Sum(r => r.Leads.Count);
+        return new PackageGeometry(Id, e, d, a.Max, leadRows)
+        {
+            Standoff = 0,
+            ExposedPads = QuadReading.ExposedPads(reader, count, e.Nominal, d.Nominal),
+        };
+    }
+}
