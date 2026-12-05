@@ -25,9 +25,10 @@ public static class FootprintGenerator
     /// <param name="baseName">The footprint name before the variant suffix.</param>
     /// <param name="manufacturer">The manufacturer land pattern, if any.</param>
     /// <param name="rotation">The rotation into the machine frame.</param>
+    /// <param name="body">The 3D body in IPC zero orientation, attached to every variant, or null.</param>
     /// <param name="profile">The style profile.</param>
     /// <param name="issues">Collects problems.</param>
-    public static IReadOnlyList<FootprintResult> Generate(PackageGeometry package, string baseName, ManufacturerLandPattern? manufacturer, Rotation rotation, StyleProfile profile, IssueList issues)
+    public static IReadOnlyList<FootprintResult> Generate(PackageGeometry package, string baseName, ManufacturerLandPattern? manufacturer, Rotation rotation, StyleProfile profile, IssueList issues, FootprintBody? body = null)
     {
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(baseName);
@@ -45,7 +46,7 @@ public static class FootprintGenerator
                 // The manufacturer gives no courtyard: use the nominal density level's excess.
                 double excess = IpcCalculator.Calculate(package, FootprintVariant.IpcNominal, style, data, new IssueList()).CourtyardExcess;
                 string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard excess {excess} (IPC nominal).";
-                results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, [note]));
+                results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, body, [note]));
             }
         }
 
@@ -54,14 +55,14 @@ public static class FootprintGenerator
             IpcLandPattern pattern = IpcCalculator.Calculate(package, variant, style, data, issues);
             LandPattern lands = LandPatterns.FromIpc(package, pattern, style);
             var notes = pattern.Rows.Select(r => $"{variant.Id()} {r.Row.Side.ToString().ToLowerInvariant()}: {r.Explanation}").ToList();
-            results.Add(Assemble(package, baseName, variant, lands, pattern.CourtyardExcess, rotation, profile, notes));
+            results.Add(Assemble(package, baseName, variant, lands, pattern.CourtyardExcess, rotation, profile, body, notes));
         }
 
         CheckClearances(results, style, issues);
         return results;
     }
 
-    private static FootprintResult Assemble(PackageGeometry package, string baseName, FootprintVariant variant, LandPattern lands, double courtyardExcess, Rotation rotation, StyleProfile profile, IReadOnlyList<string> notes)
+    private static FootprintResult Assemble(PackageGeometry package, string baseName, FootprintVariant variant, LandPattern lands, double courtyardExcess, Rotation rotation, StyleProfile profile, FootprintBody? body, IReadOnlyList<string> notes)
     {
         var graphics = FootprintGraphics.Draw(package, lands.Pads, courtyardExcess, profile.Footprint).Concat(lands.PasteApertures).ToList();
         string suffix = profile.Naming.VariantSuffixes.GetValueOrDefault(variant.Id(), "");
@@ -70,6 +71,7 @@ public static class FootprintGenerator
             Height = package.Height,
             Pads = lands.Pads,
             Graphics = graphics,
+            Body = body,
         };
         return new FootprintResult(footprint.Rotated(rotation), notes);
     }

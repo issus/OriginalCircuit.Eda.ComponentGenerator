@@ -25,7 +25,7 @@ public static class FootprintGraphics
         var graphics = new List<FootprintGraphic>();
         graphics.AddRange(Silkscreen(package, pads, style));
         graphics.AddRange(Assembly(package, style));
-        graphics.AddRange(Courtyard(package, pads, courtyardExcess, style));
+        graphics.AddRange(Closed(FootprintLayer.TopCourtyard, CourtyardRect(package, pads, courtyardExcess, style).Corners, style.CourtyardLineWidth));
         graphics.AddRange(Closed(FootprintLayer.TopComponentOutline, BodyOutline(package), style.ComponentOutlineLineWidth));
         graphics.AddRange(Centroid(package, style));
         return graphics;
@@ -38,7 +38,10 @@ public static class FootprintGraphics
         return package.Outline ?? package.BodyRect.Corners;
     }
 
-    /// <summary>The courtyard rectangle: the body and pads, grown by the excess and moved out to the courtyard grid.</summary>
+    /// <summary>
+    /// The courtyard rectangle: the body and pads grown by the excess (IPC-7351 §3.1.5 courtyard
+    /// excess) and moved out to the courtyard grid. Silkscreen is not part of the courtyard.
+    /// </summary>
     public static Rect2 CourtyardRect(PackageGeometry package, IReadOnlyList<Pad> pads, double excess, FootprintStyle style)
     {
         ArgumentNullException.ThrowIfNull(package);
@@ -47,9 +50,6 @@ public static class FootprintGraphics
         Rect2 extent = pads.Aggregate(package.BodyMaxRect, (r, p) => r.Union(p.Bounds));
         return extent.Inflate(excess).SnapOutward(style.CourtyardGrid);
     }
-
-    private static IEnumerable<FootprintGraphic> Courtyard(PackageGeometry package, IReadOnlyList<Pad> pads, double excess, FootprintStyle style) =>
-        Closed(FootprintLayer.TopCourtyard, CourtyardRect(package, pads, excess, style).Corners, style.CourtyardLineWidth);
 
     private static IEnumerable<FootprintGraphic> Centroid(PackageGeometry package, FootprintStyle style)
     {
@@ -94,16 +94,37 @@ public static class FootprintGraphics
     private static IEnumerable<FootprintGraphic> Silkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style)
     {
         double w = style.SilkscreenLineWidth;
-        List<Rect2> keepouts = pads.Select(p => p.Bounds.Inflate(style.SilkscreenToPadClearance + (w / 2))).ToList();
+        double clear = style.SilkscreenToPadClearance + (w / 2);
+        List<Rect2> keepouts = pads.Select(p => p.Bounds.Inflate(clear)).ToList();
 
-        // Draw just outside the largest body so the ink does not sit on the part.
-        Rect2 outline = package.BodyMaxRect.Inflate(w / 2);
-        IReadOnlyList<Vec2> corners = outline.Corners;
-        for (int i = 0; i < corners.Count; i++)
+        if (IsTwoTerminal(package))
         {
-            foreach ((Vec2 a, Vec2 b) in Clip(corners[i], corners[(i + 1) % corners.Count], keepouts, style.SilkscreenMinSegment))
+            // Two-terminal parts (as v2 draws them): an outline round the body and both pads, open
+            // across each pad's end so the toe fillets stay visible.
+            Rect2 enclosure = pads.Aggregate(package.BodyMaxRect, (r, p) => r.Union(p.Bounds)).Inflate(clear);
+            double far = enclosure.Width + enclosure.Height;
+            List<Rect2> ends = pads.Select(p => p.Bounds.Inflate(clear)).Select(k => k.Inflate(far, 0)).ToList();
+            IReadOnlyList<Vec2> c = enclosure.Corners;
+            for (int i = 0; i < c.Count; i++)
             {
-                yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(a), Clean(b), w);
+                Vec2 a = c[i], b = c[(i + 1) % c.Count];
+                bool alongTerminals = Math.Abs(a.Y - b.Y) < 1e-9;
+                foreach ((Vec2 s, Vec2 e) in Clip(a, b, alongTerminals ? [] : ends, style.SilkscreenMinSegment))
+                {
+                    yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(s), Clean(e), w);
+                }
+            }
+        }
+        else
+        {
+            // Draw just outside the largest body so the ink does not sit on the part, clear of the pads.
+            IReadOnlyList<Vec2> corners = package.BodyMaxRect.Inflate(w / 2).Corners;
+            for (int i = 0; i < corners.Count; i++)
+            {
+                foreach ((Vec2 a, Vec2 b) in Clip(corners[i], corners[(i + 1) % corners.Count], keepouts, style.SilkscreenMinSegment))
+                {
+                    yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(a), Clean(b), w);
+                }
             }
         }
 
@@ -134,6 +155,11 @@ public static class FootprintGraphics
 
         return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(centre), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
     }
+
+    /// <summary>Whether the package is a two-terminal part with its terminals at the left and right ends.</summary>
+    private static bool IsTwoTerminal(PackageGeometry package) =>
+        package.Rows.Count == 2 && package.Rows.All(r => r.Leads.Count == 1) && package.ExposedPads.Count == 0
+        && package.Rows.Select(r => r.Side).Order().SequenceEqual([PackageSide.Left, PackageSide.Right]);
 
     private static IEnumerable<FootprintGraphic> Closed(FootprintLayer layer, IReadOnlyList<Vec2> points, double width)
     {

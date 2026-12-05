@@ -90,9 +90,12 @@ public sealed record FootprintText(FootprintLayer Layer, string Text, Vec2 Posit
     public override FootprintGraphic Rotated(Rotation rotation) => this with
     {
         Position = rotation.Apply(Position),
-        Rotation = Geometry.Rotation.FromDegrees(Rotation + rotation.Degrees).Degrees,
+        Rotation = Upright(Geometry.Rotation.FromDegrees(Rotation + rotation.Degrees).Degrees),
     };
 
     /// <inheritdoc/>
     public override Rect2 Bounds => Rect2.Centred(Position, Height * Math.Max(1, Text.Length) * 0.8, Height);
+
+    /// <summary>Centred text turned upside down reads the same turned the right way up, so keep it between 0° and 180°.</summary>
+    private double Upright(double degrees) => Anchor == TextAnchor.Centre && degrees >= 180 - 1e-9 ? Geometry.Rotation.FromDegrees(degrees - 180).Degrees : degrees;
 }

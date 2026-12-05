@@ -63,7 +63,7 @@ public class FootprintGeneratorTests
             foreach (FootprintLine l in r.Footprint.On(FootprintLayer.TopSilkscreen).OfType<FootprintLine>())
             {
                 var free = FootprintGraphics.Clip(l.Start, l.End, keepouts, 0).ToList();
-                Assert.Equal((l.End - l.Start).Length, Assert.Single(free).B.X - free[0].A.X + (free[0].B.Y - free[0].A.Y), 6);
+                Assert.Equal((l.End - l.Start).Length, (Assert.Single(free).B - free[0].A).Length, 6);
             }
         }
     }
