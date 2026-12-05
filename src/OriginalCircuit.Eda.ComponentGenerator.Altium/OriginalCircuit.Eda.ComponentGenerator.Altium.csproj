@@ -9,6 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
     <ProjectReference Include="..\..\shared\AltiumSharp\src\OriginalCircuit.Altium\OriginalCircuit.Altium.csproj" />
+    <!-- AltiumSharp references the shared EDA abstractions privately; its public API exposes their types (Coord, CoordPoint). -->
+    <ProjectReference Include="..\..\shared\AltiumSharp\shared\OriginalCircuit.Eda.Abstractions\src\OriginalCircuit.Eda.Abstractions\OriginalCircuit.Eda.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>
