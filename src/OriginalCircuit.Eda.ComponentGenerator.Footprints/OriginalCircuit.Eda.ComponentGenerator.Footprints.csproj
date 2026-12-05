@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Footprints: IPC-7351 land pattern calculation, manufacturer land patterns, footprint graphics and orientation. -->
+  <PropertyGroup>
+    <RootNamespace>OriginalCircuit.Eda.ComponentGenerator.Footprints</RootNamespace>
+    <Description>IPC-7351 and manufacturer land pattern generation for the component generator.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
+  </ItemGroup>
+
+</Project>

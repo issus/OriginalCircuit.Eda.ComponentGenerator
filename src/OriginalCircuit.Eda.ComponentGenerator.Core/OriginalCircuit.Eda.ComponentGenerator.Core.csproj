@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Core: the component definition (the versioned JSON input contract) and its validation,
+    the EDA-neutral symbol/footprint model, geometry helpers, and the style profile. No EDA
+    file-format code lives here.
+  -->
+  <PropertyGroup>
+    <RootNamespace>OriginalCircuit.Eda.ComponentGenerator</RootNamespace>
+    <Description>Component definitions, validation, EDA-neutral model and style profile for the component generator.</Description>
+  </PropertyGroup>
+
+</Project>

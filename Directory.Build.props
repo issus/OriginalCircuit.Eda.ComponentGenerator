@@ -1,0 +1,43 @@
+<Project>
+
+  <!--
+    Shared build settings for every project in OriginalCircuit.Eda.ComponentGenerator.
+    Per the project invariants: fully native .NET, platform independent, nullable on,
+    analyzers on, deterministic builds. The vendored libraries under shared/ have their own
+    Directory.Build.props, which MSBuild picks up instead of this one.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <Company>Original Circuit</Company>
+    <Authors>Original Circuit</Authors>
+    <Product>OriginalCircuit.Eda.ComponentGenerator</Product>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <NeutralLanguage>en</NeutralLanguage>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <!-- Dependency vulnerability auditing: fail the build on any advisory. -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(CI)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

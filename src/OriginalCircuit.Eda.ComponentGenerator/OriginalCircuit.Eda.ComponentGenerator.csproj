@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The generator: orchestrates validation, footprint, body and symbol generation and the
+    exporters for one component definition. Hosts (CLI, web) only call this.
+  -->
+  <PropertyGroup>
+    <RootNamespace>OriginalCircuit.Eda.ComponentGenerator</RootNamespace>
+    <Description>Generates Altium SchLib and PcbLib files (with embedded STEP bodies) from JSON component definitions.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Footprints\OriginalCircuit.Eda.ComponentGenerator.Footprints.csproj" />
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Symbols\OriginalCircuit.Eda.ComponentGenerator.Symbols.csproj" />
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Bodies\OriginalCircuit.Eda.ComponentGenerator.Bodies.csproj" />
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Altium\OriginalCircuit.Eda.ComponentGenerator.Altium.csproj" />
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Preview\OriginalCircuit.Eda.ComponentGenerator.Preview.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Altium: writes the EDA-neutral model as Altium SchLib and PcbLib files through AltiumSharp. -->
+  <PropertyGroup>
+    <RootNamespace>OriginalCircuit.Eda.ComponentGenerator.Altium</RootNamespace>
+    <Description>Altium SchLib/PcbLib export for the component generator.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
+    <ProjectReference Include="..\..\shared\AltiumSharp\src\OriginalCircuit.Altium\OriginalCircuit.Altium.csproj" />
+  </ItemGroup>
+
+</Project>

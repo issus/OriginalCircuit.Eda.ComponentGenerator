@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore OriginalCircuit.Eda.ComponentGenerator.slnx
+
+      - name: Build
+        run: dotnet build OriginalCircuit.Eda.ComponentGenerator.slnx --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test OriginalCircuit.Eda.ComponentGenerator.slnx --no-build --configuration Release

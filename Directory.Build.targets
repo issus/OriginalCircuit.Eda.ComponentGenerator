@@ -1,0 +1,12 @@
+<Project>
+
+  <!--
+    Imported after each project's own properties, so IsTestProject / IsPackable are already
+    set here. Library projects produce XML docs for their public API; test projects and
+    explicitly non-packable projects opt out.
+  -->
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true' AND '$(IsPackable)' != 'false'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

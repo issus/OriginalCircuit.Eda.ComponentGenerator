@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Bodies: maps package definitions onto OriginalCircuit.Mech.STEP component templates. -->
+  <PropertyGroup>
+    <RootNamespace>OriginalCircuit.Eda.ComponentGenerator.Bodies</RootNamespace>
+    <Description>3D STEP body generation from package definitions for the component generator.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
+    <ProjectReference Include="..\..\shared\OriginalCircuit.Mech.STEP\src\OriginalCircuit.Mech.STEP.Components\OriginalCircuit.Mech.STEP.Components.csproj" />
+  </ItemGroup>
+
+</Project>

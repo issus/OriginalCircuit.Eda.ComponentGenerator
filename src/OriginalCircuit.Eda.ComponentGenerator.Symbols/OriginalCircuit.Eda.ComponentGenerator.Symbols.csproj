@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Symbols: pin roles, classification, placement rules, layout and multi-part splitting. -->
+  <PropertyGroup>
+    <RootNamespace>OriginalCircuit.Eda.ComponentGenerator.Symbols</RootNamespace>
+    <Description>Schematic symbol generation (pin classification, placement and layout) for the component generator.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
+  </ItemGroup>
+
+</Project>

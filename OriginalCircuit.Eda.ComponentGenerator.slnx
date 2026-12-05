@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OriginalCircuit.Eda.ComponentGenerator/OriginalCircuit.Eda.ComponentGenerator.csproj" />
+    <Project Path="src/OriginalCircuit.Eda.ComponentGenerator.Altium/OriginalCircuit.Eda.ComponentGenerator.Altium.csproj" />
+    <Project Path="src/OriginalCircuit.Eda.ComponentGenerator.Bodies/OriginalCircuit.Eda.ComponentGenerator.Bodies.csproj" />
+    <Project Path="src/OriginalCircuit.Eda.ComponentGenerator.Cli/OriginalCircuit.Eda.ComponentGenerator.Cli.csproj" />
+    <Project Path="src/OriginalCircuit.Eda.ComponentGenerator.Core/OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
+    <Project Path="src/OriginalCircuit.Eda.ComponentGenerator.Footprints/OriginalCircuit.Eda.ComponentGenerator.Footprints.csproj" />
+    <Project Path="src/OriginalCircuit.Eda.ComponentGenerator.Preview/OriginalCircuit.Eda.ComponentGenerator.Preview.csproj" />
+    <Project Path="src/OriginalCircuit.Eda.ComponentGenerator.Symbols/OriginalCircuit.Eda.ComponentGenerator.Symbols.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OriginalCircuit.Eda.ComponentGenerator.Tests/OriginalCircuit.Eda.ComponentGenerator.Tests.csproj" />
+  </Folder>
+</Solution>

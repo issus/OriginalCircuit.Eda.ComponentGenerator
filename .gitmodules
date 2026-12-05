@@ -1,0 +1,6 @@
+[submodule "shared/AltiumSharp"]
+	path = shared/AltiumSharp
+	url = https://github.com/issus/AltiumSharp.git
+[submodule "shared/OriginalCircuit.Mech.STEP"]
+	path = shared/OriginalCircuit.Mech.STEP
+	url = https://github.com/issus/OriginalCircuit.Mech.STEP.git
