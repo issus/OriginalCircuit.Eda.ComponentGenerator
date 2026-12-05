@@ -43,6 +43,12 @@ public sealed class PreviewOptions
 
     /// <summary>The 3D picture's height in pixels.</summary>
     public int ModelHeight { get; init; } = 360;
+
+    /// <summary>
+    /// What footprints show in place of the .Designator special string, as a board would (the
+    /// library editor shows the string itself, which is far longer than a designator).
+    /// </summary>
+    public string Designator { get; init; } = "U1";
 }
 
 /// <summary>Draws previews of generated files.</summary>
@@ -83,6 +89,11 @@ public static class PreviewRenderer
                     var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream, cancellationToken).ConfigureAwait(false);
                     foreach (PcbComponent component in library.Components.OfType<PcbComponent>())
                     {
+                        foreach (PcbText text in component.Texts.OfType<PcbText>().Where(t => t.Text == ".Designator"))
+                        {
+                            text.Text = options.Designator;
+                        }
+
                         images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", await SvgAsync(svg, component, render, cancellationToken).ConfigureAwait(false)));
                     }
 
