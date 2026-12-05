@@ -104,6 +104,12 @@ public sealed record Lead(string Designator, double Offset, Dimension? Width = n
 /// <param name="Leads">The leads, in pin order.</param>
 public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipDistance, Dimension TerminalLength, Dimension TerminalWidth, IReadOnlyList<Lead> Leads)
 {
+    /// <summary>
+    /// Whether the row is a heat-sink tab: one wide land that may reach past the body centre, so
+    /// its inner extent G is allowed to be negative.
+    /// </summary>
+    public bool IsTab { get; init; }
+
     /// <summary>The smallest centre-to-centre spacing between neighbouring leads, or null for a single lead.</summary>
     public double? Pitch
     {

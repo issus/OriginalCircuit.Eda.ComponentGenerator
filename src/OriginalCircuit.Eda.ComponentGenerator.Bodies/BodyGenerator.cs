@@ -101,6 +101,10 @@ public static class BodyGenerator
         "sot-223" => LeadedBodies.Sot223,
         "qfp" => LeadedBodies.Qfp,
         "qfn" or "dfn" => LeadedBodies.NoLead,
+        "sod" or "do-214" => LeadedBodies.Sod,
+        "moulded-capacitor" => LeadedBodies.MouldedCapacitor,
+        "sot-89" => LeadedBodies.Sot89,
+        "power-tab" => LeadedBodies.PowerTab,
         _ => null,
     };
 

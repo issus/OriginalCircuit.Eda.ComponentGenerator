@@ -41,17 +41,30 @@ public static class LandPatterns
         ArgumentNullException.ThrowIfNull(pattern);
         ArgumentNullException.ThrowIfNull(style);
         var pads = new List<Pad>();
+        var trims = new List<string>();
         foreach (RowLand land in pattern.Rows)
         {
             bool alongY = land.Row.Side is PackageSide.Left or PackageSide.Right;
+            double inner = land.Row.IsTab ? TabInner(land, pattern, style) : CornerInner(land, pattern, style);
+            if (inner > land.Inner + 1e-9)
+            {
+                trims.Add(FormattableString.Invariant($"{land.Row.Side.ToString().ToLowerInvariant()} {Snap.Clean(inner - land.Inner)} mm"));
+            }
+
+            double length = Snap.Clean(land.Outer - inner), mid = (land.Outer + inner) / 2;
             foreach (Lead lead in land.Row.Leads)
             {
                 double width = land.Widths[lead.Designator];
-                Vec2 centre = land.Row.TipCentre(lead, land.Centre);
+                Vec2 centre = land.Row.TipCentre(lead, mid);
                 pads.Add(alongY
-                    ? StyledPad(lead.Designator, centre, land.Length, width, style)
-                    : StyledPad(lead.Designator, centre, width, land.Length, style));
+                    ? StyledPad(lead.Designator, centre, length, width, style)
+                    : StyledPad(lead.Designator, centre, width, length, style));
             }
+        }
+
+        if (trims.Count > 0)
+        {
+            issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: lands trimmed at the heel to keep {style.MinPadSpacing} mm from the lands of neighbouring rows ({string.Join(", ", trims)})."));
         }
 
         var paste = new List<FootprintGraphic>();
@@ -68,6 +81,58 @@ public static class LandPatterns
         }
 
         return new LandPattern(pads, paste);
+    }
+
+    /// <summary>
+    /// The inner extent for a tab's land that keeps the minimum copper gap to the opposite row's
+    /// lands of other terminals beside it: a tab land reaching in under the body stops short of
+    /// their heels. The lead of the tab's own terminal may meet it.
+    /// </summary>
+    private static double TabInner(RowLand tab, IpcLandPattern pattern, FootprintStyle style)
+    {
+        double inner = tab.Inner;
+        double half = tab.Row.Leads.Max(l => tab.Widths[l.Designator]) / 2;
+        var own = tab.Row.Leads.Select(l => l.Designator).ToHashSet(StringComparer.Ordinal);
+        foreach (RowLand other in pattern.Rows.Where(r => r.Row.Side == tab.Row.Side.Opposite()))
+        {
+            bool beside = other.Row.Leads.Any(l => !own.Contains(l.Designator) && Math.Abs(l.Offset) - (other.Widths[l.Designator] / 2) < half + style.MinPadSpacing - 1e-9);
+            if (beside)
+            {
+                inner = Math.Max(inner, Snap.Up(style.MinPadSpacing - other.Inner, 0.01));
+            }
+        }
+
+        return inner;
+    }
+
+    /// <summary>
+    /// The inner extent for a row's lands that keeps the minimum copper gap to the corner lands of
+    /// the perpendicular rows (quad packages): the heel is trimmed back past their widest reach.
+    /// </summary>
+    private static double CornerInner(RowLand land, IpcLandPattern pattern, FootprintStyle style)
+    {
+        bool horizontal = land.Row.Side is PackageSide.Left or PackageSide.Right;
+        double inner = land.Inner;
+        double reach = land.Row.Leads.Count == 0 ? 0 : land.Row.Leads.Max(l => Math.Abs(l.Offset) + (land.Widths[l.Designator] / 2));
+        foreach (RowLand other in pattern.Rows)
+        {
+            bool otherHorizontal = other.Row.Side is PackageSide.Left or PackageSide.Right;
+            if (otherHorizontal == horizontal || other.Row.IsTab || land.Row.IsTab || other.Row.Leads.Count == 0)
+            {
+                continue;
+            }
+
+            // The other row's lands only matter if they reach out alongside ours.
+            if (other.Outer < reach - 1e-9)
+            {
+                continue;
+            }
+
+            double otherReach = other.Row.Leads.Max(l => Math.Abs(l.Offset) + (other.Widths[l.Designator] / 2));
+            inner = Math.Max(inner, Snap.Up(otherReach + style.MinPadSpacing, 0.01));
+        }
+
+        return inner;
     }
 
     /// <summary>

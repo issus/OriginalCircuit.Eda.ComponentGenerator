@@ -85,6 +85,12 @@ public static class FootprintGenerator
             {
                 for (int j = i + 1; j < pads.Count; j++)
                 {
+                    if (pads[i].Designator == pads[j].Designator)
+                    {
+                        // Lands of one terminal (a lead and its tab) may touch.
+                        continue;
+                    }
+
                     Rect2 a = pads[i].Bounds, b = pads[j].Bounds;
                     double gap = Math.Max(Math.Max(b.Min.X - a.Max.X, a.Min.X - b.Max.X), Math.Max(b.Min.Y - a.Max.Y, a.Min.Y - b.Max.Y));
                     if (gap < style.MinPadSpacing - 1e-6)

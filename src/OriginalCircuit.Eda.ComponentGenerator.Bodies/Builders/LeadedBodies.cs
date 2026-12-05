@@ -53,6 +53,51 @@ internal static class LeadedBodies
         };
     }
 
+    public static PackageTemplate Sod(PackageDefinition p, string name, Palette palette)
+    {
+        bool do214 = p.Family == "do-214";
+        LeadForm form = do214 ? LeadForm.JBend : Str(p, "form") == "flat" ? LeadForm.Flat : LeadForm.GullWing;
+        return new Sod
+        {
+            Name = name,
+            Kind = Str(p, "kind") ?? (do214 ? "SMA" : "SOD"),
+            E1 = D(p, "E1"), D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"),
+            LeadWidth = D(p, "b"), L = D(p, "L"), Form = form,
+            LeadThickness = Opt(p, "c") ?? StepDim.Assumed(do214 ? 0.2 : 0.12, "typical lead frame thickness for the family"),
+        };
+    }
+
+    public static PackageTemplate MouldedCapacitor(PackageDefinition p, string name, Palette palette) => new MouldedCapacitor
+    {
+        Name = name,
+        Dielectric = Str(p, "dielectric") switch { "polymer" => CapacitorDielectric.Polymer, "niobium" => CapacitorDielectric.Niobium, _ => CapacitorDielectric.Tantalum },
+        CaseCode = Str(p, "caseCode"),
+        L = D(p, "L"), W = D(p, "W"), H = D(p, "H"), F = D(p, "F"), S = D(p, "S"),
+    };
+
+    public static PackageTemplate Sot89(PackageDefinition p, string name, Palette palette) => new Sot89
+    {
+        Name = name,
+        D = D(p, "D"), E1 = D(p, "E1"), E = D(p, "E"), A = D(p, "A"), Pitch = D(p, "e"),
+        LeadWidth = D(p, "b"), CentreLeadWidth = D(p, "b1"), TabWidth = D(p, "b2"), L = D(p, "L"),
+        LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.4, "typical SOT-89 lead frame"),
+        Leads = Int(p, "leads") is > 0 and var n ? n : 3,
+    };
+
+    public static PackageTemplate PowerTab(PackageDefinition p, string name, Palette palette) => new PowerTabPackage
+    {
+        Name = name,
+        Kind = Str(p, "kind") ?? "TO-252",
+        D = D(p, "D"), E = D(p, "E"), H = D(p, "H"), A = D(p, "A"), Pitch = D(p, "e"),
+        LeadWidth = D(p, "b"), L = D(p, "L"),
+        LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.5, "typical power package lead frame"),
+        TabWidth = D(p, "b3"), TabProtrusion = D(p, "L3"), TabLength = D(p, "D1"),
+        TabThickness = Opt(p, "c2") ?? StepDim.Assumed(0.5, "typical power package tab"),
+        Leads = Int(p, "leads"),
+        CutLead = Int(p, "cutLead") is > 0 and var cut ? cut : null,
+        TabPin = Str(p, "tabPin"),
+    };
+
     /// <summary>Whether the template can model the definition (the quad templates have no omitted places).</summary>
     public static string? Unsupported(PackageDefinition p) =>
         p.Family is "qfp" or "qfn" or "dfn" && IntList(p, "omit").Count > 0

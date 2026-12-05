@@ -98,7 +98,7 @@ public static class IpcCalculator
         double g = sMax - (2 * jh) - Rss(sTolRms, f, p);
         double zr = Snap.Up(z, goals.Round.Outer);
         double gr = Snap.Down(g, goals.Round.Inner);
-        if (gr < 0)
+        if (gr < 0 && !row.IsTab)
         {
             issues.Warning("package", $"The {row.Side.ToString().ToLowerInvariant()} lands' inner extent G = {Fmt(gr)} is negative; limited to 0.");
             gr = 0;

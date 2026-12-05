@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Microchip",
+    "description": "20-lead very thin plastic quad flat no-lead package, 3 x 3 mm body, 1.7 mm exposed pad",
+    "category": "No Lead - QFN"
+  },
+  "package": {
+    "family": "qfn",
+    "name": "VQFN-20",
+    "code": "REB",
+    "dims": {
+      "D": { "nom": 3.0, "tol": 0 },
+      "E": { "nom": 3.0, "tol": 0 },
+      "A": { "min": 0.8, "nom": 0.85, "max": 0.9 },
+      "A1": { "min": 0.0, "nom": 0.035, "max": 0.05 },
+      "A3": 0.203,
+      "e": 0.4,
+      "b": { "min": 0.15, "nom": 0.2, "max": 0.25 },
+      "L": { "min": 0.35, "nom": 0.4, "max": 0.45 },
+      "D2": { "min": 1.6, "nom": 1.7, "max": 1.8 },
+      "E2": { "min": 1.6, "nom": 1.7, "max": 1.8 }
+    },
+    "params": { "nd": 5, "ne": 5, "kind": "VQFN" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Microchip drawing C04-21380 Rev A (outline) and its recommended land pattern sheet",
+      "padLength": 0.8,
+      "padWidth": 0.2,
+      "rowSpacing": 3.0,
+      "shape": "roundrect",
+      "pads": [
+        { "number": "21", "x": 0, "y": 0, "width": 1.8, "height": 1.8, "exposedPad": true }
+      ]
+    }
+  },
+  "orientation": { "pin1": "top-left" }
+}

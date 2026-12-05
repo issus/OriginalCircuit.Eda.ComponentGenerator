@@ -1,0 +1,211 @@
+using System.Globalization;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
+
+/// <summary>Worst-case sums and differences of toleranced dimensions.</summary>
+internal static class DimensionMath
+{
+    public static Dimension Sum(Dimension a, Dimension b) => new(a.Min + b.Min, a.Nominal + b.Nominal, a.Max + b.Max);
+
+    public static Dimension Difference(Dimension a, Dimension b) => new(a.Min - b.Max, a.Nominal - b.Nominal, a.Max - b.Min);
+}
+
+/// <summary>
+/// SOT-89 style packages (JEDEC TO-243): flat leads on the left, the centre one joined under the
+/// body to a tab that stands out of the right side. IPC zero orientation: leads on the left with
+/// pin 1 at the top, tab on the right. The tab is the centre lead's terminal and has its number.
+/// </summary>
+public sealed class Sot89Family : PackageFamily
+{
+    /// <inheritdoc/>
+    public override string Id => "sot-89";
+
+    /// <inheritdoc/>
+    public override string Title => "SOT-89";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Flat leads on one side, the centre lead running under the body to a tab on the other. Draw it with the leads on the left (pin 1 at the top) and the tab on the right. " +
+        "E is the overall length from lead tips to tab end, E1 the body, L how far the leads stand out of the body.";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("D", "Body length along the row of leads (Y)"),
+        new("E1", "Body width from the lead side to the tab side (X)"),
+        new("E", "Overall length from the lead tips to the tab end (X; HE)"),
+        new("A", "Height (maximum)"),
+        new("e", "Lead pitch"),
+        new("b", "Outer lead width"),
+        new("b1", "Centre lead width"),
+        new("b2", "Tab width (D1 on some drawings)"),
+        new("c", "Lead thickness (for the 3D body)", Required: false),
+        new("L", "How far the leads stand out of the body"),
+        new("L1", "The tab land's contact length from the tab end inwards, including the paddle under the body (default: the tab protrusion plus three quarters of E1)", Required: false),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("leads", ParameterType.Integer, "Number of leads (odd; the centre one carries the tab); default 3"),
+    ];
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension d = reader.Positive("D"), e1 = reader.Positive("E1"), e = reader.Positive("E"), a = reader.Positive("A");
+        Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), b1 = reader.Positive("b1"), b2 = reader.Positive("b2"), l = reader.Positive("L");
+        foreach (string name in new[] { "E", "b", "b1", "L" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        int leads = reader.Int("leads", 3);
+        if (leads < 3 || leads > 15 || leads % 2 == 0)
+        {
+            reader.Issues.Error(reader.ParamPath("leads"), "leads must be odd, between 3 and 15.");
+            return null;
+        }
+
+        if (reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        Dimension leadTip = DimensionMath.Sum(e1.Scale(0.5), l);
+        Dimension tabTip = DimensionMath.Difference(e, leadTip);
+        Dimension protrusion = DimensionMath.Difference(tabTip, e1.Scale(0.5));
+        if (protrusion.Nominal <= 0)
+        {
+            reader.Issues.Error(reader.DimPath("E"), "E must exceed E1 + L: the tab must stand out of the body.");
+            return null;
+        }
+
+        if (b2.Nominal < b1.Nominal || (b2.Nominal / 2) + (b.Nominal / 2) >= pitch.Nominal)
+        {
+            reader.Issues.Error(reader.DimPath("b2"), "The tab must be at least as wide as the centre lead and clear of the outer leads (b2/2 + b/2 < e).");
+            return null;
+        }
+
+        Dimension tabContact = reader.OptionalDim("L1") ?? DimensionMath.Sum(protrusion, e1.Scale(0.75));
+        int centre = (leads + 1) / 2;
+        var leadList = LeadLayout.Offsets(PackageSide.Left, leads, pitch.Nominal)
+            .Select((o, i) => new Lead((i + 1).ToString(CultureInfo.InvariantCulture), o, i + 1 == centre ? b1 : null)).ToList();
+        var tab = new Lead(centre.ToString(CultureInfo.InvariantCulture), 0);
+
+        // IPC-7351 (2005) Table 3-12, flat lug leads, for the flat leads and the tab alike.
+        return new PackageGeometry(Id, e1, d, a.Max,
+        [
+            new LeadRow(PackageSide.Left, LeadType.FlatLug, leadTip, l, b, leadList),
+            new LeadRow(PackageSide.Right, LeadType.FlatLug, tabTip, tabContact, b2, [tab]) { IsTab = true },
+        ]) { Standoff = 0 };
+    }
+}
+
+/// <summary>
+/// Power packages with a heat-sink tab (DPAK / TO-252, D²PAK / TO-263 and their multi-lead forms):
+/// gull-wing leads on the left, the tab on the seating plane under the body standing out of the
+/// right side. A lead place can be cut to a stub (the centre lead of the three-lead forms); the
+/// tab then takes its number. Symbols follow the JEDEC drawings: D and H along X, E along Y.
+/// </summary>
+public sealed class PowerTabFamily : PackageFamily
+{
+    private static readonly string[] s_kinds = ["TO-252", "TO-263", "TO-268", "DPAK", "D2PAK", "D3PAK"];
+
+    /// <inheritdoc/>
+    public override string Id => "power-tab";
+
+    /// <inheritdoc/>
+    public override string Title => "DPAK / D²PAK (TO-252 / TO-263)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Gull-wing leads on one side and a heat-sink tab on the other. Draw it with the leads on the left (place 1 at the top) and the tab on the right. " +
+        "D is the body length from the lead side to the tab side, H the overall length from lead tips to tab end, L3 how far the tab stands out of the body, D1 the tab's exposed underside.";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("D", "Body length from the lead side to the tab side (X)"),
+        new("E", "Body width along the row of leads (Y)"),
+        new("H", "Overall length from the lead tips to the tab end (X)"),
+        new("A", "Height (maximum)"),
+        new("e", "Lead pitch"),
+        new("b", "Lead width"),
+        new("c", "Lead thickness (for the 3D body)", Required: false),
+        new("L", "Foot length (JEDEC L)"),
+        new("b3", "Tab width (Y; E1 on some drawings)"),
+        new("c2", "Tab thickness (for the 3D body)", Required: false),
+        new("L3", "How far the tab stands out of the body"),
+        new("D1", "Length of the tab's exposed underside, from its end inwards"),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("leads", ParameterType.Integer, "Number of lead places, including a cut one", Required: true),
+        new("cutLead", ParameterType.Integer, "The place (1 at the top) whose lead is cut to a stub, if any"),
+        new("tabPin", ParameterType.String, "The tab's pin number (default: the cut lead's number, else one past the last lead)"),
+        new("kind", ParameterType.String, "The package name for the 3D model", Allowed: s_kinds),
+    ];
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension d = reader.Positive("D"), e = reader.Positive("E"), h = reader.Positive("H"), a = reader.Positive("A");
+        Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), l = reader.Positive("L");
+        Dimension b3 = reader.Positive("b3"), l3 = reader.Positive("L3"), d1 = reader.Positive("D1");
+        foreach (string name in new[] { "H", "b", "L", "D1" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        int leads = reader.Int("leads", -1);
+        if (leads is < 2 or > 16)
+        {
+            reader.Issues.Error(reader.ParamPath("leads"), "leads must be between 2 and 16.");
+            return null;
+        }
+
+        int cut = reader.Int("cutLead", 0);
+        if (cut < 0 || cut > leads)
+        {
+            reader.Issues.Error(reader.ParamPath("cutLead"), $"cutLead must be a lead place between 1 and {leads}.");
+            return null;
+        }
+
+        if (reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        Dimension tabTip = DimensionMath.Sum(d.Scale(0.5), l3);
+        Dimension leadTip = DimensionMath.Difference(h, tabTip);
+        if (leadTip.Nominal <= d.Nominal / 2)
+        {
+            reader.Issues.Error(reader.DimPath("H"), "H must exceed D + L3: the leads must stand out of the body.");
+            return null;
+        }
+
+        if (d1.Nominal > tabTip.Nominal * 2)
+        {
+            reader.Issues.Error(reader.DimPath("D1"), "The tab's exposed underside D1 must fit within the body and tab.");
+            return null;
+        }
+
+        string tabPin = reader.String("tabPin") ?? (cut > 0 ? cut : leads + 1).ToString(CultureInfo.InvariantCulture);
+        var leadList = LeadLayout.Offsets(PackageSide.Left, leads, pitch.Nominal)
+            .Select((o, i) => (Place: i + 1, Offset: o))
+            .Where(x => x.Place != cut)
+            .Select(x => new Lead(x.Place.ToString(CultureInfo.InvariantCulture), x.Offset)).ToList();
+
+        // Leads: IPC-7351 (2005) Table 3-2, gull-wing. The 2005 standard has no table for the tab;
+        // it lies flat on the board under the body, so Table 3-12 (flat lug) is used.
+        return new PackageGeometry(Id, d, e, a.Max,
+        [
+            new LeadRow(PackageSide.Left, LeadType.GullWing, leadTip, l, b, leadList),
+            new LeadRow(PackageSide.Right, LeadType.FlatLug, tabTip, d1, b3, [new Lead(tabPin, 0)]) { IsTab = true },
+        ]) { Standoff = 0 };
+    }
+}

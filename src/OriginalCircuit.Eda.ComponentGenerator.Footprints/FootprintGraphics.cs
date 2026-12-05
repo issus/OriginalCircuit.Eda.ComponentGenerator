@@ -100,7 +100,8 @@ public static class FootprintGraphics
         if (IsTwoTerminal(package))
         {
             // Two-terminal parts (as v2 draws them): an outline round the body and both pads, open
-            // across each pad's end so the toe fillets stay visible.
+            // across each pad's end so the toe fillets stay visible. A polarised part closes the
+            // outline across the pin-1 end (on the left in IPC zero orientation) instead of a dot.
             Rect2 enclosure = pads.Aggregate(package.BodyMaxRect, (r, p) => r.Union(p.Bounds)).Inflate(clear);
             double far = enclosure.Width + enclosure.Height;
             List<Rect2> ends = pads.Select(p => p.Bounds.Inflate(clear)).Select(k => k.Inflate(far, 0)).ToList();
@@ -109,7 +110,8 @@ public static class FootprintGraphics
             {
                 Vec2 a = c[i], b = c[(i + 1) % c.Count];
                 bool alongTerminals = Math.Abs(a.Y - b.Y) < 1e-9;
-                foreach ((Vec2 s, Vec2 e) in Clip(a, b, alongTerminals ? [] : ends, style.SilkscreenMinSegment))
+                bool pin1End = package.Polarised && !alongTerminals && Math.Abs(a.X - enclosure.Min.X) < 1e-9;
+                foreach ((Vec2 s, Vec2 e) in Clip(a, b, alongTerminals || pin1End ? [] : ends, style.SilkscreenMinSegment))
                 {
                     yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(s), Clean(e), w);
                 }
@@ -128,7 +130,7 @@ public static class FootprintGraphics
             }
         }
 
-        if (package.Polarised && pads.FirstOrDefault(p => p.Designator == "1") is Pad pin1)
+        if (package.Polarised && !IsTwoTerminal(package) && pads.FirstOrDefault(p => p.Designator == "1") is Pad pin1)
         {
             yield return Pin1Dot(package, pin1, keepouts, style);
         }

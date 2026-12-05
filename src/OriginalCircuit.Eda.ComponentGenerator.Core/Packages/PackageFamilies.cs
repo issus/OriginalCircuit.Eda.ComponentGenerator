@@ -19,6 +19,12 @@ public static class PackageFamilies
         new QfpFamily(),
         new NoLeadFamily(NoLeadKind.Qfn),
         new NoLeadFamily(NoLeadKind.Dfn),
+        new MouldedDiodeFamily(MouldedDiodeKind.Sod),
+        new MouldedDiodeFamily(MouldedDiodeKind.Do214),
+        new MouldedCapacitorFamily(),
+        new MelfFamily(),
+        new Sot89Family(),
+        new PowerTabFamily(),
     ];
 
     private static readonly Dictionary<string, PackageFamily> s_byId = s_all.ToDictionary(f => f.Id, StringComparer.Ordinal);

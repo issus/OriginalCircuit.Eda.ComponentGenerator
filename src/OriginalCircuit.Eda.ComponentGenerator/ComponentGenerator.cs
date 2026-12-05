@@ -214,12 +214,12 @@ public sealed class ComponentGenerator
             foreach (BodyTerminal t in body.Terminals)
             {
                 Vec2 at = rotation.Apply(new Vec2(t.X, t.Y));
-                Pad? pad = r.Footprint.Pads.FirstOrDefault(p => p.Designator == t.Name);
-                if (pad is null)
+                var pads = r.Footprint.Pads.Where(p => p.Designator == t.Name).ToList();
+                if (pads.Count == 0)
                 {
                     issues.Warning("package", $"{r.Footprint.Name}: the 3D body has terminal {t.Name} but the footprint has no pad {t.Name}.");
                 }
-                else if (!pad.Bounds.Contains(at, 1e-3))
+                else if (!pads.Any(p => p.Bounds.Contains(at, 1e-3)))
                 {
                     issues.Warning("package", $"{r.Footprint.Name}: the 3D body's terminal {t.Name} contact at {at} is off pad {t.Name}.");
                 }

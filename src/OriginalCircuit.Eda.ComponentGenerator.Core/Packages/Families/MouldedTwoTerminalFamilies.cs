@@ -1,0 +1,256 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
+
+/// <summary>Helpers for two-terminal families.</summary>
+internal static class TwoTerminal
+{
+    /// <summary>The two rows of a two-terminal part: pin 1 on the left, pin 2 on the right.</summary>
+    public static IReadOnlyList<LeadRow> Rows(LeadType type, Dimension tip, Dimension terminal, Dimension width) =>
+    [
+        new LeadRow(PackageSide.Left, type, tip, terminal, width, [new Lead("1", 0)]),
+        new LeadRow(PackageSide.Right, type, tip, terminal, width, [new Lead("2", 0)]),
+    ];
+}
+
+/// <summary>Which moulded diode body a <see cref="MouldedDiodeFamily"/> describes.</summary>
+public enum MouldedDiodeKind
+{
+    /// <summary>SOD-123/323/523 and similar: gull-wing or flat leads.</summary>
+    Sod,
+
+    /// <summary>DO-214 (SMA, SMB, SMC) and similar: J-bend leads folded under the body.</summary>
+    Do214,
+}
+
+/// <summary>
+/// Moulded two-terminal diode packages. IPC zero orientation: the terminals along X, pin 1 (the
+/// cathode) on the left. Dimensions follow the dual-row convention: E1 and E across the leads (X),
+/// D the body width (Y).
+/// </summary>
+public sealed class MouldedDiodeFamily : PackageFamily
+{
+    private static readonly string[] s_forms = ["gull-wing", "flat"];
+
+    /// <summary>Creates the family.</summary>
+    public MouldedDiodeFamily(MouldedDiodeKind kind) => Kind = kind;
+
+    /// <summary>The kind of package.</summary>
+    public MouldedDiodeKind Kind { get; }
+
+    /// <inheritdoc/>
+    public override string Id => Kind == MouldedDiodeKind.Sod ? "sod" : "do-214";
+
+    /// <inheritdoc/>
+    public override string Title => Kind == MouldedDiodeKind.Sod ? "SOD-123 / SOD-323 / SOD-523" : "DO-214 (SMA / SMB / SMC)";
+
+    /// <inheritdoc/>
+    public override string Description => Kind == MouldedDiodeKind.Sod
+        ? "Moulded diode with a lead at each end, gull-wing (SOD-123) or flat (SOD-123F, SOD-323F). Draw it with the leads at the left and right, pin 1 (cathode) on the left."
+        : "Moulded diode with J-bend leads folded under the body (SMA, SMB, SMC). Draw it with the leads at the left and right, pin 1 (cathode) on the left. L is the lead's contact length under the body, from its outer end.";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("E1", "Body length between its ends (X)"),
+        new("D", "Body width (Y)"),
+        new("E", "Overall length from lead end to lead end (X)"),
+        new("A", "Seated height (maximum)"),
+        new("A1", "Standoff", Required: false),
+        new("b", "Lead width"),
+        new("c", "Lead thickness (for the 3D body)", Required: false),
+        new("L", "Lead contact length on the board, from its outer end"),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters => Kind == MouldedDiodeKind.Sod
+        ?
+        [
+            new("form", ParameterType.String, "Lead form: gull-wing (default) or flat", Allowed: s_forms),
+            new("kind", ParameterType.String, "The package name for the 3D model (\"SOD-123\")"),
+        ]
+        : [new("kind", ParameterType.String, "The package name for the 3D model (\"SMA\")")];
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "D";
+
+    /// <inheritdoc/>
+    public override bool IsTwoTerminal => true;
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension e1 = reader.Positive("E1"), d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+        Dimension b = reader.Positive("b"), l = reader.Positive("L");
+        foreach (string name in new[] { "E", "b", "L" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        if (reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        if (e.Max < e1.Min)
+        {
+            reader.Issues.Error(reader.DimPath("E"), "The overall length E must not be less than the body length E1.");
+            return null;
+        }
+
+        if (l.Max * 2 >= e.Min)
+        {
+            reader.Issues.Error(reader.DimPath("L"), "The two contacts (2 × L) must be shorter than the overall length E.");
+            return null;
+        }
+
+        // IPC-7351 (2005): gull-wing leads use Table 3-2; flat leads lying on the board Table 3-12
+        // (flat lug); leads folded under the body Table 3-11 (inward flat ribbon L).
+        LeadType type = Kind == MouldedDiodeKind.Do214 ? LeadType.InwardL
+            : reader.String("form", "gull-wing") == "flat" ? LeadType.FlatLug : LeadType.GullWing;
+        Dimension a1 = reader.OptionalDim("A1") ?? Dimension.Exact(type == LeadType.GullWing ? 0.05 : 0);
+        return new PackageGeometry(Id, e1, d, a.Max, TwoTerminal.Rows(type, e.Scale(0.5), l, b)) { Standoff = a1.Nominal };
+    }
+}
+
+/// <summary>
+/// Moulded-body capacitors (tantalum, polymer, niobium; EIA 3216 to 7343 cases). IPC zero
+/// orientation: the terminations along X, pin 1 (the anode, +) on the left. Dimensions follow the
+/// KEMET drawings.
+/// </summary>
+public sealed class MouldedCapacitorFamily : PackageFamily
+{
+    private static readonly string[] s_dielectrics = ["tantalum", "polymer", "niobium"];
+
+    /// <inheritdoc/>
+    public override string Id => "moulded-capacitor";
+
+    /// <inheritdoc/>
+    public override string Title => "Moulded capacitor (tantalum / polymer)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Moulded-body capacitor with terminations folded under each end. Draw it with the terminations at the left and right, pin 1 (anode, +) on the left. " +
+        "L, W, H the body, F the termination width, S its contact length under the body from the end.";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("L", "Overall length over the terminations (X)"),
+        new("W", "Body width (Y)"),
+        new("H", "Height (maximum)"),
+        new("F", "Termination width"),
+        new("S", "Termination contact length under the body, from the end"),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("dielectric", ParameterType.String, "Sets the 3D body's colours: tantalum (default), polymer or niobium", Allowed: s_dielectrics),
+        new("caseCode", ParameterType.String, "The EIA case code (\"3528-21\")"),
+    ];
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "C";
+
+    /// <inheritdoc/>
+    public override bool IsTwoTerminal => true;
+
+    /// <inheritdoc/>
+    public override string? DefaultPackageName(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Params is not null && package.Params.TryGetValue("caseCode", out System.Text.Json.JsonElement c) && c.ValueKind == System.Text.Json.JsonValueKind.String
+            ? $"CAPMP {c.GetString()}"
+            : null;
+    }
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension l = reader.Positive("L"), w = reader.Positive("W"), h = reader.Positive("H"), f = reader.Positive("F"), s = reader.Positive("S");
+        foreach (string name in new[] { "L", "F", "S" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        if (reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        if (s.Max * 2 >= l.Min)
+        {
+            reader.Issues.Error(reader.DimPath("S"), "The two contacts (2 × S) must be shorter than the length L.");
+            return null;
+        }
+
+        if (f.Max > w.Max)
+        {
+            reader.Issues.Error(reader.DimPath("F"), "The termination width F must not exceed the body width W.");
+            return null;
+        }
+
+        // IPC-7351 (2005) Table 3-11: inward flat ribbon L leads (tantalum capacitors).
+        return new PackageGeometry(Id, l, w, h.Max, TwoTerminal.Rows(LeadType.InwardL, l.Scale(0.5), s, f)) { Standoff = 0 };
+    }
+}
+
+/// <summary>
+/// MELF and MiniMELF cylindrical parts (resistors and diodes): a cylinder with a metal cap at each
+/// end. IPC zero orientation: along X, pin 1 on the left (the cathode, for a diode).
+/// </summary>
+public sealed class MelfFamily : PackageFamily
+{
+    /// <inheritdoc/>
+    public override string Id => "melf";
+
+    /// <inheritdoc/>
+    public override string Title => "MELF / MiniMELF";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Cylindrical part with an end cap at each end. Draw it lying along X, pin 1 on the left. Set polarised for diodes (pin 1 = cathode).";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("L", "Overall length (X)"),
+        new("D", "Diameter"),
+        new("T", "End cap length"),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("polarised", ParameterType.Boolean, "Whether pin 1 is marked (diodes); default false"),
+    ];
+
+    /// <inheritdoc/>
+    public override bool IsTwoTerminal => true;
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension l = reader.Positive("L"), d = reader.Positive("D"), t = reader.Positive("T");
+        foreach (string name in new[] { "L", "D", "T" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        bool polarised = reader.Bool("polarised");
+        if (reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        if (t.Max * 2 >= l.Min)
+        {
+            reader.Issues.Error(reader.DimPath("T"), "The end caps (2 × T) must be shorter than the length L.");
+            return null;
+        }
+
+        // IPC-7351 (2005) Table 3-7: cylindrical end cap terminations; the land width uses the diameter.
+        return new PackageGeometry(Id, l, d, d.Max, TwoTerminal.Rows(LeadType.Melf, l.Scale(0.5), t, d)) { Polarised = polarised, Standoff = 0 };
+    }
+}
