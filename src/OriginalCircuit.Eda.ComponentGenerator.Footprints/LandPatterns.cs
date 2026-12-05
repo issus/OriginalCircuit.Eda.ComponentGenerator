@@ -35,7 +35,7 @@ public static class LandPatterns
     }
 
     /// <summary>The pads of an IPC density level's land pattern, including exposed pads.</summary>
-    public static LandPattern FromIpc(PackageGeometry package, IpcLandPattern pattern, FootprintStyle style)
+    public static LandPattern FromIpc(PackageGeometry package, IpcLandPattern pattern, FootprintStyle style, IssueList? issues = null)
     {
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(pattern);
@@ -58,6 +58,11 @@ public static class LandPatterns
         foreach (ExposedPad ep in package.ExposedPads)
         {
             (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, pads, style);
+            if (issues is not null && (Math.Abs(pad.Width - ep.Width.Nominal) > 1e-6 || Math.Abs(pad.Height - ep.Height.Nominal) > 1e-6))
+            {
+                issues.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad land reduced from {ep.Width.Nominal} x {ep.Height.Nominal} to {pad.Width} x {pad.Height} to keep {style.MinExposedPadSpacing} mm from the lead lands."));
+            }
+
             pads.Add(pad);
             paste.AddRange(apertures);
         }

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Texas Instruments",
+    "description": "TSSOP-20 small outline package, 1.2 mm max height",
+    "category": "Leaded - SOP"
+  },
+  "package": {
+    "family": "sop",
+    "name": "TSSOP-20",
+    "code": "PW0020A",
+    "dims": {
+      "D": { "min": 6.4, "max": 6.6 },
+      "E1": { "min": 4.3, "max": 4.5 },
+      "E": { "min": 6.2, "max": 6.6 },
+      "A": { "max": 1.2 },
+      "A1": { "min": 0.05, "max": 0.15 },
+      "e": 0.65,
+      "b": { "min": 0.19, "max": 0.3 },
+      "c": 0.15,
+      "L": { "min": 0.5, "max": 0.75 }
+    },
+    "params": { "pinsPerSide": 10, "kind": "TSSOP" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "TI PW0020A package outline 4220206/A, example board layout",
+      "padLength": 1.5,
+      "padWidth": 0.45,
+      "rowSpacing": 5.8,
+      "shape": "roundrect",
+      "cornerRatio": 0.111
+    }
+  },
+  "orientation": { "pin1": "bottom-left" }
+}

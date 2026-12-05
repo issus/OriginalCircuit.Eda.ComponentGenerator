@@ -10,6 +10,15 @@ public static class PackageFamilies
         new ChipFamily(ChipComponentKind.Resistor),
         new ChipFamily(ChipComponentKind.Capacitor),
         new ChipFamily(ChipComponentKind.Inductor),
+        new DualRowFamily(DualRowKind.Soic),
+        new DualRowFamily(DualRowKind.Sop),
+        new DualRowFamily(DualRowKind.Sot23),
+        new DualRowFamily(DualRowKind.SotFlat),
+        new Sot143Family(),
+        new Sot223Family(),
+        new QfpFamily(),
+        new NoLeadFamily(NoLeadKind.Qfn),
+        new NoLeadFamily(NoLeadKind.Dfn),
     ];
 
     private static readonly Dictionary<string, PackageFamily> s_byId = s_all.ToDictionary(f => f.Id, StringComparer.Ordinal);

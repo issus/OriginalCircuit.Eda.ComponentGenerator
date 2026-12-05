@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Texas Instruments",
+    "description": "SOT-23-6 small outline transistor package, 1.45 mm max height",
+    "category": "Leaded - SOT"
+  },
+  "package": {
+    "family": "sot-23",
+    "name": "SOT-23-6",
+    "code": "DBV0006A",
+    "dims": {
+      "D": { "min": 2.75, "max": 3.05 },
+      "E1": { "min": 1.45, "max": 1.75 },
+      "E": { "min": 2.6, "max": 3.0 },
+      "A": { "min": 0.9, "max": 1.45 },
+      "A1": { "min": 0.0, "max": 0.15 },
+      "e": 0.95,
+      "b": { "min": 0.25, "max": 0.5 },
+      "c": { "min": 0.08, "max": 0.22 },
+      "L": { "min": 0.3, "max": 0.6 }
+    },
+    "params": { "pinsPerSide": 3, "kind": "SOT-23" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "TI DBV0006A package outline 4214840/G, example board layout",
+      "padLength": 1.1,
+      "padWidth": 0.6,
+      "rowSpacing": 2.6,
+      "shape": "roundrect",
+      "cornerRatio": 0.0833
+    }
+  },
+  "orientation": { "pin1": "bottom-left" }
+}

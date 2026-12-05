@@ -53,7 +53,7 @@ public static class FootprintGenerator
         foreach (FootprintVariant variant in new[] { FootprintVariant.IpcLeast, FootprintVariant.IpcNominal, FootprintVariant.IpcMost })
         {
             IpcLandPattern pattern = IpcCalculator.Calculate(package, variant, style, data, issues);
-            LandPattern lands = LandPatterns.FromIpc(package, pattern, style);
+            LandPattern lands = LandPatterns.FromIpc(package, pattern, style, issues);
             var notes = pattern.Rows.Select(r => $"{variant.Id()} {r.Row.Side.ToString().ToLowerInvariant()}: {r.Explanation}").ToList();
             results.Add(Assemble(package, baseName, variant, lands, pattern.CourtyardExcess, rotation, profile, body, notes));
         }

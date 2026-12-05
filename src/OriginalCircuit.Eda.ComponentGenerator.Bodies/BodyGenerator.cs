@@ -44,6 +44,12 @@ public static class BodyGenerator
             return null;
         }
 
+        if (LeadedBodies.Unsupported(package) is string reason)
+        {
+            issues.Warning("package.params.omit", $"No 3D body: {reason}.");
+            return null;
+        }
+
         try
         {
             Palette palette = PaletteFor(package, issues);
@@ -54,7 +60,11 @@ public static class BodyGenerator
                 palette);
             ComponentModel model = template.Build(options);
             string step = model.ToStep().ToText();
-            var terminals = model.Terminals.Select(t => new BodyTerminal(t.Name, Math.Round(t.Position.X, 6), Math.Round(t.Position.Y, 6))).ToList();
+            string? padNumber = ExposedPadNumber(package);
+            var terminals = model.Terminals.Select(t => new BodyTerminal(
+                t.Function == "pad" && padNumber is not null ? padNumber : t.Name,
+                Math.Round(t.Position.X, 6),
+                Math.Round(t.Position.Y, 6))).ToList();
             var notes = new List<string>();
             notes.AddRange(model.Report.Assumptions.Select(a => $"assumed {a}"));
             notes.AddRange(model.Report.Degradations.Select(d => $"simplified: {d}"));
@@ -72,6 +82,10 @@ public static class BodyGenerator
         }
     }
 
+    /// <summary>The exposed pad number the definition gives, which may differ from the template's (one more than the last lead).</summary>
+    private static string? ExposedPadNumber(PackageDefinition package) =>
+        package.Params is not null && package.Params.TryGetValue("exposedPadNumber", out System.Text.Json.JsonElement e) && e.ValueKind == System.Text.Json.JsonValueKind.String ? e.GetString() : null;
+
     /// <summary>Converts a definition dimension to a STEP template dimension.</summary>
     public static StepDim ToDim(Dimension d) =>
         d.GivenMin is null && d.GivenMax is null ? new StepDim(d.Nominal) : new StepDim(d.Nominal, d.Min, d.Max);
@@ -79,6 +93,14 @@ public static class BodyGenerator
     private static Func<PackageDefinition, string, Palette, PackageTemplate>? TemplateFor(string family) => family switch
     {
         "chip-resistor" or "chip-capacitor" or "chip-inductor" => ChipBodies.Build,
+        "soic" => LeadedBodies.Soic,
+        "sop" => LeadedBodies.Sop,
+        "sot-23" => LeadedBodies.Sot23,
+        "sot-flat-lead" => LeadedBodies.SotFlat,
+        "sot-143" => LeadedBodies.Sot143,
+        "sot-223" => LeadedBodies.Sot223,
+        "qfp" => LeadedBodies.Qfp,
+        "qfn" or "dfn" => LeadedBodies.NoLead,
         _ => null,
     };
 

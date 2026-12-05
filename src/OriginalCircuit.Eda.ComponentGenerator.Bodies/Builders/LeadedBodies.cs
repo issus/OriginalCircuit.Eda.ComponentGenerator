@@ -1,0 +1,91 @@
+using System.Text.Json;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Mech.STEP.Components;
+using StepDim = OriginalCircuit.Mech.STEP.Components.Dim;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
+
+/// <summary>Bodies for the dual-row, quad and no-lead families, mapped onto the STEP library's templates.</summary>
+internal static class LeadedBodies
+{
+    public static PackageTemplate Soic(PackageDefinition p, string name, Palette palette) => Dual(new Soic(), p, name, 0.20);
+
+    public static PackageTemplate Sop(PackageDefinition p, string name, Palette palette) => Dual(new Sop { Kind = Str(p, "kind") ?? "SOP" }, p, name, 0.15);
+
+    public static PackageTemplate Sot23(PackageDefinition p, string name, Palette palette) => Dual(new Sot23 { Kind = Str(p, "kind") ?? "SOT-23" }, p, name, 0.15);
+
+    public static PackageTemplate SotFlat(PackageDefinition p, string name, Palette palette) => Dual(new SotFlatLead { Kind = Str(p, "kind") ?? "SOT-FL" }, p, name, 0.12);
+
+    public static PackageTemplate Sot143(PackageDefinition p, string name, Palette palette) => Common(new Sot143
+    {
+        Pitch1 = D(p, "e1"),
+        LeadWidth1 = D(p, "b1"),
+        Pitch = D(p, "e"),
+    }, p, name, 0.12);
+
+    public static PackageTemplate Sot223(PackageDefinition p, string name, Palette palette) => Common(new Sot223
+    {
+        TabWidth = D(p, "b2"),
+        PinsPerSide = Int(p, "pinsPerSide"),
+        Pitch = D(p, "e"),
+    }, p, name, 0.28);
+
+    public static PackageTemplate Qfp(PackageDefinition p, string name, Palette palette) => new QuadFlatPack
+    {
+        Name = name,
+        Kind = Str(p, "kind") ?? "QFP",
+        D = D(p, "D"), D1 = D(p, "D1"), E = D(p, "E"), E1 = D(p, "E1"), A = D(p, "A"), A1 = Opt(p, "A1"),
+        Pitch = D(p, "e"), LeadWidth = D(p, "b"), LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.15, "typical QFP lead frame"), L = D(p, "L"),
+        ND = Int(p, "nd"), NE = Int(p, "ne"), D2 = Opt(p, "D2"), E2 = Opt(p, "E2"),
+    };
+
+    public static PackageTemplate NoLead(PackageDefinition p, string name, Palette palette)
+    {
+        bool qfn = p.Family == "qfn";
+        return new FlatNoLead
+        {
+            Name = name,
+            Kind = Str(p, "kind") ?? (qfn ? "QFN" : "DFN"),
+            D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"), A3 = Opt(p, "A3"),
+            Pitch = D(p, "e"), LeadWidth = D(p, "b"), L = D(p, "L"),
+            ND = qfn ? Int(p, "nd") : Int(p, "pinsPerSide"), NE = qfn ? Int(p, "ne") : 0,
+            D2 = Opt(p, "D2"), E2 = Opt(p, "E2"),
+        };
+    }
+
+    /// <summary>Whether the template can model the definition (the quad templates have no omitted places).</summary>
+    public static string? Unsupported(PackageDefinition p) =>
+        p.Family is "qfp" or "qfn" or "dfn" && IntList(p, "omit").Count > 0
+            ? "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"
+            : null;
+
+    private static DualRowPackage Dual(DualRowPackage t, PackageDefinition p, string name, double c) => Common(t with
+    {
+        Pitch = D(p, "e"),
+        PinsPerSide = Int(p, "pinsPerSide"),
+        Omit = IntList(p, "omit") is { Count: > 0 } omit ? omit : null,
+    }, p, name, c);
+
+    private static DualRowPackage Common(DualRowPackage t, PackageDefinition p, string name, double c) => t with
+    {
+        Name = name,
+        D = D(p, "D"), E1 = D(p, "E1"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"),
+        LeadWidth = D(p, "b"), L = D(p, "L"),
+        LeadThickness = Opt(p, "c") ?? StepDim.Assumed(c, "typical lead frame thickness for the family"),
+    };
+
+    private static StepDim D(PackageDefinition p, string key) => BodyGenerator.ToDim(p.Dims[key]);
+
+    private static StepDim? Opt(PackageDefinition p, string key) => p.Dims.TryGetValue(key, out Dimension d) ? BodyGenerator.ToDim(d) : null;
+
+    private static int Int(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.TryGetInt32(out int v) ? v : 0;
+
+    private static string? Str(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+
+    private static IReadOnlyList<int> IntList(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.Array
+            ? e.EnumerateArray().Where(x => x.TryGetInt32(out _)).Select(x => x.GetInt32()).ToList()
+            : [];
+}

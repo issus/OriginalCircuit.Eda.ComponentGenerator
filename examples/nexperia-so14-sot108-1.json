@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Nexperia",
+    "description": "SO14 plastic small outline package, 14 leads, 1.27 mm pitch",
+    "category": "Leaded - SOP"
+  },
+  "package": {
+    "family": "soic",
+    "name": "SO14",
+    "code": "SOT108-1",
+    "dims": {
+      "D": { "min": 8.55, "nom": 8.65, "max": 8.75 },
+      "E1": { "min": 3.8, "nom": 3.9, "max": 4.0 },
+      "E": { "min": 5.8, "max": 6.2 },
+      "A": { "max": 1.75 },
+      "A1": { "min": 0.1, "max": 0.25 },
+      "e": 1.27,
+      "b": { "min": 0.31, "max": 0.51 },
+      "c": { "min": 0.1, "max": 0.25 },
+      "L": { "min": 0.4, "max": 1.27 }
+    },
+    "params": { "pinsPerSide": 7 }
+  },
+  "orientation": { "pin1": "bottom-left" }
+}
