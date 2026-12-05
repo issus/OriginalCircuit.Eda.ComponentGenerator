@@ -1,0 +1,119 @@
+PcbLib components=4 models=1
+mechanical 1 name="Top 3D Body" enabled=True kind=3DBodyTop
+mechanical 2 name="Bottom 3D Body" enabled=True kind=3DBodyBottom
+mechanical 3 name="Top Component Center" enabled=True kind=ComponentCenterTop
+mechanical 4 name="Bottom Component Center" enabled=True kind=ComponentCenterBottom
+mechanical 5 name="Top Component Outline" enabled=True kind=ComponentOutlineTop
+mechanical 6 name="Bottom Component Outline" enabled=True kind=ComponentOutlineBottom
+mechanical 13 name="Top Assembly" enabled=True kind=AssemblyTop
+mechanical 14 name="Bottom Assembly" enabled=True kind=AssemblyBottom
+mechanical 15 name="Top Courtyard" enabled=True kind=CourtyardTop
+mechanical 16 name="Bottom Courtyard" enabled=True kind=CourtyardBottom
+pair 1/2
+pair 3/4
+pair 5/6
+pair 13/14
+pair 15/16
+model Checksum=-923020417 Id={B08FBDE3-A96C-5ACC-844B-03E9DD2CCC89} IsEmbedded=True ModelSource=Undefined Name="DIODES SOD-123F.step" stepBytes=44885
+
+component ComponentType=Standard Description="SOD-123 / SOD-323 / SOD-523, 2.7 x 1.8 x 1.15 mm, manufacturer recommended land pattern" Enabled=True Height=1.15 JumpersVisible=True Name="DIODES SOD-123F"
+  pad ComponentIndex=-1 CornerRadiusPercentage=37 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.43,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.34,1.8) SizeMiddle=(1.34,1.8) SizeTop=(1.34,1.8) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=37 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(1.43,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.34,1.8) SizeMiddle=(1.34,1.8) SizeTop=(1.34,1.8) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(2.375,-1.225) IsFreePrimitive=True Layer=33 LengthMils=187.0078 NetIndex=65535 Start=(-2.375,-1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.375,1.225) IsFreePrimitive=True Layer=33 LengthMils=187.0078 NetIndex=65535 Start=(2.375,1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.375,-1.225) IsFreePrimitive=True Layer=33 LengthMils=96.4566 NetIndex=65535 Start=(-2.375,1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-1.35,-0.9) IsFreePrimitive=True Layer=69 LengthMils=53.1496 NetIndex=65535 Start=(-1.35,0.45) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=69 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=69 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.9,0.9) IsFreePrimitive=True Layer=69 LengthMils=88.5827 NetIndex=65535 Start=(1.35,0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-1.35,0.45) IsFreePrimitive=True Layer=69 LengthMils=25.054985 NetIndex=65535 Start=(-0.9,0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(2.35,-1.2) IsFreePrimitive=True Layer=71 LengthMils=185.0394 NetIndex=65535 Start=(-2.35,-1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.35,1.2) IsFreePrimitive=True Layer=71 LengthMils=94.4882 NetIndex=65535 Start=(2.35,-1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.35,1.2) IsFreePrimitive=True Layer=71 LengthMils=185.0394 NetIndex=65535 Start=(2.35,1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.35,-1.2) IsFreePrimitive=True Layer=71 LengthMils=94.4882 NetIndex=65535 Start=(-2.35,1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(1.35,0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(-1.35,0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.45,0) IsFreePrimitive=True Layer=59 LengthMils=35.433 NetIndex=65535 Start=(-0.45,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.45) IsFreePrimitive=True Layer=59 LengthMils=35.433 NetIndex=65535 Start=(0,-0.45) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=0.9 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=69 Location=(-1.08,-0.45) NetIndex=65535 StrokeFont=Default StrokeWidth=0.14 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=3371946879 ModelEmbed=True ModelId={B08FBDE3-A96C-5ACC-844B-03E9DD2CCC89} ModelName="DIODES SOD-123F.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=1.15 SubPolyIndex=-1 outline=[(-1.35,-0.9) (1.35,-0.9) (1.35,0.9) (-1.35,0.9)]
+
+component ComponentType=Standard Description="SOD-123 / SOD-323 / SOD-523, 2.7 x 1.8 x 1.15 mm, IPC-7351 least density (L)" Enabled=True Height=1.15 JumpersVisible=True Name="DIODES SOD-123F - IPC L"
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.3,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.6,1) SizeMiddle=(1.6,1) SizeTop=(1.6,1) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(1.3,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.6,1) SizeMiddle=(1.6,1) SizeTop=(1.6,1) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(2.375,-1.225) IsFreePrimitive=True Layer=33 LengthMils=187.0078 NetIndex=65535 Start=(-2.375,-1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.375,-0.775) IsFreePrimitive=True Layer=33 LengthMils=17.7165 NetIndex=65535 Start=(2.375,-1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.375,1.225) IsFreePrimitive=True Layer=33 LengthMils=17.7165 NetIndex=65535 Start=(2.375,0.775) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.375,1.225) IsFreePrimitive=True Layer=33 LengthMils=187.0078 NetIndex=65535 Start=(2.375,1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.375,-1.225) IsFreePrimitive=True Layer=33 LengthMils=96.4566 NetIndex=65535 Start=(-2.375,1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-1.35,-0.9) IsFreePrimitive=True Layer=69 LengthMils=53.1496 NetIndex=65535 Start=(-1.35,0.45) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=69 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=69 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.9,0.9) IsFreePrimitive=True Layer=69 LengthMils=88.5827 NetIndex=65535 Start=(1.35,0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-1.35,0.45) IsFreePrimitive=True Layer=69 LengthMils=25.054985 NetIndex=65535 Start=(-0.9,0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(2.2,-1.05) IsFreePrimitive=True Layer=71 LengthMils=173.2284 NetIndex=65535 Start=(-2.2,-1.05) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.2,1.05) IsFreePrimitive=True Layer=71 LengthMils=82.6772 NetIndex=65535 Start=(2.2,-1.05) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.2,1.05) IsFreePrimitive=True Layer=71 LengthMils=173.2284 NetIndex=65535 Start=(2.2,1.05) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.2,-1.05) IsFreePrimitive=True Layer=71 LengthMils=82.6772 NetIndex=65535 Start=(-2.2,1.05) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(1.35,0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(-1.35,0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.45,0) IsFreePrimitive=True Layer=59 LengthMils=35.433 NetIndex=65535 Start=(-0.45,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.45) IsFreePrimitive=True Layer=59 LengthMils=35.433 NetIndex=65535 Start=(0,-0.45) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=0.9 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=69 Location=(-1.08,-0.45) NetIndex=65535 StrokeFont=Default StrokeWidth=0.14 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=3371946879 ModelEmbed=True ModelId={B08FBDE3-A96C-5ACC-844B-03E9DD2CCC89} ModelName="DIODES SOD-123F.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=1.15 SubPolyIndex=-1 outline=[(-1.35,-0.9) (1.35,-0.9) (1.35,0.9) (-1.35,0.9)]
+
+component ComponentType=Standard Description="SOD-123 / SOD-323 / SOD-523, 2.7 x 1.8 x 1.15 mm, IPC-7351 nominal density (N)" Enabled=True Height=1.15 JumpersVisible=True Name="DIODES SOD-123F - IPC N"
+  pad ComponentIndex=-1 CornerRadiusPercentage=45 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.35,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.9,1.1) SizeMiddle=(1.9,1.1) SizeTop=(1.9,1.1) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=45 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(1.35,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.9,1.1) SizeMiddle=(1.9,1.1) SizeTop=(1.9,1.1) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(2.575,-1.225) IsFreePrimitive=True Layer=33 LengthMils=202.756 NetIndex=65535 Start=(-2.575,-1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.575,-0.825) IsFreePrimitive=True Layer=33 LengthMils=15.748 NetIndex=65535 Start=(2.575,-1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.575,1.225) IsFreePrimitive=True Layer=33 LengthMils=15.748 NetIndex=65535 Start=(2.575,0.825) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.575,1.225) IsFreePrimitive=True Layer=33 LengthMils=202.756 NetIndex=65535 Start=(2.575,1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.575,-1.225) IsFreePrimitive=True Layer=33 LengthMils=96.4566 NetIndex=65535 Start=(-2.575,1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-1.35,-0.9) IsFreePrimitive=True Layer=69 LengthMils=53.1496 NetIndex=65535 Start=(-1.35,0.45) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=69 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=69 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.9,0.9) IsFreePrimitive=True Layer=69 LengthMils=88.5827 NetIndex=65535 Start=(1.35,0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-1.35,0.45) IsFreePrimitive=True Layer=69 LengthMils=25.054985 NetIndex=65535 Start=(-0.9,0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(2.55,-1.2) IsFreePrimitive=True Layer=71 LengthMils=200.7874 NetIndex=65535 Start=(-2.55,-1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.55,1.2) IsFreePrimitive=True Layer=71 LengthMils=94.4882 NetIndex=65535 Start=(2.55,-1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.55,1.2) IsFreePrimitive=True Layer=71 LengthMils=200.7874 NetIndex=65535 Start=(2.55,1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.55,-1.2) IsFreePrimitive=True Layer=71 LengthMils=94.4882 NetIndex=65535 Start=(-2.55,1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(1.35,0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(-1.35,0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.45,0) IsFreePrimitive=True Layer=59 LengthMils=35.433 NetIndex=65535 Start=(-0.45,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.45) IsFreePrimitive=True Layer=59 LengthMils=35.433 NetIndex=65535 Start=(0,-0.45) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=0.9 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=69 Location=(-1.08,-0.45) NetIndex=65535 StrokeFont=Default StrokeWidth=0.14 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=3371946879 ModelEmbed=True ModelId={B08FBDE3-A96C-5ACC-844B-03E9DD2CCC89} ModelName="DIODES SOD-123F.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=1.15 SubPolyIndex=-1 outline=[(-1.35,-0.9) (1.35,-0.9) (1.35,0.9) (-1.35,0.9)]
+
+component ComponentType=Standard Description="SOD-123 / SOD-323 / SOD-523, 2.7 x 1.8 x 1.15 mm, IPC-7351 most density (M)" Enabled=True Height=1.15 JumpersVisible=True Name="DIODES SOD-123F - IPC M"
+  pad ComponentIndex=-1 CornerRadiusPercentage=42 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.4,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(2.2,1.2) SizeMiddle=(2.2,1.2) SizeTop=(2.2,1.2) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=42 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(1.4,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(2.2,1.2) SizeMiddle=(2.2,1.2) SizeTop=(2.2,1.2) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(2.775,-1.225) IsFreePrimitive=True Layer=33 LengthMils=218.504 NetIndex=65535 Start=(-2.775,-1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.775,-0.875) IsFreePrimitive=True Layer=33 LengthMils=13.7795 NetIndex=65535 Start=(2.775,-1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.775,1.225) IsFreePrimitive=True Layer=33 LengthMils=13.7795 NetIndex=65535 Start=(2.775,0.875) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.775,1.225) IsFreePrimitive=True Layer=33 LengthMils=218.504 NetIndex=65535 Start=(2.775,1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.775,-1.225) IsFreePrimitive=True Layer=33 LengthMils=96.4566 NetIndex=65535 Start=(-2.775,1.225) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-1.35,-0.9) IsFreePrimitive=True Layer=69 LengthMils=53.1496 NetIndex=65535 Start=(-1.35,0.45) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=69 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=69 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.9,0.9) IsFreePrimitive=True Layer=69 LengthMils=88.5827 NetIndex=65535 Start=(1.35,0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-1.35,0.45) IsFreePrimitive=True Layer=69 LengthMils=25.054985 NetIndex=65535 Start=(-0.9,0.9) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(3,-1.45) IsFreePrimitive=True Layer=71 LengthMils=236.2204 NetIndex=65535 Start=(-3,-1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(3,1.45) IsFreePrimitive=True Layer=71 LengthMils=114.1732 NetIndex=65535 Start=(3,-1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3,1.45) IsFreePrimitive=True Layer=71 LengthMils=236.2204 NetIndex=65535 Start=(3,1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3,-1.45) IsFreePrimitive=True Layer=71 LengthMils=114.1732 NetIndex=65535 Start=(-3,1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(1.35,0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(-1.35,0.9) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.45,0) IsFreePrimitive=True Layer=59 LengthMils=35.433 NetIndex=65535 Start=(-0.45,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.45) IsFreePrimitive=True Layer=59 LengthMils=35.433 NetIndex=65535 Start=(0,-0.45) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=0.9 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=69 Location=(-1.08,-0.45) NetIndex=65535 StrokeFont=Default StrokeWidth=0.14 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=3371946879 ModelEmbed=True ModelId={B08FBDE3-A96C-5ACC-844B-03E9DD2CCC89} ModelName="DIODES SOD-123F.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=1.15 SubPolyIndex=-1 outline=[(-1.35,-0.9) (1.35,-0.9) (1.35,0.9) (-1.35,0.9)]

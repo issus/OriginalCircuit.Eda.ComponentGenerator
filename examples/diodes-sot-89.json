@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": { "manufacturer": "Diodes", "description": "SOT-89 three-lead package with tab", "category": "Leaded - SOT" },
+  "package": {
+    "family": "sot-89",
+    "name": "SOT-89",
+    "dims": {
+      "D": { "min": 4.4, "nom": 4.5, "max": 4.6 },
+      "E1": { "min": 2.4, "nom": 2.5, "max": 2.6 },
+      "E": { "min": 3.95, "nom": 4.1, "max": 4.25 },
+      "A": { "min": 1.4, "nom": 1.5, "max": 1.6 },
+      "e": 1.5,
+      "b": { "min": 0.42, "nom": 0.48, "max": 0.54 },
+      "b1": { "min": 0.5, "nom": 0.56, "max": 0.62 },
+      "b2": { "min": 1.62, "nom": 1.733, "max": 1.83 },
+      "c": { "min": 0.35, "nom": 0.38, "max": 0.43 },
+      "L": { "min": 0.9, "nom": 1.05, "max": 1.2 },
+      "L1": { "min": 2.63, "nom": 2.78, "max": 2.93 }
+    },
+    "params": { "leads": 3 }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Diodes Inc SOT89 package information (2026-01-16), suggested pad layout, turned to leads-left",
+      "shape": "rect",
+      "pads": [
+        { "number": "1", "x": -1.45, "y": 1.5, "width": 1.63, "height": 0.58 },
+        { "number": "3", "x": -1.45, "y": -1.5, "width": 1.63, "height": 0.58 },
+        { "number": "2", "x": -1.515, "y": 0, "width": 1.5, "height": 0.76 },
+        { "number": "2", "x": 0.75, "y": 0, "width": 3.03, "height": 1.933 }
+      ]
+    }
+  },
+  "orientation": { "pin1": "bottom-left" }
+}

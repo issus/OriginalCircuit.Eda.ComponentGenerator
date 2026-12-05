@@ -80,7 +80,7 @@ public sealed class ComponentGenerator
             if (package is not null)
             {
                 manifestPackage = new ManifestPackage(definition.Package!.Family, definition.Package.Name, definition.Package.Code, package.BaseName);
-                if (definition.Wants(OutputKind.PcbLib) && package.Footprints.Count > 0)
+                if (definition.Wants(OutputKind.PcbLib) && package.Footprints.Count > 0 && CheckStorageNames(package.Footprints, issues))
                 {
                     var library = PcbLibWriter.Build(package.Footprints, _profile.Altium, ids);
                     byte[] bytes = await PcbLibWriter.ToBytesAsync(library, cancellationToken).ConfigureAwait(false);
@@ -93,7 +93,15 @@ public sealed class ComponentGenerator
                 {
                     if (package.Body is null)
                     {
-                        issues.Error("package.family", $"No 3D body template for '{definition.Package!.Family}', so no STEP model can be generated.");
+                        // A template that failed has reported why as an error; otherwise say why there is no model.
+                        if (!BodyGenerator.Supports(definition.Package!.Family))
+                        {
+                            issues.Error("package.family", $"No 3D body template for '{definition.Package!.Family}', so no STEP model can be generated.");
+                        }
+                        else if (!issues.HasErrors)
+                        {
+                            issues.Error("outputs", "No STEP model could be generated for this package; see the warnings.");
+                        }
                     }
                     else
                     {
@@ -129,6 +137,25 @@ public sealed class ComponentGenerator
         files.Add(new GeneratedFile(GeneratedFileKind.Manifest, stem + ".manifest.json", Encoding.UTF8.GetBytes(manifest.ToJson())));
         files.Add(new GeneratedFile(GeneratedFileKind.Report, stem + ".report.txt", Encoding.UTF8.GetBytes(Report(definition, issues, report))));
         return new GenerationResult(issues.All, files, manifest);
+    }
+
+    /// <summary>
+    /// AltiumSharp stores each footprint under its name cut to 31 characters (the compound file
+    /// limit) and does not yet make those storage names unique, so footprints whose names agree in
+    /// their first 31 characters cannot be written to one PcbLib. Report that instead of failing.
+    /// </summary>
+    private static bool CheckStorageNames(IReadOnlyList<Footprint> footprints, IssueList issues)
+    {
+        var clashes = footprints
+            .GroupBy(f => f.Name[..Math.Min(f.Name.Length, 31)].Replace('/', '_'), StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .ToList();
+        foreach (var g in clashes)
+        {
+            issues.Error("package.name", $"The footprint names {string.Join(", ", g.Select(f => $"'{f.Name}'"))} agree in their first 31 characters, which the PcbLib writer cannot yet store side by side; shorten package.name, package.code or package.footprintName.");
+        }
+
+        return clashes.Count == 0;
     }
 
     private static void Check(ComponentDefinition definition, IssueList issues) => DefinitionValidator.Validate(definition, issues);

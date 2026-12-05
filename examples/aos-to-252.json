@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": { "manufacturer": "Alpha & Omega Semiconductor", "description": "TO-252 (DPAK) with the centre lead cut, tab connected to pin 2", "category": "Leaded - DPAK" },
+  "package": {
+    "family": "power-tab",
+    "name": "TO-252",
+    "code": "PO-00009",
+    "dims": {
+      "D": { "min": 5.969, "nom": 6.096, "max": 6.223 },
+      "E": { "min": 6.35, "nom": 6.604, "max": 6.8 },
+      "H": { "min": 9.398, "nom": 10.033, "max": 10.5 },
+      "A": { "min": 2.184, "nom": 2.286, "max": 2.4 },
+      "e": 2.286,
+      "b": { "min": 0.635, "nom": 0.762, "max": 0.889 },
+      "c": { "min": 0.45, "nom": 0.508, "max": 0.61 },
+      "L": { "min": 1.27, "nom": 1.52, "max": 2.032 },
+      "b3": { "min": 4.953, "nom": 5.34, "max": 5.5 },
+      "c2": { "min": 0.45, "nom": 0.508, "max": 0.63 },
+      "L3": { "min": 0.889, "nom": 1.016, "max": 1.27 },
+      "D1": { "min": 5.21, "nom": 5.249, "max": 5.38 }
+    },
+    "params": { "leads": 3, "cutLead": 2, "kind": "TO-252" }
+  },
+  "orientation": { "pin1": "bottom-left" }
+}

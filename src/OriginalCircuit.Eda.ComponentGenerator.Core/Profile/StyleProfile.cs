@@ -206,6 +206,8 @@ public sealed class NamingStyle
         ["Infineon Technologies"] = "INFINEON",
         ["Renesas Electronics"] = "RENESAS",
         ["Monolithic Power Systems"] = "MPS",
+        ["Alpha & Omega Semiconductor"] = "AOS",
+        ["Alpha and Omega Semiconductor"] = "AOS",
     };
 }
 

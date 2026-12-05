@@ -81,6 +81,23 @@ public class FamilyGenerationTests
         }, """{ "leads": 3, "cutLead": 2, "kind": "TO-252" }"""),
     };
 
+    [Fact]
+    public async Task Footprint_names_clashing_in_31_characters_are_an_error_not_a_failure()
+    {
+        // AltiumSharp cuts storage names to 31 characters and does not yet number clashes (fix sent upstream).
+        var definition = new ComponentDefinition
+        {
+            Outputs = [OutputKind.PcbLib],
+            Part = new PartInfo { Manufacturer = "A Manufacturer With A Long Name" },
+            Package = PackageFamilyTests.So14(),
+            Orientation = new OrientationDefinition { Pin1 = Pin1Position.TopLeft },
+        };
+        definition.Package.Name = "SOIC-14";
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition);
+        Assert.False(result.Success);
+        Assert.Contains(result.Issues, i => i.Path == "package.name" && i.Message.Contains("31 characters", StringComparison.Ordinal));
+    }
+
     [Theory]
     [MemberData(nameof(Families))]
     public async Task Generates_pcblib_and_step_without_warnings(string sample)

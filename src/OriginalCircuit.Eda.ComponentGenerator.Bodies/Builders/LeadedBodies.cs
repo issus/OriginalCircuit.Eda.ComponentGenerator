@@ -61,7 +61,11 @@ internal static class LeadedBodies
         {
             Name = name,
             Kind = Str(p, "kind") ?? (do214 ? "SMA" : "SOD"),
-            E1 = D(p, "E1"), D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"),
+            E1 = D(p, "E1"), D = D(p, "D"), E = D(p, "E"), A = D(p, "A"),
+
+            // J-bend leads fold under the body, which the template seats on them; a drawing's smaller
+            // A1 (measured to the lead's underside or the body's lowest point) is left to the template.
+            A1 = do214 && p.Dims.TryGetValue("A1", out Dimension a1) && p.Dims.TryGetValue("c", out Dimension c) && a1.Nominal < c.Nominal ? null : Opt(p, "A1"),
             LeadWidth = D(p, "b"), L = D(p, "L"), Form = form,
             LeadThickness = Opt(p, "c") ?? StepDim.Assumed(do214 ? 0.2 : 0.12, "typical lead frame thickness for the family"),
         };
