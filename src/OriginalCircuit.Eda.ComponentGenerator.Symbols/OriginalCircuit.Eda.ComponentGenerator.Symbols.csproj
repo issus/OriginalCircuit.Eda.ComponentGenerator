@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Data\*.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
   </ItemGroup>
 
