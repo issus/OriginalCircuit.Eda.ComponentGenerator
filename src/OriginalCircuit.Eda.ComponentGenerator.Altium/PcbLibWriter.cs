@@ -1,0 +1,273 @@
+using OriginalCircuit.Altium.Models.Pcb;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.Primitives;
+using AltiumPadShape = OriginalCircuit.Altium.Models.Pcb.PadShape;
+using ModelPadShape = OriginalCircuit.Eda.ComponentGenerator.Model.PadShape;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Altium;
+
+/// <summary>
+/// Writes neutral footprints as an Altium PcbLib: pads on the top layer, graphics on the
+/// silkscreen and the profile's component layer pairs, and each 3D body embedded as a STEP model
+/// with a component body that places it.
+/// </summary>
+public static class PcbLibWriter
+{
+    /// <summary>Altium's top copper layer id.</summary>
+    public const int TopLayer = 1;
+
+    /// <summary>Altium's top overlay (silkscreen) layer id.</summary>
+    public const int TopOverlay = 33;
+
+    /// <summary>Altium's top paste layer id.</summary>
+    public const int TopPaste = 35;
+
+    /// <summary>Altium's top solder mask layer id.</summary>
+    public const int TopSolder = 37;
+
+    /// <summary>Builds the library.</summary>
+    /// <param name="footprints">The footprints, in the order they appear in the library.</param>
+    /// <param name="style">The layer assignments.</param>
+    /// <param name="ids">Identifier source (seeded from the input for repeatable output).</param>
+    public static PcbLibrary Build(IReadOnlyList<Footprint> footprints, AltiumStyle style, DeterministicIds ids)
+    {
+        ArgumentNullException.ThrowIfNull(footprints);
+        ArgumentNullException.ThrowIfNull(style);
+        ArgumentNullException.ThrowIfNull(ids);
+        var library = new PcbLibrary { UniqueId = ids.UniqueId("library") };
+
+        // Component layer pairs, as the newer Altium libraries use them (v2 used the same layers unpaired).
+        PcbMechanicalLayers mech = library.MechanicalLayers;
+        mech.AddComponentLayerPair(PcbComponentLayerType.Body3D, style.Body3D[0], style.Body3D[1]);
+        mech.AddComponentLayerPair(PcbComponentLayerType.ComponentCenter, style.ComponentCenter[0], style.ComponentCenter[1]);
+        mech.AddComponentLayerPair(PcbComponentLayerType.ComponentOutline, style.ComponentOutline[0], style.ComponentOutline[1]);
+        mech.AddComponentLayerPair(PcbComponentLayerType.Assembly, style.Assembly[0], style.Assembly[1]);
+        mech.AddComponentLayerPair(PcbComponentLayerType.Courtyard, style.Courtyard[0], style.Courtyard[1]);
+
+        var models = new Dictionary<string, PcbModel>(StringComparer.Ordinal);
+        foreach (Footprint fp in footprints)
+        {
+            library.Add(BuildComponent(fp, style, ids, library, models));
+        }
+
+        return library;
+    }
+
+    /// <summary>Saves the library to bytes.</summary>
+    public static async Task<byte[]> ToBytesAsync(PcbLibrary library, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        using var stream = new MemoryStream();
+        await library.SaveAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return stream.ToArray();
+    }
+
+    /// <summary>The Altium layer id for a neutral layer.</summary>
+    public static int LayerId(FootprintLayer layer, AltiumStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(style);
+        return layer switch
+        {
+            FootprintLayer.TopCopper => TopLayer,
+            FootprintLayer.TopSilkscreen => TopOverlay,
+            FootprintLayer.TopPaste => TopPaste,
+            FootprintLayer.TopSolderMask => TopSolder,
+            FootprintLayer.TopAssembly => PcbMechanicalLayer.LayerIdOf(style.Assembly[0]),
+            FootprintLayer.TopCourtyard => PcbMechanicalLayer.LayerIdOf(style.Courtyard[0]),
+            FootprintLayer.TopBody3D => PcbMechanicalLayer.LayerIdOf(style.Body3D[0]),
+            FootprintLayer.TopComponentCenter => PcbMechanicalLayer.LayerIdOf(style.ComponentCenter[0]),
+            FootprintLayer.TopComponentOutline => PcbMechanicalLayer.LayerIdOf(style.ComponentOutline[0]),
+            _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, null),
+        };
+    }
+
+    /// <summary>
+    /// Millimetres to Altium coordinates, rounded to the nearest unit (<c>Coord.FromMm</c> truncates,
+    /// which turns 0.8 mm into 0.79999 mm).
+    /// </summary>
+    public static Coord Mm(double mm) => Coord.FromRaw((int)Math.Round(mm * Coord.UnitsPerMm));
+
+    private static CoordPoint P(Vec2 v) => new(Mm(v.X), Mm(v.Y));
+
+    private static PcbComponent BuildComponent(Footprint fp, AltiumStyle style, DeterministicIds ids, PcbLibrary library, Dictionary<string, PcbModel> models)
+    {
+        var component = new PcbComponent
+        {
+            Name = fp.Name,
+            Description = fp.Description,
+            Height = Mm(fp.Height),
+        };
+
+        int index = 0;
+        foreach (Pad pad in fp.Pads)
+        {
+            component.AddPad(BuildPad(pad, ids, $"{fp.Name}/pad/{index++}/{pad.Designator}"));
+        }
+
+        foreach (FootprintGraphic g in fp.Graphics)
+        {
+            int layer = LayerId(g.Layer, style);
+            switch (g)
+            {
+                case FootprintLine line:
+                    component.AddTrack(new PcbTrack { Start = P(line.Start), End = P(line.End), Width = Mm(line.Width), Layer = layer });
+                    break;
+                case FootprintArc arc:
+                    component.AddArc(new PcbArc
+                    {
+                        Center = P(arc.Centre),
+                        Radius = Mm(arc.Radius),
+                        StartAngle = Snap.Clean(arc.StartAngle),
+                        EndAngle = Snap.Clean(arc.StartAngle + arc.SweepAngle),
+                        Width = Mm(arc.Width),
+                        Layer = layer,
+                    });
+                    break;
+                case FootprintPolygon polygon:
+                    var region = new PcbRegion { Layer = layer };
+                    region.SetOutline(polygon.Points.Select(P));
+                    component.AddRegion(region);
+                    break;
+                case FootprintText text:
+                    component.AddText(BuildText(text, layer));
+                    break;
+            }
+        }
+
+        if (fp.Body is FootprintBody body)
+        {
+            component.AddComponentBody(BuildBody(body, style, ids, library, models));
+        }
+
+        return component;
+    }
+
+    private static PcbPad BuildPad(Pad pad, DeterministicIds ids, string label)
+    {
+        var size = new CoordPoint(Mm(pad.Width), Mm(pad.Height));
+        AltiumPadShape shape = pad.Shape switch
+        {
+            ModelPadShape.Rectangle => AltiumPadShape.Rectangular,
+            ModelPadShape.RoundedRectangle => AltiumPadShape.RoundedRectangle,
+            _ => AltiumPadShape.Round, // Altium draws a round pad with unequal sides as an obround.
+        };
+        var p = new PcbPad
+        {
+            Designator = pad.Designator,
+            Location = P(pad.Centre),
+            SizeTop = size,
+            SizeMiddle = size,
+            SizeBottom = size,
+            ShapeTop = shape,
+            ShapeMiddle = shape,
+            ShapeBottom = shape,
+            Rotation = Snap.Clean(pad.Rotation),
+            UniqueId = ids.UniqueId(label),
+            IdentityGuid = ids.Guid("padstack/" + label),
+        };
+
+        // Altium's corner radius is a percentage of half the shorter side; ours is a fraction of the side.
+        p.CornerRadiusPercentage = shape == AltiumPadShape.RoundedRectangle ? (int)Math.Round(pad.CornerRatio * 200) : 50;
+
+        if (pad.Drill is PadDrill drill)
+        {
+            p.Layer = 74; // Multi-layer.
+            p.HoleSize = Mm(drill.Diameter);
+            p.IsPlated = drill.Plated;
+        }
+        else
+        {
+            p.Layer = TopLayer;
+            p.HoleSize = Coord.Zero;
+        }
+
+        if (pad.SolderMaskExpansion is double mask)
+        {
+            p.SolderMaskExpansionMode = 2; // Manual.
+            p.SolderMaskExpansion = Mm(mask);
+        }
+
+        if (!pad.PasteEnabled)
+        {
+            // No paste opening: a manual expansion that shrinks the opening to nothing (the PcbLib
+            // writer does not write the pad's paste-enable flag).
+            p.PasteMaskExpansionMode = 2;
+            p.PasteMaskExpansion = Mm(-Math.Ceiling(Math.Max(pad.Width, pad.Height) * 50) / 100);
+        }
+        else if (pad.PasteExpansion is double paste)
+        {
+            p.PasteMaskExpansionMode = 2;
+            p.PasteMaskExpansion = Mm(paste);
+        }
+
+        return p;
+    }
+
+    private static PcbText BuildText(FootprintText text, int layer)
+    {
+        // Altium places stroke text by its bottom-left corner. For centred text, offset by the
+        // expected extent: three characters of the default stroke font (its advance is about
+        // 0.8 of the height) for a designator.
+        Vec2 position = text.Position;
+        if (text.Anchor == TextAnchor.Centre)
+        {
+            int chars = text.Text == FootprintText.DesignatorText ? 3 : text.Text.Length;
+            var offset = new Vec2(-(chars * text.Height * 0.8) / 2, -text.Height / 2);
+            position += Rotation.FromDegrees(text.Rotation).Apply(offset);
+        }
+
+        return new PcbText
+        {
+            Text = text.Text,
+            Location = P(new Vec2(Snap.Clean(position.X), Snap.Clean(position.Y))),
+            Height = Mm(text.Height),
+            StrokeWidth = Mm(text.StrokeWidth),
+            Rotation = Snap.Clean(text.Rotation),
+            Layer = layer,
+        };
+    }
+
+    private static PcbComponentBody BuildBody(FootprintBody body, AltiumStyle style, DeterministicIds ids, PcbLibrary library, Dictionary<string, PcbModel> models)
+    {
+        string modelName = body.ModelName.EndsWith(".step", StringComparison.OrdinalIgnoreCase) ? body.ModelName : body.ModelName + ".step";
+        double rotation = Snap.Clean(Rotation.FromDegrees(body.RotationZ).Degrees);
+        if (!models.TryGetValue(modelName, out PcbModel? model))
+        {
+            model = new PcbModel
+            {
+                Id = ids.GuidText("model/" + modelName),
+                Name = modelName,
+                IsEmbedded = true,
+                StepData = body.StepText,
+                RotationZ = rotation,
+            };
+            model.RecomputeChecksum();
+            models[modelName] = model;
+            library.Models.Add(model);
+        }
+
+        var b = new PcbComponentBody
+        {
+            Layer = PcbMechanicalLayer.LayerIdOf(style.Body3D[0]),
+            ModelId = model.Id,
+            ModelName = model.Name,
+            ModelEmbed = true,
+            ModelType = 1, // STEP.
+            ModelChecksum = unchecked((uint)model.Checksum),
+            Model2DLocation = P(body.Offset),
+            Model3DRotZ = rotation,
+            Model3DDz = Coord.Zero,
+            StandoffHeight = Mm(body.StandoffHeight),
+            OverallHeight = Mm(body.OverallHeight),
+            BodyColor3D = Bgr(body.Colour),
+            BodyOpacity3D = 1,
+        };
+        b.SetOutline(body.Outline.Select(P));
+        return b;
+    }
+
+    /// <summary>Altium stores colours as 0xBBGGRR.</summary>
+    private static int Bgr(int rgb) => ((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF);
+}
