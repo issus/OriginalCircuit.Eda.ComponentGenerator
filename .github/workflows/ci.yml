@@ -33,3 +33,39 @@ jobs:
 
       - name: Test
         run: dotnet test OriginalCircuit.Eda.ComponentGenerator.slnx --no-build --configuration Release
+
+  container:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build the web service image
+        run: docker build --tag ocgen-web:${{ github.sha }} .
+
+      - name: Smoke test the image
+        run: |
+          docker run --detach --name ocgen --publish 8080:8080 ocgen-web:${{ github.sha }}
+          for i in $(seq 1 30); do curl --silent --fail http://127.0.0.1:8080/health && break; sleep 1; done
+          curl --silent --fail --request POST --header "Content-Type: application/json" \
+            --data-binary @examples/ti-tlv75533p-dbv.json --output generated.zip http://127.0.0.1:8080/api/generate
+          test "$(head -c 2 generated.zip)" = "PK"
+          curl --silent --fail --request POST --header "Content-Type: application/json" \
+            --header "Accept: application/json, text/event-stream" \
+            --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://127.0.0.1:8080/mcp | grep --quiet generate_component
+          docker logs ocgen
+          docker rm --force ocgen
+
+      - name: Save the image
+        run: docker save ocgen-web:${{ github.sha }} | gzip > ocgen-web.tar.gz
+
+      - name: Upload the image
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocgen-web-image
+          path: ocgen-web.tar.gz
+          retention-days: 7

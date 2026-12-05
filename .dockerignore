@@ -1,0 +1,11 @@
+# Only the sources go into the build context: no build output, local working files or the
+# copyrighted reference documents.
+**/bin/
+**/obj/
+**/.vs/
+**/*.user
+.git/
+ref/
+plans/
+docs/
+**/TestResults/
