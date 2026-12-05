@@ -1,0 +1,14 @@
+SchLib components=1
+
+component AllPinCount=5 AreaColor=11599871 Color=128 Comment="=Part Number" ComponentType=Standard CurrentPartId=1 Description="500 mA low-dropout linear regulator, 3.3 V fixed output, with active discharge" Designator=IC? DesignatorPrefix=IC? DisplayModeCount=1 LibReference="TI TLV75533PDBV SOT-23-5" LibraryPath=* Name="TI TLV75533PDBV SOT-23-5" OwnerPartId=-1 PartCount=1 PartIdLocked=True SheetPartFileName=* SourceLibraryName=* TargetFileName=*
+  pin Designator=1 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(-10.16,0) Name=IN Orientation=Left OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=3 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(-10.16,-5.08) Name=EN Orientation=Left OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=2 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(-10.16,-10.16) Name=GND Orientation=Left OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=5 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(10.16,0) Name=OUT Orientation=Right OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=4 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(10.16,-10.16) Name=NC Orientation=Right OwnerPartId=1 ShowDesignator=True ShowName=True
+  rectangle Color=128 Corner1=(-10.16,-12.7) Corner2=(10.16,2.54) FillColor=11599871 IsFilled=True IsNotAccessible=True LineWidth=0.0254 OwnerPartId=1
+  parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 IsReadOnly=True IsVisible=True Justification=BottomLeft Location=(-10.16,3.81) Name=Designator NameIsReadOnly=True OwnerPartId=-1 ReadOnlyState=Name Value=IC?
+  parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 Justification=BottomLeft Location=(-10.16,-16.51) Name=Comment OwnerPartId=-1 ReadOnlyState=None Value="=Part Number"
+  implementation IndexInSheet=-1 ModelName="TI SOT-23-5 DBV0005A - IPC L" ModelType=PCBLIB OwnerIndex=9
+  implementation IndexInSheet=-1 IsCurrent=True ModelName="TI SOT-23-5 DBV0005A - IPC N" ModelType=PCBLIB OwnerIndex=9
+  implementation IndexInSheet=-1 ModelName="TI SOT-23-5 DBV0005A - IPC M" ModelType=PCBLIB OwnerIndex=9

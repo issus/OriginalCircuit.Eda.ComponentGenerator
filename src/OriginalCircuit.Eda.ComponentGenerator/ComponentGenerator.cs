@@ -8,6 +8,7 @@ using OriginalCircuit.Eda.ComponentGenerator.Geometry;
 using OriginalCircuit.Eda.ComponentGenerator.Model;
 using OriginalCircuit.Eda.ComponentGenerator.Packages;
 using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Symbols;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
 namespace OriginalCircuit.Eda.ComponentGenerator;
@@ -72,6 +73,7 @@ public sealed class ComponentGenerator
         var report = new List<string>();
         var footprints = new List<ManifestFootprint>();
         ManifestPackage? manifestPackage = null;
+        IReadOnlyList<Footprint>? generatedFootprints = null;
         string category = definition.Part.Category ?? "";
 
         if (definition.Wants(OutputKind.PcbLib) || definition.Wants(OutputKind.Step))
@@ -86,6 +88,7 @@ public sealed class ComponentGenerator
                     byte[] bytes = await PcbLibWriter.ToBytesAsync(library, cancellationToken).ConfigureAwait(false);
                     string name = Names.File(_profile.Naming.PcbLibFileTemplate, category, new Dictionary<string, string?> { ["footprint"] = package.BaseName });
                     files.Add(new GeneratedFile(GeneratedFileKind.PcbLib, name, bytes));
+                    generatedFootprints = package.Footprints;
                     footprints.AddRange(package.Footprints.Select(f => new ManifestFootprint(f.Name, f.Variant.Id(), f.Pads.Count, f.Height, f.Body?.ModelName is string m ? m + ".step" : null)));
                 }
 
@@ -112,9 +115,26 @@ public sealed class ComponentGenerator
             }
         }
 
+        ManifestSymbol? manifestSymbol = null;
         if (definition.Wants(OutputKind.SchLib))
         {
-            issues.Error("outputs", "SchLib generation is not available in this version.");
+            SymbolResult? symbol = SymbolGenerator.Generate(definition, _profile, issues);
+            if (symbol is not null)
+            {
+                report.AddRange(symbol.Notes);
+                IReadOnlyList<Footprint> linked = generatedFootprints ?? [];
+                if (linked.Count > 0)
+                {
+                    CheckPinsAgainstPads(symbol.Symbol, linked, issues);
+                }
+
+                var links = FootprintLinks(definition, linked);
+                var library = SchLibWriter.Build(symbol.Symbol, links, ids);
+                byte[] bytes = await SchLibWriter.ToBytesAsync(library, cancellationToken).ConfigureAwait(false);
+                string name = Names.File(_profile.Naming.SchLibFileTemplate, category, new Dictionary<string, string?> { ["symbol"] = symbol.Symbol.Name });
+                files.Insert(0, new GeneratedFile(GeneratedFileKind.SchLib, name, bytes));
+                manifestSymbol = new ManifestSymbol(symbol.Symbol.Name, symbol.Symbol.Parts.Count, symbol.Symbol.DesignatorPrefix);
+            }
         }
 
         if (issues.HasErrors)
@@ -130,6 +150,7 @@ public sealed class ComponentGenerator
             Part = new ManifestPart(definition.Part.Manufacturer, definition.Part.PartNumber, definition.Part.Description, definition.Part.Category),
             Package = manifestPackage,
             Files = files.Select(f => new ManifestFile(f.Kind, f.Name)).ToList(),
+            Symbol = manifestSymbol,
             Footprints = footprints,
             Issues = issues.All,
         };
@@ -159,6 +180,46 @@ public sealed class ComponentGenerator
     }
 
     private static void Check(ComponentDefinition definition, IssueList issues) => DefinitionValidator.Validate(definition, issues);
+
+    /// <summary>
+    /// The footprints the symbol links to: those generated with it (the manufacturer pattern
+    /// current when there is one, else IPC nominal), or the existing footprint a symbol-only
+    /// request names.
+    /// </summary>
+    private static List<SymbolFootprintLink> FootprintLinks(ComponentDefinition definition, IReadOnlyList<Footprint> footprints)
+    {
+        if (footprints.Count > 0)
+        {
+            FootprintVariant current = footprints.Any(f => f.Variant == FootprintVariant.Manufacturer) ? FootprintVariant.Manufacturer : FootprintVariant.IpcNominal;
+            return footprints.Select(f => new SymbolFootprintLink(f.Name, f.Variant == current)).ToList();
+        }
+
+        return definition.Symbol?.Footprint is { Length: > 0 } existing ? [new SymbolFootprintLink(existing.Trim(), true)] : [];
+    }
+
+    /// <summary>
+    /// Every symbol pin must have a pad of its number on every footprint; a numbered pad with no
+    /// pin is reported too (a thermal pad left off the symbol is usually a mistake).
+    /// </summary>
+    private static void CheckPinsAgainstPads(Symbol symbol, IReadOnlyList<Footprint> footprints, IssueList issues)
+    {
+        var pins = symbol.AllPins.Select(p => p.Number).ToHashSet(StringComparer.Ordinal);
+        foreach (Footprint fp in footprints)
+        {
+            var pads = fp.Pads.Select(p => p.Designator).Where(d => !string.IsNullOrEmpty(d)).ToHashSet(StringComparer.Ordinal);
+            var noPad = pins.Where(p => !pads.Contains(p)).Order(StringComparer.Ordinal).ToList();
+            var noPin = pads.Where(p => !pins.Contains(p)).Order(StringComparer.Ordinal).ToList();
+            if (noPad.Count > 0)
+            {
+                issues.Error("pins", $"{fp.Name}: no pad for pin{(noPad.Count > 1 ? "s" : "")} {string.Join(", ", noPad)}.");
+            }
+
+            if (noPin.Count > 0)
+            {
+                issues.Warning("pins", $"{fp.Name}: pad{(noPin.Count > 1 ? "s" : "")} {string.Join(", ", noPin)} {(noPin.Count > 1 ? "have" : "has")} no symbol pin.");
+            }
+        }
+    }
 
     private sealed record PackageOutputs(string BaseName, BodyResult? Body, IReadOnlyList<Footprint> Footprints);
 

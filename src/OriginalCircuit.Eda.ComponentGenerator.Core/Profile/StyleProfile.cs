@@ -161,8 +161,35 @@ public sealed class SymbolStyle
     /// <summary>The smallest body width in grid units.</summary>
     public int MinBodyWidthGrids { get; set; } = 6;
 
-    /// <summary>Approximate width of one name character in mils, for sizing the body (Altium's default 10 pt font).</summary>
-    public double CharacterWidthMils { get; set; } = 60;
+    /// <summary>The pin name font size in points (Altium's default schematic font, Times New Roman 10).</summary>
+    public double FontSizePoints { get; set; } = 10;
+
+    /// <summary>The em width in mils of one point of font size: Altium draws a 10 pt schematic font about 100 mil high.</summary>
+    public double FontEmMilsPerPoint { get; set; } = 10;
+
+    /// <summary>The space Altium leaves between a pin and its name inside the body, in mils.</summary>
+    public double NameMarginMils { get; set; } = 50;
+
+    /// <summary>The least space between the names on opposite sides, in mils.</summary>
+    public double CentreGapMils { get; set; } = 100;
+
+    /// <summary>The body width is a multiple of this many grid units (2 keeps a body centred on the origin on grid).</summary>
+    public int BodyWidthStepGrids { get; set; } = 2;
+
+    /// <summary>Empty grid units between the body's top or bottom edge and the nearest pin.</summary>
+    public int BodyMarginGrids { get; set; } = 1;
+
+    /// <summary>Empty pin slots between groups of pins (zones, roles, ports) on a side.</summary>
+    public int GroupGapSlots { get; set; } = 1;
+
+    /// <summary>Whether a pin's alternate functions are written into its name ("PA0/ADC1_IN0/TIM2_CH1", as v2) as well as its Functions property.</summary>
+    public bool AlternateFunctionsInName { get; set; } = true;
+
+    /// <summary>The separator between a pin's name and its alternate functions.</summary>
+    public string AlternateFunctionSeparator { get; set; } = "/";
+
+    /// <summary>The least confidence at which the classifier's role for an unassigned pin is used.</summary>
+    public double ClassifierMinConfidence { get; set; } = 0.6;
 }
 
 /// <summary>Naming.</summary>

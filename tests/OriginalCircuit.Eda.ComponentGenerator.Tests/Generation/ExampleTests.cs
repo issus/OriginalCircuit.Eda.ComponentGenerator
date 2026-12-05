@@ -1,5 +1,6 @@
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
+using OriginalCircuit.Altium.Models.Sch;
 using OriginalCircuit.Eda.ComponentGenerator.Altium;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
@@ -57,6 +58,22 @@ public class ExampleTests
         PcbLibrary library = await ReadPcbLibAsync(result);
         Assert.Empty(library.Diagnostics);
         TestPaths.AssertGolden(Path.ChangeExtension(example, ".PcbLib.txt"), AltiumTextDump.Dump(library));
+    }
+
+    [Theory]
+    [MemberData(nameof(Examples))]
+    public async Task SchLib_reads_back_and_matches_golden(string example)
+    {
+        (ComponentDefinition definition, GenerationResult result) = await GenerateAsync(example);
+        if (!definition.Wants(OutputKind.SchLib))
+        {
+            return;
+        }
+
+        using var stream = new MemoryStream(result.File(GeneratedFileKind.SchLib)!.Content);
+        var library = (SchLibrary)await AltiumLibrary.OpenSchLibAsync(stream);
+        Assert.Empty(library.Diagnostics);
+        TestPaths.AssertGolden(Path.ChangeExtension(example, ".SchLib.txt"), AltiumTextDump.Dump(library));
     }
 
     [Theory]

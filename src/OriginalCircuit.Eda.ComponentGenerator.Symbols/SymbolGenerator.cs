@@ -1,0 +1,344 @@
+using System.Globalization;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Symbols;
+
+/// <summary>A generated symbol and what the generator decided on the way.</summary>
+/// <param name="Symbol">The symbol.</param>
+/// <param name="Notes">Report lines: classifications, part splits.</param>
+public sealed record SymbolResult(Symbol Symbol, IReadOnlyList<string> Notes);
+
+/// <summary>
+/// Builds a rectangular schematic symbol from a definition's pins: each pin gets a role (given,
+/// or classified from its name), the house placement table puts it on a side and zone, pins are
+/// ordered within zones and separated into groups, large parts are split, and the body is sized
+/// to the measured pin names. Grounds and other lower-zone pins sit at the bottom of the body.
+/// </summary>
+public static class SymbolGenerator
+{
+    /// <summary>A pin with everything placement needs.</summary>
+    internal sealed record PlacedPin(int Index, PinDefinition Pin, PinRole Role, string RoleId, string DrawnName, SymbolSide Side, SymbolZone Zone, int? Part, int? Order, PortBit? Port)
+    {
+        /// <summary>Pins in one group sit together; a gap separates groups.</summary>
+        public string GroupKey => Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : $"role:{Role.Id}";
+    }
+
+    /// <summary>Generates the symbol, or returns null with errors in <paramref name="issues"/>.</summary>
+    public static SymbolResult? Generate(ComponentDefinition definition, StyleProfile profile, IssueList issues)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(issues);
+        SymbolStyle style = profile.Symbol;
+        var notes = new List<string>();
+        List<PinDefinition> pins = definition.Pins ?? [];
+        if (pins.Count == 0)
+        {
+            issues.Error("pins", "A symbol needs pins.");
+            return null;
+        }
+
+        string? name = Names.Symbol(definition, profile.Naming);
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            issues.Error("part.partNumber", "The symbol needs a name: give part.partNumber (with part.manufacturer) or symbol.name.");
+            return null;
+        }
+
+        List<PlacedPin>? placed = Resolve(pins, style, issues, notes);
+        if (placed is null)
+        {
+            return null;
+        }
+
+        int maxPerSide = definition.Symbol?.MaxPinsPerSide ?? style.MaxPinsPerSide;
+        if (maxPerSide < 4)
+        {
+            issues.Error("symbol.maxPinsPerSide", "maxPinsPerSide must be at least 4.");
+            return null;
+        }
+
+        List<List<PlacedPin>> parts = Split(placed.Where(p => !p.Pin.Hidden).ToList(), maxPerSide, notes);
+        var symbolParts = new List<SymbolPart>();
+        for (int i = 0; i < parts.Count; i++)
+        {
+            // Hidden pins go on the first part, at its body edge.
+            IEnumerable<PlacedPin> hidden = i == 0 ? placed.Where(p => p.Pin.Hidden) : [];
+            symbolParts.Add(Layout(i + 1, parts[i], hidden.ToList(), style));
+        }
+
+        string prefix = definition.Symbol?.DesignatorPrefix is { Length: > 0 } given ? given : style.DefaultDesignatorPrefix;
+        var parameters = (definition.Part.Parameters ?? []).OrderBy(p => p.Key, StringComparer.Ordinal).ToList();
+        var symbol = new Symbol(name, prefix, style.Comment, symbolParts)
+        {
+            Description = definition.Part.Description,
+            Parameters = parameters,
+        };
+        return new SymbolResult(symbol, notes);
+    }
+
+    /// <summary>Gives each pin its role, drawn name and placement.</summary>
+    internal static List<PlacedPin>? Resolve(List<PinDefinition> pins, SymbolStyle style, IssueList issues, List<string> notes)
+    {
+        var names = pins.Select(p => p.Name).ToList();
+        var result = new List<PlacedPin>();
+        bool ok = true;
+        for (int i = 0; i < pins.Count; i++)
+        {
+            PinDefinition pin = pins[i];
+            string path = $"pins[{i}]";
+            string roleId;
+            if (!string.IsNullOrWhiteSpace(pin.Role))
+            {
+                roleId = pin.Role.Trim();
+                if (Roles.Find(roleId) is null)
+                {
+                    issues.Error($"{path}.role", $"Unknown role '{roleId}'. Roles: {string.Join(", ", Roles.All.Select(r => r.Id))} (bus roles may name the signal, as bus.spi.sck).");
+                    ok = false;
+                    continue;
+                }
+            }
+            else
+            {
+                Classification c = PinClassifier.Classify(pin.Name, names);
+                if (c.Role is null || c.Confidence < style.ClassifierMinConfidence)
+                {
+                    issues.Error($"{path}.role", $"Pin {pin.Number} '{pin.Name}' has no role and cannot be classified from its name ({c.Reason}); give its role from the datasheet's pin description.");
+                    ok = false;
+                    continue;
+                }
+
+                roleId = c.Role;
+                notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {pin.Number} {pin.Name} classified as {c.Role} ({c.Confidence:0.00}: {c.Reason})"));
+            }
+
+            PinRole role = Roles.Find(roleId)!;
+            SymbolSide side = pin.Placement?.Side ?? role.Side;
+            SymbolZone zone = pin.Placement?.Zone ?? (pin.Placement is null ? role.Zone : SymbolZone.Middle);
+            PortBit? port = pin.Group is { Length: > 0 } g ? new PortBit(g, pin.Index ?? 0) : PinNames.Port(pin.Name);
+            result.Add(new PlacedPin(i, pin, role, roleId, DrawnName(pin, names, style), side, zone, pin.Placement?.Part, pin.Placement?.Order, port));
+        }
+
+        return ok ? result : null;
+    }
+
+    /// <summary>The name as drawn: overbarred when active low, with alternate functions when the profile shows them.</summary>
+    internal static string DrawnName(PinDefinition pin, IReadOnlyCollection<string> allNames, SymbolStyle style)
+    {
+        bool activeLow = pin.ActiveLow || PinNames.LooksActiveLow(pin.Name, allNames);
+        string main = activeLow ? PinNames.Overbar(PinNames.WithoutMarker(pin.Name)) : pin.Name.Trim();
+        if (style.AlternateFunctionsInName && pin.AlternateFunctions is { Count: > 0 } functions)
+        {
+            main += style.AlternateFunctionSeparator + string.Join(style.AlternateFunctionSeparator, functions.Select(f => f.Trim()));
+        }
+
+        return main;
+    }
+
+    /// <summary>
+    /// Splits the pins into parts. Everything fits one part unless a side would carry more than
+    /// <paramref name="maxPerSide"/> pins; then the system pins (power, ground, configuration,
+    /// control, clocks, buses) stay on part 1 and I/O ports fill part 1's right side and further
+    /// parts, right side first, keeping each port together where it fits. Pins given a part keep it.
+    /// </summary>
+    internal static List<List<PlacedPin>> Split(List<PlacedPin> pins, int maxPerSide, List<string> notes)
+    {
+        int Count(IEnumerable<PlacedPin> ps, SymbolSide side) => ps.Count(p => p.Side == side);
+        bool fixedParts = pins.Any(p => p.Part is not null);
+        if (!fixedParts && Count(pins, SymbolSide.Left) <= maxPerSide && Count(pins, SymbolSide.Right) <= maxPerSide)
+        {
+            return [pins];
+        }
+
+        var parts = new List<List<PlacedPin>>();
+        List<PlacedPin> Part(int n)
+        {
+            while (parts.Count < n)
+            {
+                parts.Add([]);
+            }
+
+            return parts[n - 1];
+        }
+
+        foreach (PlacedPin p in pins.Where(p => p.Part is not null))
+        {
+            Part(p.Part!.Value).Add(p);
+        }
+
+        var free = pins.Where(p => p.Part is null).ToList();
+        var system = free.Where(p => p.Role.System || p.Pin.Placement is not null).ToList();
+        var ports = free.Except(system).ToList();
+
+        // System pins: part 1, overflowing a side onto further parts in order.
+        foreach (SymbolSide side in new[] { SymbolSide.Left, SymbolSide.Right, SymbolSide.Top, SymbolSide.Bottom })
+        {
+            var onSide = Order(system.Where(p => p.Side == side)).ToList();
+            for (int i = 0; i < onSide.Count; i++)
+            {
+                Part(1 + (side is SymbolSide.Left or SymbolSide.Right ? i / maxPerSide : 0)).Add(onSide[i]);
+            }
+        }
+
+        // Ports: whole groups, filling right then left of each part from part 1 on.
+        var groups = ports.GroupBy(p => p.GroupKey).OrderBy(g => g.Key, NaturalComparer.Instance)
+            .Select(g => g.OrderBy(p => p.Port?.Index ?? 0).ThenBy(p => p.Pin.Number, NaturalComparer.Instance).ToList()).ToList();
+        int part = 1;
+        SymbolSide fill = SymbolSide.Right;
+        int Room(int n, SymbolSide side) => maxPerSide - Part(n).Count(p => p.Side == side) - (Part(n).Any(p => p.Side == side) ? 1 : 0);
+        foreach (List<PlacedPin> group in groups)
+        {
+            var rest = group;
+            while (rest.Count > 0)
+            {
+                int room = Room(part, fill);
+                if (room < Math.Min(rest.Count, maxPerSide))
+                {
+                    // Move on: the right side, then the left, then the next part's right side.
+                    (part, fill) = fill == SymbolSide.Right ? (part, SymbolSide.Left) : (part + 1, SymbolSide.Right);
+                    if (fill == SymbolSide.Left && part == 1)
+                    {
+                        // Part 1's left side carries the system pins.
+                        (part, fill) = (2, SymbolSide.Right);
+                    }
+
+                    continue;
+                }
+
+                int take = Math.Min(room, rest.Count);
+                Part(part).AddRange(rest.Take(take).Select(p => p with { Side = fill, Zone = SymbolZone.Middle }));
+                rest = rest.Skip(take).ToList();
+            }
+        }
+
+        parts.RemoveAll(p => p.Count == 0);
+        notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: {pins.Count} pins split into {parts.Count} parts (at most {maxPerSide} pins a side)"));
+        return parts;
+    }
+
+    /// <summary>The order of pins within a side: zone, then explicit order, role rank, bus order, group and number.</summary>
+    internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins) => pins
+        .OrderBy(p => p.Zone)
+        .ThenBy(p => p.Order ?? int.MaxValue)
+        .ThenBy(p => p.Role.Rank)
+        .ThenBy(p => p.Port is null ? "" : p.Port.Value.Group, NaturalComparer.Instance)
+        .ThenBy(p => p.Pin.Group ?? "", NaturalComparer.Instance)
+        .ThenBy(p => Roles.BusOrder(p.RoleId))
+        .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? 0)
+        .ThenBy(p => p.Pin.Number, NaturalComparer.Instance);
+
+    /// <summary>A side's slots from the top: pins, with null for a gap. Returns the top block and the bottom (lower zone) block.</summary>
+    internal static (List<PlacedPin?> Top, List<PlacedPin?> Bottom) Column(IEnumerable<PlacedPin> pins, int gap)
+    {
+        List<PlacedPin?> Block(IEnumerable<PlacedPin> ps)
+        {
+            var slots = new List<PlacedPin?>();
+            PlacedPin? previous = null;
+            foreach (PlacedPin p in ps)
+            {
+                if (previous is not null && (previous.Zone != p.Zone || previous.GroupKey != p.GroupKey))
+                {
+                    slots.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
+                }
+
+                slots.Add(p);
+                previous = p;
+            }
+
+            return slots;
+        }
+
+        var ordered = Order(pins).ToList();
+        return (Block(ordered.Where(p => p.Zone != SymbolZone.Lower)), Block(ordered.Where(p => p.Zone == SymbolZone.Lower)));
+    }
+
+    /// <summary>Lays out one part: rows on the pin pitch, body width from the measured names.</summary>
+    internal static SymbolPart Layout(int id, List<PlacedPin> pins, List<PlacedPin> hidden, SymbolStyle style)
+    {
+        double grid = style.GridMils, pitch = style.GridMils * style.PinPitchGrids, length = style.PinLengthMils;
+        double em = style.FontSizePoints * style.FontEmMilsPerPoint;
+        double TextWidth(string drawn) => TextMetrics.TimesNewRoman.Ems(PinNames.Plain(drawn)) * em;
+
+        var columns = new Dictionary<SymbolSide, (List<PlacedPin?> Top, List<PlacedPin?> Bottom)>
+        {
+            [SymbolSide.Left] = Column(pins.Where(p => p.Side == SymbolSide.Left), style.GroupGapSlots),
+            [SymbolSide.Right] = Column(pins.Where(p => p.Side == SymbolSide.Right), style.GroupGapSlots),
+        };
+        int Height((List<PlacedPin?> Top, List<PlacedPin?> Bottom) c) => c.Top.Count + c.Bottom.Count + (c.Top.Count > 0 && c.Bottom.Count > 0 ? style.GroupGapSlots : 0);
+        int rows = Math.Max(1, columns.Values.Max(Height));
+
+        var top = Order(pins.Where(p => p.Side == SymbolSide.Top)).ToList();
+        var bottom = Order(pins.Where(p => p.Side == SymbolSide.Bottom)).ToList();
+
+        // Width: the widest names on each side, their margins and the gap between them; room for top and bottom pins.
+        double Widest(SymbolSide side) => pins.Where(p => p.Side == side).Select(p => TextWidth(p.DrawnName)).DefaultIfEmpty(0).Max();
+        double left = Widest(SymbolSide.Left), right = Widest(SymbolSide.Right);
+        double needed = (left > 0 ? left + style.NameMarginMils : 0) + (right > 0 ? right + style.NameMarginMils : 0) + style.CentreGapMils;
+        needed = Math.Max(needed, (Math.Max(top.Count, bottom.Count) + 1) * pitch);
+        double step = grid * style.BodyWidthStepGrids;
+        double width = Math.Max(style.MinBodyWidthGrids * grid, Math.Ceiling((needed - 1e-6) / step) * step);
+        double half = width / 2;
+
+        // Height: the rows, the margins, and the vertical names of top and bottom pins.
+        double topRoom = top.Count > 0 ? Math.Ceiling((Widest(SymbolSide.Top) + style.NameMarginMils) / grid) * grid : 0;
+        double bottomRoom = bottom.Count > 0 ? Math.Ceiling((Widest(SymbolSide.Bottom) + style.NameMarginMils) / grid) * grid : 0;
+        double bodyTop = (style.BodyMarginGrids * grid) + topRoom;
+        double lastRow = -(rows - 1) * pitch;
+        double bodyBottom = lastRow - (style.BodyMarginGrids * grid) - bottomRoom;
+
+        var result = new List<SymbolPin>();
+        SymbolPin Make(PlacedPin p, SymbolSide side, Vec2 at) => new(p.Pin.Number, p.DrawnName, Electrical(p, style), side, at, length)
+        {
+            Hidden = p.Pin.Hidden,
+            Functions = p.Pin.AlternateFunctions ?? [],
+            Description = p.Pin.Description,
+        };
+
+        foreach ((SymbolSide side, (List<PlacedPin?> topBlock, List<PlacedPin?> bottomBlock)) in columns)
+        {
+            double x = side == SymbolSide.Left ? -half : half;
+            for (int r = 0; r < topBlock.Count; r++)
+            {
+                if (topBlock[r] is PlacedPin p)
+                {
+                    result.Add(Make(p, side, new Vec2(x, -r * pitch)));
+                }
+            }
+
+            // The lower zone sits at the bottom of the body.
+            for (int r = 0; r < bottomBlock.Count; r++)
+            {
+                if (bottomBlock[r] is PlacedPin p)
+                {
+                    result.Add(Make(p, side, new Vec2(x, lastRow + ((bottomBlock.Count - 1 - r) * pitch))));
+                }
+            }
+        }
+
+        void Across(List<PlacedPin> ps, SymbolSide side, double y)
+        {
+            double start = -((ps.Count - 1) * pitch / 2);
+            start = Math.Floor(start / grid) * grid;
+            for (int i = 0; i < ps.Count; i++)
+            {
+                result.Add(Make(ps[i], side, new Vec2(start + (i * pitch), y)));
+            }
+        }
+
+        Across(top, SymbolSide.Top, bodyTop);
+        Across(bottom, SymbolSide.Bottom, bodyBottom);
+        foreach (PlacedPin p in hidden)
+        {
+            result.Add(Make(p, SymbolSide.Left, new Vec2(-half, 0)));
+        }
+
+        return new SymbolPart(id, new Rect2(new Vec2(-half, bodyBottom), new Vec2(half, bodyTop)), result);
+    }
+
+    private static PinElectrical Electrical(PlacedPin p, SymbolStyle style) =>
+        style.PinElectricalTypes == "role" ? p.Pin.Electrical ?? p.Role.Electrical : PinElectrical.Passive;
+}
