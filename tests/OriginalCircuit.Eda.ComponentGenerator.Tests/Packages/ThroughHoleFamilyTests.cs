@@ -176,6 +176,7 @@ public class ThroughHoleFamilyTests
     [InlineData("custom")]
     [InlineData("radial")]
     [InlineData("axial")]
+    [InlineData("to-220")]
     public async Task Generates_pcblib_and_step_without_warnings(string which)
     {
         (PackageDefinition package, ManufacturerLandPattern mfr) = which switch
@@ -183,6 +184,7 @@ public class ThroughHoleFamilyTests
             "header" => (Header(), HeaderPads()),
             "radial" => (Radial(), RadialPads()),
             "axial" => (Axial(), AxialPads()),
+            "to-220" => (To220(), To220Pads()),
             _ => Connector(),
         };
         package.Name = "PKG";
@@ -293,5 +295,60 @@ public class ThroughHoleFamilyTests
         Assert.Equal([-5.08, 5.08], body.Terminals.OrderBy(t => t.X).Select(t => Math.Round(t.X, 6)));
         Assert.Contains("'band'", body.StepText, StringComparison.Ordinal);
         Assert.Contains(body.Notes, n => n.StartsWith("assumed L1 = 3 mm", StringComparison.Ordinal));
+    }
+    /// <summary>ST TO-220 dual gauge, DS0422 Rev 38 Table 19.</summary>
+    internal static PackageDefinition To220(string parameters = "{}") => PackageFamilyTests.Package("to-220", new()
+    {
+        ["A"] = Dimension.Range(4.40, 4.60), ["D"] = Dimension.Range(15.25, 15.75), ["E"] = Dimension.Range(10.0, 10.40), ["F"] = Dimension.Range(1.23, 1.32),
+        ["H1"] = Dimension.Range(6.20, 6.60), ["J1"] = Dimension.Range(2.40, 2.72), ["Q"] = Dimension.Range(2.65, 2.95), ["P"] = Dimension.Range(3.75, 3.85),
+        ["e"] = Dimension.Range(2.40, 2.70), ["b"] = Dimension.Range(0.61, 0.88), ["b1"] = Dimension.Range(1.14, 1.70), ["c"] = Dimension.Range(0.48, 0.70),
+        ["L"] = Dimension.Range(13.0, 14.0), ["L1"] = Dimension.Range(3.50, 3.93),
+    }, parameters);
+
+    internal static ManufacturerLandPattern To220Pads() => new() { PadWidth = 2.4, PadLength = 1.8, Drill = 1.3, Shape = PadShapeName.Obround, Pin1Shape = PadShapeName.Rect };
+
+    [Fact]
+    public void To220_leads_run_down_Y_from_pin_1_at_the_top_in_front_of_the_tab()
+    {
+        // x = A/2 − J1 − c/2 = 2.25 − 2.56 − 0.295 = −0.605; e = 2.55 (nominal of 2.40–2.70).
+        PackageGeometry g = Describe(To220());
+        Assert.Equal(new Vec2(-0.605, 2.55), At(g, "1"));
+        Assert.Equal(new Vec2(-0.605, 0), At(g, "2"));
+        Assert.Equal(new Vec2(-0.605, -2.55), At(g, "3"));
+        Assert.Equal(3.715, g.Standoff, 6);
+        Assert.Equal(3.715 + 15.75, g.Height, 6);
+    }
+
+    [Fact]
+    public void To220_omitted_places_are_skipped_in_the_numbering()
+    {
+        PackageGeometry g = Describe(To220("""{ "omit": [2] }"""));
+        Assert.Equal(["1", "2"], g.Points.Select(p => p.Designator));
+        Assert.Equal(-2.55, At(g, "2").Y, 6);
+    }
+
+    [Theory]
+    [InlineData("J1", 4.5, "package.dims.J1")]
+    [InlineData("Q", 7.0, "package.dims.Q")]
+    [InlineData("F", 5.0, "package.dims.F")]
+    public void To220_dimensions_that_cannot_be_built_are_errors(string dim, double value, string path)
+    {
+        PackageDefinition p = To220();
+        p.Dims[dim] = value;
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("to-220")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void To220_body_stands_on_its_shoulders_with_full_length_leads()
+    {
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(To220(), "TO220", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Equal(3, body.Terminals.Count);
+        Assert.All(body.Terminals, t => Assert.Equal(-0.605, t.X, 6));
+        Assert.DoesNotContain(body.Notes, n => n.StartsWith("assumed", StringComparison.Ordinal));
     }
 }

@@ -126,6 +126,7 @@ public static class BodyGenerator
         "custom" => ThroughHoleBodies.Custom,
         "radial" => ThroughHoleBodies.Radial,
         "axial" => ThroughHoleBodies.Axial,
+        "to-220" => ThroughHoleBodies.To220,
         _ => null,
     };
 

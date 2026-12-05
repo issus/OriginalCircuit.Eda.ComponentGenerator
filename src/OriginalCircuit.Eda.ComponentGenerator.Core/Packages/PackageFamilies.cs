@@ -34,6 +34,7 @@ public static class PackageFamilies
         new BgaFamily(),
         new RadialFamily(),
         new AxialFamily(),
+        new To220Family(),
         new PinHeaderFamily(),
         new CustomFamily(),
     ];

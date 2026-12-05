@@ -212,9 +212,10 @@ profile supplies one (0.25 mm at the nominal level).
 
 ### Through-hole parts and connectors
 
-IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial` and
-`custom` families have one footprint: the manufacturer's land pattern, with no IPC density levels. A
-`landPatterns.manufacturer` is required, and the courtyard comes from the profile (0.25 mm).
+IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
+`to-220` and `custom` families have one footprint: the manufacturer's land pattern, with no
+IPC density levels. A `landPatterns.manufacturer` is required, and the courtyard comes from the
+profile (0.25 mm).
 
 - **`pin-header`.** Straight headers and sockets.
   - `params.pins` is the number of pins in each row. `params.rows` is the number of rows
@@ -238,6 +239,15 @@ IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`,
     and the pin-1 dot sits between the body and pad 1.
   - [`examples/vishay-1n4007-do-41.json`](../examples/vishay-1n4007-do-41.json) shows a complete
     axial part.
+- **`to-220`.** TO-220 and TO-247 power packages standing on their lead shoulders. The
+  dimensions use the letters of ST's TO-220 drawings.
+  - Seen from above, the leads run down Y with pin 1 at the top and the tab's back toward +X,
+    following IPC-7351's zero orientation for TO packages. The origin is the body centre.
+  - `J1` places the leads from the tab's back (to their back faces).
+  - `L1` is the shoulder height the body sits at, and `L` is the full lead length.
+  - `omit` leaves out lead places, for example `[2]` for TO-220AC.
+  - [`examples/st-l7805cv-to220.json`](../examples/st-l7805cv-to220.json) shows a complete
+    TO-220 part.
 - **`custom`.** Any other part: give the body outline (`D`, `E`, `A`, optional standoff `A1`)
   and the manufacturer's explicit pads.
   - A pad with a `drill` is a through-hole pin; the 3D model puts a pin there, `L` long below the

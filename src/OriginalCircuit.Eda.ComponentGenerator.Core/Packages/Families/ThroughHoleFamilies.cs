@@ -375,3 +375,126 @@ public sealed class AxialFamily : PackageFamily
         };
     }
 }
+
+/// <summary>
+/// TO-220 style power packages mounted vertically: a moulded body on a metal tab with a mounting
+/// hole, and a single row of leads out of the bottom. Dimensions use the letters of ST's TO-220
+/// drawings (e.g. DS0422 Table 19). Zero orientation follows IPC-7351's TO outlines (DPAK: pin 1
+/// at the upper left, the tab on the right): seen from above, the leads run down Y with pin 1 at
+/// the top, the tab's back toward +X. The origin is the body's centre.
+/// </summary>
+public sealed class To220Family : PackageFamily
+{
+    /// <summary>The most lead places read.</summary>
+    public const int MaxPlaces = 15;
+
+    /// <inheritdoc/>
+    public override string Id => "to-220";
+
+    /// <inheritdoc/>
+    public override string Title => "TO-220 / TO-247 (vertical through-hole)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Power packages standing on the board: a moulded body on a metal tab with a mounting hole, and a row of leads out of the bottom. " +
+        "Seen from above the leads run down Y with pin 1 at the top and the tab's back toward +X. J1 is the distance from the tab's back to the leads. " +
+        "The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth, padLength and drill.";
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "Q";
+
+    /// <inheritdoc/>
+    public override string? ManufacturerOnly => Coverage.ThroughHole;
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("A", "Overall thickness, from the tab's back to the body's front"),
+        new("D", "Height from the body's underside to the tab's top"),
+        new("E", "Width"),
+        new("F", "Tab thickness"),
+        new("H1", "Height of the bare tab above the moulding"),
+        new("J1", "From the tab's back to the leads' back faces"),
+        new("Q", "From the tab's top to the mounting hole's centre", Required: false),
+        new("P", "Mounting hole diameter (ØP)", Required: false),
+        new("e", "Lead pitch"),
+        new("b", "Lead width (the part through the board)"),
+        new("b1", "Lead width at the shoulder, under the body", Required: false),
+        new("c", "Lead thickness"),
+        new("L", "Lead length from the body's underside to the lead end"),
+        new("L1", "Shoulder length below the body: the body sits this high when the shoulders rest on the board"),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("pins", ParameterType.Integer, "Lead places, including empty ones (default 3)"),
+        new("omit", ParameterType.IntegerList, "Empty lead places, numbered from the top as if every place were filled (TO-220AC: [2])"),
+    ];
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension a = reader.Positive("A"), d = reader.Positive("D"), e = reader.Positive("E"), f = reader.Positive("F"), h1 = reader.Positive("H1"), j1 = reader.Positive("J1");
+        Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), c = reader.Positive("c"), l = reader.Positive("L"), l1 = reader.Positive("L1");
+        Dimension? q = reader.OptionalDim("Q"), p = reader.OptionalDim("P"), b1 = reader.OptionalDim("b1");
+        LeadedReading.Positive(reader, ("Q", q), ("P", p), ("b1", b1));
+        int places = reader.Int("pins", 3);
+        if (places is < 2 or > MaxPlaces)
+        {
+            reader.Issues.Error(reader.ParamPath("pins"), $"pins must be between 2 and {MaxPlaces}.");
+            places = -1;
+        }
+
+        if (reader.Failed || places < 0 || QuadReading.Omitted(reader, places) is not { } omit)
+        {
+            return null;
+        }
+
+        if (omit.Distinct().Count() >= places)
+        {
+            reader.Issues.Error(reader.ParamPath("omit"), "At least one lead must remain.");
+            return null;
+        }
+
+        (string Name, bool Bad, string Message)[] checks =
+        [
+            ("F", f.Nominal >= a.Nominal, "The tab (F) must be thinner than the package (A)."),
+            ("J1", j1.Nominal + c.Nominal > a.Nominal, "The leads (J1 + c) must lie within the package's thickness (A)."),
+            ("H1", h1.Nominal >= d.Nominal, "The bare tab (H1) must be lower than the package (D)."),
+            ("L1", l1.Nominal >= l.Nominal, "The shoulders (L1) must be shorter than the leads (L)."),
+            ("b", b.Nominal >= pitch.Nominal, "The leads are as wide as the pitch: check b and e."),
+            ("e", (places - 1) * pitch.Nominal + b.Nominal > e.Max + 1e-9, "The leads reach beyond the package's width: check e, pins and E."),
+            ("Q", q is { } qq && qq.Nominal >= h1.Nominal, "The mounting hole (Q) must lie in the bare tab (H1)."),
+            ("P", p is { } pp && pp.Nominal >= Math.Min(e.Nominal, 2 * (q?.Nominal ?? h1.Nominal / 2)), "The mounting hole (P) does not fit the tab."),
+        ];
+
+        foreach ((string name, bool bad, string message) in checks.Where(x => x.Bad))
+        {
+            reader.Issues.Error(reader.DimPath(name), message);
+        }
+
+        if (reader.Failed)
+        {
+            return null;
+        }
+
+        // The leads' centres: J1 (to their back faces, as ST draws it) plus half their thickness in
+        // from the tab's back at +A/2; pin 1 at the top.
+        double x = Math.Round((a.Nominal / 2) - j1.Nominal - (c.Nominal / 2), 6);
+        var points = new List<PointTerminal>();
+        int pin = 0;
+        for (int place = 0; place < places; place++)
+        {
+            if (omit.Contains(place + 1))
+            {
+                continue;
+            }
+
+            double y = (((places - 1) / 2.0) - place) * pitch.Nominal;
+            points.Add(new PointTerminal((++pin).ToString(CultureInfo.InvariantCulture), new Vec2(x, Math.Round(y, 6))));
+        }
+
+        return new PackageGeometry(Id, a, e, l1.Nominal + d.Max, []) { Points = points, Standoff = l1.Nominal };
+    }
+}

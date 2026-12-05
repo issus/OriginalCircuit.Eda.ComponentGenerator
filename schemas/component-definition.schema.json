@@ -110,6 +110,7 @@
             "bga",
             "radial",
             "axial",
+            "to-220",
             "pin-header",
             "custom"
           ]
@@ -2369,6 +2370,113 @@
                   "polarised": {
                     "type": "boolean",
                     "description": "Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "to-220"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Power packages standing on the board: a moulded body on a metal tab with a mounting hole, and a row of leads out of the bottom. Seen from above the leads run down Y with pin 1 at the top and the tab's back toward +X. J1 is the distance from the tab's back to the leads. The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth, padLength and drill.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Overall thickness, from the tab's back to the body's front"
+                  },
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height from the body's underside to the tab's top"
+                  },
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width"
+                  },
+                  "F": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Tab thickness"
+                  },
+                  "H1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height of the bare tab above the moulding"
+                  },
+                  "J1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "From the tab's back to the leads' back faces"
+                  },
+                  "Q": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "From the tab's top to the mounting hole's centre"
+                  },
+                  "P": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Mounting hole diameter (ØP)"
+                  },
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead pitch"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead width (the part through the board)"
+                  },
+                  "b1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead width at the shoulder, under the body"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead thickness"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead length from the body's underside to the lead end"
+                  },
+                  "L1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Shoulder length below the body: the body sits this high when the shoulders rest on the board"
+                  }
+                },
+                "required": [
+                  "A",
+                  "D",
+                  "E",
+                  "F",
+                  "H1",
+                  "J1",
+                  "e",
+                  "b",
+                  "c",
+                  "L",
+                  "L1"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "pins": {
+                    "type": "integer",
+                    "description": "Lead places, including empty ones (default 3)"
+                  },
+                  "omit": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Empty lead places, numbered from the top as if every place were filled (TO-220AC: [2])"
                   }
                 },
                 "additionalProperties": false

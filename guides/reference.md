@@ -37,6 +37,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`bga`](#bga) | BGA (ball grid array) |
 | [`radial`](#radial) | Radial leaded (through-hole) |
 | [`axial`](#axial) | Axial leaded (through-hole) |
+| [`to-220`](#to-220) | TO-220 / TO-247 (vertical through-hole) |
 | [`pin-header`](#pin-header) | Pin header (through-hole) |
 | [`custom`](#custom) | Custom outline (manufacturer land pattern) |
 
@@ -613,6 +614,34 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `polarised` | boolean | no | Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false |
+
+### to-220
+
+TO-220 / TO-247 (vertical through-hole). Power packages standing on the board: a moulded body on a metal tab with a mounting hole, and a row of leads out of the bottom. Seen from above the leads run down Y with pin 1 at the top and the tab's back toward +X. J1 is the distance from the tab's back to the leads. The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth, padLength and drill.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `A` | yes | Overall thickness, from the tab's back to the body's front |
+| `D` | yes | Height from the body's underside to the tab's top |
+| `E` | yes | Width |
+| `F` | yes | Tab thickness |
+| `H1` | yes | Height of the bare tab above the moulding |
+| `J1` | yes | From the tab's back to the leads' back faces |
+| `Q` | no | From the tab's top to the mounting hole's centre |
+| `P` | no | Mounting hole diameter (ØP) |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width (the part through the board) |
+| `b1` | no | Lead width at the shoulder, under the body |
+| `c` | yes | Lead thickness |
+| `L` | yes | Lead length from the body's underside to the lead end |
+| `L1` | yes | Shoulder length below the body: the body sits this high when the shoulders rest on the board |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pins` | integer | no | Lead places, including empty ones (default 3) |
+| `omit` | integer list | no | Empty lead places, numbered from the top as if every place were filled (TO-220AC: [2]) |
 
 ### pin-header
 
