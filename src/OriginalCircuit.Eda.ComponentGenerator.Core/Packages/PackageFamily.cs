@@ -1,0 +1,264 @@
+using System.Globalization;
+using System.Text.Json;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Packages;
+
+/// <summary>A dimension a family reads.</summary>
+/// <param name="Name">Its key in <c>package.dims</c> (the JEDEC/datasheet letter).</param>
+/// <param name="Description">What it measures, as an extraction guide.</param>
+/// <param name="Required">Whether it must be given.</param>
+public sealed record DimensionSpec(string Name, string Description, bool Required = true);
+
+/// <summary>The type of a family parameter.</summary>
+public enum ParameterType
+{
+    /// <summary>A whole number.</summary>
+    Integer,
+
+    /// <summary>A string (one of <see cref="ParameterSpec.Allowed"/> when given).</summary>
+    String,
+
+    /// <summary>A true/false flag.</summary>
+    Boolean,
+
+    /// <summary>A list of whole numbers.</summary>
+    IntegerList,
+}
+
+/// <summary>A non-dimension parameter a family reads.</summary>
+/// <param name="Name">Its key in <c>package.params</c>.</param>
+/// <param name="Type">Its type.</param>
+/// <param name="Description">What it means.</param>
+/// <param name="Required">Whether it must be given.</param>
+/// <param name="Allowed">For strings, the allowed values.</param>
+public sealed record ParameterSpec(string Name, ParameterType Type, string Description, bool Required = false, IReadOnlyList<string>? Allowed = null);
+
+/// <summary>
+/// A package family: the dimensions it reads from a definition and how they become the package
+/// geometry in IPC zero orientation. Each family is one entry of the closed, versioned list the
+/// definition's <c>package.family</c> chooses from.
+/// </summary>
+public abstract class PackageFamily
+{
+    /// <summary>The family id ("chip-resistor", "soic").</summary>
+    public abstract string Id { get; }
+
+    /// <summary>A short title ("Chip resistor").</summary>
+    public abstract string Title { get; }
+
+    /// <summary>What the family covers and how to read its drawing, for agents and people.</summary>
+    public abstract string Description { get; }
+
+    /// <summary>The dimensions the family reads.</summary>
+    public abstract IReadOnlyList<DimensionSpec> Dimensions { get; }
+
+    /// <summary>The parameters the family reads.</summary>
+    public virtual IReadOnlyList<ParameterSpec> Parameters => [];
+
+    /// <summary>The usual reference designator prefix ("R", "C", "U").</summary>
+    public virtual string DesignatorPrefix => "U";
+
+    /// <summary>Whether the family has exactly two terminals (pin 1 is placed by side, not corner).</summary>
+    public virtual bool IsTwoTerminal => false;
+
+    /// <summary>
+    /// Reads the package and builds its geometry. Problems are reported to the reader's issue
+    /// list; the result is null when an error makes the geometry impossible.
+    /// </summary>
+    public PackageGeometry? Describe(PackageDefinition package, IssueList issues, string path = "package")
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        ArgumentNullException.ThrowIfNull(issues);
+        var reader = new PackageReader(this, package, issues, path);
+        int before = issues.All.Count(i => i.Severity == IssueSeverity.Error);
+        reader.CheckUnknownKeys();
+        PackageGeometry? geometry = Build(reader);
+        int after = issues.All.Count(i => i.Severity == IssueSeverity.Error);
+        return after > before ? null : geometry;
+    }
+
+    /// <summary>The package name used when the definition gives none (e.g. "RES 0603_1608"), or null.</summary>
+    public virtual string? DefaultPackageName(PackageDefinition package) => null;
+
+    /// <summary>Builds the geometry from the reader (report problems through it).</summary>
+    protected abstract PackageGeometry? Build(PackageReader reader);
+}
+
+/// <summary>Reads a package definition's dimensions and parameters for a family, reporting problems by JSON path.</summary>
+public sealed class PackageReader
+{
+    private readonly PackageFamily _family;
+
+    internal PackageReader(PackageFamily family, PackageDefinition package, IssueList issues, string path)
+    {
+        _family = family;
+        Package = package;
+        Issues = issues;
+        Path = path;
+    }
+
+    /// <summary>The definition being read.</summary>
+    public PackageDefinition Package { get; }
+
+    /// <summary>The issue list.</summary>
+    public IssueList Issues { get; }
+
+    /// <summary>The package's JSON path.</summary>
+    public string Path { get; }
+
+    /// <summary>The JSON path of a dimension.</summary>
+    public string DimPath(string name) => $"{Path}.dims.{name}";
+
+    /// <summary>The JSON path of a parameter.</summary>
+    public string ParamPath(string name) => $"{Path}.params.{name}";
+
+    internal void CheckUnknownKeys()
+    {
+        var dims = _family.Dimensions.Select(d => d.Name).ToHashSet(StringComparer.Ordinal);
+        foreach (string key in Package.Dims.Keys.Where(k => !dims.Contains(k)))
+        {
+            string? hint = dims.FirstOrDefault(d => string.Equals(d, key, StringComparison.OrdinalIgnoreCase));
+            Issues.Error(DimPath(key), hint is null
+                ? $"'{_family.Id}' has no dimension '{key}'. Its dimensions are: {string.Join(", ", dims)}."
+                : $"Dimension names are case-sensitive: did you mean '{hint}'?");
+        }
+
+        var parameters = _family.Parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
+        foreach (string key in (Package.Params?.Keys ?? Enumerable.Empty<string>()).Where(k => !parameters.Contains(k)))
+        {
+            Issues.Error(ParamPath(key), parameters.Count == 0
+                ? $"'{_family.Id}' takes no parameters."
+                : $"'{_family.Id}' has no parameter '{key}'. Its parameters are: {string.Join(", ", parameters)}.");
+        }
+
+        foreach (DimensionSpec spec in _family.Dimensions.Where(d => d.Required && !Package.Dims.ContainsKey(d.Name)))
+        {
+            Issues.Error(DimPath(spec.Name), $"Missing required dimension {spec.Name}: {spec.Description}.");
+        }
+
+        foreach (ParameterSpec spec in _family.Parameters.Where(p => p.Required && (Package.Params is null || !Package.Params.ContainsKey(p.Name))))
+        {
+            Issues.Error(ParamPath(spec.Name), $"Missing required parameter {spec.Name}: {spec.Description}.");
+        }
+
+        foreach ((string key, Dimension d) in Package.Dims)
+        {
+            if (d.GivenMin is double min && d.GivenMax is double max && min > max)
+            {
+                Issues.Error(DimPath(key), $"min ({F(min)}) is greater than max ({F(max)}).");
+            }
+            else if (d.GivenNom is double nom && ((d.GivenMin is double a && nom < a) || (d.GivenMax is double b && nom > b)))
+            {
+                Issues.Error(DimPath(key), $"nom ({F(nom)}) lies outside min..max.");
+            }
+        }
+    }
+
+    /// <summary>A required dimension (missing ones were already reported; returns 0 then).</summary>
+    public Dimension Dim(string name) => Package.Dims.TryGetValue(name, out Dimension d) ? d : default;
+
+    /// <summary>An optional dimension.</summary>
+    public Dimension? OptionalDim(string name) => Package.Dims.TryGetValue(name, out Dimension d) ? d : null;
+
+    /// <summary>A dimension that must be positive.</summary>
+    public Dimension Positive(string name)
+    {
+        Dimension d = Dim(name);
+        if (Package.Dims.ContainsKey(name) && d.Min <= 0)
+        {
+            Issues.Error(DimPath(name), $"{name} must be greater than zero (got {d}).");
+        }
+
+        return d;
+    }
+
+    /// <summary>Warns when a dimension IPC's tolerance analysis needs has no tolerance.</summary>
+    public void WantTolerance(string name)
+    {
+        if (Package.Dims.TryGetValue(name, out Dimension d) && d.GivenMin is null && d.GivenMax is null)
+        {
+            Issues.Warning(DimPath(name), $"{name} has no tolerance; the IPC calculation treats it as exact. Give min and max from the drawing where it shows them.");
+        }
+    }
+
+    /// <summary>An integer parameter, or <paramref name="fallback"/> if absent.</summary>
+    public int Int(string name, int fallback = 0)
+    {
+        if (Package.Params is null || !Package.Params.TryGetValue(name, out JsonElement e))
+        {
+            return fallback;
+        }
+
+        if (e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out int v))
+        {
+            return v;
+        }
+
+        Issues.Error(ParamPath(name), $"{name} must be a whole number.");
+        return fallback;
+    }
+
+    /// <summary>A string parameter, or <paramref name="fallback"/> if absent.</summary>
+    public string? String(string name, string? fallback = null)
+    {
+        if (Package.Params is null || !Package.Params.TryGetValue(name, out JsonElement e))
+        {
+            return fallback;
+        }
+
+        if (e.ValueKind != JsonValueKind.String)
+        {
+            Issues.Error(ParamPath(name), $"{name} must be a string.");
+            return fallback;
+        }
+
+        string s = e.GetString()!;
+        ParameterSpec? spec = _family.Parameters.FirstOrDefault(p => p.Name == name);
+        if (spec?.Allowed is { } allowed && !allowed.Contains(s, StringComparer.Ordinal))
+        {
+            Issues.Error(ParamPath(name), $"'{s}' is not one of: {string.Join(", ", allowed)}.");
+            return fallback;
+        }
+
+        return s;
+    }
+
+    /// <summary>A boolean parameter, or <paramref name="fallback"/> if absent.</summary>
+    public bool Bool(string name, bool fallback = false)
+    {
+        if (Package.Params is null || !Package.Params.TryGetValue(name, out JsonElement e))
+        {
+            return fallback;
+        }
+
+        if (e.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            return e.GetBoolean();
+        }
+
+        Issues.Error(ParamPath(name), $"{name} must be true or false.");
+        return fallback;
+    }
+
+    /// <summary>An integer-list parameter, or an empty list if absent.</summary>
+    public IReadOnlyList<int> IntList(string name)
+    {
+        if (Package.Params is null || !Package.Params.TryGetValue(name, out JsonElement e))
+        {
+            return [];
+        }
+
+        if (e.ValueKind == JsonValueKind.Array && e.EnumerateArray().All(x => x.ValueKind == JsonValueKind.Number && x.TryGetInt32(out _)))
+        {
+            return e.EnumerateArray().Select(x => x.GetInt32()).ToList();
+        }
+
+        Issues.Error(ParamPath(name), $"{name} must be a list of whole numbers.");
+        return [];
+    }
+
+    /// <summary>Formats a millimetre value for messages.</summary>
+    public static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+}

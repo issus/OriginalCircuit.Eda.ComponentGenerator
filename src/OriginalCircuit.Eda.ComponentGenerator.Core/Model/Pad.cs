@@ -1,0 +1,103 @@
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Model;
+
+/// <summary>A pad's copper shape.</summary>
+public enum PadShape
+{
+    /// <summary>A sharp-cornered rectangle.</summary>
+    Rectangle,
+
+    /// <summary>A rectangle with rounded corners (<see cref="Pad.CornerRatio"/>).</summary>
+    RoundedRectangle,
+
+    /// <summary>A rectangle with fully rounded short ends (a stadium).</summary>
+    Obround,
+
+    /// <summary>A circle of diameter <see cref="Pad.Width"/>.</summary>
+    Circle,
+}
+
+/// <summary>What a pad is for.</summary>
+public enum PadRole
+{
+    /// <summary>A lead or terminal of the component.</summary>
+    Terminal,
+
+    /// <summary>An exposed (thermal) pad under the body.</summary>
+    ExposedPad,
+
+    /// <summary>A mechanical pad with no electrical function (mounting tab, anchor).</summary>
+    Mechanical,
+}
+
+/// <summary>A drilled hole through a pad.</summary>
+/// <param name="Diameter">The finished hole diameter (the slot width for a slot).</param>
+/// <param name="Plated">Whether the hole is plated.</param>
+/// <param name="SlotLength">The slot's overall length, if the hole is a slot.</param>
+public sealed record PadDrill(double Diameter, bool Plated = true, double? SlotLength = null);
+
+/// <summary>
+/// A pad. Its size is given unrotated (<see cref="Width"/> along X, <see cref="Height"/> along Y)
+/// and then turned by <see cref="Rotation"/> about its centre.
+/// </summary>
+/// <param name="Designator">The pad number or name ("1", "A1", "EP").</param>
+/// <param name="Centre">The pad centre.</param>
+/// <param name="Width">The X size before rotation.</param>
+/// <param name="Height">The Y size before rotation.</param>
+/// <param name="Shape">The copper shape.</param>
+public sealed record Pad(string Designator, Vec2 Centre, double Width, double Height, PadShape Shape)
+{
+    /// <summary>For <see cref="PadShape.RoundedRectangle"/>: the corner radius as a fraction of the shorter side (0–0.5).</summary>
+    public double CornerRatio { get; init; } = 0.25;
+
+    /// <summary>The pad's rotation about its centre, degrees counter-clockwise.</summary>
+    public double Rotation { get; init; }
+
+    /// <summary>The hole, for a through-hole pad; null for SMD.</summary>
+    public PadDrill? Drill { get; init; }
+
+    /// <summary>What the pad is for.</summary>
+    public PadRole Role { get; init; } = PadRole.Terminal;
+
+    /// <summary>A solder mask expansion that overrides the design rule; null uses the rule.</summary>
+    public double? SolderMaskExpansion { get; init; }
+
+    /// <summary>A paste expansion that overrides the design rule (negative shrinks); null uses the rule.</summary>
+    public double? PasteExpansion { get; init; }
+
+    /// <summary>Whether the pad's own paste aperture is used (false when separate apertures replace it).</summary>
+    public bool PasteEnabled { get; init; } = true;
+
+    /// <summary>The pad's bounding rectangle, allowing for its rotation.</summary>
+    public Rect2 Bounds
+    {
+        get
+        {
+            var r = Geometry.Rotation.FromDegrees(Rotation);
+            if (r.IsQuarterTurn)
+            {
+                bool swap = r.QuarterTurns % 2 == 1;
+                return Rect2.Centred(Centre, swap ? Height : Width, swap ? Width : Height);
+            }
+
+            return Rect2.Bounding(Rect2.Centred(Vec2.Zero, Width, Height).Corners.Select(c => r.Apply(c) + Centre));
+        }
+    }
+
+    /// <summary>The pad turned by <paramref name="rotation"/> about the footprint origin.</summary>
+    public Pad Rotated(Rotation rotation)
+    {
+        Vec2 centre = rotation.Apply(Centre);
+        var total = Geometry.Rotation.FromDegrees(Rotation + rotation.Degrees);
+        if (total.IsQuarterTurn && Shape != PadShape.Circle)
+        {
+            // An axis-aligned pad turned by a quarter turn is the same pad with its sides swapped,
+            // so keep pads unrotated whenever possible.
+            bool swap = total.QuarterTurns % 2 == 1;
+            return this with { Centre = centre, Width = swap ? Height : Width, Height = swap ? Width : Height, Rotation = 0 };
+        }
+
+        return this with { Centre = centre, Rotation = Shape == PadShape.Circle ? 0 : total.Degrees };
+    }
+}

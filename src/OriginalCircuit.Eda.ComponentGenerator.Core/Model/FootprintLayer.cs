@@ -1,0 +1,35 @@
+namespace OriginalCircuit.Eda.ComponentGenerator.Model;
+
+/// <summary>
+/// A logical footprint layer. Exporters map these to concrete layers (Altium layer numbers,
+/// KiCad layer names) through the style profile, so the generators never name a format's layer.
+/// </summary>
+public enum FootprintLayer
+{
+    /// <summary>Top copper (SMD pads, copper shapes).</summary>
+    TopCopper,
+
+    /// <summary>Top solder paste (stencil apertures beyond the pads' own).</summary>
+    TopPaste,
+
+    /// <summary>Top solder mask openings beyond the pads' own.</summary>
+    TopSolderMask,
+
+    /// <summary>Top silkscreen (legend).</summary>
+    TopSilkscreen,
+
+    /// <summary>Top assembly drawing: body outline, pin-1 mark, reference designator.</summary>
+    TopAssembly,
+
+    /// <summary>Top courtyard: the component's keep-out boundary.</summary>
+    TopCourtyard,
+
+    /// <summary>Top 3D body: the STEP model and its footprint outline.</summary>
+    TopBody3D,
+
+    /// <summary>Top component centre: the pick-and-place centroid mark.</summary>
+    TopComponentCenter,
+
+    /// <summary>Top component outline: the body's outline seen from above.</summary>
+    TopComponentOutline,
+}

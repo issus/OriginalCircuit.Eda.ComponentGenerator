@@ -1,0 +1,178 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Packages;
+
+/// <summary>
+/// How a lead or termination meets the board, which selects the IPC-7351 solder fillet goals.
+/// </summary>
+public enum LeadType
+{
+    /// <summary>Flat ribbon L and gull-wing leads (IPC-7351 Tables 3-2 and 3-3, by pitch).</summary>
+    GullWing,
+
+    /// <summary>J leads, folded back under the body (Table 3-4).</summary>
+    JLead,
+
+    /// <summary>Rectangular or square-end chip components of 1608 (0603) and larger (Table 3-5).</summary>
+    Chip,
+
+    /// <summary>Rectangular or square-end chip components smaller than 1608 (0603) (Table 3-6).</summary>
+    ChipSmall,
+
+    /// <summary>Cylindrical end-cap terminations, MELF (Table 3-7).</summary>
+    Melf,
+
+    /// <summary>Bottom-only terminations (Table 3-8).</summary>
+    BottomOnly,
+
+    /// <summary>Leadless chip carriers with castellated terminations (Table 3-9).</summary>
+    Castellated,
+
+    /// <summary>Butt joints (Table 3-10).</summary>
+    Butt,
+
+    /// <summary>Inward flat ribbon L and gull-wing leads, e.g. moulded tantalum capacitors (Table 3-11).</summary>
+    InwardL,
+
+    /// <summary>Flat lug leads (Table 3-12).</summary>
+    FlatLug,
+
+    /// <summary>Flat no-lead, e.g. QFN (Table 3-13).</summary>
+    FlatNoLead,
+
+    /// <summary>Small outline no-lead, e.g. SON/DFN (Table 3-14).</summary>
+    SmallOutlineNoLead,
+}
+
+/// <summary>A side of a package in the IPC zero-orientation frame.</summary>
+public enum PackageSide
+{
+    /// <summary>The left side: leads point to −X.</summary>
+    Left,
+
+    /// <summary>The right side: leads point to +X.</summary>
+    Right,
+
+    /// <summary>The top side: leads point to +Y.</summary>
+    Top,
+
+    /// <summary>The bottom side: leads point to −Y.</summary>
+    Bottom,
+}
+
+/// <summary>Helpers for <see cref="PackageSide"/>.</summary>
+public static class PackageSides
+{
+    /// <summary>The unit vector pointing out of the side.</summary>
+    public static Vec2 Outward(this PackageSide side) => side switch
+    {
+        PackageSide.Left => new Vec2(-1, 0),
+        PackageSide.Right => new Vec2(1, 0),
+        PackageSide.Top => new Vec2(0, 1),
+        _ => new Vec2(0, -1),
+    };
+
+    /// <summary>The unit vector running along the side (+Y for left/right rows, +X for top/bottom rows).</summary>
+    public static Vec2 Along(this PackageSide side) => side is PackageSide.Left or PackageSide.Right ? new Vec2(0, 1) : new Vec2(1, 0);
+
+    /// <summary>The side opposite.</summary>
+    public static PackageSide Opposite(this PackageSide side) => side switch
+    {
+        PackageSide.Left => PackageSide.Right,
+        PackageSide.Right => PackageSide.Left,
+        PackageSide.Top => PackageSide.Bottom,
+        _ => PackageSide.Top,
+    };
+}
+
+/// <summary>One lead of a row.</summary>
+/// <param name="Designator">The pin number.</param>
+/// <param name="Offset">Its centre's position along the row (Y for left/right rows, X for top/bottom rows).</param>
+/// <param name="Width">Its width, if it differs from the row's.</param>
+public sealed record Lead(string Designator, double Offset, Dimension? Width = null);
+
+/// <summary>
+/// A row of leads on one side of the package, with the dimensions IPC-7351's tolerance analysis
+/// needs. All distances are from the body centre along the side's outward direction.
+/// </summary>
+/// <param name="Side">The side.</param>
+/// <param name="LeadType">How the leads meet the board.</param>
+/// <param name="TipDistance">From the body centre to the lead tips (half the lead span L for a symmetric package).</param>
+/// <param name="TerminalLength">The lead's contact length, in from its tip (T).</param>
+/// <param name="TerminalWidth">The lead width (W, b).</param>
+/// <param name="Leads">The leads, in pin order.</param>
+public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipDistance, Dimension TerminalLength, Dimension TerminalWidth, IReadOnlyList<Lead> Leads)
+{
+    /// <summary>The smallest centre-to-centre spacing between neighbouring leads, or null for a single lead.</summary>
+    public double? Pitch
+    {
+        get
+        {
+            List<double> offsets = Leads.Select(l => l.Offset).Order().ToList();
+            return offsets.Count < 2 ? null : offsets.Zip(offsets.Skip(1), (a, b) => b - a).Min();
+        }
+    }
+
+    /// <summary>The position of a lead's tip centre on the board.</summary>
+    public Vec2 TipCentre(Lead lead, double tipDistance) => (Side.Outward() * tipDistance) + (Side.Along() * lead.Offset);
+}
+
+/// <summary>An exposed (thermal) pad under the body.</summary>
+/// <param name="Designator">Its pin number.</param>
+/// <param name="Centre">Its centre.</param>
+/// <param name="Width">Its X size (E2).</param>
+/// <param name="Height">Its Y size (D2).</param>
+public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width, Dimension Height);
+
+/// <summary>
+/// A package as the footprint generator sees it, in IPC-7351 zero orientation with the origin at
+/// the body centre: the body's extents and every lead row's toleranced dimensions.
+/// </summary>
+/// <param name="Family">The family id.</param>
+/// <param name="BodyLength">The body's X extent.</param>
+/// <param name="BodyWidth">The body's Y extent.</param>
+/// <param name="Height">The overall height above the seating plane (maximum).</param>
+/// <param name="Rows">The lead rows.</param>
+public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimension BodyWidth, double Height, IReadOnlyList<LeadRow> Rows)
+{
+    /// <summary>The exposed pads.</summary>
+    public IReadOnlyList<ExposedPad> ExposedPads { get; init; } = [];
+
+    /// <summary>The standoff, from the seating plane to the body's underside.</summary>
+    public double Standoff { get; init; }
+
+    /// <summary>Whether pin 1 matters (polarised parts and ICs); false for resistors and non-polarised capacitors.</summary>
+    public bool Polarised { get; init; } = true;
+
+    /// <summary>The body's outline seen from above, counter-clockwise (default its nominal rectangle).</summary>
+    public IReadOnlyList<Vec2>? Outline { get; init; }
+
+    /// <summary>The body's nominal rectangle.</summary>
+    public Rect2 BodyRect => Rect2.Centred(Vec2.Zero, BodyLength.Nominal, BodyWidth.Nominal);
+
+    /// <summary>The body's maximum rectangle.</summary>
+    public Rect2 BodyMaxRect => Rect2.Centred(Vec2.Zero, BodyLength.Max, BodyWidth.Max);
+
+    /// <summary>Every lead with its row.</summary>
+    public IEnumerable<(LeadRow Row, Lead Lead)> AllLeads => Rows.SelectMany(r => r.Leads.Select(l => (r, l)));
+
+    /// <summary>The nominal centre of pin 1's contact, or of the first lead if there is no pin "1".</summary>
+    public Vec2 Pin1Position
+    {
+        get
+        {
+            (LeadRow row, Lead lead) = AllLeads.FirstOrDefault(x => x.Lead.Designator == "1");
+            if (row is null)
+            {
+                (row, lead) = AllLeads.First();
+            }
+
+            double contact = row.TipDistance.Nominal - (row.TerminalLength.Nominal / 2);
+            return row.TipCentre(lead, contact);
+        }
+    }
+
+    /// <summary>Every pin number, leads then exposed pads.</summary>
+    public IEnumerable<string> Designators => AllLeads.Select(x => x.Lead.Designator).Concat(ExposedPads.Select(p => p.Designator));
+}
