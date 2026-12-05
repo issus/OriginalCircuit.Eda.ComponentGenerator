@@ -10,7 +10,7 @@ The same definition gives the same files from either.
 ## Running it
 
 ```bash
-dotnet run --project src/OriginalCircuit.Eda.ComponentGenerator.Web
+dotnet run --project src/OriginalCircuit.Eda.ComponentGenerator.Web   # http://localhost:5180
 ```
 
 As a container:
@@ -26,7 +26,7 @@ The image listens on port 8080 as a non-root user. `GET /health` answers `"ok"`.
 
 ## Browser UI
 
-Open the service's root (`http://localhost:8080/`) for the editor. You can:
+Open the service's root (`http://localhost:8080/` in the container) for the editor. You can:
 
 - start from an example (`/?example=ti-tlv9002-opamp.json` opens one directly) or from a definition file;
 - fill in the part, the package and the symbol;
