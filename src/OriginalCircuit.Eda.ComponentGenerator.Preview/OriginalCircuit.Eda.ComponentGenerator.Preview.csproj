@@ -1,13 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Preview: SVG previews of symbols and footprints drawn straight from the EDA-neutral model. -->
+  <!--
+    Preview: pictures of what was generated, for the hosts (not the core). Symbols and footprints
+    are drawn from the generated SchLib and PcbLib by AltiumSharp's SVG renderer, so the preview
+    shows the files themselves; the 3D model is drawn from the STEP file by the STEP library's
+    software renderer into a PNG. Both are pure managed code.
+  -->
   <PropertyGroup>
     <RootNamespace>OriginalCircuit.Eda.ComponentGenerator.Preview</RootNamespace>
-    <Description>SVG previews of generated symbols and footprints.</Description>
+    <Description>SVG and PNG previews of generated symbols, footprints and 3D models.</Description>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator\OriginalCircuit.Eda.ComponentGenerator.csproj" />
+    <ProjectReference Include="..\..\shared\AltiumSharp\src\OriginalCircuit.Altium.Rendering.Svg\OriginalCircuit.Altium.Rendering.Svg.csproj" />
+    <ProjectReference Include="..\..\shared\OriginalCircuit.Mech.STEP\src\OriginalCircuit.Mech.STEP.Render\OriginalCircuit.Mech.STEP.Render.csproj" />
   </ItemGroup>
 
 </Project>

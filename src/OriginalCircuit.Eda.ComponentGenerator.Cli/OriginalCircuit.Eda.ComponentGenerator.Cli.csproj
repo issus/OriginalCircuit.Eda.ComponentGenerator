@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator\OriginalCircuit.Eda.ComponentGenerator.csproj" />
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Preview\OriginalCircuit.Eda.ComponentGenerator.Preview.csproj" />
   </ItemGroup>
 
 </Project>

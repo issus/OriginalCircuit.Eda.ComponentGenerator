@@ -5,6 +5,7 @@ using OriginalCircuit.Altium.Models.Pcb;
 using OriginalCircuit.Altium.Models.Sch;
 using OriginalCircuit.Eda.ComponentGenerator.Altium;
 using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Preview;
 using OriginalCircuit.Eda.ComponentGenerator.Profile;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
@@ -28,6 +29,8 @@ public static class CliApp
               Generate the outputs each definition asks for into <dir> (default: the current directory).
               --footprints: the PcbLib holding the existing footprint a symbol-only definition names, to
               check its pins against (default: the definition's symbol.footprintLibrary).
+          ocgen preview <definition.json>... [-o <dir>] [--profile <profile.json>] [--no-model]
+              Draw what each definition generates: SVG of every symbol part and footprint, PNG of the 3D model.
           ocgen validate <definition.json>... [--profile <profile.json>] [--json]
               Check definitions without generating.
           ocgen families [--json]
@@ -74,6 +77,7 @@ public static class CliApp
             return args[0] switch
             {
                 "generate" => await GenerateAsync(options, stdout, stderr, write: true).ConfigureAwait(false),
+                "preview" => await GenerateAsync(options, stdout, stderr, write: true, preview: true).ConfigureAwait(false),
                 "validate" => await GenerateAsync(options, stdout, stderr, write: false).ConfigureAwait(false),
                 "families" => Families(options, stdout),
                 "profile" => Profile(stdout),
@@ -99,7 +103,7 @@ public static class CliApp
         return Usage;
     }
 
-    private static async Task<int> GenerateAsync(Options options, TextWriter stdout, TextWriter stderr, bool write)
+    private static async Task<int> GenerateAsync(Options options, TextWriter stdout, TextWriter stderr, bool write, bool preview = false)
     {
         if (options.Files.Count == 0)
         {
@@ -148,15 +152,18 @@ public static class CliApp
             if (result.Success)
             {
                 Directory.CreateDirectory(outDir);
-                foreach (GeneratedFile f in result.Files)
+                IEnumerable<(string Name, byte[] Content)> outputs = preview
+                    ? (await PreviewRenderer.RenderAsync(result.Files, new PreviewOptions { Model = !options.NoModel }).ConfigureAwait(false)).Select(p => (PreviewName(p), p.Content))
+                    : result.Files.Select(f => (f.Name, f.Content));
+                foreach ((string name, byte[] content) in outputs)
                 {
-                    string path = Path.GetFullPath(Path.Combine(outDir, f.Name));
+                    string path = Path.GetFullPath(Path.Combine(outDir, name));
                     if (!path.StartsWith(outDir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                     {
-                        return Fail(stderr, $"Refusing to write outside the output directory: {f.Name}");
+                        return Fail(stderr, $"Refusing to write outside the output directory: {name}");
                     }
 
-                    await File.WriteAllBytesAsync(path, f.Content).ConfigureAwait(false);
+                    await File.WriteAllBytesAsync(path, content).ConfigureAwait(false);
                     written.Add(path);
                 }
             }
@@ -199,6 +206,16 @@ public static class CliApp
         }
 
         return path is null ? null : new GenerationInputs { FootprintLibrary = await File.ReadAllBytesAsync(path).ConfigureAwait(false) };
+    }
+
+    /// <summary>A preview's file name: the symbol or footprint name, its part, and what it shows.</summary>
+    private static string PreviewName(PreviewImage p)
+    {
+        string name = p.Kind == PreviewKind.Model ? Path.GetFileNameWithoutExtension(p.Name) : p.Name;
+        string part = p.Part is int n ? $" part {n}" : "";
+        char[] invalid = [.. Path.GetInvalidFileNameChars(), '/', '\\', ':'];
+        string safe = string.Concat($"{name}{part} {p.Kind.ToString().ToLowerInvariant()}".Select(c => invalid.Contains(c) ? '_' : c));
+        return safe + (p.MediaType == "image/png" ? ".png" : ".svg");
     }
 
     private static void WriteIssues(TextWriter stdout, IReadOnlyList<Issue> issues)
@@ -295,6 +312,8 @@ public static class CliApp
 
         public bool All { get; private set; }
 
+        public bool NoModel { get; private set; }
+
         public string? Footprints { get; private set; }
 
         public static Options Parse(string[] args, out string? error)
@@ -334,6 +353,9 @@ public static class CliApp
                         break;
                     case "--json":
                         o.Json = true;
+                        break;
+                    case "--no-model":
+                        o.NoModel = true;
                         break;
                     case "--all":
                         o.All = true;

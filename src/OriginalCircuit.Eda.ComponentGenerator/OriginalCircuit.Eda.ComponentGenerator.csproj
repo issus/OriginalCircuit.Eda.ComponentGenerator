@@ -15,7 +15,6 @@
     <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Symbols\OriginalCircuit.Eda.ComponentGenerator.Symbols.csproj" />
     <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Bodies\OriginalCircuit.Eda.ComponentGenerator.Bodies.csproj" />
     <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Altium\OriginalCircuit.Eda.ComponentGenerator.Altium.csproj" />
-    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Preview\OriginalCircuit.Eda.ComponentGenerator.Preview.csproj" />
   </ItemGroup>
 
 </Project>
