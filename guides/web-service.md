@@ -31,6 +31,8 @@ Open the service's root (`http://localhost:8080/` in the container) for the edit
 - start from an example (`/?example=ti-tlv9002-opamp.json` opens one directly) or from a definition file;
 - fill in the part, the package and the symbol;
 - paste the pin table from the datasheet and set each pin's role.
+- import the pins from a vendor pin tool's file or another library (see
+  [Importing pins](importing-pins.md)).
 
 The issues and pictures of the symbol, the footprints and (optionally) the 3D model update as you
 edit. **Download the files** returns the zip from the REST API. **Save the JSON** keeps the
@@ -59,6 +61,8 @@ show, such as land patterns and pin placements, are kept, and you can edit them 
 | `POST /api/v1/validate` | `{ valid, issues }`: every problem generation would report. |
 | `POST /api/v1/generate` | A zip of the files (`?format=json` for JSON with base64 files, `&previews=true` to add pictures). |
 | `POST /api/v1/preview` | `{ success, issues, manifest, previews }`: an SVG of each symbol part and footprint, and a PNG of the 3D model (`?model=false` to skip the model). |
+| `GET /api/v1/importers` | The pin file formats import reads. |
+| `POST /api/v1/import` | `{ importer, success, issues, parts }`: a symbol-only definition for each part in a pin file (multipart `file`, optional `companion` parts; see [Importing pins](importing-pins.md)). |
 
 You can send a definition in either of two forms:
 
@@ -100,11 +104,12 @@ Point an MCP client at `http://<host>:8080/mcp`. The tools:
 | `validate_component` | Checks a definition and returns every issue with its path. |
 | `preview_component` | Draws each symbol part and footprint (as SVG text) and the 3D model (as a PNG image). |
 | `generate_component` | Returns the files as embedded resources: SchLib, PcbLib, STEP, the manifest and the report. |
+| `import_pins` | Reads a vendor pin file or library (CubeMX, SysConfig, ATDF, KiCad, SchLib, BXL, IBIS, CSV, …) into symbol-only definitions to finish. |
 
 An agent's usual sequence:
 
 1. Read the guide.
-2. Write the definition from the datasheet. Take the pin roles from the pin-description table, and the package dimensions, with their tolerances, from the package drawing.
+2. Write the definition from the datasheet. When there is a vendor pin file, start from `import_pins`. Take the pin roles from the pin-description table, and the package dimensions, with their tolerances, from the package drawing.
 3. Validate the definition and fix what is reported.
 4. Preview it, then generate.
 
@@ -118,10 +123,11 @@ variables (`Limits__MaxDefinitionBytes=…`):
 |---|---|---|
 | `Limits:MaxDefinitionBytes` | 1 MiB | The largest definition. |
 | `Limits:MaxFootprintLibraryBytes` | 16 MiB | The largest uploaded footprint library. |
+| `Limits:MaxImportBytes` | 32 MiB | The largest pin file to import, with its companion files. |
 | `Limits:GenerationTimeout` | 60 s | How long one generation may run. |
 | `Limits:MaxConcurrentGenerations` | processor count | Generations running at once. |
 | `Limits:GenerationQueueLimit` | 32 | Generations allowed to wait for a slot before further ones get `429`. |
-| `RateLimit:PermitsPerMinute` | 60 | Validate, generate, preview and MCP requests per client address per minute. |
+| `RateLimit:PermitsPerMinute` | 60 | Validate, generate, preview, import and MCP requests per client address per minute. |
 
 Behind a reverse proxy, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`. Without it, the rate
 limit counts every request as coming from the proxy's address.

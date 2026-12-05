@@ -36,4 +36,6 @@ The browser UI at `/`, the REST API under `/api/v1` and an MCP server for agents
   (generated from the code by `ocgen reference`).
 - [JSON Schema](schemas/component-definition.schema.json) of the definition format.
 - [Examples](examples/): complete definitions for real parts.
+- [Importing pins](guides/importing-pins.md): start a definition from a vendor pin tool's file
+  (CubeMX, SysConfig, MCUXpresso, ATDF, …) or another library (KiCad, Eagle, Altium, BXL, IBIS).
 - [The web service](guides/web-service.md): REST API, MCP server, container and limits.

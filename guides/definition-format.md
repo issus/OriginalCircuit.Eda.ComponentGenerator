@@ -227,8 +227,12 @@ ocgen reference                                  # the reference, as Markdown
 ocgen schema                                     # the JSON Schema
 ocgen preview part.json -o out/                  # SVG/PNG pictures of the outputs
 ocgen inspect out/part.PcbLib                    # dump a generated library
+ocgen import STM32G071RBTx.xml -o definitions/    # start definitions from a vendor pin file
 ```
 
 The exit code is 0 on success, 1 for a usage or file error, and 2 when a definition has errors.
 `--json` prints machine-readable results. The report (`*.report.txt`) shows every IPC
 calculation, classification and decision behind the output.
+
+To start from a vendor pin tool's file or another library rather than typing the pins, see
+[Importing pins](importing-pins.md).
