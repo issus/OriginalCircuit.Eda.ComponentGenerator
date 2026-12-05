@@ -20,6 +20,15 @@ dotnet test OriginalCircuit.Eda.ComponentGenerator.slnx
 
 AltiumSharp and OriginalCircuit.Mech.STEP are vendored as git submodules under `shared/`.
 
+## Web service
+
+```bash
+docker build -t ocgen-web . && docker run --rm -p 8080:8080 ocgen-web
+```
+
+REST API under `/api` and an MCP server for agents at `/mcp`; see
+[the web service guide](guides/web-service.md).
+
 ## Documentation
 
 - [The component definition format](guides/definition-format.md): how to write a definition.
@@ -27,3 +36,4 @@ AltiumSharp and OriginalCircuit.Mech.STEP are vendored as git submodules under `
   (generated from the code by `ocgen reference`).
 - [JSON Schema](schemas/component-definition.schema.json) of the definition format.
 - [Examples](examples/): complete definitions for real parts.
+- [The web service](guides/web-service.md): REST API, MCP server, container and limits.

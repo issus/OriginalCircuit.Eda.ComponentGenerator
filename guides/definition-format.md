@@ -224,6 +224,7 @@ ocgen generate symbol.json --footprints lib.PcbLib  # check a symbol against an 
 ocgen families                                   # list the package families
 ocgen reference                                  # the reference, as Markdown
 ocgen schema                                     # the JSON Schema
+ocgen preview part.json -o out/                  # SVG/PNG pictures of the outputs
 ocgen inspect out/part.PcbLib                    # dump a generated library
 ```
 
