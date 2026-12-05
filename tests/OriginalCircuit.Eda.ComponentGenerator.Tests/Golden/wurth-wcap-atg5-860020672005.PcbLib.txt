@@ -1,0 +1,33 @@
+PcbLib components=1 models=1
+mechanical 1 name="Top 3D Body" enabled=True kind=3DBodyTop
+mechanical 2 name="Bottom 3D Body" enabled=True kind=3DBodyBottom
+mechanical 3 name="Top Component Center" enabled=True kind=ComponentCenterTop
+mechanical 4 name="Bottom Component Center" enabled=True kind=ComponentCenterBottom
+mechanical 5 name="Top Component Outline" enabled=True kind=ComponentOutlineTop
+mechanical 6 name="Bottom Component Outline" enabled=True kind=ComponentOutlineBottom
+mechanical 13 name="Top Assembly" enabled=True kind=AssemblyTop
+mechanical 14 name="Bottom Assembly" enabled=True kind=AssemblyBottom
+mechanical 15 name="Top Courtyard" enabled=True kind=CourtyardTop
+mechanical 16 name="Bottom Courtyard" enabled=True kind=CourtyardBottom
+pair 1/2
+pair 3/4
+pair 5/6
+pair 13/14
+pair 15/16
+model Checksum=-196317161 Id={F33B95CF-260E-58DD-B199-05EF9191209D} IsEmbedded=True ModelSource=Undefined Name="CAP AL TH D5 L2 H11.step" stepBytes=12086
+
+component ComponentType=Standard Description="Radial leaded (through-hole), 5 x 5 x 12.5 mm, manufacturer recommended land pattern" Enabled=True Height=12.5 JumpersVisible=True Name="CAP AL TH D5 L2 H11"
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=0.8 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(-1,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.5,2) SizeMiddle=(1.5,2) SizeTop=(1.5,2) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=2 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=0.8 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(1,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.5,2) SizeMiddle=(1.5,2) SizeTop=(1.5,2) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(3,-3) IsFreePrimitive=True Layer=71 LengthMils=236.2204 NetIndex=65535 Start=(-3,-3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(3,3) IsFreePrimitive=True Layer=71 LengthMils=236.2204 NetIndex=65535 Start=(3,-3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3,3) IsFreePrimitive=True Layer=71 LengthMils=236.2204 NetIndex=65535 Start=(3,3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3,-3) IsFreePrimitive=True Layer=71 LengthMils=236.2204 NetIndex=65535 Start=(-3,3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
+  arc ComponentIndex=-1 Enabled=True EndAngle=360 IsFreePrimitive=True Layer=33 NetIndex=65535 Radius=2.825 SweepAngle=360 Width=0.15
+  arc Center=(-3.3,0) ComponentIndex=-1 Enabled=True EndAngle=360 IsFreePrimitive=True Layer=33 NetIndex=65535 Radius=0.1 SweepAngle=360 Width=0.2
+  arc ComponentIndex=-1 Enabled=True EndAngle=360 IsFreePrimitive=True Layer=69 NetIndex=65535 Radius=2.5 SweepAngle=360 Width=0.1
+  arc ComponentIndex=-1 Enabled=True EndAngle=360 IsFreePrimitive=True Layer=61 NetIndex=65535 Radius=2.5 SweepAngle=360 Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=69 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=4098650135 ModelEmbed=True ModelId={F33B95CF-260E-58DD-B199-05EF9191209D} ModelName="CAP AL TH D5 L2 H11.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=12.5 SubPolyIndex=-1 outline=[(-2.5,-2.5) (2.5,-2.5) (2.5,2.5) (-2.5,2.5)]

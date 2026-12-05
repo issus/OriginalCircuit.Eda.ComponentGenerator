@@ -186,3 +186,192 @@ public sealed class CustomFamily : PackageFamily
         return reader.Failed ? null : new PackageGeometry(Id, e, d, a.Max, []) { Standoff = a1?.Nominal ?? 0 };
     }
 }
+
+/// <summary>Shared reading of the two-lead through-hole families.</summary>
+internal static class LeadedReading
+{
+    public static ParameterSpec Polarised { get; } = new("polarised", ParameterType.Boolean, "Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false");
+
+    /// <summary>Pin 1 on the left and pin 2 on the right, <paramref name="spacing"/> apart.</summary>
+    public static IReadOnlyList<PointTerminal> Pair(double spacing) =>
+    [
+        new("1", new Vec2(Math.Round(-spacing / 2, 6), 0)),
+        new("2", new Vec2(Math.Round(spacing / 2, 6), 0)),
+    ];
+
+    /// <summary>Errors for optional dimensions that are not positive.</summary>
+    public static void Positive(PackageReader reader, params (string Name, Dimension? Dim)[] dims)
+    {
+        foreach ((string name, Dimension? dim) in dims)
+        {
+            if (dim is { } x && x.Min <= 0)
+            {
+                reader.Issues.Error(reader.DimPath(name), $"{name} must be greater than zero.");
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Radial leaded parts standing on the board: aluminium electrolytic, film and disc capacitors,
+/// and similar cylinders with two leads out of the bottom. IPC-7351 has no zero orientation for
+/// through-hole parts; as for its two-terminal SMD parts, the leads lie along X with pin 1 (the
+/// positive lead of a polarised capacitor) on the left.
+/// </summary>
+public sealed class RadialFamily : PackageFamily
+{
+    /// <inheritdoc/>
+    public override string Id => "radial";
+
+    /// <inheritdoc/>
+    public override string Title => "Radial leaded (through-hole)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Cylindrical parts standing on the board with two leads out of the bottom: aluminium electrolytic, film and disc capacitors. " +
+        "The leads lie along X, pin 1 on the left (the positive lead when polarised). " +
+        "The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth, padLength and drill.";
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "C";
+
+    /// <inheritdoc/>
+    public override bool IsTwoTerminal => true;
+
+    /// <inheritdoc/>
+    public override string? ManufacturerOnly => Coverage.ThroughHole;
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("D", "Body diameter"),
+        new("A", "Height above the seating plane (body top, including any sleeve)"),
+        new("A1", "Standoff: from the seating plane to the body's underside (default 0)", Required: false),
+        new("e", "Lead spacing (F or P on most datasheets)"),
+        new("b", "Lead diameter (d on most datasheets)"),
+        new("L", "Lead length below the seating plane, for the 3D model", Required: false),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } = [LeadedReading.Polarised];
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension d = reader.Positive("D"), a = reader.Positive("A"), e = reader.Positive("e"), b = reader.Positive("b");
+        Dimension? a1 = reader.OptionalDim("A1"), l = reader.OptionalDim("L");
+        bool polarised = reader.Bool("polarised");
+        LeadedReading.Positive(reader, ("L", l));
+        if (a1 is { } s && (s.Min < 0 || s.Nominal >= a.Nominal))
+        {
+            reader.Issues.Error(reader.DimPath("A1"), "The standoff (A1) must be at least zero and below the height (A).");
+        }
+
+        if (reader.Failed)
+        {
+            return null;
+        }
+
+        if (b.Nominal >= e.Nominal)
+        {
+            reader.Issues.Error(reader.DimPath("b"), "The leads are as thick as their spacing: check b and e.");
+            return null;
+        }
+
+        if (e.Nominal + b.Nominal > d.Nominal)
+        {
+            reader.Issues.Warning(reader.DimPath("e"), "The leads leave the body outside its diameter: check e against D.");
+        }
+
+        return new PackageGeometry(Id, d, d, a.Max, [])
+        {
+            Points = LeadedReading.Pair(e.Nominal),
+            Standoff = a1?.Nominal ?? 0,
+            Polarised = polarised,
+            Round = true,
+        };
+    }
+}
+
+/// <summary>
+/// Axial leaded parts lying on the board: resistors, diodes (DO-35, DO-41, DO-201) and other
+/// cylinders with a lead out of each end, bent down into holes <c>e</c> apart. The body lies
+/// along X, pin 1 on the left (a diode's cathode, the banded end).
+/// </summary>
+public sealed class AxialFamily : PackageFamily
+{
+    /// <inheritdoc/>
+    public override string Id => "axial";
+
+    /// <inheritdoc/>
+    public override string Title => "Axial leaded (through-hole)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Cylindrical parts lying on the board with a lead out of each end, bent down into the holes: resistors and DO-35/DO-41 diodes. " +
+        "The body lies along X, pin 1 on the left (the cathode when polarised). e is the hole spacing the leads are formed to. " +
+        "The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth and drill.";
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "R";
+
+    /// <inheritdoc/>
+    public override bool IsTwoTerminal => true;
+
+    /// <inheritdoc/>
+    public override string? ManufacturerOnly => Coverage.ThroughHole;
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("L", "Body length"),
+        new("D", "Body diameter"),
+        new("A1", "Gap from the seating plane to the body's underside (default 0)", Required: false),
+        new("e", "Hole spacing the leads are bent to"),
+        new("b", "Lead diameter (d on most datasheets)"),
+        new("L1", "Lead length below the seating plane, for the 3D model", Required: false),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } = [LeadedReading.Polarised];
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension l = reader.Positive("L"), d = reader.Positive("D"), e = reader.Positive("e"), b = reader.Positive("b");
+        Dimension? a1 = reader.OptionalDim("A1"), l1 = reader.OptionalDim("L1");
+        bool polarised = reader.Bool("polarised");
+        LeadedReading.Positive(reader, ("L1", l1));
+        if (a1 is { } s && s.Min < 0)
+        {
+            reader.Issues.Error(reader.DimPath("A1"), "The gap under the body (A1) must be at least zero.");
+        }
+
+        if (reader.Failed)
+        {
+            return null;
+        }
+
+        // Each lead leaves the body on its axis and turns down with a bend radius of about its own
+        // diameter, so the holes must clear the body by at least one lead diameter each side.
+        if (e.Nominal < l.Max + (2 * b.Nominal))
+        {
+            reader.Issues.Error(reader.DimPath("e"), $"The leads cannot be bent down {e.Nominal} mm apart round a body {l.Max} mm long: e must be at least L + 2b ({Math.Round(l.Max + (2 * b.Nominal), 3)}).");
+            return null;
+        }
+
+        if (b.Nominal >= d.Nominal)
+        {
+            reader.Issues.Error(reader.DimPath("b"), "The leads are as thick as the body: check b and D.");
+            return null;
+        }
+
+        double gap = a1?.Nominal ?? 0;
+        return new PackageGeometry(Id, l, d, gap + d.Max, [])
+        {
+            Points = LeadedReading.Pair(e.Nominal),
+            Standoff = gap,
+            Polarised = polarised,
+        };
+    }
+}

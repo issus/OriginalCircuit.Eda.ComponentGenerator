@@ -7,6 +7,7 @@ using OriginalCircuit.Eda.ComponentGenerator.Validation;
 using OriginalCircuit.Mech.STEP.Components;
 using OriginalCircuit.Mech.STEP.Geometry;
 using OriginalCircuit.Mech.STEP.Modeling;
+using StepProfile = OriginalCircuit.Mech.STEP.Modeling.Profile;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
 
@@ -104,6 +105,96 @@ public static class ThroughHoleBodies
 
                 part = part.Add(bodyName, solid, ctx.Palette.Tin);
                 terminals.Add(new TerminalSpec(p.Designator, bodyName, Seated: p.Drill is null));
+            }
+
+            return (part, terminals);
+        }, options);
+    }
+
+    /// <summary>The share of an axial body's length given to a polarised part's band.</summary>
+    private const double BandShare = 0.15;
+
+    /// <summary>Builds a <c>radial</c> body: a cylinder standing on the board with a lead out of the bottom under each hole.</summary>
+    public static ComponentModel Radial(PackageDefinition package, string name, ComponentBuildOptions options, IReadOnlyList<Pad> pads)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        PackageGeometry g = Describe(new RadialFamily(), package);
+        Dimension b = package.Dims["b"];
+        Dim? givenTail = package.Dims.TryGetValue("L", out Dimension l) ? new Dim(l.Max) : null;
+        double radius = g.BodyLength.Nominal / 2, height = g.Height, standoff = g.Standoff;
+        double tailBound = givenTail?.Nominal ?? AssumedTail;
+        var envelope = new Envelope(new Box3(new Vec3(-radius, -radius, -tailBound), new Vec3(radius, radius, height)));
+
+        return ComponentBuilder.Custom("radial", envelope, ctx =>
+        {
+            double lead = ctx.Positive("b", BodyGenerator.ToDim(b)) / 2;
+            double tail = ctx.Use("L", givenTail, AssumedTail, "typical lead length below the board");
+            Solid can = Primitives.Cylinder(radius, height - standoff, null, "body").Translated(new Vec3(0, 0, standoff));
+            var part = new Part(name).Add("body", can, ctx.Palette.Epoxy);
+            var terminals = new List<TerminalSpec>();
+            foreach (PointTerminal p in g.Points)
+            {
+                string body = "lead " + p.Designator;
+                Solid solid = Primitives.Cylinder(lead, tail + standoff, null, body).Translated(new Vec3(p.Centre.X, p.Centre.Y, -tail));
+                part = part.Add(body, solid, ctx.Palette.Tin);
+                terminals.Add(new TerminalSpec(p.Designator, body, Seated: false));
+            }
+
+            return (part, terminals);
+        }, options);
+    }
+
+    /// <summary>
+    /// Builds an <c>axial</c> body: a cylinder lying along X with a lead out of each end, bent down
+    /// through its hole. A polarised part has a band at its pin-1 (left) end.
+    /// </summary>
+    public static ComponentModel Axial(PackageDefinition package, string name, ComponentBuildOptions options, IReadOnlyList<Pad> pads)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        PackageGeometry g = Describe(new AxialFamily(), package);
+        Dimension b = package.Dims["b"];
+        Dim? givenTail = package.Dims.TryGetValue("L1", out Dimension l1) ? new Dim(l1.Max) : null;
+        double length = g.BodyLength.Nominal, radius = g.BodyWidth.Nominal / 2, gap = g.Standoff, axis = gap + radius;
+        double spacing = g.Points[1].Centre.X - g.Points[0].Centre.X;
+        double tailBound = givenTail?.Nominal ?? AssumedTail;
+        double halfX = Math.Max(length / 2, (spacing / 2) + (b.Nominal / 2));
+        var envelope = new Envelope(new Box3(new Vec3(-halfX, -radius, -tailBound), new Vec3(halfX, radius, axis + radius)));
+
+        return ComponentBuilder.Custom("axial", envelope, ctx =>
+        {
+            double d = ctx.Positive("b", BodyGenerator.ToDim(b));
+            double tail = ctx.Use("L1", givenTail, AssumedTail, "typical lead length below the board");
+
+            // The body: a cylinder along X, its underside A1 above the board.
+            Frame AlongX(double x) => new(new Vec3(x, 0, axis), Vec3.UnitY, Vec3.UnitZ, Vec3.UnitX);
+            var part = new Part(name);
+            double band = g.Polarised ? Math.Round(BandShare * length, 3) : 0;
+            if (band > 0)
+            {
+                part = part.Add("band", Primitives.Cylinder(radius, band, AlongX(-length / 2), "band"), ctx.Palette.Band);
+            }
+
+            part = part.Add("body", Primitives.Cylinder(radius, length - band, AlongX((-length / 2) + band), "body"), ctx.Palette.Epoxy);
+
+            // The right lead: from inside the body along the axis, a bend of one lead diameter, then
+            // straight down through the hole; the left lead is the same turned half a turn.
+            double bend = d, start = (length / 2) - Math.Min(length / 4, d);
+            PlanarPath path = PlanarPath.Begin(Workplane.XZ, new Vec2(start, axis), Vec2.UnitX);
+            double run = (spacing / 2) - bend - start;
+            if (run > 1e-6)
+            {
+                path = path.Line(run);
+            }
+
+            path = path.Arc(bend, Angle.Deg(-90)).Line(axis - bend + tail);
+            Solid right = Feature.Sweep(StepProfile.Circle(d / 2), path, "lead");
+            var terminals = new List<TerminalSpec>();
+            foreach (PointTerminal p in g.Points)
+            {
+                string body = "lead " + p.Designator;
+                Solid lead = p.Centre.X > 0 ? right : right.Rotated(Vec3.Zero, Vec3.UnitZ, Angle.Deg(180));
+                part = part.Add(body, lead, ctx.Palette.Tin);
+                terminals.Add(new TerminalSpec(p.Designator, body, Seated: false));
             }
 
             return (part, terminals);

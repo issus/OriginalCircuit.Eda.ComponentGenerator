@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Würth Elektronik",
+    "partNumber": "860020672005",
+    "description": "WCAP-ATG5 aluminium electrolytic capacitor, 1 µF 50 V, 5 × 11 mm, radial, 2.0 mm lead spacing",
+    "category": "Capacitor - Aluminium"
+  },
+  "package": {
+    "family": "radial",
+    "name": "CAP AL TH D5 L2 H11",
+    "footprintName": "CAP AL TH D5 L2 H11",
+    "dims": {
+      "D": { "nom": 5.0, "tol": 0.5 },
+      "A": { "nom": 11.0, "tol": 1.5 },
+      "e": { "nom": 2.0, "tol": 0.5 },
+      "b": { "nom": 0.5, "tol": 0.02 }
+    },
+    "params": { "polarised": true }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Würth 860020672005 datasheet rev 001.001 (2020-08-07), recommended hole pattern: 0.8 mm holes 2.0 mm apart; 1.5 × 2.0 mm pads as the v2 library's CAP AL TH footprints",
+      "padWidth": 1.5,
+      "padLength": 2.0,
+      "drill": 0.8,
+      "shape": "obround"
+    }
+  },
+  "orientation": { "pin1": "left" }
+}

@@ -178,6 +178,9 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>The body's outline seen from above, counter-clockwise (default its nominal rectangle).</summary>
     public IReadOnlyList<Vec2>? Outline { get; init; }
 
+    /// <summary>Whether the body is a cylinder standing on the board, seen from above as a circle of diameter <see cref="BodyLength"/> (radial parts).</summary>
+    public bool Round { get; init; }
+
     /// <summary>The body's nominal rectangle.</summary>
     public Rect2 BodyRect => Rect2.Centred(Vec2.Zero, BodyLength.Nominal, BodyWidth.Nominal);
 

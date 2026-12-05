@@ -173,6 +173,14 @@ levels. The manufacturer pattern has no suffix. `footprintName` overrides the te
 
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model.
 
+### J-lead packages
+
+`soj` and `plcc` use IPC-7351 Table 3-4 (J leads). Give the span over the leads (`E`, and `D`
+for a PLCC) and `T`, the length of each lead's contact with the board measured inwards from its
+outer face. A PLCC follows IPC-7351's zero orientation for chip carriers: pin 1 is at the centre
+of the top side, numbered counter-clockwise, so `ne` must be odd. These families have no 3D body
+yet: ask for `pcblib` without `step`.
+
 ### Ball grid arrays
 
 A `bga` package is a matrix of balls rather than rows of leads. Read the drawing from above,
@@ -204,8 +212,8 @@ profile supplies one (0.25 mm at the nominal level).
 
 ### Through-hole parts and connectors
 
-IPC-7351 covers surface-mount land patterns only, so the `pin-header` and `custom` families
-have one footprint: the manufacturer's land pattern, with no IPC density levels. A
+IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial` and
+`custom` families have one footprint: the manufacturer's land pattern, with no IPC density levels. A
 `landPatterns.manufacturer` is required, and the courtyard comes from the profile (0.25 mm).
 
 - **`pin-header`.** Straight headers and sockets.
@@ -218,6 +226,18 @@ have one footprint: the manufacturer's land pattern, with no IPC density levels.
   - The pads are uniform: `padWidth` is the diameter and `drill` the hole.
     [`examples/wurth-wr-phd-61301021121.json`](../examples/wurth-wr-phd-61301021121.json) shows a
     complete header.
+- **`radial`.** Cylinders standing on the board, such as electrolytic and film capacitors.
+  - The two leads lie along X, `e` apart, with pin 1 on the left.
+  - `params.polarised` marks pin 1, which is the positive lead.
+  - The silkscreen and assembly outlines are circles.
+  - [`examples/wurth-wcap-atg5-860020672005.json`](../examples/wurth-wcap-atg5-860020672005.json)
+    shows a complete radial part.
+- **`axial`.** Cylinders lying on the board, such as resistors and DO-41 diodes.
+  - The leads are bent down into holes `e` apart, so `e` must be at least `L + 2b`.
+  - `params.polarised` marks pin 1, which is the cathode. The 3D model gets a band at that end,
+    and the pin-1 dot sits between the body and pad 1.
+  - [`examples/vishay-1n4007-do-41.json`](../examples/vishay-1n4007-do-41.json) shows a complete
+    axial part.
 - **`custom`.** Any other part: give the body outline (`D`, `E`, `A`, optional standoff `A1`)
   and the manufacturer's explicit pads.
   - A pad with a `drill` is a through-hole pin; the 3D model puts a pin there, `L` long below the

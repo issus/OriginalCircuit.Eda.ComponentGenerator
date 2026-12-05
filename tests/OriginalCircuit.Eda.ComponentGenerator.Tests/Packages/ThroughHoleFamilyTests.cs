@@ -174,9 +174,17 @@ public class ThroughHoleFamilyTests
     [Theory]
     [InlineData("header")]
     [InlineData("custom")]
+    [InlineData("radial")]
+    [InlineData("axial")]
     public async Task Generates_pcblib_and_step_without_warnings(string which)
     {
-        (PackageDefinition package, ManufacturerLandPattern mfr) = which == "header" ? (Header(), HeaderPads()) : Connector();
+        (PackageDefinition package, ManufacturerLandPattern mfr) = which switch
+        {
+            "header" => (Header(), HeaderPads()),
+            "radial" => (Radial(), RadialPads()),
+            "axial" => (Axial(), AxialPads()),
+            _ => Connector(),
+        };
         package.Name = "PKG";
         var definition = new ComponentDefinition
         {
@@ -184,7 +192,7 @@ public class ThroughHoleFamilyTests
             Part = new PartInfo { Manufacturer = "Test" },
             Package = package,
             LandPatterns = new LandPatternsDefinition { Manufacturer = mfr },
-            Orientation = new OrientationDefinition { Pin1 = Pin1Position.TopLeft },
+            Orientation = new OrientationDefinition { Pin1 = PackageFamilies.Find(package.Family)!.IsTwoTerminal ? Pin1Position.Left : Pin1Position.TopLeft },
         };
 
         GenerationResult result = await new ComponentGenerator().GenerateAsync(definition);
@@ -192,5 +200,98 @@ public class ThroughHoleFamilyTests
         Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
         Assert.NotNull(result.File(GeneratedFileKind.Step));
         Assert.NotNull(result.File(GeneratedFileKind.PcbLib));
+    }
+    /// <summary>Würth WCAP-ATG5 860020672005: 5 × 11 mm, 2.0 mm lead spacing, 0.5 mm leads (datasheet rev 001.001).</summary>
+    internal static PackageDefinition Radial(string parameters = """{ "polarised": true }""") => PackageFamilyTests.Package("radial", new()
+    {
+        ["D"] = Dimension.Tolerance(5.0, 0.5), ["A"] = Dimension.Tolerance(11.0, 1.5), ["e"] = Dimension.Tolerance(2.0, 0.5), ["b"] = Dimension.Tolerance(0.5, 0.02),
+    }, parameters);
+
+    internal static ManufacturerLandPattern RadialPads() => new() { PadWidth = 1.5, PadLength = 2.0, Drill = 0.8, Shape = PadShapeName.Obround };
+
+    /// <summary>Vishay DO-41 (document 88503): body 4.1–5.2 × 2.0–2.7 mm, leads 0.71–0.86 mm, formed to 10.16 mm.</summary>
+    internal static PackageDefinition Axial(double spacing = 10.16) => PackageFamilyTests.Package("axial", new()
+    {
+        ["L"] = Dimension.Range(4.1, 5.2), ["D"] = Dimension.Range(2.0, 2.7), ["e"] = spacing, ["b"] = Dimension.Range(0.71, 0.86),
+    }, """{ "polarised": true }""");
+
+    internal static ManufacturerLandPattern AxialPads() => new() { PadWidth = 1.6, Drill = 1.1, Shape = PadShapeName.Circle, Pin1Shape = PadShapeName.Rect };
+
+    [Fact]
+    public void Radial_leads_lie_along_X_with_pin_1_on_the_left()
+    {
+        PackageGeometry g = Describe(Radial());
+        Assert.Equal(new Vec2(-1, 0), At(g, "1"));
+        Assert.Equal(new Vec2(1, 0), At(g, "2"));
+        Assert.True(g.Round);
+        Assert.True(g.Polarised);
+        Assert.False(Describe(Radial("{}")).Polarised);
+    }
+
+    [Fact]
+    public void Radial_footprint_has_a_round_outline_and_obround_drilled_pads()
+    {
+        var issues = new IssueList();
+        Footprint f = Assert.Single(FootprintGenerator.Generate(Describe(Radial()), "C", RadialPads(), Rotation.None, new StyleProfile(), issues)).Footprint;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Pad p1 = f.Pads.Single(p => p.Designator == "1");
+        Assert.Equal((1.5, 2.0, 0.8), (p1.Width, p1.Height, p1.Drill!.Diameter));
+
+        // Silkscreen: a circle just outside the largest body (5.5 mm) and the pin-1 dot left of it.
+        var silk = f.On(FootprintLayer.TopSilkscreen).Cast<FootprintArc>().ToList();
+        double w = new StyleProfile().Footprint.SilkscreenLineWidth;
+        Assert.Contains(silk, a => a.Centre == Vec2.Zero && Math.Abs(a.Radius - (2.75 + (w / 2))) < 1e-9);
+        Assert.Contains(silk, a => a.Centre.X < -2.75 && a.Centre.Y == 0);
+        Assert.Contains(f.On(FootprintLayer.TopAssembly), g => g is FootprintArc { Radius: 2.5 });
+    }
+
+    [Theory]
+    [InlineData("""{ "b": 2.0 }""", "package.dims.b")]
+    [InlineData("""{ "A1": 12 }""", "package.dims.A1")]
+    public void Radial_dimensions_that_cannot_be_built_are_errors(string change, string path)
+    {
+        PackageDefinition p = Radial();
+        foreach ((string key, System.Text.Json.JsonElement value) in System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>(change)!)
+        {
+            p.Dims[key] = value.GetDouble();
+        }
+
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("radial")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void Axial_leads_must_clear_the_body_to_bend_down()
+    {
+        // e must be at least L(max) + 2b(nom): 5.2 + 2 × 0.785 = 6.77.
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("axial")!.Describe(Axial(6.5), issues));
+        Assert.Contains(issues.All, i => i.Path == "package.dims.e");
+        Assert.NotNull(PackageFamilies.Find("axial")!.Describe(Axial(7.62), new IssueList()));
+    }
+
+    [Fact]
+    public void Axial_footprint_marks_pin_1_between_the_body_and_its_pad()
+    {
+        var issues = new IssueList();
+        Footprint f = Assert.Single(FootprintGenerator.Generate(Describe(Axial()), "D", AxialPads(), Rotation.None, new StyleProfile(), issues)).Footprint;
+        Assert.Equal(new Vec2(-5.08, 0), f.Pads.Single(p => p.Designator == "1").Centre);
+        Assert.Equal(PadShape.Rectangle, f.Pads.Single(p => p.Designator == "1").Shape);
+        FootprintArc dot = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
+        Assert.InRange(dot.Centre.X, -4.28, -2.6);
+        Assert.Equal(0, dot.Centre.Y);
+    }
+
+    [Fact]
+    public void Axial_body_has_a_band_at_pin_1_and_leads_down_through_both_holes()
+    {
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(Axial(), "DO41", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Equal([-5.08, 5.08], body.Terminals.OrderBy(t => t.X).Select(t => Math.Round(t.X, 6)));
+        Assert.Contains("'band'", body.StepText, StringComparison.Ordinal);
+        Assert.Contains(body.Notes, n => n.StartsWith("assumed L1 = 3 mm", StringComparison.Ordinal));
     }
 }

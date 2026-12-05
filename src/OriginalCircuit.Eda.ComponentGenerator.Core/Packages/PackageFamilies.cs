@@ -32,6 +32,8 @@ public static class PackageFamilies
         new SojFamily(),
         new PlccFamily(),
         new BgaFamily(),
+        new RadialFamily(),
+        new AxialFamily(),
         new PinHeaderFamily(),
         new CustomFamily(),
     ];

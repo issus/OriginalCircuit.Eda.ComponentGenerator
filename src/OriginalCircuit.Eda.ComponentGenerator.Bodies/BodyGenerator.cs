@@ -124,6 +124,8 @@ public static class BodyGenerator
         "bga" => AreaArrayBodies.Bga,
         "pin-header" => ThroughHoleBodies.PinHeader,
         "custom" => ThroughHoleBodies.Custom,
+        "radial" => ThroughHoleBodies.Radial,
+        "axial" => ThroughHoleBodies.Axial,
         _ => null,
     };
 

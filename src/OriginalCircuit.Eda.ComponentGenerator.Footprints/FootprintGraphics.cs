@@ -26,7 +26,9 @@ public static class FootprintGraphics
         graphics.AddRange(Silkscreen(package, pads, style));
         graphics.AddRange(Assembly(package, style));
         graphics.AddRange(Closed(FootprintLayer.TopCourtyard, CourtyardRect(package, pads, courtyardExcess, style).Corners, style.CourtyardLineWidth));
-        graphics.AddRange(Closed(FootprintLayer.TopComponentOutline, BodyOutline(package), style.ComponentOutlineLineWidth));
+        graphics.AddRange(package.Round
+            ? [Circle(FootprintLayer.TopComponentOutline, package.BodyRect.Width / 2, style.ComponentOutlineLineWidth)]
+            : Closed(FootprintLayer.TopComponentOutline, BodyOutline(package), style.ComponentOutlineLineWidth));
         graphics.AddRange(Centroid(package, style));
         return graphics;
     }
@@ -64,7 +66,7 @@ public static class FootprintGraphics
     {
         Rect2 body = package.BodyRect;
         IReadOnlyList<Vec2> outline = BodyOutline(package);
-        if (package.Polarised && package.Outline is null)
+        if (package.Polarised && package.Outline is null && !package.Round)
         {
             // Pin 1 is at the top left in IPC zero orientation: chamfer that corner.
             double c = Snap.Clean(Math.Min(style.AssemblyPin1ChamferMax, style.AssemblyPin1ChamferRatio * Math.Min(body.Width, body.Height)));
@@ -74,9 +76,16 @@ public static class FootprintGraphics
             ];
         }
 
-        foreach (FootprintGraphic g in Closed(FootprintLayer.TopAssembly, outline, style.AssemblyLineWidth))
+        if (package.Round)
         {
-            yield return g;
+            yield return Circle(FootprintLayer.TopAssembly, body.Width / 2, style.AssemblyLineWidth);
+        }
+        else
+        {
+            foreach (FootprintGraphic g in Closed(FootprintLayer.TopAssembly, outline, style.AssemblyLineWidth))
+            {
+                yield return g;
+            }
         }
 
         // Size the designator to the body: up to four characters along its longer side.
@@ -117,6 +126,11 @@ public static class FootprintGraphics
                 }
             }
         }
+        else if (package.Round && Clear(package.BodyMaxRect.Width / 2 + (w / 2), keepouts, w))
+        {
+            // A radial part: a circle just outside the body, when no pad crosses it.
+            yield return Circle(FootprintLayer.TopSilkscreen, package.BodyMaxRect.Width / 2 + (w / 2), w);
+        }
         else
         {
             // Draw just outside the largest body so the ink does not sit on the part, clear of the pads.
@@ -133,10 +147,16 @@ public static class FootprintGraphics
         if (package.Rows.Count == 0 && package.Points.Count > 0 && package.Polarised)
         {
             // Pin 1 of an area array or a pin field is under the body: mark it outside the outline's
-            // left side, level with pin 1 (row A of a BGA).
+            // left side, level with pin 1 (row A of a BGA). Where a pad lies there (an axial part's
+            // pin 1), it goes beyond that pad instead.
             double r = style.SilkscreenPin1DotDiameter / 2;
             Rect2 body = package.BodyMaxRect;
             var centre = new Vec2(body.Min.X - w - style.SilkscreenToPadClearance - r, package.Pin1Position.Y);
+            for (int i = 0; i < keepouts.Count && keepouts.Where(k => k.Inflate(r).Contains(centre)).Select(k => (Rect2?)k).FirstOrDefault() is { } k; i++)
+            {
+                centre = new Vec2(k.Min.X - r, centre.Y);
+            }
+
             yield return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(centre), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
         }
         else if (package.Polarised && !IsTwoTerminal(package) && pads.FirstOrDefault(p => p.Designator == "1") is Pad pin1)
@@ -166,6 +186,21 @@ public static class FootprintGraphics
 
         return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(centre), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
     }
+
+    /// <summary>A full circle about the origin.</summary>
+    private static FootprintArc Circle(FootprintLayer layer, double radius, double width) =>
+        new(layer, Vec2.Zero, Snap.Clean(radius), 0, 360, width);
+
+    /// <summary>Whether a circle about the origin, drawn <paramref name="width"/> wide, misses every keepout.</summary>
+    private static bool Clear(double radius, IReadOnlyList<Rect2> keepouts, double width) =>
+        keepouts.All(k =>
+        {
+            // The nearest and farthest points of the rectangle from the origin.
+            double nx = Math.Clamp(0, k.Min.X, k.Max.X), ny = Math.Clamp(0, k.Min.Y, k.Max.Y);
+            double fx = Math.Max(Math.Abs(k.Min.X), Math.Abs(k.Max.X)), fy = Math.Max(Math.Abs(k.Min.Y), Math.Abs(k.Max.Y));
+            double near = Math.Sqrt((nx * nx) + (ny * ny)), far = Math.Sqrt((fx * fx) + (fy * fy));
+            return far < radius - (width / 2) || near > radius + (width / 2);
+        });
 
     /// <summary>Whether the package is a two-terminal part with its terminals at the left and right ends.</summary>
     private static bool IsTwoTerminal(PackageGeometry package) =>

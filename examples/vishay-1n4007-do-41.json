@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Vishay",
+    "partNumber": "1N4007-E3/54",
+    "description": "General purpose rectifier, 1000 V 1 A, DO-41 (DO-204AL), axial, leads formed to 10.16 mm",
+    "category": "Diodes"
+  },
+  "package": {
+    "family": "axial",
+    "name": "DO-41",
+    "dims": {
+      "L": { "min": 4.1, "max": 5.2 },
+      "D": { "min": 2.0, "max": 2.7 },
+      "e": 10.16,
+      "b": { "min": 0.71, "max": 0.86 }
+    },
+    "params": { "polarised": true }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Vishay 1N4001–1N4007 datasheet, document 88503 rev 29-Apr-2020 (outline only, no hole pattern): 10.16 mm (0.4 in) lead forming and 1.1 mm holes for the 0.86 mm maximum lead, with 1.6 mm pads as the v2 library's through-hole footprints",
+      "padWidth": 1.6,
+      "drill": 1.1,
+      "shape": "circle",
+      "pin1Shape": "rect"
+    }
+  },
+  "orientation": { "pin1": "left" }
+}

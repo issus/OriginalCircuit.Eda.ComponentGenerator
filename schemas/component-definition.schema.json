@@ -108,6 +108,8 @@
             "soj",
             "plcc",
             "bga",
+            "radial",
+            "axial",
             "pin-header",
             "custom"
           ]
@@ -2250,6 +2252,128 @@
             "required": [
               "params"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "radial"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Cylindrical parts standing on the board with two leads out of the bottom: aluminium electrolytic, film and disc capacitors. The leads lie along X, pin 1 on the left (the positive lead when polarised). The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth, padLength and drill.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body diameter"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height above the seating plane (body top, including any sleeve)"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Standoff: from the seating plane to the body's underside (default 0)"
+                  },
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead spacing (F or P on most datasheets)"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead diameter (d on most datasheets)"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead length below the seating plane, for the 3D model"
+                  }
+                },
+                "required": [
+                  "D",
+                  "A",
+                  "e",
+                  "b"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "polarised": {
+                    "type": "boolean",
+                    "description": "Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "axial"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Cylindrical parts lying on the board with a lead out of each end, bent down into the holes: resistors and DO-35/DO-41 diodes. The body lies along X, pin 1 on the left (the cathode when polarised). e is the hole spacing the leads are formed to. The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth and drill.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body length"
+                  },
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body diameter"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Gap from the seating plane to the body's underside (default 0)"
+                  },
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Hole spacing the leads are bent to"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead diameter (d on most datasheets)"
+                  },
+                  "L1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead length below the seating plane, for the 3D model"
+                  }
+                },
+                "required": [
+                  "L",
+                  "D",
+                  "e",
+                  "b"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "polarised": {
+                    "type": "boolean",
+                    "description": "Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
           }
         },
         {

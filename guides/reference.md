@@ -35,6 +35,8 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`soj`](#soj) | SOJ (J-lead small outline) |
 | [`plcc`](#plcc) | PLCC (J-lead chip carrier) |
 | [`bga`](#bga) | BGA (ball grid array) |
+| [`radial`](#radial) | Radial leaded (through-hole) |
+| [`axial`](#axial) | Axial leaded (through-hole) |
 | [`pin-header`](#pin-header) | Pin header (through-hole) |
 | [`custom`](#custom) | Custom outline (manufacturer land pattern) |
 
@@ -573,6 +575,44 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `columns` | integer | yes | Columns of balls in the full matrix (1, 2, 3, …) |
 | `omit` | string list | no | Empty ball places: names ("E5") or rectangles of places from one corner to the other ("D4:K11") |
 | `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level) One of: `moulded`, `wafer-level`. |
+
+### radial
+
+Radial leaded (through-hole). Cylindrical parts standing on the board with two leads out of the bottom: aluminium electrolytic, film and disc capacitors. The leads lie along X, pin 1 on the left (the positive lead when polarised). The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth, padLength and drill.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body diameter |
+| `A` | yes | Height above the seating plane (body top, including any sleeve) |
+| `A1` | no | Standoff: from the seating plane to the body's underside (default 0) |
+| `e` | yes | Lead spacing (F or P on most datasheets) |
+| `b` | yes | Lead diameter (d on most datasheets) |
+| `L` | no | Lead length below the seating plane, for the 3D model |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `polarised` | boolean | no | Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false |
+
+### axial
+
+Axial leaded (through-hole). Cylindrical parts lying on the board with a lead out of each end, bent down into the holes: resistors and DO-35/DO-41 diodes. The body lies along X, pin 1 on the left (the cathode when polarised). e is the hole spacing the leads are formed to. The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth and drill.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Body length |
+| `D` | yes | Body diameter |
+| `A1` | no | Gap from the seating plane to the body's underside (default 0) |
+| `e` | yes | Hole spacing the leads are bent to |
+| `b` | yes | Lead diameter (d on most datasheets) |
+| `L1` | no | Lead length below the seating plane, for the 3D model |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `polarised` | boolean | no | Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false |
 
 ### pin-header
 
