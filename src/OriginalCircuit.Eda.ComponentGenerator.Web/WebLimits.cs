@@ -12,6 +12,9 @@ public sealed class WebLimits
     /// <summary>The largest uploaded footprint library (PcbLib) accepted, in bytes.</summary>
     public int MaxFootprintLibraryBytes { get; set; } = 16 * 1024 * 1024;
 
+    /// <summary>The largest pin file accepted for import, with its companion files, in bytes.</summary>
+    public int MaxImportBytes { get; set; } = 32 * 1024 * 1024;
+
     /// <summary>How long one generation may run before it is cancelled.</summary>
     public TimeSpan GenerationTimeout { get; set; } = TimeSpan.FromSeconds(60);
 

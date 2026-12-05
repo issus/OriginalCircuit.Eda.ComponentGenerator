@@ -12,7 +12,7 @@ WebLimits limits = builder.Configuration.GetSection("Limits").Get<WebLimits>() ?
 // The largest request: a definition and a footprint library, base64-encoded when sent over MCP.
 builder.WebHost.ConfigureKestrel(k =>
 {
-    k.Limits.MaxRequestBodySize = limits.MaxDefinitionBytes + ((long)limits.MaxFootprintLibraryBytes * 4 / 3) + (64 * 1024);
+    k.Limits.MaxRequestBodySize = Math.Max(limits.MaxDefinitionBytes + ((long)limits.MaxFootprintLibraryBytes * 4 / 3), (long)limits.MaxImportBytes * 4 / 3) + (64 * 1024);
     k.AddServerHeader = false;
 });
 
@@ -51,7 +51,8 @@ builder.Services.AddMcpServer(o =>
             definition from the datasheet: give every pin its role from the pin-description table, and
             take package dimensions with their tolerances from the package drawing. Check it with
             validate_component, look at it with preview_component, and take the files with
-            generate_component.
+            generate_component. When there is a vendor pin file (CubeMX, SysConfig, MCUXpresso, ATDF,
+            a KiCad or Altium library, BXL, IBIS, a CSV pin table), start from import_pins.
             """;
     })
     .WithHttpTransport(o => o.Stateless = true)

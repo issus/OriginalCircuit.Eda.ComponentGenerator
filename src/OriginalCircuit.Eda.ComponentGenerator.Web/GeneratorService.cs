@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using OriginalCircuit.Eda.ComponentGenerator.Import;
 using OriginalCircuit.Eda.ComponentGenerator.Preview;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
@@ -48,6 +49,32 @@ public sealed class GeneratorService : IDisposable
     public async Task<(GenerationResult Result, IReadOnlyList<PreviewImage> Previews)> GenerateAsync(
         string json, byte[]? footprintLibrary, bool previews, bool model, CancellationToken cancellationToken)
     {
+        return await RunAsync(
+            async token =>
+            {
+                var inputs = footprintLibrary is null ? null : new GenerationInputs { FootprintLibrary = footprintLibrary };
+                GenerationResult result = await _generator.GenerateAsync(json, inputs, token).ConfigureAwait(false);
+                IReadOnlyList<PreviewImage> images = previews && result.Success
+                    ? await PreviewRenderer.RenderAsync(result.Files, new PreviewOptions { Model = model }, token).ConfigureAwait(false)
+                    : [];
+                return (result, images);
+            },
+            "Generation",
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads a pin file into parts, bounded as generation is.</summary>
+    /// <exception cref="ServiceBusyException">Too many requests are already waiting.</exception>
+    /// <exception cref="TimeoutException">The import took longer than the limit.</exception>
+    public Task<ImportResult> ImportAsync(ImportFile file, IReadOnlyList<ImportFile> companions, string? importer, CancellationToken cancellationToken) =>
+        RunAsync(_ => Task.FromResult(PinImporters.Import(file, companions, importer)), "The import", cancellationToken);
+
+    /// <summary>
+    /// Runs CPU-bound work in a slot: refused when too many requests wait, cancelled after the
+    /// timeout, and run off the request thread so the timeout can fire.
+    /// </summary>
+    private async Task<T> RunAsync<T>(Func<CancellationToken, Task<T>> work, string what, CancellationToken cancellationToken)
+    {
         if (Interlocked.Increment(ref _waiting) > _limits.GenerationQueueLimit + _limits.MaxConcurrentGenerations)
         {
             Interlocked.Decrement(ref _waiting);
@@ -61,19 +88,7 @@ public sealed class GeneratorService : IDisposable
             await _slots.WaitAsync(timeout.Token).ConfigureAwait(false);
             try
             {
-                // The work is CPU-bound: run it off the request thread so the timeout can fire.
-                Task<(GenerationResult, IReadOnlyList<PreviewImage>)> work = Task.Run(
-                    async () =>
-                    {
-                        var inputs = footprintLibrary is null ? null : new GenerationInputs { FootprintLibrary = footprintLibrary };
-                        GenerationResult result = await _generator.GenerateAsync(json, inputs, timeout.Token).ConfigureAwait(false);
-                        IReadOnlyList<PreviewImage> images = previews && result.Success
-                            ? await PreviewRenderer.RenderAsync(result.Files, new PreviewOptions { Model = model }, timeout.Token).ConfigureAwait(false)
-                            : [];
-                        return (result, images);
-                    },
-                    timeout.Token);
-                return await work.WaitAsync(timeout.Token).ConfigureAwait(false);
+                return await Task.Run(() => work(timeout.Token), timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false);
             }
             finally
             {
@@ -82,7 +97,7 @@ public sealed class GeneratorService : IDisposable
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new TimeoutException($"Generation took longer than {_limits.GenerationTimeout.TotalSeconds:0} s.");
+            throw new TimeoutException($"{what} took longer than {_limits.GenerationTimeout.TotalSeconds:0} s.");
         }
         finally
         {

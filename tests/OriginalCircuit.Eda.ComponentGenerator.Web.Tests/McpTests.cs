@@ -34,7 +34,7 @@ public sealed class McpTests : IClassFixture<WebFactory>
         await using McpClient client = await ConnectAsync();
         var tools = await client.ListToolsAsync();
         Assert.Equal(
-            ["describe_family", "generate_component", "get_definition_guide", "get_example", "list_families", "preview_component", "validate_component"],
+            ["describe_family", "generate_component", "get_definition_guide", "get_example", "import_pins", "list_families", "preview_component", "validate_component"],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t => Assert.False(string.IsNullOrWhiteSpace(t.Description)));
         Assert.False(string.IsNullOrWhiteSpace(client.ServerInstructions));

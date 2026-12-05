@@ -7,7 +7,8 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Web.Api;
 /// The REST API under /api/v1. Reading endpoints describe the format; validate, generate and
 /// preview take a definition (application/json, or multipart/form-data with "definition" and an
 /// optional "footprintLibrary" PcbLib). A definition with errors gets 422 and the issues, each
-/// with its JSON path.
+/// with its JSON path. Import takes a pin file (multipart "file", optional "companion" parts) and
+/// returns a symbol-only definition for each part in it.
 /// </summary>
 public static class ApiEndpoints
 {
@@ -33,6 +34,7 @@ public static class ApiEndpoints
                 "GET /api/v1/families", "GET /api/v1/families/{id}", "GET /api/v1/roles", "GET /api/v1/layouts",
                 "GET /api/v1/examples", "GET /api/v1/examples/{name}", "GET /api/v1/schema", "GET /api/v1/reference", "GET /api/v1/guide",
                 "POST /api/v1/validate", "POST /api/v1/generate?format=zip|json&previews=false", "POST /api/v1/preview?model=true",
+                "GET /api/v1/importers", "POST /api/v1/import?importer=",
             },
             mcp = "/mcp",
         }));
@@ -52,6 +54,8 @@ public static class ApiEndpoints
         api.MapPost("/validate", ValidateAsync).RequireRateLimiting(GenerationPolicy).DisableAntiforgery();
         api.MapPost("/generate", GenerateAsync).RequireRateLimiting(GenerationPolicy).DisableAntiforgery();
         api.MapPost("/preview", PreviewAsync).RequireRateLimiting(GenerationPolicy).DisableAntiforgery();
+        api.MapGet("/importers", () => TypedResults.Ok(ImporterResponse.All()));
+        api.MapPost("/import", ImportAsync).RequireRateLimiting(GenerationPolicy).DisableAntiforgery();
         return app;
     }
 
@@ -114,6 +118,19 @@ public static class ApiEndpoints
         var (result, images) = await generator.GenerateAsync(definition.Json, definition.FootprintLibrary, previews: true, model: model != false, cancellationToken).ConfigureAwait(false);
         var response = new GenerationResponse(result.Success, result.Issues, result.Manifest, null, images.Select(PreviewResponse.From).ToList());
         return result.Success ? TypedResults.Ok(response) : TypedResults.UnprocessableEntity(response);
+    }
+
+    private static async Task<IResult> ImportAsync(HttpRequest request, GeneratorService generator, string? importer, CancellationToken cancellationToken)
+    {
+        (ImportRequest? import, string? error) = await ImportRequest.ReadAsync(request, generator.Limits, cancellationToken).ConfigureAwait(false);
+        if (import is null)
+        {
+            return TypedResults.BadRequest(new ProblemDetailsLite(error!));
+        }
+
+        var result = await generator.ImportAsync(import.File, import.Companions, importer, cancellationToken).ConfigureAwait(false);
+        var response = ImportResponse.From(result);
+        return response.Success ? TypedResults.Ok(response) : TypedResults.UnprocessableEntity(response);
     }
 
     /// <summary>The files as a zip archive, with fixed entry times so it is deterministic.</summary>
