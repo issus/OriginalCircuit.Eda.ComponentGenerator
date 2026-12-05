@@ -3,7 +3,7 @@
 The web service runs the same generator as the command line, for people and for LLM agents.
 The same definition gives the same files from either.
 
-- **REST API** under `/api`, for scripts and tools.
+- **REST API** under `/api/v1`, for scripts and tools.
 - **MCP server** at `/mcp` (Streamable HTTP, stateless), for agents.
 
 ## Running it
@@ -26,17 +26,17 @@ The image listens on port 8080 as a non-root user. `GET /health` answers `"ok"`.
 
 | Request | Returns |
 |---|---|
-| `GET /api` | The service version and its endpoints. |
-| `GET /api/families` | The package families, with their dimensions and parameters. |
-| `GET /api/families/{id}` | One family. |
-| `GET /api/roles` | The pin roles, with where each is placed. |
-| `GET /api/layouts` | The symbol layouts. |
-| `GET /api/examples`, `GET /api/examples/{name}` | The example definitions. |
-| `GET /api/schema` | The JSON Schema of the definition format. |
-| `GET /api/reference`, `GET /api/guide` | The reference and the format guide (Markdown). |
-| `POST /api/validate` | `{ valid, issues }`: every problem generation would report. |
-| `POST /api/generate` | A zip of the files (`?format=json` for JSON with base64 files, `&previews=true` to add pictures). |
-| `POST /api/preview` | `{ success, issues, manifest, previews }`: an SVG of each symbol part and footprint, and a PNG of the 3D model (`?model=false` to skip the model). |
+| `GET /api/v1` | The service version and its endpoints. |
+| `GET /api/v1/families` | The package families, with their dimensions and parameters. |
+| `GET /api/v1/families/{id}` | One family. |
+| `GET /api/v1/roles` | The pin roles, with where each is placed. |
+| `GET /api/v1/layouts` | The symbol layouts. |
+| `GET /api/v1/examples`, `GET /api/v1/examples/{name}` | The example definitions. |
+| `GET /api/v1/schema` | The JSON Schema of the definition format. |
+| `GET /api/v1/reference`, `GET /api/v1/guide` | The reference and the format guide (Markdown). |
+| `POST /api/v1/validate` | `{ valid, issues }`: every problem generation would report. |
+| `POST /api/v1/generate` | A zip of the files (`?format=json` for JSON with base64 files, `&previews=true` to add pictures). |
+| `POST /api/v1/preview` | `{ success, issues, manifest, previews }`: an SVG of each symbol part and footprint, and a PNG of the 3D model (`?model=false` to skip the model). |
 
 You can send a definition in either of two forms:
 
@@ -46,10 +46,10 @@ You can send a definition in either of two forms:
 
 ```bash
 curl -X POST -H "Content-Type: application/json" --data-binary @part.json \
-     -o part.zip http://localhost:8080/api/generate
+     -o part.zip http://localhost:8080/api/v1/generate
 
 curl -X POST -F "definition=@symbol.json" -F "footprintLibrary=@footprints.PcbLib" \
-     http://localhost:8080/api/validate
+     http://localhost:8080/api/v1/validate
 ```
 
 A definition with errors gets `422` and the issues. Each issue gives the JSON path it concerns:

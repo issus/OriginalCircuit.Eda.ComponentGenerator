@@ -159,7 +159,7 @@ public sealed class ComponentTools
 
     /// <summary>Generates a definition's files.</summary>
     [McpServerTool(Name = "generate_component", Title = "Generate component files", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Generates the outputs the definition asks for (Altium SchLib, PcbLib with the manufacturer and IPC-7351 L/N/M footprints and embedded 3D bodies, STEP model) and returns them as embedded resources, with the manifest and the report of every calculation and decision. The same request to POST /api/generate returns a zip.")]
+    [Description("Generates the outputs the definition asks for (Altium SchLib, PcbLib with the manufacturer and IPC-7351 L/N/M footprints and embedded 3D bodies, STEP model) and returns them as embedded resources, with the manifest and the report of every calculation and decision. The same request to POST /api/v1/generate returns a zip.")]
     public Task<CallToolResult> GenerateComponentAsync(
         [Description("The component definition: a JSON object in the format from get_definition_guide.")] JsonElement definition,
         [Description("An existing PcbLib, base64-encoded, holding the footprint a symbol-only definition names, to check the pins against its pads.")] string? footprintLibraryBase64 = null,

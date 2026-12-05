@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace OriginalCircuit.Eda.ComponentGenerator.Web.Api;
 
 /// <summary>
-/// The REST API under /api. Reading endpoints describe the format; validate, generate and
+/// The REST API under /api/v1. Reading endpoints describe the format; validate, generate and
 /// preview take a definition (application/json, or multipart/form-data with "definition" and an
 /// optional "footprintLibrary" PcbLib). A definition with errors gets 422 and the issues, each
 /// with its JSON path.
@@ -21,7 +21,7 @@ public static class ApiEndpoints
     public static IEndpointRouteBuilder MapComponentApi(this IEndpointRouteBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        RouteGroupBuilder api = app.MapGroup("/api");
+        RouteGroupBuilder api = app.MapGroup("/api/v1");
 
         api.MapGet("/", () => TypedResults.Ok(new
         {
@@ -30,21 +30,21 @@ public static class ApiEndpoints
             schemaVersion = Catalog.SchemaVersion,
             endpoints = new[]
             {
-                "GET /api/families", "GET /api/families/{id}", "GET /api/roles", "GET /api/layouts",
-                "GET /api/examples", "GET /api/examples/{name}", "GET /api/schema", "GET /api/reference", "GET /api/guide",
-                "POST /api/validate", "POST /api/generate?format=zip|json&previews=false", "POST /api/preview?model=true",
+                "GET /api/v1/families", "GET /api/v1/families/{id}", "GET /api/v1/roles", "GET /api/v1/layouts",
+                "GET /api/v1/examples", "GET /api/v1/examples/{name}", "GET /api/v1/schema", "GET /api/v1/reference", "GET /api/v1/guide",
+                "POST /api/v1/validate", "POST /api/v1/generate?format=zip|json&previews=false", "POST /api/v1/preview?model=true",
             },
             mcp = "/mcp",
         }));
 
         api.MapGet("/families", () => TypedResults.Ok(Catalog.Families()));
         api.MapGet("/families/{id}", Results<Ok<FamilyInfo>, NotFound<ProblemDetailsLite>> (string id) =>
-            Catalog.Family(id) is FamilyInfo f ? TypedResults.Ok(f) : TypedResults.NotFound(new ProblemDetailsLite($"No package family '{id}'. GET /api/families lists them.")));
+            Catalog.Family(id) is FamilyInfo f ? TypedResults.Ok(f) : TypedResults.NotFound(new ProblemDetailsLite($"No package family '{id}'. GET /api/v1/families lists them.")));
         api.MapGet("/roles", () => TypedResults.Ok(Catalog.PinRoles()));
         api.MapGet("/layouts", () => TypedResults.Ok(Catalog.Layouts().Select(l => new { id = l.Id, description = l.Description })));
         api.MapGet("/examples", () => TypedResults.Ok(Catalog.ExampleNames()));
         api.MapGet("/examples/{name}", IResult (string name) =>
-            Catalog.Example(name) is string json ? TypedResults.Text(json, "application/json") : TypedResults.NotFound(new ProblemDetailsLite($"No example '{name}'. GET /api/examples lists them.")));
+            Catalog.Example(name) is string json ? TypedResults.Text(json, "application/json") : TypedResults.NotFound(new ProblemDetailsLite($"No example '{name}'. GET /api/v1/examples lists them.")));
         api.MapGet("/schema", () => TypedResults.Text(Catalog.Schema(), "application/schema+json"));
         api.MapGet("/reference", () => TypedResults.Text(Catalog.Reference(), "text/markdown; charset=utf-8"));
         api.MapGet("/guide", () => TypedResults.Text(Catalog.Guide(), "text/markdown; charset=utf-8"));

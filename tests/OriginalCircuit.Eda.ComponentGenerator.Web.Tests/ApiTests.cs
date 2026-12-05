@@ -20,49 +20,49 @@ public sealed class ApiTests : IClassFixture<WebFactory>
     public async Task Lists_and_describes_families()
     {
         HttpClient client = _factory.CreateClient();
-        JsonElement families = await client.GetFromJsonAsync<JsonElement>("/api/families");
+        JsonElement families = await client.GetFromJsonAsync<JsonElement>("/api/v1/families");
         Assert.Contains(families.EnumerateArray(), f => f.GetProperty("id").GetString() == "soic");
 
-        JsonElement soic = await client.GetFromJsonAsync<JsonElement>("/api/families/soic");
+        JsonElement soic = await client.GetFromJsonAsync<JsonElement>("/api/v1/families/soic");
         Assert.Contains(soic.GetProperty("dimensions").EnumerateArray(), d => d.GetProperty("name").GetString() == "e");
 
-        HttpResponseMessage missing = await client.GetAsync("/api/families/nope");
+        HttpResponseMessage missing = await client.GetAsync("/api/v1/families/nope");
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-        Assert.Contains("/api/families", await missing.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Contains("/api/v1/families", await missing.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Serves_the_schema_reference_guide_roles_and_examples()
     {
         HttpClient client = _factory.CreateClient();
-        Assert.Equal(DefinitionSchema.Generate(), await client.GetStringAsync("/api/schema"));
-        Assert.Equal(ReferenceDocs.Generate(), await client.GetStringAsync("/api/reference"));
-        Assert.StartsWith("# The component definition format", await client.GetStringAsync("/api/guide"), StringComparison.Ordinal);
+        Assert.Equal(DefinitionSchema.Generate(), await client.GetStringAsync("/api/v1/schema"));
+        Assert.Equal(ReferenceDocs.Generate(), await client.GetStringAsync("/api/v1/reference"));
+        Assert.StartsWith("# The component definition format", await client.GetStringAsync("/api/v1/guide"), StringComparison.Ordinal);
 
-        JsonElement roles = await client.GetFromJsonAsync<JsonElement>("/api/roles");
+        JsonElement roles = await client.GetFromJsonAsync<JsonElement>("/api/v1/roles");
         Assert.Contains(roles.EnumerateArray(), r => r.GetProperty("id").GetString() == "power.in" && r.GetProperty("side").GetString() == "left");
 
-        string[] examples = (await client.GetFromJsonAsync<string[]>("/api/examples"))!;
+        string[] examples = (await client.GetFromJsonAsync<string[]>("/api/v1/examples"))!;
         Assert.Contains("ti-tlv9002-opamp.json", examples);
-        Assert.Equal(Repo.Example("ti-tlv9002-opamp.json"), await client.GetStringAsync("/api/examples/ti-tlv9002-opamp.json"));
+        Assert.Equal(Repo.Example("ti-tlv9002-opamp.json"), await client.GetStringAsync("/api/v1/examples/ti-tlv9002-opamp.json"));
     }
 
     [Fact]
     public async Task Validate_reports_generation_errors_with_their_paths()
     {
         HttpClient client = _factory.CreateClient();
-        HttpResponseMessage ok = await client.PostAsync("/api/validate", Json(Repo.Example("ti-tlv75533p-dbv.json")));
+        HttpResponseMessage ok = await client.PostAsync("/api/v1/validate", Json(Repo.Example("ti-tlv75533p-dbv.json")));
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
 
         // CSN could be an SPI chip select or a current-sense input: the classifier asks for the role.
         const string Ambiguous = """{"schemaVersion":"1.0","outputs":["schlib"],"part":{"manufacturer":"X","partNumber":"Y"},"pins":[{"number":"1","name":"CSN"},{"number":"2","name":"GND"}]}""";
-        HttpResponseMessage bad = await client.PostAsync("/api/validate", Json(Ambiguous));
+        HttpResponseMessage bad = await client.PostAsync("/api/v1/validate", Json(Ambiguous));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, bad.StatusCode);
         JsonElement body = await bad.Content.ReadFromJsonAsync<JsonElement>();
         Assert.False(body.GetProperty("valid").GetBoolean());
         Assert.Contains(body.GetProperty("issues").EnumerateArray(), i => i.GetProperty("path").GetString() == "pins[0].role" && i.GetProperty("severity").GetString() == "error");
 
-        HttpResponseMessage malformed = await client.PostAsync("/api/validate", Json("{ \"outputs\": [ "));
+        HttpResponseMessage malformed = await client.PostAsync("/api/v1/validate", Json("{ \"outputs\": [ "));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, malformed.StatusCode);
     }
 
@@ -72,7 +72,7 @@ public sealed class ApiTests : IClassFixture<WebFactory>
         string json = Repo.Example("ti-tlv75533p-dbv.json");
         GenerationResult core = await new ComponentGenerator().GenerateAsync(json);
 
-        HttpResponseMessage response = await _factory.CreateClient().PostAsync("/api/generate", Json(json));
+        HttpResponseMessage response = await _factory.CreateClient().PostAsync("/api/v1/generate", Json(json));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/zip", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("SCH - POWER - LDO - TI TLV75533PDBV SOT-23-5.zip", response.Content.Headers.ContentDisposition?.FileNameStar);
@@ -95,7 +95,7 @@ public sealed class ApiTests : IClassFixture<WebFactory>
     public async Task Generate_as_json_carries_files_and_previews()
     {
         string json = Repo.Example("ti-tlv9002-opamp.json");
-        HttpResponseMessage response = await _factory.CreateClient().PostAsync("/api/generate?format=json&previews=true", Json(json));
+        HttpResponseMessage response = await _factory.CreateClient().PostAsync("/api/v1/generate?format=json&previews=true", Json(json));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(body.GetProperty("success").GetBoolean());
@@ -110,7 +110,7 @@ public sealed class ApiTests : IClassFixture<WebFactory>
     [Fact]
     public async Task Preview_draws_symbol_footprints_and_model()
     {
-        HttpResponseMessage response = await _factory.CreateClient().PostAsync("/api/preview", Json(Repo.Example("ti-tlv75533p-dbv.json")));
+        HttpResponseMessage response = await _factory.CreateClient().PostAsync("/api/v1/preview", Json(Repo.Example("ti-tlv75533p-dbv.json")));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var kinds = body.GetProperty("previews").EnumerateArray().Select(p => p.GetProperty("kind").GetString()).ToList();
@@ -135,7 +135,7 @@ public sealed class ApiTests : IClassFixture<WebFactory>
             var file = new ByteArrayContent(library);
             file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
             form.Add(file, "footprintLibrary", "lib.PcbLib");
-            return await client.PostAsync("/api/validate", form);
+            return await client.PostAsync("/api/v1/validate", form);
         }
 
         Assert.Equal(HttpStatusCode.OK, (await Post(Repo.SymbolOnly("TI SOT-23-5 DBV0005A - IPC N"))).StatusCode);
@@ -149,15 +149,15 @@ public sealed class ApiTests : IClassFixture<WebFactory>
     public async Task Rejects_bad_requests_with_a_message()
     {
         HttpClient client = _factory.CreateClient();
-        HttpResponseMessage text = await client.PostAsync("/api/generate", new StringContent("hello", Encoding.UTF8, "text/plain"));
+        HttpResponseMessage text = await client.PostAsync("/api/v1/generate", new StringContent("hello", Encoding.UTF8, "text/plain"));
         Assert.Equal(HttpStatusCode.BadRequest, text.StatusCode);
         Assert.Contains("application/json", await text.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
-        HttpResponseMessage format = await client.PostAsync("/api/generate?format=rar", Json("{}"));
+        HttpResponseMessage format = await client.PostAsync("/api/v1/generate?format=rar", Json("{}"));
         Assert.Equal(HttpStatusCode.BadRequest, format.StatusCode);
 
         var form = new MultipartFormDataContent { { new StringContent("x"), "other" } };
-        HttpResponseMessage part = await client.PostAsync("/api/validate", form);
+        HttpResponseMessage part = await client.PostAsync("/api/v1/validate", form);
         Assert.Equal(HttpStatusCode.BadRequest, part.StatusCode);
         Assert.Contains("Unknown part 'other'", await part.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
@@ -170,7 +170,7 @@ public sealed class LimitTests
     {
         using var factory = new WebFactory(("Limits:MaxDefinitionBytes", "1000"));
         string big = "{\"part\":{\"description\":\"" + new string('x', 2000) + "\"}}";
-        HttpResponseMessage response = await factory.CreateClient().PostAsync("/api/validate", new StringContent(big, Encoding.UTF8, "application/json"));
+        HttpResponseMessage response = await factory.CreateClient().PostAsync("/api/v1/validate", new StringContent(big, Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("limit of 1000 bytes", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
@@ -183,10 +183,10 @@ public sealed class LimitTests
         var statuses = new List<HttpStatusCode>();
         for (int i = 0; i < 3; i++)
         {
-            statuses.Add((await client.PostAsync("/api/validate", new StringContent("{}", Encoding.UTF8, "application/json"))).StatusCode);
+            statuses.Add((await client.PostAsync("/api/v1/validate", new StringContent("{}", Encoding.UTF8, "application/json"))).StatusCode);
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, statuses[2]);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/families")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/families")).StatusCode);
     }
 }

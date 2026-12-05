@@ -26,7 +26,7 @@ AltiumSharp and OriginalCircuit.Mech.STEP are vendored as git submodules under `
 docker build -t ocgen-web . && docker run --rm -p 8080:8080 ocgen-web
 ```
 
-REST API under `/api` and an MCP server for agents at `/mcp`; see
+REST API under `/api/v1` and an MCP server for agents at `/mcp`; see
 [the web service guide](guides/web-service.md).
 
 ## Documentation

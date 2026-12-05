@@ -52,7 +52,7 @@ jobs:
           docker run --detach --name ocgen --publish 8080:8080 ocgen-web:${{ github.sha }}
           for i in $(seq 1 30); do curl --silent --fail http://127.0.0.1:8080/health && break; sleep 1; done
           curl --silent --fail --request POST --header "Content-Type: application/json" \
-            --data-binary @examples/ti-tlv75533p-dbv.json --output generated.zip http://127.0.0.1:8080/api/generate
+            --data-binary @examples/ti-tlv75533p-dbv.json --output generated.zip http://127.0.0.1:8080/api/v1/generate
           test "$(head -c 2 generated.zip)" = "PK"
           curl --silent --fail --request POST --header "Content-Type: application/json" \
             --header "Accept: application/json, text/event-stream" \
