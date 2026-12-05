@@ -20,6 +20,9 @@ public static partial class AmplifierLayout
 {
     private const double Left = -200, Apex = 400, Half = 400, InputY = 200, SupplyRow = 600;
 
+    // v2 (LMV358B) draws the + and - in bold 30 mil in from the edge, and the supply names 50 mil in.
+    private const double InputNameMargin = 30, SupplyNameMargin = 50;
+
     private enum Kind
     {
         Plus,
@@ -104,6 +107,8 @@ public static partial class AmplifierLayout
                 result.Add(new SymbolPin(pin.Number, name, pin.Electrical ?? Electrical(electrical), side, at, length)
                 {
                     ShowName = kind != Kind.Output,
+                    NameMarginMils = kind == Kind.Output ? null : InputNameMargin,
+                    NameBold = kind != Kind.Output,
                     Description = pin.Description,
                     Functions = pin.AlternateFunctions ?? [],
                 });
@@ -150,6 +155,7 @@ public static partial class AmplifierLayout
         return new SymbolPin(p.Pin.Number, p.DrawnName, electrical, top ? SymbolSide.Top : SymbolSide.Bottom, new Vec2(x, y), SupplyRow - slope)
         {
             Description = p.Pin.Description,
+            NameMarginMils = SupplyNameMargin,
         };
     }
 

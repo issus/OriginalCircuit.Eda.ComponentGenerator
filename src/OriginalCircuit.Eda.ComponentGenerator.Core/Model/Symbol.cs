@@ -27,6 +27,15 @@ public sealed record SymbolPin(string Number, string Name, PinElectrical Electri
     /// <summary>Whether the pin name is drawn (v2 hides an amplifier output's name at the triangle's apex).</summary>
     public bool ShowName { get; init; } = true;
 
+    /// <summary>
+    /// The name's distance in from the body edge, in mils, when it is placed explicitly (v2 sets 30
+    /// for an amplifier's + and − inputs and 50 for its supplies); null for the default place.
+    /// </summary>
+    public double? NameMarginMils { get; init; }
+
+    /// <summary>Whether the name is drawn bold (v2's amplifier + and − inputs).</summary>
+    public bool NameBold { get; init; }
+
     /// <summary>The electrical end of the pin, where a wire connects.</summary>
     public Vec2 HotSpot => Side switch
     {

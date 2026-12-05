@@ -97,6 +97,21 @@ public static class SchLibWriter
                     ShowName = pin.ShowName,
                     UniqueId = ids.UniqueId($"pin:{pin.Number}"),
                 };
+                if (pin.NameMarginMils is double margin)
+                {
+                    // Custom name position (as v2's LMV358B pins): the name sits this far in from the
+                    // body edge, turning with the pin.
+                    p.NamePositionMode = 1;
+                    p.NameCustomPositionMargin = Coord.FromMils(margin);
+                }
+
+                if (pin.NameBold)
+                {
+                    // Custom name font: Times New Roman 10 bold, added to the library's font table.
+                    p.NameFontMode = 1;
+                    p.NameCustomFontId = library.AddFont("Times New Roman", 10, bold: true);
+                }
+
                 p.Functions.AddRange(pin.Functions);
                 component.AddPin(p);
             }
