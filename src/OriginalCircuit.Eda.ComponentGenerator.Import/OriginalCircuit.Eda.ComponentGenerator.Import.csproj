@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Pin-data importers, ported from CelestialPinArranger: they read vendor pin tools' files and
+    other libraries into the pins of a component definition. Every reader works on bytes in
+    memory (never paths), with untrusted input in mind: XML without DTDs, bounded sizes.
+  -->
+  <PropertyGroup>
+    <RootNamespace>OriginalCircuit.Eda.ComponentGenerator.Import</RootNamespace>
+    <Description>Imports pin data from vendor tools and other libraries into component definitions.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Ultra Librarian BXL decoding and parsing (MIT, pure managed). -->
+    <PackageReference Include="OriginalCircuit.BxlSharp" Version="1.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Altium\OriginalCircuit.Eda.ComponentGenerator.Altium.csproj" />
+  </ItemGroup>
+
+</Project>

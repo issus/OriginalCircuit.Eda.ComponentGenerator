@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\src\OriginalCircuit.Eda.ComponentGenerator\OriginalCircuit.Eda.ComponentGenerator.csproj" />
     <ProjectReference Include="..\..\src\OriginalCircuit.Eda.ComponentGenerator.Preview\OriginalCircuit.Eda.ComponentGenerator.Preview.csproj" />
     <ProjectReference Include="..\..\src\OriginalCircuit.Eda.ComponentGenerator.Cli\OriginalCircuit.Eda.ComponentGenerator.Cli.csproj" />
+    <ProjectReference Include="..\..\src\OriginalCircuit.Eda.ComponentGenerator.Import\OriginalCircuit.Eda.ComponentGenerator.Import.csproj" />
   </ItemGroup>
 
 </Project>
