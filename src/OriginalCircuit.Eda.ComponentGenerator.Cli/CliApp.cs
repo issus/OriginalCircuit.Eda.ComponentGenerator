@@ -24,8 +24,10 @@ public static class CliApp
 
     private const string Help = """
         usage:
-          ocgen generate <definition.json>... [-o <dir>] [--profile <profile.json>] [--json]
+          ocgen generate <definition.json>... [-o <dir>] [--profile <profile.json>] [--footprints <lib.PcbLib>] [--json]
               Generate the outputs each definition asks for into <dir> (default: the current directory).
+              --footprints: the PcbLib holding the existing footprint a symbol-only definition names, to
+              check its pins against (default: the definition's symbol.footprintLibrary).
           ocgen validate <definition.json>... [--profile <profile.json>] [--json]
               Check definitions without generating.
           ocgen families [--json]
@@ -136,7 +138,8 @@ public static class CliApp
                 continue;
             }
 
-            GenerationResult result = await generator.GenerateAsync(json).ConfigureAwait(false);
+            GenerationInputs? inputs = await InputsAsync(file, json, options).ConfigureAwait(false);
+            GenerationResult result = await generator.GenerateAsync(json, inputs).ConfigureAwait(false);
             anyInvalid |= !result.Success;
             var written = new List<string>();
             if (result.Success)
@@ -174,6 +177,25 @@ public static class CliApp
         }
 
         return anyInvalid ? Invalid : Ok;
+    }
+
+    /// <summary>
+    /// The files a definition refers to: the PcbLib of --footprints, or the definition's
+    /// symbol.footprintLibrary, a path relative to the definition file.
+    /// </summary>
+    private static async Task<GenerationInputs?> InputsAsync(string file, string json, Options options)
+    {
+        string? path = options.Footprints;
+        if (path is null)
+        {
+            ComponentDefinition? definition = DefinitionJson.Parse(json, new IssueList());
+            if (definition?.Symbol?.FootprintLibrary is { Length: > 0 } relative)
+            {
+                path = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file)) ?? ".", relative);
+            }
+        }
+
+        return path is null ? null : new GenerationInputs { FootprintLibrary = await File.ReadAllBytesAsync(path).ConfigureAwait(false) };
     }
 
     private static void WriteIssues(TextWriter stdout, IReadOnlyList<Issue> issues)
@@ -264,6 +286,8 @@ public static class CliApp
 
         public bool All { get; private set; }
 
+        public string? Footprints { get; private set; }
+
         public static Options Parse(string[] args, out string? error)
         {
             var o = new Options();
@@ -289,6 +313,15 @@ public static class CliApp
                         }
 
                         o.Profile = args[i];
+                        break;
+                    case "--footprints":
+                        if (++i >= args.Length)
+                        {
+                            error = "--footprints needs a PcbLib file.";
+                            return o;
+                        }
+
+                        o.Footprints = args[i];
                         break;
                     case "--json":
                         o.Json = true;

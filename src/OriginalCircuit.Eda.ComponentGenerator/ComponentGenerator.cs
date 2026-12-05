@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using OriginalCircuit.Altium;
+using OriginalCircuit.Altium.Models.Pcb;
 using OriginalCircuit.Eda.ComponentGenerator.Altium;
 using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
@@ -43,20 +45,28 @@ public sealed class ComponentGenerator
     }
 
     /// <summary>Generates the requested outputs from a definition's JSON.</summary>
-    public async Task<GenerationResult> GenerateAsync(string json, CancellationToken cancellationToken = default)
+    public Task<GenerationResult> GenerateAsync(string json, CancellationToken cancellationToken = default) =>
+        GenerateAsync(json, null, cancellationToken);
+
+    /// <summary>Generates the requested outputs from a definition's JSON, with files the host supplies.</summary>
+    public async Task<GenerationResult> GenerateAsync(string json, GenerationInputs? inputs, CancellationToken cancellationToken = default)
     {
         var issues = new IssueList();
         ComponentDefinition? definition = DefinitionJson.Parse(json, issues);
         return definition is null
             ? new GenerationResult(issues.All, [], null)
-            : await GenerateAsync(definition, issues, cancellationToken).ConfigureAwait(false);
+            : await GenerateAsync(definition, inputs, issues, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Generates the requested outputs from a parsed definition.</summary>
     public Task<GenerationResult> GenerateAsync(ComponentDefinition definition, CancellationToken cancellationToken = default) =>
-        GenerateAsync(definition, new IssueList(), cancellationToken);
+        GenerateAsync(definition, null, new IssueList(), cancellationToken);
 
-    private async Task<GenerationResult> GenerateAsync(ComponentDefinition definition, IssueList issues, CancellationToken cancellationToken)
+    /// <summary>Generates the requested outputs from a parsed definition, with files the host supplies.</summary>
+    public Task<GenerationResult> GenerateAsync(ComponentDefinition definition, GenerationInputs? inputs, CancellationToken cancellationToken = default) =>
+        GenerateAsync(definition, inputs, new IssueList(), cancellationToken);
+
+    private async Task<GenerationResult> GenerateAsync(ComponentDefinition definition, GenerationInputs? inputs, IssueList issues, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(definition);
         Check(definition, issues);
@@ -125,7 +135,14 @@ public sealed class ComponentGenerator
                 IReadOnlyList<Footprint> linked = generatedFootprints ?? [];
                 if (linked.Count > 0)
                 {
-                    CheckPinsAgainstPads(symbol.Symbol, linked, issues);
+                    foreach (Footprint fp in linked)
+                    {
+                        CheckPinsAgainstPads(symbol.Symbol, fp.Name, fp.Pads.Select(p => p.Designator), "pins", issues);
+                    }
+                }
+                else if (inputs?.FootprintLibrary is byte[] existing)
+                {
+                    await CheckExistingFootprintAsync(definition, symbol.Symbol, existing, issues, cancellationToken).ConfigureAwait(false);
                 }
 
                 var links = FootprintLinks(definition, linked);
@@ -201,24 +218,57 @@ public sealed class ComponentGenerator
     /// Every symbol pin must have a pad of its number on every footprint; a numbered pad with no
     /// pin is reported too (a thermal pad left off the symbol is usually a mistake).
     /// </summary>
-    private static void CheckPinsAgainstPads(Symbol symbol, IReadOnlyList<Footprint> footprints, IssueList issues)
+    private static void CheckPinsAgainstPads(Symbol symbol, string footprint, IEnumerable<string> padDesignators, string path, IssueList issues)
     {
         var pins = symbol.AllPins.Select(p => p.Number).ToHashSet(StringComparer.Ordinal);
-        foreach (Footprint fp in footprints)
+        var pads = padDesignators.Where(d => !string.IsNullOrEmpty(d)).ToHashSet(StringComparer.Ordinal);
+        var noPad = pins.Where(p => !pads.Contains(p)).Order(NaturalComparer.Instance).ToList();
+        var noPin = pads.Where(p => !pins.Contains(p)).Order(NaturalComparer.Instance).ToList();
+        if (noPad.Count > 0)
         {
-            var pads = fp.Pads.Select(p => p.Designator).Where(d => !string.IsNullOrEmpty(d)).ToHashSet(StringComparer.Ordinal);
-            var noPad = pins.Where(p => !pads.Contains(p)).Order(StringComparer.Ordinal).ToList();
-            var noPin = pads.Where(p => !pins.Contains(p)).Order(StringComparer.Ordinal).ToList();
-            if (noPad.Count > 0)
-            {
-                issues.Error("pins", $"{fp.Name}: no pad for pin{(noPad.Count > 1 ? "s" : "")} {string.Join(", ", noPad)}.");
-            }
-
-            if (noPin.Count > 0)
-            {
-                issues.Warning("pins", $"{fp.Name}: pad{(noPin.Count > 1 ? "s" : "")} {string.Join(", ", noPin)} {(noPin.Count > 1 ? "have" : "has")} no symbol pin.");
-            }
+            issues.Error(path, $"{footprint}: no pad for pin{(noPad.Count > 1 ? "s" : "")} {string.Join(", ", noPad)}.");
         }
+
+        if (noPin.Count > 0)
+        {
+            issues.Warning(path, $"{footprint}: pad{(noPin.Count > 1 ? "s" : "")} {string.Join(", ", noPin)} {(noPin.Count > 1 ? "have" : "has")} no symbol pin.");
+        }
+    }
+
+    /// <summary>
+    /// Checks a symbol-only request's pins against the existing footprint it names, in a PcbLib
+    /// the host supplied. The library is untrusted input: a file that cannot be read is an error.
+    /// </summary>
+    private static async Task CheckExistingFootprintAsync(ComponentDefinition definition, Symbol symbol, byte[] libraryBytes, IssueList issues, CancellationToken cancellationToken)
+    {
+        PcbLibrary library;
+        try
+        {
+            using var stream = new MemoryStream(libraryBytes, writable: false);
+            library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // Untrusted input: any failure to read the library is reported, never thrown.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            issues.Error("symbol.footprintLibrary", $"The footprint library could not be read as a PcbLib: {ex.Message}");
+            return;
+        }
+
+        var components = library.Components.Cast<PcbComponent>().ToList();
+        string? wanted = definition.Symbol?.Footprint?.Trim();
+        PcbComponent? footprint = wanted is { Length: > 0 }
+            ? components.FirstOrDefault(c => string.Equals(c.Name, wanted, StringComparison.OrdinalIgnoreCase))
+            : components.Count == 1 ? components[0] : null;
+        if (footprint is null)
+        {
+            issues.Error("symbol.footprint", wanted is { Length: > 0 }
+                ? $"The footprint library has no footprint '{wanted}'. It holds: {string.Join(", ", components.Select(c => c.Name).Take(20))}."
+                : "Name the footprint to check the pins against in symbol.footprint: the library holds more than one.");
+            return;
+        }
+
+        CheckPinsAgainstPads(symbol, footprint.Name, footprint.Pads.Select(p => p.Designator ?? ""), "pins", issues);
     }
 
     private sealed record PackageOutputs(string BaseName, BodyResult? Body, IReadOnlyList<Footprint> Footprints);

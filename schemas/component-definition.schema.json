@@ -2343,7 +2343,7 @@
           ]
         },
         "designatorPrefix": {
-          "description": "The designator prefix (\"U\", \"Q\", \"D\"; default \"U\").",
+          "description": "The designator prefix (default the profile's, \"IC\").",
           "type": [
             "string",
             "null"
@@ -2364,7 +2364,7 @@
           ]
         },
         "footprintLibrary": {
-          "description": "A PcbLib holding that footprint, to check the symbol's pin numbers against its pads.",
+          "description": "A PcbLib holding that footprint, to check the symbol's pin numbers against its pads: a path relative to the definition file, read by the command line only (the web service takes the library as an upload).",
           "type": [
             "string",
             "null"

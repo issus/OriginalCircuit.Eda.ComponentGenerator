@@ -353,8 +353,8 @@ public sealed class SymbolOptions
     [Description("The symbol name, overriding the profile's naming template.")]
     public string? Name { get; set; }
 
-    /// <summary>The designator prefix ("U", "Q", "D"; default "U").</summary>
-    [Description("The designator prefix (\"U\", \"Q\", \"D\"; default \"U\").")]
+    /// <summary>The designator prefix (default the profile's, "IC").</summary>
+    [Description("The designator prefix (default the profile's, \"IC\").")]
     public string? DesignatorPrefix { get; set; }
 
     /// <summary>The layout ("auto", "rectangle", "opamp", "comparator", …; default "auto").</summary>
@@ -365,8 +365,12 @@ public sealed class SymbolOptions
     [Description("The existing footprint the symbol is used with, for a symbol-only request.")]
     public string? Footprint { get; set; }
 
-    /// <summary>A PcbLib holding that footprint, to check the symbol's pin numbers against its pads.</summary>
-    [Description("A PcbLib holding that footprint, to check the symbol's pin numbers against its pads.")]
+    /// <summary>
+    /// A PcbLib holding that footprint, to check the symbol's pin numbers against its pads: a path
+    /// relative to the definition file, read by the command line only. The web service takes the
+    /// library as an upload and never opens paths.
+    /// </summary>
+    [Description("A PcbLib holding that footprint, to check the symbol's pin numbers against its pads: a path relative to the definition file, read by the command line only (the web service takes the library as an upload).")]
     public string? FootprintLibrary { get; set; }
 
     /// <summary>The most pins on one side of one part before the symbol is split into parts.</summary>

@@ -46,3 +46,16 @@ public sealed record GenerationResult(IReadOnlyList<Issue> Issues, IReadOnlyList
     /// <summary>The file of a kind, or null.</summary>
     public GeneratedFile? File(GeneratedFileKind kind) => Files.FirstOrDefault(f => f.Kind == kind);
 }
+
+/// <summary>
+/// Files a host supplies alongside a definition. The core never opens paths itself: a host reads
+/// (or receives as an upload) what the definition refers to and passes the bytes here.
+/// </summary>
+public sealed class GenerationInputs
+{
+    /// <summary>
+    /// A PcbLib holding the existing footprint a symbol-only request names in symbol.footprint,
+    /// to check the symbol's pin numbers against its pads.
+    /// </summary>
+    public byte[]? FootprintLibrary { get; init; }
+}
