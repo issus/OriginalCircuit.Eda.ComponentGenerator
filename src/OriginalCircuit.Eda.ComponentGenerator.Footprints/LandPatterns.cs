@@ -43,7 +43,7 @@ public static class LandPatterns
         if (pattern.Grid is GridLand gridLand && package.Grid is BallGrid grid)
         {
             // An area array: the same round land under every ball.
-            return new LandPattern([.. grid.Balls.Select(b => StyledPad(b.Designator, b.Centre, gridLand.Diameter, gridLand.Diameter, style, PadShape.Circle))], []);
+            return new LandPattern([.. package.Points.Select(b => StyledPad(b.Designator, b.Centre, gridLand.Diameter, gridLand.Diameter, style, PadShape.Circle))], []);
         }
 
         var pads = new List<Pad>();
@@ -208,17 +208,18 @@ public static class LandPatterns
         PadShape? shape = mfr.Shape is PadShapeName s ? ToShape(s) : null;
         var pads = new List<Pad>();
         bool uniform = mfr.PadLength is not null || mfr.PadWidth is not null || mfr.RowSpacing is not null;
-        if (uniform && package.Grid is BallGrid grid)
+        if (uniform && package.Rows.Count == 0 && package.Points.Count > 0)
         {
-            // An area array: one land per ball, round unless a shape is given; no row spacing.
-            if (mfr.PadWidth is not double diameter || diameter <= 0)
+            // Terminals at points (balls, through-hole pins): one land at each, padWidth across X and
+            // padLength (default padWidth) along Y, round unless a shape is given; no row spacing.
+            if (mfr.PadWidth is not double width || width <= 0)
             {
-                issues.Error($"{path}.padWidth", "A ball grid's manufacturer land pattern needs padWidth (> 0), the land diameter.");
+                issues.Error($"{path}.padWidth", "A uniform land pattern at point terminals needs padWidth (> 0): the land diameter, or its X size.");
             }
             else
             {
-                double height = mfr.PadLength is double pl && pl > 0 ? pl : diameter;
-                pads.AddRange(grid.Balls.Select(b => StyledPad(b.Designator, b.Centre, diameter, height, style, shape ?? PadShape.Circle, mfr.CornerRatio)));
+                double height = mfr.PadLength is double pl && pl > 0 ? pl : width;
+                pads.AddRange(package.Points.Select(b => Uniform(package, b.Designator, b.Centre, width, height, shape ?? PadShape.Circle, mfr, style)));
             }
         }
         else if (uniform)
@@ -246,12 +247,14 @@ public static class LandPatterns
                     bool alongY = row.Side is PackageSide.Left or PackageSide.Right;
                     Vec2 centre = row.TipCentre(lead, (alongY ? c : cy) / 2);
                     pads.Add(alongY
-                        ? StyledPad(lead.Designator, centre, pl, pw, style, shape, mfr.CornerRatio)
-                        : StyledPad(lead.Designator, centre, pw, pl, style, shape, mfr.CornerRatio));
+                        ? Uniform(package, lead.Designator, centre, pl, pw, shape ?? style.PadShape, mfr, style)
+                        : Uniform(package, lead.Designator, centre, pw, pl, shape ?? style.PadShape, mfr, style));
                 }
             }
         }
 
+        // Explicit pads and apertures are drawn from the datasheet's origin; the offset moves it to the body centre.
+        var offset = new Vec2(mfr.OffsetX ?? 0, mfr.OffsetY ?? 0);
         var explicitPads = mfr.Pads ?? [];
         for (int i = 0; i < explicitPads.Count; i++)
         {
@@ -270,7 +273,7 @@ public static class LandPatterns
             }
 
             PadShape padShape = mp.Shape is PadShapeName ps ? ToShape(ps) : mp.ExposedPad ? PadShape.Rectangle : shape ?? style.PadShape;
-            Pad pad = StyledPad(mp.Number, new Vec2(mp.X, mp.Y), mp.Width, mp.Height, style, padShape, mp.CornerRatio ?? mfr.CornerRatio) with
+            Pad pad = StyledPad(mp.Number, new Vec2(mp.X + offset.X, mp.Y + offset.Y), mp.Width, mp.Height, style, padShape, mp.CornerRatio ?? mfr.CornerRatio) with
             {
                 Rotation = mp.Rotation ?? 0,
                 Role = mp.ExposedPad ? PadRole.ExposedPad : PadRole.Terminal,
@@ -298,7 +301,7 @@ public static class LandPatterns
         var paste = new List<FootprintGraphic>();
         foreach (PasteApertureDefinition a in mfr.PasteApertures ?? [])
         {
-            paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, Rect2.Centred(new Vec2(a.X, a.Y), a.Width, a.Height).Corners));
+            paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, Rect2.Centred(new Vec2(a.X + offset.X, a.Y + offset.Y), a.Width, a.Height).Corners));
         }
 
         if (mfr.Rotation is double rot && rot != 0)
@@ -316,6 +319,16 @@ public static class LandPatterns
         }
 
         return new LandPattern(pads, paste);
+    }
+
+    /// <summary>A uniform pad: pin 1 in its own shape if one is given, with the uniform hole if there is one.</summary>
+    private static Pad Uniform(PackageGeometry package, string designator, Vec2 centre, double width, double height, PadShape shape, ManufacturerLandPattern mfr, FootprintStyle style)
+    {
+        PadShape s = designator == package.Pin1Designator && mfr.Pin1Shape is PadShapeName p1 ? ToShape(p1) : shape;
+        return StyledPad(designator, centre, width, height, style, s, mfr.CornerRatio) with
+        {
+            Drill = mfr.Drill is double d && d > 0 ? new PadDrill(d) : null,
+        };
     }
 
     /// <summary>The model pad shape for a definition shape name.</summary>

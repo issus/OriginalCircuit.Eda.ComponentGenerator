@@ -43,11 +43,31 @@ public static class FootprintGenerator
             LandPattern lands = LandPatterns.FromManufacturer(package, manufacturer, style, issues);
             if (lands.Pads.Count > 0)
             {
-                // The manufacturer gives no courtyard: use the nominal density level's excess.
-                double excess = IpcCalculator.Calculate(package, FootprintVariant.IpcNominal, style, data, new IssueList()).CourtyardExcess;
-                string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard excess {excess} (IPC nominal).";
+                // The manufacturer gives no courtyard: use the nominal density level's excess, or
+                // the profile's value for families IPC-7351 does not cover.
+                double excess = package.ManufacturerOnly is null
+                    ? IpcCalculator.Calculate(package, FootprintVariant.IpcNominal, style, data, new IssueList()).CourtyardExcess
+                    : style.ManufacturerOnlyCourtyard;
+                string from = package.ManufacturerOnly is null ? "IPC nominal" : "profile value";
+                string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard excess {excess} ({from}).";
                 results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, body, [note]));
             }
+        }
+        else if (package.ManufacturerOnly is not null)
+        {
+            issues.Error("landPatterns.manufacturer", $"This package's footprint is the manufacturer's land pattern only ({package.ManufacturerOnly}): give landPatterns.manufacturer.");
+        }
+
+        if (package.ManufacturerOnly is string reason)
+        {
+            // No IPC density levels for families the standard does not cover.
+            if (results.Count > 0)
+            {
+                results[0] = results[0] with { Notes = [.. results[0].Notes, $"No IPC-7351 density levels: {reason}."] };
+            }
+
+            CheckClearances(results, style, issues);
+            return results;
         }
 
         foreach (FootprintVariant variant in new[] { FootprintVariant.IpcLeast, FootprintVariant.IpcNominal, FootprintVariant.IpcMost })

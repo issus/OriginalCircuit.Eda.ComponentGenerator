@@ -192,6 +192,22 @@ public sealed class ManufacturerLandPattern
     public List<PasteApertureDefinition>? PasteApertures { get; set; }
 
     /// <summary>A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.</summary>
+    /// <summary>The plated hole diameter of the uniform pads, for through-hole parts.</summary>
+    [Description("The plated hole diameter of the uniform pads, for through-hole parts.")]
+    public double? Drill { get; set; }
+
+    /// <summary>The shape of pin 1's uniform pad when it differs (through-hole parts often mark pin 1 with a square pad).</summary>
+    [Description("The shape of pin 1's uniform pad when it differs (through-hole parts often mark pin 1 with a square pad).")]
+    public PadShapeName? Pin1Shape { get; set; }
+
+    /// <summary>Added to every explicit pad's and paste aperture's X: moves the drawing's origin (often pin 1 or a datum) to the body centre. Uniform pads sit at the package's own terminals.</summary>
+    [Description("Added to every explicit pad's and paste aperture's X: moves the drawing's origin (often pin 1 or a datum) to the body centre. Uniform pads sit at the package's own terminals.")]
+    public double? OffsetX { get; set; }
+
+    /// <summary>Added to every explicit pad's and paste aperture's Y.</summary>
+    [Description("Added to every explicit pad's and paste aperture's Y.")]
+    public double? OffsetY { get; set; }
+
     [Description("A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.")]
     public double? Rotation { get; set; }
 }

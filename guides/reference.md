@@ -33,6 +33,8 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`wound-inductor`](#wound-inductor) | Wire-wound power inductor |
 | [`lga`](#lga) | LGA (perimeter lands) |
 | [`bga`](#bga) | BGA (ball grid array) |
+| [`pin-header`](#pin-header) | Pin header (through-hole) |
+| [`custom`](#custom) | Custom outline (manufacturer land pattern) |
 
 ### chip-resistor
 
@@ -523,6 +525,44 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `columns` | integer | yes | Columns of balls in the full matrix (1, 2, 3, …) |
 | `omit` | string list | no | Empty ball places: names ("E5") or rectangles of places from one corner to the other ("D4:K11") |
 | `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level) One of: `moulded`, `wafer-level`. |
+
+### pin-header
+
+Pin header (through-hole). Straight through-hole pin headers and sockets in one or more rows. In IPC zero orientation each row runs down Y and row 1 is on the left, with pin 1 at its top. The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth (the pad diameter) and drill.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `e` | yes | Pitch along a row |
+| `eR` | no | Row pitch, when it differs from e |
+| `b` | yes | Post size (square) |
+| `A` | yes | Overall height above the seating plane, to the post tops |
+| `A2` | yes | Insulator height above the seating plane |
+| `L` | yes | Tail length below the seating plane |
+| `D` | no | Insulator length along the rows (default pins × e) |
+| `E` | no | Insulator width across the rows (default rows × eR) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pins` | integer | yes | Pins in each row |
+| `rows` | integer | no | Rows (default 1) |
+| `numbering` | string | no | How pins are numbered across rows: zigzag (1 and 2 side by side, the usual for headers), rows (row 1 top to bottom, then row 2) or dip (down row 1, back up the last row) One of: `zigzag`, `rows`, `dip`. |
+
+### custom
+
+Custom outline (manufacturer land pattern). Connectors, modules and other parts without a standard terminal geometry: the body outline from the drawing, and the pads from landPatterns.manufacturer (explicit pads, with drill for through-hole pins). The origin is the body centre; use offsetX and offsetY when the drawing dimensions the pads from pin 1 or another datum. The 3D model is the body box with a pin or terminal at each pad.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along Y |
+| `E` | yes | Body width along X |
+| `A` | yes | Height above the seating plane |
+| `A1` | no | Standoff: from the seating plane to the body's underside (default 0) |
+| `L` | no | Through-hole pin length below the seating plane, for the 3D model |
+| `b` | no | Through-hole pin diameter, for the 3D model (default 0.7 × the drill) |
 
 ## Pin roles
 

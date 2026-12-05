@@ -293,7 +293,11 @@ public sealed class ComponentGenerator
         BodyResult? body = null;
         if (BodyGenerator.Supports(package.Family))
         {
-            body = BodyGenerator.Generate(package, baseName, issues);
+            // Bodies built around the pads (custom outlines) take the manufacturer's, in IPC zero orientation.
+            IReadOnlyList<Pad>? pads = definition.LandPatterns?.Manufacturer is ManufacturerLandPattern mfr
+                ? LandPatterns.FromManufacturer(geometry, mfr, _profile.Footprint, new IssueList()).Pads
+                : null;
+            body = BodyGenerator.Generate(package, baseName, issues, pads);
             report.AddRange(body?.Notes.Select(n => $"body: {n}") ?? []);
         }
         else

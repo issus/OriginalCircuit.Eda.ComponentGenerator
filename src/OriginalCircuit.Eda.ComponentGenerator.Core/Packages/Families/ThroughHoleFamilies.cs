@@ -1,0 +1,188 @@
+using System.Globalization;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
+
+/// <summary>Why the families IPC-7351 does not cover have only the manufacturer's land pattern.</summary>
+internal static class Coverage
+{
+    /// <summary>Through-hole parts.</summary>
+    public const string ThroughHole = "IPC-7351 covers surface-mount land patterns only; give the manufacturer's hole and pad sizes";
+
+    /// <summary>Parts described only by their outline and the manufacturer's pads.</summary>
+    public const string Custom = "the package has no standard terminal geometry; the manufacturer's land pattern defines the pads";
+}
+
+/// <summary>
+/// Straight through-hole pin headers: one or more rows of square posts through an insulator. In
+/// IPC zero orientation the rows run down Y, row 1 on the left, with pin 1 at the top of row 1.
+/// </summary>
+public sealed class PinHeaderFamily : PackageFamily
+{
+    /// <summary>The most rows read.</summary>
+    public const int MaxRows = 4;
+
+    /// <inheritdoc/>
+    public override string Id => "pin-header";
+
+    /// <inheritdoc/>
+    public override string Title => "Pin header (through-hole)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Straight through-hole pin headers and sockets in one or more rows. In IPC zero orientation each row runs down Y and row 1 is on the left, with pin 1 at its top. " +
+        "The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth (the pad diameter) and drill.";
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "J";
+
+    /// <inheritdoc/>
+    public override string? ManufacturerOnly => Coverage.ThroughHole;
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("e", "Pitch along a row"),
+        new("eR", "Row pitch, when it differs from e", Required: false),
+        new("b", "Post size (square)"),
+        new("A", "Overall height above the seating plane, to the post tops"),
+        new("A2", "Insulator height above the seating plane"),
+        new("L", "Tail length below the seating plane"),
+        new("D", "Insulator length along the rows (default pins × e)", Required: false),
+        new("E", "Insulator width across the rows (default rows × eR)", Required: false),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("pins", ParameterType.Integer, "Pins in each row", Required: true),
+        new("rows", ParameterType.Integer, "Rows (default 1)"),
+        new("numbering", ParameterType.String, "How pins are numbered across rows: zigzag (1 and 2 side by side, the usual for headers), rows (row 1 top to bottom, then row 2) or dip (down row 1, back up the last row)", Allowed: ["zigzag", "rows", "dip"]),
+    ];
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension e = reader.Positive("e"), b = reader.Positive("b"), a = reader.Positive("A"), a2 = reader.Positive("A2"), l = reader.Positive("L");
+        Dimension? er = reader.OptionalDim("eR"), d = reader.OptionalDim("D"), w = reader.OptionalDim("E");
+        int pins = reader.Int("pins", -1), rows = reader.Int("rows", 1);
+        string numbering = reader.String("numbering", "zigzag") ?? "zigzag";
+        if (pins < 1 || pins > DefinitionValidator.MaxPins)
+        {
+            reader.Issues.Error(reader.ParamPath("pins"), $"pins must be between 1 and {DefinitionValidator.MaxPins}.");
+        }
+
+        if (rows is < 1 or > MaxRows)
+        {
+            reader.Issues.Error(reader.ParamPath("rows"), $"rows must be between 1 and {MaxRows}.");
+        }
+
+        foreach ((string name, Dimension? dim) in new[] { ("eR", er), ("D", d), ("E", w) })
+        {
+            if (dim is { } x && x.Min <= 0)
+            {
+                reader.Issues.Error(reader.DimPath(name), $"{name} must be greater than zero.");
+            }
+        }
+
+        if (reader.Failed)
+        {
+            return null;
+        }
+
+        if ((long)pins * rows > DefinitionValidator.MaxPins)
+        {
+            reader.Issues.Error(reader.ParamPath("pins"), $"{pins * rows} pins: at most {DefinitionValidator.MaxPins} are supported.");
+            return null;
+        }
+
+        if (a2.Nominal >= a.Nominal)
+        {
+            reader.Issues.Error(reader.DimPath("A2"), "The insulator (A2) must be lower than the post tops (A).");
+            return null;
+        }
+
+        double pitch = e.Nominal, rowPitch = er?.Nominal ?? pitch;
+        Dimension length = d ?? Math.Round(pins * pitch, 6), width = w ?? Math.Round(rows * rowPitch, 6);
+        if (b.Nominal >= Math.Min(pitch, rows > 1 ? rowPitch : pitch))
+        {
+            reader.Issues.Error(reader.DimPath("b"), "The posts are as wide as the pitch: check b and e.");
+            return null;
+        }
+
+        var points = new List<PointTerminal>();
+        for (int n = 1; n <= pins * rows; n++)
+        {
+            (int row, int place) = numbering switch
+            {
+                "rows" => ((n - 1) / pins, (n - 1) % pins),
+                "dip" => (n - 1) / pins is int r && r % 2 == 1 ? (r, pins - 1 - ((n - 1) % pins)) : ((n - 1) / pins, (n - 1) % pins),
+                _ => ((n - 1) % rows, (n - 1) / rows),
+            };
+
+            // Row 1 on the left, pin 1 at the top: rows step +X, places step −Y, centred on the body.
+            double x = (row - ((rows - 1) / 2.0)) * rowPitch, y = (((pins - 1) / 2.0) - place) * pitch;
+            points.Add(new PointTerminal(n.ToString(CultureInfo.InvariantCulture), new Vec2(Math.Round(x, 6), Math.Round(y, 6))));
+        }
+
+        return new PackageGeometry(Id, width, length, a.Max, []) { Points = points };
+    }
+}
+
+/// <summary>
+/// Any part described by its body outline and the manufacturer's land pattern: connectors,
+/// modules, switches and other parts without a standard terminal geometry.
+/// </summary>
+public sealed class CustomFamily : PackageFamily
+{
+    /// <inheritdoc/>
+    public override string Id => "custom";
+
+    /// <inheritdoc/>
+    public override string Title => "Custom outline (manufacturer land pattern)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Connectors, modules and other parts without a standard terminal geometry: the body outline from the drawing, and the pads from landPatterns.manufacturer (explicit pads, with drill for through-hole pins). " +
+        "The origin is the body centre; use offsetX and offsetY when the drawing dimensions the pads from pin 1 or another datum. The 3D model is the body box with a pin or terminal at each pad.";
+
+    /// <inheritdoc/>
+    public override string DesignatorPrefix => "J";
+
+    /// <inheritdoc/>
+    public override string? ManufacturerOnly => Coverage.Custom;
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("D", "Body length along Y"),
+        new("E", "Body width along X"),
+        new("A", "Height above the seating plane"),
+        new("A1", "Standoff: from the seating plane to the body's underside (default 0)", Required: false),
+        new("L", "Through-hole pin length below the seating plane, for the 3D model", Required: false),
+        new("b", "Through-hole pin diameter, for the 3D model (default 0.7 × the drill)", Required: false),
+    ];
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+        Dimension? a1 = reader.OptionalDim("A1"), l = reader.OptionalDim("L"), b = reader.OptionalDim("b");
+        if (a1 is { } s && (s.Min < 0 || s.Nominal >= a.Nominal))
+        {
+            reader.Issues.Error(reader.DimPath("A1"), "The standoff (A1) must be at least zero and below the height (A).");
+        }
+
+        foreach ((string name, Dimension? dim) in new[] { ("L", l), ("b", b) })
+        {
+            if (dim is { } x && x.Min <= 0)
+            {
+                reader.Issues.Error(reader.DimPath(name), $"{name} must be greater than zero.");
+            }
+        }
+
+        return reader.Failed ? null : new PackageGeometry(Id, e, d, a.Max, []) { Standoff = a1?.Nominal ?? 0 };
+    }
+}

@@ -31,7 +31,7 @@ public static class AreaArrayBodies
 
     /// <summary>Builds the body of a <c>bga</c> definition.</summary>
     /// <exception cref="ArgumentException">The definition does not describe a ball grid.</exception>
-    public static ComponentModel Bga(PackageDefinition package, string name, ComponentBuildOptions options)
+    public static ComponentModel Bga(PackageDefinition package, string name, ComponentBuildOptions options, IReadOnlyList<OriginalCircuit.Eda.ComponentGenerator.Model.Pad> pads)
     {
         ArgumentNullException.ThrowIfNull(package);
         var issues = new IssueList();
@@ -93,7 +93,7 @@ public static class AreaArrayBodies
 
             Solid shape = Ball(ball / 2, ballHeight, ctx);
             var terminals = new List<TerminalSpec>();
-            foreach (GridBall b in grid.Balls)
+            foreach (PointTerminal b in geometry.Points)
             {
                 string body = "ball " + b.Designator;
                 part = part.Add(body, shape.Translated(new Vec3(b.Centre.X, b.Centre.Y, 0)), palette.Tin);

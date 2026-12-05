@@ -1,5 +1,6 @@
 using OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
 using OriginalCircuit.Eda.ComponentGenerator.Packages;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 using OriginalCircuit.Mech.STEP.Components;
@@ -32,13 +33,17 @@ public static class BodyGenerator
     /// Builds the body. Template failures (dimensions the template rejects or cannot model) are
     /// reported as errors at <c>package</c>, and the result is null.
     /// </summary>
-    public static BodyResult? Generate(PackageDefinition package, string modelName, IssueList issues)
+    /// <param name="package">The package.</param>
+    /// <param name="modelName">The model name.</param>
+    /// <param name="issues">Collects problems.</param>
+    /// <param name="pads">The manufacturer's pads in IPC zero orientation, for bodies built around them (custom outlines).</param>
+    public static BodyResult? Generate(PackageDefinition package, string modelName, IssueList issues, IReadOnlyList<Pad>? pads = null)
     {
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(modelName);
         ArgumentNullException.ThrowIfNull(issues);
         Func<PackageDefinition, string, Palette, PackageTemplate>? factory = TemplateFor(package.Family);
-        Func<PackageDefinition, string, ComponentBuildOptions, ComponentModel>? custom = CustomFor(package.Family);
+        Func<PackageDefinition, string, ComponentBuildOptions, IReadOnlyList<Pad>, ComponentModel>? custom = CustomFor(package.Family);
         if (factory is null && custom is null)
         {
             issues.Error("package.family", $"No 3D body template for '{package.Family}'.");
@@ -58,7 +63,7 @@ public static class BodyGenerator
                 BuildVariant.Nominal,
                 package.Body?.Simplified == true ? DetailLevel.Simplified : DetailLevel.Full,
                 palette);
-            ComponentModel model = factory is not null ? factory(package, modelName, palette).Build(options) : custom!(package, modelName, options);
+            ComponentModel model = factory is not null ? factory(package, modelName, palette).Build(options) : custom!(package, modelName, options, pads ?? []);
             string step = model.ToStep().ToText();
             string? padNumber = ExposedPadNumber(package);
             var terminals = model.Terminals.Select(t => new BodyTerminal(
@@ -113,9 +118,11 @@ public static class BodyGenerator
     };
 
     /// <summary>Families the STEP library has no template for, built from primitives with its custom builder.</summary>
-    private static Func<PackageDefinition, string, ComponentBuildOptions, ComponentModel>? CustomFor(string family) => family switch
+    private static Func<PackageDefinition, string, ComponentBuildOptions, IReadOnlyList<Pad>, ComponentModel>? CustomFor(string family) => family switch
     {
         "bga" => AreaArrayBodies.Bga,
+        "pin-header" => ThroughHoleBodies.PinHeader,
+        "custom" => ThroughHoleBodies.Custom,
         _ => null,
     };
 

@@ -130,9 +130,10 @@ public static class FootprintGraphics
             }
         }
 
-        if (package.Grid is not null)
+        if (package.Rows.Count == 0 && package.Points.Count > 0 && package.Polarised)
         {
-            // An area array's A1 is under the body: mark its corner outside the outline, level with row A.
+            // Pin 1 of an area array or a pin field is under the body: mark it outside the outline's
+            // left side, level with pin 1 (row A of a BGA).
             double r = style.SilkscreenPin1DotDiameter / 2;
             Rect2 body = package.BodyMaxRect;
             var centre = new Vec2(body.Min.X - w - style.SilkscreenToPadClearance - r, package.Pin1Position.Y);

@@ -105,7 +105,9 @@
             "aluminium-electrolytic",
             "wound-inductor",
             "lga",
-            "bga"
+            "bga",
+            "pin-header",
+            "custom"
           ]
         },
         "name": {
@@ -2067,6 +2069,150 @@
               "params"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "pin-header"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Straight through-hole pin headers and sockets in one or more rows. In IPC zero orientation each row runs down Y and row 1 is on the left, with pin 1 at its top. The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth (the pad diameter) and drill.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pitch along a row"
+                  },
+                  "eR": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Row pitch, when it differs from e"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Post size (square)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Overall height above the seating plane, to the post tops"
+                  },
+                  "A2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Insulator height above the seating plane"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Tail length below the seating plane"
+                  },
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Insulator length along the rows (default pins × e)"
+                  },
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Insulator width across the rows (default rows × eR)"
+                  }
+                },
+                "required": [
+                  "e",
+                  "b",
+                  "A",
+                  "A2",
+                  "L"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "pins": {
+                    "type": "integer",
+                    "description": "Pins in each row"
+                  },
+                  "rows": {
+                    "type": "integer",
+                    "description": "Rows (default 1)"
+                  },
+                  "numbering": {
+                    "type": "string",
+                    "description": "How pins are numbered across rows: zigzag (1 and 2 side by side, the usual for headers), rows (row 1 top to bottom, then row 2) or dip (down row 1, back up the last row)",
+                    "enum": [
+                      "zigzag",
+                      "rows",
+                      "dip"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "pins"
+                ]
+              }
+            },
+            "required": [
+              "params"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "custom"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Connectors, modules and other parts without a standard terminal geometry: the body outline from the drawing, and the pads from landPatterns.manufacturer (explicit pads, with drill for through-hole pins). The origin is the body centre; use offsetX and offsetY when the drawing dimensions the pads from pin 1 or another datum. The 3D model is the body box with a pin or terminal at each pad.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body length along Y"
+                  },
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body width along X"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height above the seating plane"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Standoff: from the seating plane to the body's underside (default 0)"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Through-hole pin length below the seating plane, for the 3D model"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Through-hole pin diameter, for the 3D model (default 0.7 × the drill)"
+                  }
+                },
+                "required": [
+                  "D",
+                  "E",
+                  "A"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
         }
       ]
     },
@@ -2253,6 +2399,37 @@
                 },
                 "additionalProperties": false
               }
+            },
+            "drill": {
+              "description": "The plated hole diameter of the uniform pads, for through-hole parts.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "pin1Shape": {
+              "description": "The shape of pin 1's uniform pad when it differs (through-hole parts often mark pin 1 with a square pad).",
+              "enum": [
+                "rect",
+                "roundrect",
+                "obround",
+                "circle",
+                null
+              ]
+            },
+            "offsetX": {
+              "description": "Added to every explicit pad's and paste aperture's X: moves the drawing's origin (often pin 1 or a datum) to the body centre. Uniform pads sit at the package's own terminals.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "offsetY": {
+              "description": "Added to every explicit pad's and paste aperture's Y.",
+              "type": [
+                "number",
+                "null"
+              ]
             },
             "rotation": {
               "description": "A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.",

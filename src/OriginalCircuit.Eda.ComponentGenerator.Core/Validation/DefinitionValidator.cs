@@ -100,9 +100,56 @@ public static class DefinitionValidator
                 : "A footprint needs orientation.pin1: \"top-left\", \"top-right\", \"bottom-left\" or \"bottom-right\", where pin 1 sits with the part in its tape or tray.");
         }
 
+        if (footprint && definition.LandPatterns?.Manufacturer is ManufacturerLandPattern mfr)
+        {
+            ValidateManufacturerPattern(mfr, issues);
+        }
+
+        if (footprint && family.ManufacturerOnly is string reason && definition.LandPatterns?.Manufacturer is null)
+        {
+            issues.Error("landPatterns.manufacturer", $"A {family.Id} footprint is the manufacturer's land pattern only ({reason}): give landPatterns.manufacturer.");
+        }
+
         if (!footprint && definition.LandPatterns is not null)
         {
             issues.Info("landPatterns", "Land patterns are ignored: no footprint was asked for.");
+        }
+    }
+
+    /// <summary>Every number of the manufacturer's land pattern is finite and within the same bound as a dimension.</summary>
+    private static void ValidateManufacturerPattern(ManufacturerLandPattern mfr, IssueList issues)
+    {
+        const string path = "landPatterns.manufacturer";
+        CheckNumbers(issues, path, ("padLength", mfr.PadLength), ("padWidth", mfr.PadWidth), ("rowSpacing", mfr.RowSpacing), ("rowSpacingY", mfr.RowSpacingY),
+            ("cornerRatio", mfr.CornerRatio), ("rotation", mfr.Rotation), ("drill", mfr.Drill), ("offsetX", mfr.OffsetX), ("offsetY", mfr.OffsetY));
+        if (mfr.Pads is { Count: > MaxPins } || mfr.PasteApertures is { Count: > MaxPins })
+        {
+            issues.Error(path, $"At most {MaxPins} pads and {MaxPins} paste apertures are supported.");
+            return;
+        }
+
+        for (int i = 0; i < (mfr.Pads?.Count ?? 0); i++)
+        {
+            ManufacturerPad p = mfr.Pads![i];
+            CheckNumbers(issues, $"{path}.pads[{i}]", ("x", p.X), ("y", p.Y), ("width", p.Width), ("height", p.Height), ("cornerRatio", p.CornerRatio),
+                ("rotation", p.Rotation), ("drill", p.Drill), ("pasteExpansion", p.PasteExpansion), ("maskExpansion", p.MaskExpansion));
+        }
+
+        for (int i = 0; i < (mfr.PasteApertures?.Count ?? 0); i++)
+        {
+            PasteApertureDefinition a = mfr.PasteApertures![i];
+            CheckNumbers(issues, $"{path}.pasteApertures[{i}]", ("x", a.X), ("y", a.Y), ("width", a.Width), ("height", a.Height));
+        }
+    }
+
+    private static void CheckNumbers(IssueList issues, string path, params (string Name, double? Value)[] values)
+    {
+        foreach ((string name, double? value) in values)
+        {
+            if (value is double v && (!double.IsFinite(v) || Math.Abs(v) > 1000))
+            {
+                issues.Error($"{path}.{name}", "Lengths are in millimetres and must be finite and below 1000.");
+            }
         }
     }
 

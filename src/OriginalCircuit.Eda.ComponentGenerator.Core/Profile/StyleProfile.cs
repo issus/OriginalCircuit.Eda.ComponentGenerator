@@ -83,6 +83,12 @@ public sealed class FootprintStyle
     /// </summary>
     public double[] AreaArrayCourtyard { get; set; } = [0.10, 0.25, 0.50];
 
+    /// <summary>
+    /// The courtyard excess for families with only a manufacturer land pattern (through-hole parts,
+    /// connectors), which IPC-7351 does not cover: the other tables' nominal value.
+    /// </summary>
+    public double ManufacturerOnlyCourtyard { get; set; } = 0.25;
+
     /// <summary>The smallest copper gap between lead pads and an exposed pad.</summary>
     public double MinExposedPadSpacing { get; set; } = 0.20;
 
@@ -242,6 +248,8 @@ public sealed class NamingStyle
         ["Monolithic Power Systems"] = "MPS",
         ["Alpha & Omega Semiconductor"] = "AOS",
         ["Alpha and Omega Semiconductor"] = "AOS",
+        ["Würth Elektronik"] = "WURTH",
+        ["Wurth Elektronik"] = "WURTH",
     };
 }
 

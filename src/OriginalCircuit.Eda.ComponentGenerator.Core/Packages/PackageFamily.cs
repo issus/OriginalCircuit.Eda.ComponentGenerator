@@ -67,6 +67,12 @@ public abstract class PackageFamily
     public virtual bool IsTwoTerminal => false;
 
     /// <summary>
+    /// Why IPC-7351 gives the family no land pattern (through-hole parts, connectors), so its only
+    /// footprint is the manufacturer's; null for families with IPC density levels.
+    /// </summary>
+    public virtual string? ManufacturerOnly => null;
+
+    /// <summary>
     /// Reads the package and builds its geometry. Problems are reported to the reader's issue
     /// list; the result is null when an error makes the geometry impossible.
     /// </summary>
@@ -78,6 +84,11 @@ public abstract class PackageFamily
         int before = issues.All.Count(i => i.Severity == IssueSeverity.Error);
         reader.CheckUnknownKeys();
         PackageGeometry? geometry = Build(reader);
+        if (geometry is not null && ManufacturerOnly is string reason)
+        {
+            geometry = geometry with { ManufacturerOnly = reason };
+        }
+
         int after = issues.All.Count(i => i.Severity == IssueSeverity.Error);
         return after > before ? null : geometry;
     }

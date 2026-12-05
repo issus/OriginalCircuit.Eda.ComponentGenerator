@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Würth Elektronik",
+    "partNumber": "61301021121",
+    "description": "WR-PHD 2.54 mm dual row pin header, 10 pins, through-hole, vertical",
+    "category": "Connector - Wurth"
+  },
+  "package": {
+    "family": "pin-header",
+    "name": "WR-PHD",
+    "code": "61301021121",
+    "dims": {
+      "e": 2.54,
+      "eR": 2.54,
+      "b": 0.64,
+      "A": 8.54,
+      "A2": 2.54,
+      "L": 3.0,
+      "D": { "nom": 12.7, "tol": 0.3 },
+      "E": 5.08
+    },
+    "params": { "pins": 5, "rows": 2, "numbering": "zigzag" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Würth 61301021121 datasheet rev 001.001 (2020-06-08), recommended hole pattern: 1.10 mm holes; 1.6 mm pads as the v2 library's WR-PHD footprints",
+      "padWidth": 1.6,
+      "drill": 1.1,
+      "shape": "circle",
+      "pin1Shape": "roundrect",
+      "cornerRatio": 0.25
+    }
+  },
+  "orientation": { "rotation": 90 }
+}

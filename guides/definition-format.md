@@ -202,6 +202,28 @@ and 14-5. The nominal level uses the nominal land. The least and most levels use
 least and maximum material condition. IPC-7351 gives no courtyard for area arrays, so the
 profile supplies one (0.25 mm at the nominal level).
 
+### Through-hole parts and connectors
+
+IPC-7351 covers surface-mount land patterns only, so the `pin-header` and `custom` families
+have one footprint: the manufacturer's land pattern, with no IPC density levels. A
+`landPatterns.manufacturer` is required, and the courtyard comes from the profile (0.25 mm).
+
+- **`pin-header`.** Straight headers and sockets.
+  - `params.pins` is the number of pins in each row. `params.rows` is the number of rows
+    (default 1).
+  - `params.numbering` is `zigzag` (pins 1 and 2 side by side, the default), `rows` or `dip`.
+  - In IPC zero orientation each row runs down Y, with row 1 on the left and pin 1 at its top.
+    `orientation.rotation` turns the footprint to match the drawing (`90` puts pin 1 at the
+    bottom left with pin 2 above it).
+  - The pads are uniform: `padWidth` is the diameter and `drill` the hole.
+    [`examples/wurth-wr-phd-61301021121.json`](../examples/wurth-wr-phd-61301021121.json) shows a
+    complete header.
+- **`custom`.** Any other part: give the body outline (`D`, `E`, `A`, optional standoff `A1`)
+  and the manufacturer's explicit pads.
+  - A pad with a `drill` is a through-hole pin; the 3D model puts a pin there, `L` long below the
+    board.
+  - A pad without one gets a thin terminal under it.
+
 ## landPatterns.manufacturer
 
 The datasheet's recommended land pattern becomes the footprint without a suffix, beside the
@@ -222,6 +244,13 @@ Uniform pads, the usual case:
   }
 }
 ```
+
+For through-hole parts:
+
+- `drill` gives the uniform pads a plated hole, and `pin1Shape` marks pin 1 (often `rect`).
+- An explicit pad takes its own `drill`.
+- `offsetX` and `offsetY` move explicit pads and paste apertures from the drawing's origin
+  (often pin 1) to the body centre.
 
 For a ball grid, `padWidth` alone is the land diameter (Dpad), placed at every ball:
 `{ "padWidth": 0.28 }`. See [`examples/st-ufbga64-a019.json`](../examples/st-ufbga64-a019.json)

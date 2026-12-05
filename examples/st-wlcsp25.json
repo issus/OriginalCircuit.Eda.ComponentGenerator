@@ -4,7 +4,7 @@
   "part": {
     "manufacturer": "STMicroelectronics",
     "description": "WLCSP25 wafer level chip scale package, 2.30 x 2.48 mm, 0.4 mm pitch",
-    "category": "Leadless - BGA"
+    "category": "Leadless - WLCSP"
   },
   "package": {
     "family": "bga",

@@ -30,6 +30,8 @@ public static class PackageFamilies
         new WoundInductorFamily(),
         new LgaFamily(),
         new BgaFamily(),
+        new PinHeaderFamily(),
+        new CustomFamily(),
     ];
 
     private static readonly Dictionary<string, PackageFamily> s_byId = s_all.ToDictionary(f => f.Id, StringComparer.Ordinal);

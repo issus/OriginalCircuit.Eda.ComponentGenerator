@@ -57,12 +57,12 @@ public class BgaFamilyTests
     {
         (PackageGeometry? g, IssueList issues) = Describe(Ufbga64());
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
-        BallGrid grid = g!.Grid!;
-        Assert.Equal(64, grid.Balls.Count);
-        Assert.Equal(new Vec2(-1.75, 1.75), grid.Balls.Single(b => b.Designator == "A1").Centre);
-        Assert.Equal(new Vec2(1.75, 1.75), grid.Balls.Single(b => b.Designator == "A8").Centre);
-        Assert.Equal(new Vec2(-1.75, 1.25), grid.Balls.Single(b => b.Designator == "B1").Centre);
-        Assert.Equal(new Vec2(1.75, -1.75), grid.Balls.Single(b => b.Designator == "H8").Centre);
+        Assert.NotNull(g?.Grid);
+        Assert.Equal(64, g.Points.Count);
+        Assert.Equal(new Vec2(-1.75, 1.75), g.Points.Single(b => b.Designator == "A1").Centre);
+        Assert.Equal(new Vec2(1.75, 1.75), g.Points.Single(b => b.Designator == "A8").Centre);
+        Assert.Equal(new Vec2(-1.75, 1.25), g.Points.Single(b => b.Designator == "B1").Centre);
+        Assert.Equal(new Vec2(1.75, -1.75), g.Points.Single(b => b.Designator == "H8").Centre);
         Assert.Equal("A1", g.Pin1Designator);
         Assert.Equal(new Vec2(-1.75, 1.75), g.Pin1Position);
         Assert.Equal(5.0, g.BodyLength.Nominal);

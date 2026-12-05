@@ -141,7 +141,7 @@ public sealed class BgaFamily : PackageFamily
             return null;
         }
 
-        var balls = new List<GridBall>();
+        var balls = new List<PointTerminal>();
         for (int r = 0; r < rows; r++)
         {
             for (int c = 0; c < columns; c++)
@@ -153,7 +153,7 @@ public sealed class BgaFamily : PackageFamily
 
                 // A1 at the top left: rows run down (−Y), columns right (+X), centred on the body.
                 var centre = new Vec2((c - ((columns - 1) / 2.0)) * ex, (((rows - 1) / 2.0) - r) * ey);
-                balls.Add(new GridBall(RowName(r) + (c + 1).ToString(CultureInfo.InvariantCulture), new Vec2(Math.Round(centre.X, 6), Math.Round(centre.Y, 6))));
+                balls.Add(new PointTerminal(RowName(r) + (c + 1).ToString(CultureInfo.InvariantCulture), new Vec2(Math.Round(centre.X, 6), Math.Round(centre.Y, 6))));
             }
         }
 
@@ -183,7 +183,8 @@ public sealed class BgaFamily : PackageFamily
 
         return new PackageGeometry(Id, e, d, a.Max, [])
         {
-            Grid = new BallGrid(b, ex, ballHeight, balls) { RowPitch = ey },
+            Grid = new BallGrid(b, ex, ballHeight) { RowPitch = ey },
+            Points = balls,
             Standoff = ballHeight,
         };
     }
