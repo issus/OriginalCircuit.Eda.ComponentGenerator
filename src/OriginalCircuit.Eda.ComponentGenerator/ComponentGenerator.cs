@@ -1,0 +1,262 @@
+using System.Globalization;
+using System.Text;
+using OriginalCircuit.Eda.ComponentGenerator.Altium;
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Footprints;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator;
+
+/// <summary>
+/// Generates a component's library files from its JSON definition: the SchLib, the PcbLib (the
+/// manufacturer land pattern and the IPC-7351 least, nominal and most density levels, each with
+/// the embedded 3D body), the standalone STEP model, a manifest and a report. Each output is
+/// independent and generated only when asked for. Hosts call only this class.
+/// </summary>
+public sealed class ComponentGenerator
+{
+    private readonly StyleProfile _profile;
+
+    /// <summary>Creates a generator with a style profile (default: the built-in Celestial v3 profile).</summary>
+    public ComponentGenerator(StyleProfile? profile = null) => _profile = profile ?? new StyleProfile();
+
+    /// <summary>The generator's version.</summary>
+    public static string Version { get; } = typeof(ComponentGenerator).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
+    /// <summary>Checks a definition without generating anything.</summary>
+    public IReadOnlyList<Issue> Validate(string json)
+    {
+        var issues = new IssueList();
+        ComponentDefinition? definition = DefinitionJson.Parse(json, issues);
+        if (definition is not null)
+        {
+            Check(definition, issues);
+        }
+
+        return issues.All;
+    }
+
+    /// <summary>Generates the requested outputs from a definition's JSON.</summary>
+    public async Task<GenerationResult> GenerateAsync(string json, CancellationToken cancellationToken = default)
+    {
+        var issues = new IssueList();
+        ComponentDefinition? definition = DefinitionJson.Parse(json, issues);
+        return definition is null
+            ? new GenerationResult(issues.All, [], null)
+            : await GenerateAsync(definition, issues, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Generates the requested outputs from a parsed definition.</summary>
+    public Task<GenerationResult> GenerateAsync(ComponentDefinition definition, CancellationToken cancellationToken = default) =>
+        GenerateAsync(definition, new IssueList(), cancellationToken);
+
+    private async Task<GenerationResult> GenerateAsync(ComponentDefinition definition, IssueList issues, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        Check(definition, issues);
+        if (issues.HasErrors)
+        {
+            return new GenerationResult(issues.All, [], null);
+        }
+
+        // Every identifier in the output derives from the definition's canonical JSON, so the same
+        // definition (however it was formatted) gives the same ids.
+        string inputHash = DeterministicIds.SeedFrom(DefinitionJson.Write(definition));
+        var ids = new DeterministicIds(inputHash);
+        var files = new List<GeneratedFile>();
+        var report = new List<string>();
+        var footprints = new List<ManifestFootprint>();
+        ManifestPackage? manifestPackage = null;
+        string category = definition.Part.Category ?? "";
+
+        if (definition.Wants(OutputKind.PcbLib) || definition.Wants(OutputKind.Step))
+        {
+            PackageOutputs? package = BuildPackage(definition, issues, report);
+            if (package is not null)
+            {
+                manifestPackage = new ManifestPackage(definition.Package!.Family, definition.Package.Name, definition.Package.Code, package.BaseName);
+                if (definition.Wants(OutputKind.PcbLib) && package.Footprints.Count > 0)
+                {
+                    var library = PcbLibWriter.Build(package.Footprints, _profile.Altium, ids);
+                    byte[] bytes = await PcbLibWriter.ToBytesAsync(library, cancellationToken).ConfigureAwait(false);
+                    string name = Names.File(_profile.Naming.PcbLibFileTemplate, category, new Dictionary<string, string?> { ["footprint"] = package.BaseName });
+                    files.Add(new GeneratedFile(GeneratedFileKind.PcbLib, name, bytes));
+                    footprints.AddRange(package.Footprints.Select(f => new ManifestFootprint(f.Name, f.Variant.Id(), f.Pads.Count, f.Height, f.Body?.ModelName is string m ? m + ".step" : null)));
+                }
+
+                if (definition.Wants(OutputKind.Step))
+                {
+                    if (package.Body is null)
+                    {
+                        issues.Error("package.family", $"No 3D body template for '{definition.Package!.Family}', so no STEP model can be generated.");
+                    }
+                    else
+                    {
+                        string name = Names.File(_profile.Naming.StepFileTemplate, category, new Dictionary<string, string?> { ["footprint"] = package.BaseName });
+                        files.Add(new GeneratedFile(GeneratedFileKind.Step, name, Encoding.UTF8.GetBytes(package.Body.StepText)));
+                    }
+                }
+            }
+        }
+
+        if (definition.Wants(OutputKind.SchLib))
+        {
+            issues.Error("outputs", "SchLib generation is not available in this version.");
+        }
+
+        if (issues.HasErrors)
+        {
+            return new GenerationResult(issues.All, [], null);
+        }
+
+        var manifest = new Manifest
+        {
+            Generator = new ManifestGenerator("ocgen", Version),
+            Profile = new ManifestProfile(_profile.Name, _profile.Version, _profile.Footprint.IpcDataSet),
+            InputHash = inputHash,
+            Part = new ManifestPart(definition.Part.Manufacturer, definition.Part.PartNumber, definition.Part.Description, definition.Part.Category),
+            Package = manifestPackage,
+            Files = files.Select(f => new ManifestFile(f.Kind, f.Name)).ToList(),
+            Footprints = footprints,
+            Issues = issues.All,
+        };
+        string stem = Path.GetFileNameWithoutExtension(files.FirstOrDefault()?.Name ?? "component");
+        files.Add(new GeneratedFile(GeneratedFileKind.Manifest, stem + ".manifest.json", Encoding.UTF8.GetBytes(manifest.ToJson())));
+        files.Add(new GeneratedFile(GeneratedFileKind.Report, stem + ".report.txt", Encoding.UTF8.GetBytes(Report(definition, issues, report))));
+        return new GenerationResult(issues.All, files, manifest);
+    }
+
+    private static void Check(ComponentDefinition definition, IssueList issues) => DefinitionValidator.Validate(definition, issues);
+
+    private sealed record PackageOutputs(string BaseName, BodyResult? Body, IReadOnlyList<Footprint> Footprints);
+
+    private PackageOutputs? BuildPackage(ComponentDefinition definition, IssueList issues, List<string> report)
+    {
+        PackageDefinition package = definition.Package!;
+        PackageFamily family = PackageFamilies.Find(package.Family)!;
+        PackageGeometry? geometry = family.Describe(package, issues);
+        if (geometry is null)
+        {
+            return null;
+        }
+
+        string? baseName = Names.FootprintBase(definition, family, _profile.Naming);
+        if (string.IsNullOrWhiteSpace(baseName))
+        {
+            issues.Error("package.name", "The footprint needs a name: give package.name (the manufacturer's package name) or package.footprintName.");
+            return null;
+        }
+
+        BodyResult? body = null;
+        if (BodyGenerator.Supports(package.Family))
+        {
+            body = BodyGenerator.Generate(package, baseName, issues);
+            report.AddRange(body?.Notes.Select(n => $"body: {n}") ?? []);
+        }
+        else
+        {
+            issues.Warning("package.family", $"No 3D body template for '{package.Family}': the footprints have no 3D body.");
+        }
+
+        if (!definition.Wants(OutputKind.PcbLib))
+        {
+            return new PackageOutputs(baseName, body, []);
+        }
+
+        Rotation? rotation = Orientation.Resolve(definition.Orientation, family.IsTwoTerminal, new IssueList());
+        if (rotation is null)
+        {
+            // The validator has already reported a missing orientation; report a mismatched one here.
+            Orientation.Resolve(definition.Orientation, family.IsTwoTerminal, issues);
+            return null;
+        }
+
+        FootprintBody? footprintBody = body is null ? null : new FootprintBody(
+            body.ModelName,
+            body.StepText,
+            FootprintGraphics.BodyOutline(geometry),
+            geometry.Standoff,
+            Math.Max(body.Height, geometry.Height))
+        {
+            Colour = _profile.Footprint.BodyColour,
+        };
+
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(geometry, baseName, definition.LandPatterns?.Manufacturer, rotation.Value, _profile, issues, footprintBody);
+        if (body is not null)
+        {
+            CheckTerminals(body, results, rotation.Value, issues);
+        }
+
+        string size = string.Create(CultureInfo.InvariantCulture, $"{geometry.BodyLength.Nominal:0.##} x {geometry.BodyWidth.Nominal:0.##} x {geometry.Height:0.##} mm");
+        var footprints = results.Select(r => r.Footprint with
+        {
+            Description = $"{family.Title}, {size}, {VariantText(r.Footprint.Variant)}",
+        }).ToList();
+        foreach (FootprintResult r in results)
+        {
+            report.AddRange(r.Notes);
+        }
+
+        report.Add(string.Create(CultureInfo.InvariantCulture, $"orientation: pin 1 rotated {rotation.Value.Degrees:0.#}° from IPC zero orientation"));
+        return new PackageOutputs(baseName, body, footprints);
+    }
+
+    /// <summary>Warns when a body terminal's board contact is not on the pad of the same number.</summary>
+    private static void CheckTerminals(BodyResult body, IReadOnlyList<FootprintResult> results, Rotation rotation, IssueList issues)
+    {
+        foreach (FootprintResult r in results)
+        {
+            foreach (BodyTerminal t in body.Terminals)
+            {
+                Vec2 at = rotation.Apply(new Vec2(t.X, t.Y));
+                Pad? pad = r.Footprint.Pads.FirstOrDefault(p => p.Designator == t.Name);
+                if (pad is null)
+                {
+                    issues.Warning("package", $"{r.Footprint.Name}: the 3D body has terminal {t.Name} but the footprint has no pad {t.Name}.");
+                }
+                else if (!pad.Bounds.Contains(at, 1e-3))
+                {
+                    issues.Warning("package", $"{r.Footprint.Name}: the 3D body's terminal {t.Name} contact at {at} is off pad {t.Name}.");
+                }
+            }
+        }
+    }
+
+    private static string VariantText(FootprintVariant variant) => variant switch
+    {
+        FootprintVariant.Manufacturer => "manufacturer recommended land pattern",
+        FootprintVariant.IpcLeast => "IPC-7351 least density (L)",
+        FootprintVariant.IpcNominal => "IPC-7351 nominal density (N)",
+        _ => "IPC-7351 most density (M)",
+    };
+
+    private string Report(ComponentDefinition definition, IssueList issues, List<string> lines)
+    {
+        var sb = new StringBuilder();
+        sb.Append(CultureInfo.InvariantCulture, $"ocgen {Version}, profile {_profile.Name} v{_profile.Version}, {_profile.Footprint.IpcDataSet}\n");
+        sb.Append(CultureInfo.InvariantCulture, $"part: {definition.Part.Manufacturer} {definition.Part.PartNumber}\n");
+        sb.Append('\n');
+        if (issues.All.Count > 0)
+        {
+            sb.Append("issues:\n");
+            foreach (Issue i in issues.All)
+            {
+                sb.Append("  ").Append(i).Append('\n');
+            }
+
+            sb.Append('\n');
+        }
+
+        foreach (string line in lines)
+        {
+            sb.Append(line).Append('\n');
+        }
+
+        return sb.ToString();
+    }
+}

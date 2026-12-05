@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "description": "Thick film chip resistor, 0603 (1608 metric)",
+    "category": "Resistor - Chip"
+  },
+  "package": {
+    "family": "chip-resistor",
+    "dims": {
+      "L": { "nom": 1.6, "tol": 0.1 },
+      "W": { "nom": 0.8, "tol": 0.1 },
+      "H": { "nom": 0.45, "tol": 0.1 },
+      "T": { "nom": 0.25, "tol": 0.2 }
+    }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Typical manufacturer recommendation for 0603 chip resistors",
+      "padLength": 0.9,
+      "padWidth": 0.95,
+      "rowSpacing": 1.6
+    }
+  },
+  "orientation": { "pin1": "left" }
+}

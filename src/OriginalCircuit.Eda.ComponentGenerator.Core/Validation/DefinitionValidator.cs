@@ -1,0 +1,169 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+/// <summary>
+/// Checks a parsed definition against what its requested outputs need. Each output is checked on
+/// its own: a symbol needs pins and nothing about the package; a footprint needs the package and
+/// orientation and nothing about the pins.
+/// </summary>
+public static class DefinitionValidator
+{
+    /// <summary>The most pins a definition may have.</summary>
+    public const int MaxPins = 4096;
+
+    /// <summary>The longest text value accepted (names, descriptions).</summary>
+    public const int MaxTextLength = 512;
+
+    /// <summary>Checks the definition, reporting to <paramref name="issues"/>.</summary>
+    public static void Validate(ComponentDefinition definition, IssueList issues)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(issues);
+
+        if (definition.SchemaVersion != ComponentDefinition.CurrentSchemaVersion)
+        {
+            issues.Error("schemaVersion", $"Unsupported schema version '{definition.SchemaVersion}'. This generator reads \"{ComponentDefinition.CurrentSchemaVersion}\".");
+        }
+
+        if (definition.Outputs.Count == 0)
+        {
+            issues.Error("outputs", "Ask for at least one output: \"schlib\", \"pcblib\" or \"step\".");
+        }
+        else if (definition.Outputs.Distinct().Count() != definition.Outputs.Count)
+        {
+            issues.Warning("outputs", "An output is listed more than once.");
+        }
+
+        CheckText(definition.Part.Manufacturer, "part.manufacturer", issues);
+        CheckText(definition.Part.PartNumber, "part.partNumber", issues);
+        CheckText(definition.Part.Description, "part.description", issues);
+        CheckText(definition.Part.Category, "part.category", issues);
+        CheckText(definition.Part.Datasheet, "part.datasheet", issues);
+        foreach ((string key, string value) in definition.Part.Parameters ?? [])
+        {
+            CheckText(key, $"part.parameters.{key}", issues);
+            CheckText(value, $"part.parameters.{key}", issues);
+        }
+
+        bool footprint = definition.Wants(OutputKind.PcbLib);
+        bool step = definition.Wants(OutputKind.Step);
+        if (footprint || step)
+        {
+            ValidatePackage(definition, footprint, issues);
+        }
+
+        if (definition.Wants(OutputKind.SchLib))
+        {
+            ValidatePins(definition, issues);
+        }
+    }
+
+    private static void ValidatePackage(ComponentDefinition definition, bool footprint, IssueList issues)
+    {
+        if (definition.Package is not PackageDefinition package)
+        {
+            issues.Error("package", "A footprint or STEP model needs the package: its family and dimensions.");
+            return;
+        }
+
+        CheckText(package.Name, "package.name", issues);
+        CheckText(package.Code, "package.code", issues);
+        CheckText(package.FootprintName, "package.footprintName", issues);
+        PackageFamily? family = PackageFamilies.Find(package.Family);
+        if (family is null)
+        {
+            issues.Error("package.family", string.IsNullOrEmpty(package.Family)
+                ? $"Missing package family. Families: {string.Join(", ", PackageFamilies.All.Select(f => f.Id))}."
+                : $"Unknown package family '{package.Family}'. Families: {string.Join(", ", PackageFamilies.All.Select(f => f.Id))}.");
+            return;
+        }
+
+        foreach ((string key, Dimension d) in package.Dims)
+        {
+            foreach (double? v in new[] { d.GivenMin, d.GivenNom, d.GivenMax })
+            {
+                if (v is double x && (!double.IsFinite(x) || Math.Abs(x) > 1000))
+                {
+                    issues.Error($"package.dims.{key}", "Dimensions are in millimetres and must be finite and below 1000.");
+                    break;
+                }
+            }
+        }
+
+        if (footprint && (definition.Orientation is null || (definition.Orientation.Pin1 is null && definition.Orientation.Rotation is null)))
+        {
+            // Reported fully by the orientation resolver; a plain check here keeps validate-only calls complete.
+            issues.Error("orientation", family.IsTwoTerminal
+                ? "A footprint needs orientation.pin1: \"left\", \"right\", \"top\" or \"bottom\", where pin 1 sits with the part in its tape or tray."
+                : "A footprint needs orientation.pin1: \"top-left\", \"top-right\", \"bottom-left\" or \"bottom-right\", where pin 1 sits with the part in its tape or tray.");
+        }
+
+        if (!footprint && definition.LandPatterns is not null)
+        {
+            issues.Info("landPatterns", "Land patterns are ignored: no footprint was asked for.");
+        }
+    }
+
+    private static void ValidatePins(ComponentDefinition definition, IssueList issues)
+    {
+        if (definition.Pins is not { Count: > 0 } pins)
+        {
+            issues.Error("pins", "A symbol needs the pins.");
+            return;
+        }
+
+        if (pins.Count > MaxPins)
+        {
+            issues.Error("pins", $"At most {MaxPins} pins are supported.");
+            return;
+        }
+
+        var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i < pins.Count; i++)
+        {
+            PinDefinition pin = pins[i];
+            string path = $"pins[{i}]";
+            if (string.IsNullOrWhiteSpace(pin.Number))
+            {
+                issues.Error($"{path}.number", "A pin needs a number.");
+            }
+            else if (!numbers.TryAdd(pin.Number, i))
+            {
+                issues.Error($"{path}.number", $"Pin number '{pin.Number}' is also used by pins[{numbers[pin.Number]}].");
+            }
+
+            if (string.IsNullOrWhiteSpace(pin.Name))
+            {
+                issues.Error($"{path}.name", "A pin needs a name.");
+            }
+
+            CheckText(pin.Number, $"{path}.number", issues);
+            CheckText(pin.Name, $"{path}.name", issues);
+            CheckText(pin.Description, $"{path}.description", issues);
+            CheckText(pin.Group, $"{path}.group", issues);
+            if (pin.Placement?.Part is int part && part < 1)
+            {
+                issues.Error($"{path}.placement.part", "Parts are numbered from 1.");
+            }
+        }
+    }
+
+    private static void CheckText(string? text, string path, IssueList issues)
+    {
+        if (text is null)
+        {
+            return;
+        }
+
+        if (text.Length > MaxTextLength)
+        {
+            issues.Error(path, $"Longer than {MaxTextLength} characters.");
+        }
+        else if (text.Any(c => char.IsControl(c) && c != '\t'))
+        {
+            issues.Error(path, "Contains control characters.");
+        }
+    }
+}
