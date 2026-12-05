@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    The web host: REST API, MCP server (for LLM agents) and browser UI over the same generator.
+    A thin shell: it parses requests, enforces limits on untrusted input, calls the core and
+    returns the results. It never reads or writes the file system for a request.
+  -->
+  <PropertyGroup>
+    <RootNamespace>OriginalCircuit.Eda.ComponentGenerator.Web</RootNamespace>
+    <Description>Web service (REST API and MCP server) for the component generator.</Description>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The official Model Context Protocol SDK: the standard agent protocol (MIT licensed, cross-platform). -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator\OriginalCircuit.Eda.ComponentGenerator.csproj" />
+    <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Preview\OriginalCircuit.Eda.ComponentGenerator.Preview.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The examples and guides, served to agents as reference material. -->
+    <EmbeddedResource Include="..\..\examples\*.json" LinkBase="Content\examples" LogicalName="examples/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\guides\*.md" LinkBase="Content\guides" LogicalName="guides/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

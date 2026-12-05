@@ -1,0 +1,237 @@
+using System.ComponentModel;
+using System.Text;
+using System.Text.Json;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+using OriginalCircuit.Eda.ComponentGenerator.Preview;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Web.Mcp;
+
+/// <summary>
+/// The MCP tools: how an agent learns the definition format, checks a definition it has written
+/// from a datasheet, looks at the result and takes the files. The same generator and limits as
+/// the REST API.
+/// </summary>
+[McpServerToolType]
+public sealed class ComponentTools
+{
+    private static readonly JsonSerializerOptions s_json = Manifest.JsonOptions;
+
+    private readonly GeneratorService _generator;
+
+    /// <summary>Creates the tools.</summary>
+    public ComponentTools(GeneratorService generator) => _generator = generator;
+
+    /// <summary>Lists the package families.</summary>
+    [McpServerTool(Name = "list_families", Title = "List package families", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Lists the package families the generator can draw footprints and 3D models for (chip resistors and capacitors, SOT-23, SOIC, QFN, QFP and more), with a one-line description of each. Call describe_family for a family's dimensions.")]
+    public static string ListFamilies() =>
+        string.Join("\n", Catalog.Families().Select(f => $"{f.Id}: {f.Title}. {f.Description}"));
+
+    /// <summary>Describes a package family.</summary>
+    [McpServerTool(Name = "describe_family", Title = "Describe a package family", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Describes one package family: every dimension it reads (by the usual package-drawing letters, with which are required) and its parameters, plus a complete example definition when there is one. Read the family's dimensions off the manufacturer's package drawing with their tolerances.")]
+    public static CallToolResult DescribeFamily([Description("The family id from list_families, such as \"soic\" or \"sot-23\".")] string family)
+    {
+        if (Catalog.Family(family) is not FamilyInfo info)
+        {
+            return Error($"No package family '{family}'. Families: {string.Join(", ", Catalog.Families().Select(f => f.Id))}.");
+        }
+
+        var sb = new StringBuilder();
+        sb.Append(JsonSerializer.Serialize(info, s_json));
+        foreach ((string name, string json) in Catalog.ExamplesFor(info.Id))
+        {
+            sb.Append("\n\nExample definition (").Append(name).Append("):\n").Append(json);
+        }
+
+        return Text(sb.ToString());
+    }
+
+    /// <summary>The definition format.</summary>
+    [McpServerTool(Name = "get_definition_guide", Title = "How to write a component definition", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Returns the guide to the component definition JSON format, the reference (pin roles with where each goes on the symbol, symbol layouts, every family's dimensions) and, if asked, the JSON Schema. Read this before writing a definition.")]
+    public static string GetDefinitionGuide([Description("Also return the JSON Schema.")] bool includeSchema = false)
+    {
+        var sb = new StringBuilder(Catalog.Guide()).Append("\n\n").Append(Catalog.Reference());
+        if (includeSchema)
+        {
+            sb.Append("\n\n# JSON Schema\n\n```json\n").Append(Catalog.Schema()).Append("\n```\n");
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>An example definition.</summary>
+    [McpServerTool(Name = "get_example", Title = "Get an example definition", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Returns a complete, working example definition. Call with no name to list the examples.")]
+    public static CallToolResult GetExample([Description("The example's name, such as \"ti-tlv9002-opamp.json\"; omit to list them.")] string? name = null)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return Text("Examples:\n" + string.Join("\n", Catalog.ExampleNames()));
+        }
+
+        return Catalog.Example(name) is string json ? Text(json) : Error($"No example '{name}'. Examples: {string.Join(", ", Catalog.ExampleNames())}.");
+    }
+
+    /// <summary>Checks a definition.</summary>
+    [McpServerTool(Name = "validate_component", Title = "Check a component definition", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Checks a component definition without generating anything. Returns every error, warning and note with the JSON path it concerns (pins[3].role, package.dims.E). Fix the errors and check again.")]
+    public Task<CallToolResult> ValidateComponentAsync(
+        [Description("The component definition: a JSON object in the format from get_definition_guide.")] JsonElement definition,
+        CancellationToken cancellationToken = default) => Guarded(async () =>
+    {
+        if (DefinitionText(definition) is not string json)
+        {
+            return Error(NotADefinition);
+        }
+
+        IReadOnlyList<Issue> issues = await _generator.ValidateAsync(json, null, cancellationToken).ConfigureAwait(false);
+        bool valid = issues.All(i => i.Severity != IssueSeverity.Error);
+        return new CallToolResult
+        {
+            IsError = !valid,
+            Content = [new TextContentBlock { Text = (valid ? "The definition is valid." : "The definition has errors.") + Issues(issues) }],
+        };
+    });
+
+    /// <summary>Runs a tool, turning a busy service or a timeout into an error the agent can read.</summary>
+    private static async Task<CallToolResult> Guarded(Func<Task<CallToolResult>> tool)
+    {
+        try
+        {
+            return await tool().ConfigureAwait(false);
+        }
+        catch (ServiceBusyException ex)
+        {
+            return Error(ex.Message);
+        }
+        catch (TimeoutException ex)
+        {
+            return Error(ex.Message);
+        }
+    }
+
+    /// <summary>Draws a definition's outputs.</summary>
+    [McpServerTool(Name = "preview_component", Title = "Preview a component", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Generates the definition and returns pictures of the result: each symbol part and each footprint as an SVG drawing, and the 3D model as a PNG. Use it to check the symbol's pin placement and the footprint against the datasheet before taking the files.")]
+    public Task<CallToolResult> PreviewComponentAsync(
+        [Description("The component definition: a JSON object in the format from get_definition_guide.")] JsonElement definition,
+        [Description("Also draw the 3D model (slower).")] bool model = true,
+        CancellationToken cancellationToken = default) => Guarded(async () =>
+    {
+        if (DefinitionText(definition) is not string json)
+        {
+            return Error(NotADefinition);
+        }
+
+        (GenerationResult result, IReadOnlyList<PreviewImage> images) = await _generator.GenerateAsync(json, null, previews: true, model, cancellationToken).ConfigureAwait(false);
+        if (!result.Success)
+        {
+            return Error("The definition has errors." + Issues(result.Issues));
+        }
+
+        var content = new List<ContentBlock> { new TextContentBlock { Text = $"{images.Count} pictures." + Issues(result.Issues) } };
+        foreach (PreviewImage image in images)
+        {
+            string label = image.Kind switch
+            {
+                PreviewKind.Symbol => image.Part is int p ? $"Symbol {image.Name}, part {p}" : $"Symbol {image.Name}",
+                PreviewKind.Footprint => $"Footprint {image.Name}",
+                _ => $"3D model {image.Name}",
+            };
+            content.Add(new TextContentBlock { Text = label });
+            if (image.MediaType == "image/png")
+            {
+                content.Add(ImageContentBlock.FromBytes(image.Content, image.MediaType));
+            }
+            else
+            {
+                // SVG is text: most agents read it better as text than as an image they cannot rasterise.
+                content.Add(new TextContentBlock { Text = Encoding.UTF8.GetString(image.Content).TrimStart('﻿') });
+            }
+        }
+
+        return new CallToolResult { Content = content };
+    });
+
+    /// <summary>Generates a definition's files.</summary>
+    [McpServerTool(Name = "generate_component", Title = "Generate component files", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Generates the outputs the definition asks for (Altium SchLib, PcbLib with the manufacturer and IPC-7351 L/N/M footprints and embedded 3D bodies, STEP model) and returns them as embedded resources, with the manifest and the report of every calculation and decision. The same request to POST /api/generate returns a zip.")]
+    public Task<CallToolResult> GenerateComponentAsync(
+        [Description("The component definition: a JSON object in the format from get_definition_guide.")] JsonElement definition,
+        [Description("An existing PcbLib, base64-encoded, holding the footprint a symbol-only definition names, to check the pins against its pads.")] string? footprintLibraryBase64 = null,
+        CancellationToken cancellationToken = default) => Guarded(async () =>
+    {
+        if (DefinitionText(definition) is not string json)
+        {
+            return Error(NotADefinition);
+        }
+
+        byte[]? footprints = null;
+        if (!string.IsNullOrEmpty(footprintLibraryBase64))
+        {
+            if (footprintLibraryBase64.Length > (_generator.Limits.MaxFootprintLibraryBytes / 3 * 4) + 4)
+            {
+                return Error($"footprintLibraryBase64 is larger than the limit of {_generator.Limits.MaxFootprintLibraryBytes} bytes.");
+            }
+
+            try
+            {
+                footprints = Convert.FromBase64String(footprintLibraryBase64);
+            }
+            catch (FormatException)
+            {
+                return Error("footprintLibraryBase64 is not valid base64.");
+            }
+        }
+
+        (GenerationResult result, _) = await _generator.GenerateAsync(json, footprints, previews: false, model: false, cancellationToken).ConfigureAwait(false);
+        if (!result.Success)
+        {
+            return Error("The definition has errors." + Issues(result.Issues));
+        }
+
+        var content = new List<ContentBlock>
+        {
+            new TextContentBlock { Text = $"Generated {string.Join(", ", result.Files.Select(f => $"{f.Name} ({f.Content.Length} bytes)"))}." + Issues(result.Issues) },
+        };
+        foreach (GeneratedFile file in result.Files)
+        {
+            string uri = "component://" + Uri.EscapeDataString(file.Name);
+            ResourceContents resource = file.Kind is GeneratedFileKind.Manifest or GeneratedFileKind.Report
+                ? new TextResourceContents { Uri = uri, MimeType = MediaType(file.Kind), Text = Encoding.UTF8.GetString(file.Content) }
+                : BlobResourceContents.FromBytes(file.Content, uri, MediaType(file.Kind));
+            content.Add(new EmbeddedResourceBlock { Resource = resource });
+        }
+
+        return new CallToolResult { Content = content };
+    });
+
+    private const string NotADefinition = "definition must be a JSON object (the component definition), or a string holding one.";
+
+    /// <summary>The definition's JSON text: the object itself, or a string holding it (some clients send one).</summary>
+    private static string? DefinitionText(JsonElement definition) => definition.ValueKind switch
+    {
+        JsonValueKind.Object => definition.GetRawText(),
+        JsonValueKind.String => definition.GetString() is string s && s.TrimStart().StartsWith('{') ? s : null,
+        _ => null,
+    };
+
+    private static string MediaType(GeneratedFileKind kind) => kind switch
+    {
+        GeneratedFileKind.Manifest => "application/json",
+        GeneratedFileKind.Report => "text/plain",
+        GeneratedFileKind.Step => "model/step",
+        _ => "application/octet-stream",
+    };
+
+    private static string Issues(IReadOnlyList<Issue> issues) =>
+        issues.Count == 0 ? "" : "\n\n" + string.Join("\n", issues.Select(i => i.ToString()));
+
+    private static CallToolResult Text(string text) => new() { Content = [new TextContentBlock { Text = text }] };
+
+    private static CallToolResult Error(string text) => new() { IsError = true, Content = [new TextContentBlock { Text = text }] };
+}
