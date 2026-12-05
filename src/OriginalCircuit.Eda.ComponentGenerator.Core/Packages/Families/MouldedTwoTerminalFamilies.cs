@@ -87,7 +87,7 @@ public sealed class MouldedDiodeFamily : PackageFamily
             reader.WantTolerance(name);
         }
 
-        if (reader.Issues.HasErrors)
+        if (reader.Failed)
         {
             return null;
         }
@@ -174,7 +174,7 @@ public sealed class MouldedCapacitorFamily : PackageFamily
             reader.WantTolerance(name);
         }
 
-        if (reader.Issues.HasErrors)
+        if (reader.Failed)
         {
             return null;
         }
@@ -239,7 +239,7 @@ public sealed class MelfFamily : PackageFamily
         }
 
         bool polarised = reader.Bool("polarised");
-        if (reader.Issues.HasErrors)
+        if (reader.Failed)
         {
             return null;
         }

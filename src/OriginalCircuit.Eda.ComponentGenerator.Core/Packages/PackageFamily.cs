@@ -93,6 +93,7 @@ public abstract class PackageFamily
 public sealed class PackageReader
 {
     private readonly PackageFamily _family;
+    private readonly int _errorsBefore;
 
     internal PackageReader(PackageFamily family, PackageDefinition package, IssueList issues, string path)
     {
@@ -100,7 +101,11 @@ public sealed class PackageReader
         Package = package;
         Issues = issues;
         Path = path;
+        _errorsBefore = issues.All.Count(i => i.Severity == IssueSeverity.Error);
     }
+
+    /// <summary>Whether reading this package has reported an error (errors reported before it began do not count).</summary>
+    public bool Failed => Issues.All.Count(i => i.Severity == IssueSeverity.Error) > _errorsBefore;
 
     /// <summary>The definition being read.</summary>
     public PackageDefinition Package { get; }

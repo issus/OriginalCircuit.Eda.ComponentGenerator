@@ -117,7 +117,7 @@ public sealed class BgaFamily : PackageFamily
             reader.Issues.Error(reader.ParamPath("columns"), $"columns must be between 1 and {MaxSide}.");
         }
 
-        if (reader.Issues.HasErrors)
+        if (reader.Failed)
         {
             return null;
         }

@@ -68,7 +68,7 @@ public sealed class Sot89Family : PackageFamily
             return null;
         }
 
-        if (reader.Issues.HasErrors)
+        if (reader.Failed)
         {
             return null;
         }
@@ -175,7 +175,7 @@ public sealed class PowerTabFamily : PackageFamily
             return null;
         }
 
-        if (reader.Issues.HasErrors)
+        if (reader.Failed)
         {
             return null;
         }

@@ -98,6 +98,15 @@ public class BgaFamilyTests
     }
 
     [Fact]
+    public void Errors_elsewhere_in_the_definition_do_not_hide_the_package_checks()
+    {
+        var issues = new IssueList();
+        issues.Error("pins[0].role", "An earlier error.");
+        Assert.Null(new BgaFamily().Describe(Ufbga64("""{ "rows": 8, "columns": 8, "omit": ["I3"] }"""), issues));
+        Assert.Contains(issues.All, i => i.Path == "package.params.omit[0]");
+    }
+
+    [Fact]
     public void More_balls_than_pins_allowed_is_an_error()
     {
         (PackageGeometry? g, IssueList issues) = Describe(Ufbga64("""{ "rows": 70, "columns": 70 }""", ball: 0.3, pitch: 0.5, size: 36));

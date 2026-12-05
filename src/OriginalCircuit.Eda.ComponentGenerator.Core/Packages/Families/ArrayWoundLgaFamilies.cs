@@ -54,7 +54,7 @@ public sealed class ChipArrayFamily : PackageFamily
         }
 
         int perSide = QuadReading.Count(reader, "pinsPerSide", 1, 32);
-        if (perSide < 0 || reader.Issues.HasErrors)
+        if (perSide < 0 || reader.Failed)
         {
             return null;
         }
@@ -122,7 +122,7 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
             reader.WantTolerance(name);
         }
 
-        if (reader.Issues.HasErrors)
+        if (reader.Failed)
         {
             return null;
         }
@@ -191,7 +191,7 @@ public sealed class WoundInductorFamily : PackageFamily
             reader.WantTolerance(name);
         }
 
-        if (reader.Issues.HasErrors)
+        if (reader.Failed)
         {
             return null;
         }
@@ -269,7 +269,7 @@ public sealed class LgaFamily : PackageFamily
             return null;
         }
 
-        if (nd < 0 || reader.Issues.HasErrors)
+        if (nd < 0 || reader.Failed)
         {
             return null;
         }
