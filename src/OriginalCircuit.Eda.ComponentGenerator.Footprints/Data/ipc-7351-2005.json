@@ -1,0 +1,129 @@
+{
+  "id": "ipc-7351-2005",
+  "title": "IPC-7351, February 2005",
+  "verified": true,
+  "source": "IPC-7351 (February 2005), section 3.1.5, Tables 3-2 to 3-14. Values are [least (density level C), nominal (B), most (A)] in mm. 'outer' is the fillet that sets Z (the toe for outward leads, the heel for J and inward leads), 'inner' sets G, 'side' sets X. Rounding increments follow each table's round-off factor: 'two place even decimal, i.e. 1.00, 1.20, 1.40' = 0.2; 'one place decimal, i.e. 1.0, 1.1' = 0.1; 'two place decimal, i.e. 1.00, 1.05' = 0.05.",
+  "leadTypes": {
+    "gull-wing": {
+      "table": "3-2",
+      "description": "Flat ribbon L and gull-wing leads, pitch greater than 0.625 mm",
+      "outer": [0.15, 0.35, 0.55],
+      "inner": [0.25, 0.35, 0.45],
+      "side": [0.01, 0.03, 0.05],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.2, "inner": 0.2, "side": 0.05 },
+      "innerWhenLeadsUnderBody": [0.05, 0.15, 0.25],
+      "innerWhenLeadsUnderBodyNote": "Table 3-2 note 1: where Smin <= Amax use these heel goals, except where the terminal tolerance exceeds 0.5 mm."
+    },
+    "gull-wing-fine": {
+      "table": "3-3",
+      "description": "Flat ribbon L and gull-wing leads, pitch less than or equal to 0.625 mm",
+      "outer": [0.15, 0.35, 0.55],
+      "inner": [0.25, 0.35, 0.45],
+      "side": [-0.04, -0.02, 0.01],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.2, "inner": 0.1, "side": 0.05 },
+      "innerWhenLeadsUnderBody": [0.05, 0.15, 0.25],
+      "innerWhenLeadsUnderBodyNote": "Table 3-3 note 1: where Smin <= Amax use these heel goals, except where the terminal tolerance exceeds 0.5 mm."
+    },
+    "j-lead": {
+      "table": "3-4",
+      "description": "J leads",
+      "outer": [0.15, 0.35, 0.55],
+      "inner": [-0.30, -0.20, -0.10],
+      "side": [0.01, 0.03, 0.05],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.2, "inner": 0.2, "side": 0.05 }
+    },
+    "chip": {
+      "table": "3-5",
+      "description": "Rectangular or square-end components (capacitors and resistors) equal to or larger than 1608 (0603)",
+      "outer": [0.15, 0.35, 0.55],
+      "inner": [-0.05, -0.05, -0.05],
+      "side": [-0.05, 0.00, 0.05],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.2, "inner": 0.2, "side": 0.1 }
+    },
+    "chip-small": {
+      "table": "3-6",
+      "description": "Rectangular or square-end components (capacitors and resistors) smaller than 1608 (0603)",
+      "outer": [0.00, 0.10, 0.20],
+      "inner": [-0.05, -0.05, -0.05],
+      "side": [0.00, 0.00, 0.05],
+      "courtyard": [0.10, 0.15, 0.20],
+      "round": { "outer": 0.05, "inner": 0.05, "side": 0.05 }
+    },
+    "melf": {
+      "table": "3-7",
+      "description": "Cylindrical end cap terminations (MELF)",
+      "outer": [0.20, 0.40, 0.60],
+      "inner": [0.02, 0.10, 0.20],
+      "side": [0.01, 0.05, 0.10],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.2, "inner": 0.2, "side": 0.1 }
+    },
+    "bottom-only": {
+      "table": "3-8",
+      "description": "Bottom only terminations",
+      "outer": [0.15, 0.35, 0.55],
+      "inner": [0.25, 0.35, 0.45],
+      "side": [0.01, 0.03, 0.08],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.2, "inner": 0.1, "side": 0.05 }
+    },
+    "castellated": {
+      "table": "3-9",
+      "description": "Leadless chip carrier with castellated terminations",
+      "outer": [0.45, 0.55, 0.65],
+      "inner": [0.05, 0.15, 0.25],
+      "side": [-0.15, -0.05, 0.05],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.2, "inner": 0.2, "side": 0.05 }
+    },
+    "butt": {
+      "table": "3-10",
+      "description": "Butt joints",
+      "outer": [0.60, 0.80, 1.00],
+      "inner": [0.60, 0.80, 1.00],
+      "side": [0.10, 0.20, 0.30],
+      "courtyard": [0.20, 0.80, 1.50],
+      "round": { "outer": 0.2, "inner": 0.1, "side": 0.05 }
+    },
+    "inward-l": {
+      "table": "3-11",
+      "description": "Inward flat ribbon L and gull-wing leads (tantalum capacitors)",
+      "outer": [0.20, 0.50, 0.80],
+      "inner": [0.07, 0.15, 0.25],
+      "side": [-0.10, -0.05, 0.01],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.2, "inner": 0.2, "side": 0.1 }
+    },
+    "flat-lug": {
+      "table": "3-12",
+      "description": "Flat lug leads",
+      "outer": [0.15, 0.35, 0.55],
+      "inner": [0.25, 0.35, 0.45],
+      "side": [-0.04, 0.01, 0.05],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.2, "inner": 0.1, "side": 0.05 }
+    },
+    "flat-no-lead": {
+      "table": "3-13",
+      "description": "Flat, no lead (QFN)",
+      "outer": [0.20, 0.30, 0.40],
+      "inner": [0.00, 0.00, 0.00],
+      "side": [-0.04, -0.04, -0.04],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.05, "inner": 0.05, "side": 0.05 }
+    },
+    "son": {
+      "table": "3-14",
+      "description": "Small outline (SO), no-lead (SON, DFN)",
+      "outer": [0.20, 0.30, 0.40],
+      "inner": [0.00, 0.00, 0.00],
+      "side": [-0.04, -0.04, -0.04],
+      "courtyard": [0.10, 0.25, 0.50],
+      "round": { "outer": 0.05, "inner": 0.05, "side": 0.05 }
+    }
+  }
+}

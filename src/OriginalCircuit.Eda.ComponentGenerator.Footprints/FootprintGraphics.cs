@@ -1,0 +1,225 @@
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Footprints;
+
+/// <summary>
+/// Draws a footprint's non-copper graphics from its package and pads, in IPC zero orientation:
+/// silkscreen outline clear of the pads with a pin-1 dot, assembly outline with a pin-1 chamfer
+/// and the reference designator, courtyard, component outline and component centre mark.
+/// </summary>
+public static class FootprintGraphics
+{
+    /// <summary>Draws the graphics.</summary>
+    /// <param name="package">The package.</param>
+    /// <param name="pads">The pads (silkscreen is kept clear of them; the courtyard encloses them).</param>
+    /// <param name="courtyardExcess">The courtyard excess around the body and pads.</param>
+    /// <param name="style">The footprint style.</param>
+    public static IReadOnlyList<FootprintGraphic> Draw(PackageGeometry package, IReadOnlyList<Pad> pads, double courtyardExcess, FootprintStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        ArgumentNullException.ThrowIfNull(pads);
+        ArgumentNullException.ThrowIfNull(style);
+        var graphics = new List<FootprintGraphic>();
+        graphics.AddRange(Silkscreen(package, pads, style));
+        graphics.AddRange(Assembly(package, style));
+        graphics.AddRange(Courtyard(package, pads, courtyardExcess, style));
+        graphics.AddRange(Closed(FootprintLayer.TopComponentOutline, BodyOutline(package), style.ComponentOutlineLineWidth));
+        graphics.AddRange(Centroid(package, style));
+        return graphics;
+    }
+
+    /// <summary>The body outline seen from above (nominal).</summary>
+    public static IReadOnlyList<Vec2> BodyOutline(PackageGeometry package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Outline ?? package.BodyRect.Corners;
+    }
+
+    /// <summary>The courtyard rectangle: the body and pads, grown by the excess and moved out to the courtyard grid.</summary>
+    public static Rect2 CourtyardRect(PackageGeometry package, IReadOnlyList<Pad> pads, double excess, FootprintStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        ArgumentNullException.ThrowIfNull(pads);
+        ArgumentNullException.ThrowIfNull(style);
+        Rect2 extent = pads.Aggregate(package.BodyMaxRect, (r, p) => r.Union(p.Bounds));
+        return extent.Inflate(excess).SnapOutward(style.CourtyardGrid);
+    }
+
+    private static IEnumerable<FootprintGraphic> Courtyard(PackageGeometry package, IReadOnlyList<Pad> pads, double excess, FootprintStyle style) =>
+        Closed(FootprintLayer.TopCourtyard, CourtyardRect(package, pads, excess, style).Corners, style.CourtyardLineWidth);
+
+    private static IEnumerable<FootprintGraphic> Centroid(PackageGeometry package, FootprintStyle style)
+    {
+        Rect2 body = package.BodyRect;
+        double half = Snap.Clean(Math.Min(style.CentroidMaxHalfLength, Math.Min(body.Width, body.Height) / 4));
+        double w = style.CentroidLineWidth;
+        yield return new FootprintLine(FootprintLayer.TopComponentCenter, new Vec2(-half, 0), new Vec2(half, 0), w);
+        yield return new FootprintLine(FootprintLayer.TopComponentCenter, new Vec2(0, -half), new Vec2(0, half), w);
+    }
+
+    private static IEnumerable<FootprintGraphic> Assembly(PackageGeometry package, FootprintStyle style)
+    {
+        Rect2 body = package.BodyRect;
+        IReadOnlyList<Vec2> outline = BodyOutline(package);
+        if (package.Polarised && package.Outline is null)
+        {
+            // Pin 1 is at the top left in IPC zero orientation: chamfer that corner.
+            double c = Snap.Clean(Math.Min(style.AssemblyPin1ChamferMax, style.AssemblyPin1ChamferRatio * Math.Min(body.Width, body.Height)));
+            outline =
+            [
+                new Vec2(body.Min.X, body.Max.Y - c), body.Min, new Vec2(body.Max.X, body.Min.Y), body.Max, new Vec2(body.Min.X + c, body.Max.Y),
+            ];
+        }
+
+        foreach (FootprintGraphic g in Closed(FootprintLayer.TopAssembly, outline, style.AssemblyLineWidth))
+        {
+            yield return g;
+        }
+
+        // Size the designator to the body: up to four characters along its longer side.
+        bool vertical = body.Height > body.Width * 1.2;
+        double along = vertical ? body.Height : body.Width, across = vertical ? body.Width : body.Height;
+        double height = Math.Min(across * 0.6, along / (4 * 0.75));
+        height = Snap.Down(Math.Clamp(height, style.AssemblyTextMinHeight, style.AssemblyTextMaxHeight), 0.05);
+        double stroke = Snap.Clean(Math.Max(0.05, Snap.Nearest(height * style.AssemblyTextStrokeRatio, 0.01)));
+        yield return new FootprintText(FootprintLayer.TopAssembly, FootprintText.DesignatorText, Vec2.Zero, height, stroke)
+        {
+            Rotation = vertical ? 90 : 0,
+        };
+    }
+
+    private static IEnumerable<FootprintGraphic> Silkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style)
+    {
+        double w = style.SilkscreenLineWidth;
+        List<Rect2> keepouts = pads.Select(p => p.Bounds.Inflate(style.SilkscreenToPadClearance + (w / 2))).ToList();
+
+        // Draw just outside the largest body so the ink does not sit on the part.
+        Rect2 outline = package.BodyMaxRect.Inflate(w / 2);
+        IReadOnlyList<Vec2> corners = outline.Corners;
+        for (int i = 0; i < corners.Count; i++)
+        {
+            foreach ((Vec2 a, Vec2 b) in Clip(corners[i], corners[(i + 1) % corners.Count], keepouts, style.SilkscreenMinSegment))
+            {
+                yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(a), Clean(b), w);
+            }
+        }
+
+        if (package.Polarised && pads.FirstOrDefault(p => p.Designator == "1") is Pad pin1)
+        {
+            yield return Pin1Dot(package, pin1, keepouts, style);
+        }
+    }
+
+    /// <summary>
+    /// The pin-1 dot: beyond pin 1's pad, on the pad's outward side, clear of every pad. A dot is
+    /// an arc of half its radius drawn with a stroke as wide as its radius.
+    /// </summary>
+    private static FootprintArc Pin1Dot(PackageGeometry package, Pad pin1, IReadOnlyList<Rect2> keepouts, FootprintStyle style)
+    {
+        double r = style.SilkscreenPin1DotDiameter / 2;
+        LeadRow? row = package.AllLeads.Where(x => x.Lead.Designator == "1").Select(x => x.Row).FirstOrDefault();
+        Vec2 outward = row?.Side.Outward() ?? new Vec2(-1, 0);
+        Rect2 b = pin1.Bounds;
+        double reach = Math.Abs(outward.X) > 0 ? b.Width / 2 : b.Height / 2;
+        Vec2 centre = pin1.Centre + (outward * (reach + style.SilkscreenToPadClearance + r));
+
+        // Keep moving outward if a neighbouring keepout still covers the dot.
+        for (int i = 0; i < 20 && keepouts.Any(k => k.Inflate(r).Contains(centre)); i++)
+        {
+            centre += outward * 0.05;
+        }
+
+        return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(centre), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
+    }
+
+    private static IEnumerable<FootprintGraphic> Closed(FootprintLayer layer, IReadOnlyList<Vec2> points, double width)
+    {
+        for (int i = 0; i < points.Count; i++)
+        {
+            yield return new FootprintLine(layer, Clean(points[i]), Clean(points[(i + 1) % points.Count]), width);
+        }
+    }
+
+    /// <summary>The parts of segment a–b outside every keepout rectangle, at least <paramref name="minLength"/> long.</summary>
+    public static IEnumerable<(Vec2 A, Vec2 B)> Clip(Vec2 a, Vec2 b, IReadOnlyList<Rect2> keepouts, double minLength)
+    {
+        ArgumentNullException.ThrowIfNull(keepouts);
+        var free = new List<(double T0, double T1)> { (0, 1) };
+        Vec2 d = b - a;
+        foreach (Rect2 k in keepouts)
+        {
+            if (Inside(a, d, k) is not (double t0, double t1))
+            {
+                continue;
+            }
+
+            var next = new List<(double, double)>();
+            foreach ((double f0, double f1) in free)
+            {
+                if (t1 <= f0 || t0 >= f1)
+                {
+                    next.Add((f0, f1));
+                    continue;
+                }
+
+                if (t0 > f0)
+                {
+                    next.Add((f0, t0));
+                }
+
+                if (t1 < f1)
+                {
+                    next.Add((t1, f1));
+                }
+            }
+
+            free = next;
+        }
+
+        double length = d.Length;
+        foreach ((double t0, double t1) in free)
+        {
+            if ((t1 - t0) * length >= minLength - 1e-9)
+            {
+                yield return (a + (d * t0), a + (d * t1));
+            }
+        }
+    }
+
+    /// <summary>Liang–Barsky: the parameter range of a + t·d inside rectangle k, if any.</summary>
+    private static (double, double)? Inside(Vec2 a, Vec2 d, Rect2 k)
+    {
+        double t0 = 0, t1 = 1;
+        double[] p = [-d.X, d.X, -d.Y, d.Y];
+        double[] q = [a.X - k.Min.X, k.Max.X - a.X, a.Y - k.Min.Y, k.Max.Y - a.Y];
+        for (int i = 0; i < 4; i++)
+        {
+            if (Math.Abs(p[i]) < 1e-12)
+            {
+                if (q[i] <= 0)
+                {
+                    return null;
+                }
+
+                continue;
+            }
+
+            double t = q[i] / p[i];
+            if (p[i] < 0)
+            {
+                t0 = Math.Max(t0, t);
+            }
+            else
+            {
+                t1 = Math.Min(t1, t);
+            }
+        }
+
+        return t0 < t1 ? (t0, t1) : null;
+    }
+
+    private static Vec2 Clean(Vec2 v) => new(Snap.Clean(v.X), Snap.Clean(v.Y));
+}
