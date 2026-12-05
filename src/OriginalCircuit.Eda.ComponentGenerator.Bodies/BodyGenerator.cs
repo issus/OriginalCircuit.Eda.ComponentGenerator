@@ -1,3 +1,4 @@
+using System.Globalization;
 using OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Model;
@@ -71,7 +72,7 @@ public static class BodyGenerator
                 Math.Round(t.Position.X, 6),
                 Math.Round(t.Position.Y, 6))).ToList();
             var notes = new List<string>();
-            notes.AddRange(model.Report.Assumptions.Select(a => $"assumed {a}"));
+            notes.AddRange(model.Report.Assumptions.Select(a => $"assumed {a.Name} = {a.Used.ToString("0.####", CultureInfo.InvariantCulture)} mm{(a.Value.Note is string why ? $" ({why})" : "")}"));
             notes.AddRange(model.Report.Degradations.Select(d => $"simplified: {d}"));
             foreach (string w in model.Report.Warnings)
             {
