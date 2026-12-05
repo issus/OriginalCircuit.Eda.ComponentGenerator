@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["schlib"],
+  "part": { "manufacturer": "Texas Instruments", "partNumber": "TLV9002IDR", "description": "Dual 1 MHz rail-to-rail input and output op amp", "category": "Opamp" },
+  "pins": [
+    { "number": "1", "name": "OUT1" }, { "number": "2", "name": "IN1-" }, { "number": "3", "name": "IN1+" }, { "number": "4", "name": "V-" },
+    { "number": "5", "name": "IN2+" }, { "number": "6", "name": "IN2-" }, { "number": "7", "name": "OUT2" }, { "number": "8", "name": "V+" }
+  ],
+  "symbol": { "layout": "opamp", "footprint": "TI SOIC-8 D0008A" }
+}

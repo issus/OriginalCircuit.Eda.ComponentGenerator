@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["schlib"],
+  "part": { "manufacturer": "Texas Instruments", "partNumber": "SN74LVC1G08DBVR", "description": "Single 2-input positive-AND gate", "category": "Logic" },
+  "pins": [
+    { "number": "1", "name": "A" }, { "number": "2", "name": "B" }, { "number": "3", "name": "GND" }, { "number": "4", "name": "Y" }, { "number": "5", "name": "VCC" }
+  ],
+  "symbol": { "layout": "logic", "footprint": "TI SOT-23-5 DBV0005A" }
+}

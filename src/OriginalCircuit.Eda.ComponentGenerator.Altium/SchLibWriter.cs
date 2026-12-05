@@ -52,17 +52,34 @@ public static class SchLibWriter
 
         foreach (SymbolPart part in symbol.Parts)
         {
-            component.AddRectangle(new SchRectangle
+            if (part.Outline is { Count: >= 3 } outline)
             {
-                OwnerPartId = part.Id,
-                Corner1 = Point(part.Body.Min.X, part.Body.Min.Y),
-                Corner2 = Point(part.Body.Max.X, part.Body.Max.Y),
-                Color = BodyLineColour,
-                FillColor = BodyFillColour,
-                IsFilled = true,
-                IsTransparent = false,
-                UniqueId = ids.UniqueId($"body:{part.Id}"),
-            });
+                // An amplifier's triangle: a filled polygon in the body colours, the smallest line (v2 LMV358B).
+                PolygonBuilder builder = SchPolygon.Create().LineWidth(0).Color(BodyLineColour).FillColor(BodyFillColour).Filled().Transparent(false);
+                foreach (var v in outline)
+                {
+                    builder.AddVertex(Coord.FromMils(v.X), Coord.FromMils(v.Y));
+                }
+
+                SchPolygon polygon = builder.Build();
+                polygon.OwnerPartId = part.Id;
+                polygon.UniqueId = ids.UniqueId($"body:{part.Id}");
+                component.AddPolygon(polygon);
+            }
+            else
+            {
+                component.AddRectangle(new SchRectangle
+                {
+                    OwnerPartId = part.Id,
+                    Corner1 = Point(part.Body.Min.X, part.Body.Min.Y),
+                    Corner2 = Point(part.Body.Max.X, part.Body.Max.Y),
+                    Color = BodyLineColour,
+                    FillColor = BodyFillColour,
+                    IsFilled = true,
+                    IsTransparent = false,
+                    UniqueId = ids.UniqueId($"body:{part.Id}"),
+                });
+            }
 
             foreach (SymbolPin pin in part.Pins)
             {
@@ -77,6 +94,7 @@ public static class SchLibWriter
                     Orientation = Orientation(pin.Side),
                     ElectricalType = Electrical(pin.Electrical),
                     IsHidden = pin.Hidden,
+                    ShowName = pin.ShowName,
                     UniqueId = ids.UniqueId($"pin:{pin.Number}"),
                 };
                 p.Functions.AddRange(pin.Functions);

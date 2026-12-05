@@ -49,7 +49,28 @@ public static class SymbolGenerator
             return null;
         }
 
-        List<PlacedPin>? placed = Resolve(pins, style, issues, notes);
+        string layout = (definition.Symbol?.Layout ?? "auto").Trim().ToLowerInvariant();
+        if (layout is not ("auto" or "rectangle" or "logic" or "opamp" or "comparator"))
+        {
+            issues.Error("symbol.layout", $"Unknown layout '{definition.Symbol?.Layout}'. Layouts: auto, rectangle, logic, opamp, comparator.");
+            return null;
+        }
+
+        string prefix = definition.Symbol?.DesignatorPrefix is { Length: > 0 } given ? given : style.DefaultDesignatorPrefix;
+        var parameters = (definition.Part.Parameters ?? []).OrderBy(p => p.Key, StringComparer.Ordinal).ToList();
+        Symbol Make(IReadOnlyList<SymbolPart> parts) => new(name, prefix, style.Comment, parts)
+        {
+            Description = definition.Part.Description,
+            Parameters = parameters,
+        };
+
+        if (layout is "opamp" or "comparator")
+        {
+            IReadOnlyList<SymbolPart>? amplifier = AmplifierLayout.Generate(pins, style, issues, notes);
+            return amplifier is null ? null : new SymbolResult(Make(amplifier), notes);
+        }
+
+        List<PlacedPin>? placed = Resolve(pins, Enumerable.Range(0, pins.Count), style, issues, notes, logic: layout == "logic");
         if (placed is null)
         {
             return null;
@@ -68,26 +89,19 @@ public static class SymbolGenerator
         {
             // Hidden pins go on the first part, at its body edge.
             IEnumerable<PlacedPin> hidden = i == 0 ? placed.Where(p => p.Pin.Hidden) : [];
-            symbolParts.Add(Layout(i + 1, parts[i], hidden.ToList(), style));
+            symbolParts.Add(Layout(i + 1, parts[i], hidden.ToList(), style, channelRows: layout == "logic"));
         }
 
-        string prefix = definition.Symbol?.DesignatorPrefix is { Length: > 0 } given ? given : style.DefaultDesignatorPrefix;
-        var parameters = (definition.Part.Parameters ?? []).OrderBy(p => p.Key, StringComparer.Ordinal).ToList();
-        var symbol = new Symbol(name, prefix, style.Comment, symbolParts)
-        {
-            Description = definition.Part.Description,
-            Parameters = parameters,
-        };
-        return new SymbolResult(symbol, notes);
+        return new SymbolResult(Make(symbolParts), notes);
     }
 
     /// <summary>Gives each pin its role, drawn name and placement.</summary>
-    internal static List<PlacedPin>? Resolve(List<PinDefinition> pins, SymbolStyle style, IssueList issues, List<string> notes)
+    internal static List<PlacedPin>? Resolve(List<PinDefinition> pins, IEnumerable<int> indices, SymbolStyle style, IssueList issues, List<string> notes, bool logic = false)
     {
         var names = pins.Select(p => p.Name).ToList();
         var result = new List<PlacedPin>();
         bool ok = true;
-        for (int i = 0; i < pins.Count; i++)
+        foreach (int i in indices)
         {
             PinDefinition pin = pins[i];
             string path = $"pins[{i}]";
@@ -104,7 +118,7 @@ public static class SymbolGenerator
             }
             else
             {
-                Classification c = PinClassifier.Classify(pin.Name, names);
+                Classification c = PinClassifier.Classify(pin.Name, names, logic);
                 if (c.Role is null || c.Confidence < style.ClassifierMinConfidence)
                 {
                     issues.Error($"{path}.role", $"Pin {pin.Number} '{pin.Name}' has no role and cannot be classified from its name ({c.Reason}); give its role from the datasheet's pin description.");
@@ -256,18 +270,89 @@ public static class SymbolGenerator
         return (Block(ordered.Where(p => p.Zone != SymbolZone.Lower)), Block(ordered.Where(p => p.Zone == SymbolZone.Lower)));
     }
 
+    /// <summary>
+    /// The logic layout's columns (v2 draws multi-gate logic this way, e.g. MC74HC125): supplies
+    /// at the top, then each channel on its own rows, its inputs on the left level with its
+    /// outputs on the right, channels separated by a gap; grounds at the bottom as usual. A pin's
+    /// channel is its group, or else the number in its name (1A, A1 and 1Y are channel 1).
+    /// </summary>
+    internal static Dictionary<SymbolSide, (List<PlacedPin?> Top, List<PlacedPin?> Bottom)> ChannelColumns(List<PlacedPin> pins, int gap)
+    {
+        var left = new List<PlacedPin?>();
+        var right = new List<PlacedPin?>();
+        void Level()
+        {
+            while (left.Count < right.Count)
+            {
+                left.Add(null);
+            }
+
+            while (right.Count < left.Count)
+            {
+                right.Add(null);
+            }
+        }
+
+        void Block(IEnumerable<PlacedPin> block)
+        {
+            var b = block.ToList();
+            if (b.Count == 0)
+            {
+                return;
+            }
+
+            Level();
+            if (left.Count > 0)
+            {
+                left.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
+                right.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
+            }
+
+            left.AddRange(Order(b.Where(p => p.Side == SymbolSide.Left)));
+            right.AddRange(Order(b.Where(p => p.Side == SymbolSide.Right)));
+        }
+
+        var sides = pins.Where(p => p.Side is SymbolSide.Left or SymbolSide.Right).ToList();
+        Block(sides.Where(p => p.Zone == SymbolZone.Upper));
+        var middle = sides.Where(p => p.Zone == SymbolZone.Middle).ToList();
+        foreach (var channel in middle.GroupBy(Channel).OrderBy(g => g.Key, NaturalComparer.Instance))
+        {
+            Block(channel);
+        }
+
+        return new()
+        {
+            [SymbolSide.Left] = (left, Column(sides.Where(p => p.Side == SymbolSide.Left && p.Zone == SymbolZone.Lower), gap).Bottom),
+            [SymbolSide.Right] = (right, Column(sides.Where(p => p.Side == SymbolSide.Right && p.Zone == SymbolZone.Lower), gap).Bottom),
+        };
+    }
+
+    /// <summary>A logic pin's channel: its group, or the first number in its name.</summary>
+    internal static string Channel(PlacedPin p)
+    {
+        if (p.Pin.Group is { Length: > 0 } g)
+        {
+            return g;
+        }
+
+        string digits = new(p.Pin.Name.SkipWhile(c => !char.IsAsciiDigit(c)).TakeWhile(char.IsAsciiDigit).ToArray());
+        return digits;
+    }
+
     /// <summary>Lays out one part: rows on the pin pitch, body width from the measured names.</summary>
-    internal static SymbolPart Layout(int id, List<PlacedPin> pins, List<PlacedPin> hidden, SymbolStyle style)
+    internal static SymbolPart Layout(int id, List<PlacedPin> pins, List<PlacedPin> hidden, SymbolStyle style, bool channelRows = false)
     {
         double grid = style.GridMils, pitch = style.GridMils * style.PinPitchGrids, length = style.PinLengthMils;
         double em = style.FontSizePoints * style.FontEmMilsPerPoint;
         double TextWidth(string drawn) => TextMetrics.TimesNewRoman.Ems(PinNames.Plain(drawn)) * em;
 
-        var columns = new Dictionary<SymbolSide, (List<PlacedPin?> Top, List<PlacedPin?> Bottom)>
-        {
-            [SymbolSide.Left] = Column(pins.Where(p => p.Side == SymbolSide.Left), style.GroupGapSlots),
-            [SymbolSide.Right] = Column(pins.Where(p => p.Side == SymbolSide.Right), style.GroupGapSlots),
-        };
+        var columns = channelRows
+            ? ChannelColumns(pins, style.GroupGapSlots)
+            : new Dictionary<SymbolSide, (List<PlacedPin?> Top, List<PlacedPin?> Bottom)>
+            {
+                [SymbolSide.Left] = Column(pins.Where(p => p.Side == SymbolSide.Left), style.GroupGapSlots),
+                [SymbolSide.Right] = Column(pins.Where(p => p.Side == SymbolSide.Right), style.GroupGapSlots),
+            };
         int Height((List<PlacedPin?> Top, List<PlacedPin?> Bottom) c) => c.Top.Count + c.Bottom.Count + (c.Top.Count > 0 && c.Bottom.Count > 0 ? style.GroupGapSlots : 0);
         int rows = Math.Max(1, columns.Values.Max(Height));
 

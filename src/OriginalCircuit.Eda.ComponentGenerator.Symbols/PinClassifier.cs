@@ -40,7 +40,8 @@ public static partial class PinClassifier
         R(@"VSS_?\w+|GND_?\w+", "ground", 0.7),
         R(@"AGND\d*|VSSA|AVSS|GNDA|SGND|GND_?A|AGND_?\w+", "ground.analog", 0.95),
         R(@"PGND\d*|GND_?P|PWRGND|PWR_?GND|PGND_?\w+", "ground.power", 0.95),
-        R(@"VEE|V-|VNEG|VCC-|VSS-|VN", "power.negative", 0.9),
+        R(@"VEE|V-|VNEG|VCC-|VSS-|VN|-VS|VS-|-V|VEE\d|V_?NEG", "power.negative", 0.9),
+        R(@"\+VS|VS\+|\+V|VCC\+|VDD\+", "power.in", 0.9),
         R(@"EP|EPAD|E-PAD|PAD|THERMAL|THERMAL_?PAD|TAB|EXP|EXPOSED_?PAD|POWERPAD|DAP|GND_?PAD|PAD_?GND", "thermal", 0.9),
 
         // Power outputs and switch nodes.
@@ -115,13 +116,22 @@ public static partial class PinClassifier
     /// <summary>The rules' role ids (for tests that every rule's role exists).</summary>
     public static IEnumerable<string> RuleRoles => s_rules.Select(r => r.Role).Distinct();
 
-    /// <summary>Classifies one pin by name, given every pin name of the part for context.</summary>
-    public static Classification Classify(string name, IReadOnlyCollection<string> partNames)
+    /// <summary>
+    /// Classifies one pin by name, given every pin name of the part for context. For a logic part
+    /// (<paramref name="logic"/>) gate names are read as such: A to F, 1A, A2 are inputs, Y, Q, 2Y
+    /// outputs, OE an output enable.
+    /// </summary>
+    public static Classification Classify(string name, IReadOnlyCollection<string> partNames, bool logic = false)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(partNames);
         string n = PinNames.WithoutMarker(name).ToUpperInvariant();
         var names = partNames.Select(p => PinNames.WithoutMarker(p).ToUpperInvariant()).ToHashSet(StringComparer.Ordinal);
+
+        if (logic && Logic(n) is Classification gate)
+        {
+            return gate;
+        }
 
         if (Context(n, names) is Classification settled)
         {
@@ -151,6 +161,31 @@ public static partial class PinClassifier
 
         return new Classification(role, score, $"'{name}' matches {pattern}");
     }
+
+    /// <summary>Gate pin names on a logic part.</summary>
+    private static Classification? Logic(string n)
+    {
+        if (LogicInput().IsMatch(n))
+        {
+            return new("signal.in", 0.85, $"'{n}' is a gate input on a logic part");
+        }
+
+        if (LogicOutput().IsMatch(n))
+        {
+            return new("signal.out", 0.85, $"'{n}' is a gate output on a logic part");
+        }
+
+        return LogicEnable().IsMatch(n) ? new("control.other", 0.85, $"'{n}' is an output enable on a logic part") : null;
+    }
+
+    [GeneratedRegex(@"^[1-8]?[A-F][1-8]?$", RegexOptions.CultureInvariant)]
+    private static partial Regex LogicInput();
+
+    [GeneratedRegex(@"^[1-8]?(?:Y|Q|QN|QB)[1-8]?$", RegexOptions.CultureInvariant)]
+    private static partial Regex LogicOutput();
+
+    [GeneratedRegex(@"^[1-8]?(?:OE|G)[1-8]?$", RegexOptions.CultureInvariant)]
+    private static partial Regex LogicEnable();
 
     /// <summary>Names whose meaning depends on the part's other pins.</summary>
     private static Classification? Context(string n, HashSet<string> names)

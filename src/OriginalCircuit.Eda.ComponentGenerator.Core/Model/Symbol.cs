@@ -24,6 +24,9 @@ public sealed record SymbolPin(string Number, string Name, PinElectrical Electri
     /// <summary>The pin's description.</summary>
     public string? Description { get; init; }
 
+    /// <summary>Whether the pin name is drawn (v2 hides an amplifier output's name at the triangle's apex).</summary>
+    public bool ShowName { get; init; } = true;
+
     /// <summary>The electrical end of the pin, where a wire connects.</summary>
     public Vec2 HotSpot => Side switch
     {
@@ -38,7 +41,14 @@ public sealed record SymbolPin(string Number, string Name, PinElectrical Electri
 /// <param name="Id">The part number, from 1.</param>
 /// <param name="Body">The body rectangle.</param>
 /// <param name="Pins">The pins.</param>
-public sealed record SymbolPart(int Id, Rect2 Body, IReadOnlyList<SymbolPin> Pins);
+public sealed record SymbolPart(int Id, Rect2 Body, IReadOnlyList<SymbolPin> Pins)
+{
+    /// <summary>
+    /// The body outline when it is not the <see cref="Body"/> rectangle (an amplifier's triangle),
+    /// as a closed polygon; <see cref="Body"/> is then its bounding box.
+    /// </summary>
+    public IReadOnlyList<Vec2>? Outline { get; init; }
+}
 
 /// <summary>A schematic symbol, independent of any EDA format.</summary>
 /// <param name="Name">The symbol (library reference) name.</param>

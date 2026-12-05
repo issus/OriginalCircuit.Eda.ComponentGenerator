@@ -118,7 +118,8 @@ public static class AltiumTextDump
 
     private static void AppendOutline(StringBuilder sb, object item)
     {
-        PropertyInfo? outline = item.GetType().GetProperty("Outline", BindingFlags.Public | BindingFlags.Instance);
+        PropertyInfo? outline = item.GetType().GetProperty("Outline", BindingFlags.Public | BindingFlags.Instance)
+            ?? item.GetType().GetProperty("Vertices", BindingFlags.Public | BindingFlags.Instance);
         if (outline?.GetValue(item) is IEnumerable points)
         {
             sb.Append(" outline=[");

@@ -1,0 +1,16 @@
+SchLib components=1
+
+component AllPinCount=8 AreaColor=11599871 Color=128 Comment="=Part Number" ComponentType=Standard CurrentPartId=1 Description="Dual 1 MHz rail-to-rail input and output op amp" Designator=IC? DesignatorPrefix=IC? DisplayModeCount=1 LibReference="TI TLV9002IDR" LibraryPath=* Name="TI TLV9002IDR" OwnerPartId=-1 PartCount=2 PartIdLocked=True SheetPartFileName=* SourceLibraryName=* TargetFileName=*
+  pin Designator=1 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(10.16,0) Name=OUT1 Orientation=Right OwnerPartId=1 ShowDesignator=True
+  pin Designator=2 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(-5.08,-5.08) Name=- Orientation=Left OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=3 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(-5.08,5.08) Name=+ Orientation=Left OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=8 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=8.382 Location=(0,6.858) Name=V+ Orientation=Up OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=4 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=8.382 Location=(0,-6.858) Name=V- Orientation=Down OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=5 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(-5.08,5.08) Name=+ Orientation=Left OwnerPartId=2 ShowDesignator=True ShowName=True
+  pin Designator=6 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(-5.08,-5.08) Name=- Orientation=Left OwnerPartId=2 ShowDesignator=True ShowName=True
+  pin Designator=7 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(10.16,0) Name=OUT2 Orientation=Right OwnerPartId=2 ShowDesignator=True
+  polygon Color=128 FillColor=11599871 IsFilled=True IsNotAccessible=True OwnerPartId=1 outline=[(-5.08,10.16) (10.16,0) (-5.08,-10.16)]
+  polygon Color=128 FillColor=11599871 IndexInSheet=6 IsFilled=True IsNotAccessible=True OwnerPartId=2 outline=[(-5.08,10.16) (10.16,0) (-5.08,-10.16)]
+  parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 IsReadOnly=True IsVisible=True Justification=BottomLeft Location=(-5.08,11.43) Name=Designator NameIsReadOnly=True OwnerPartId=-1 ReadOnlyState=Name Value=IC?
+  parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 Justification=BottomLeft Location=(-5.08,-13.97) Name=Comment OwnerPartId=-1 ReadOnlyState=None Value="=Part Number"
+  implementation IndexInSheet=-1 IsCurrent=True ModelName="TI SOIC-8 D0008A" ModelType=PCBLIB OwnerIndex=13
