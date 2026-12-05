@@ -32,6 +32,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`aluminium-electrolytic`](#aluminium-electrolytic) | Aluminium electrolytic capacitor (V-chip) |
 | [`wound-inductor`](#wound-inductor) | Wire-wound power inductor |
 | [`lga`](#lga) | LGA (perimeter lands) |
+| [`bga`](#bga) | BGA (ball grid array) |
 
 ### chip-resistor
 
@@ -499,6 +500,29 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `ne` | integer | no | Lands on each of the top and bottom sides (0 for none) |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+
+### bga
+
+BGA (ball grid array). Ball grid arrays, including fine-pitch BGAs and wafer-level chip-scale packages (WLCSP, DSBGA). Read the drawing from above, with ball A1 at the top left: rows are lettered from the top down (A, B, C, … without I, O, Q, S, X and Z; then AA, AB, …) and columns numbered from the left. Give the full matrix (rows × columns) and list the empty places in omit.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along Y (the rows' direction, A to the last row) |
+| `E` | yes | Body width along X (the columns' direction) |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Ball height: from the seating plane to the package underside |
+| `b` | yes | Ball diameter |
+| `e` | yes | Ball pitch |
+| `eD` | no | Row pitch along Y, when it differs from e |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `rows` | integer | yes | Rows of balls in the full matrix (A, B, C, …) |
+| `columns` | integer | yes | Columns of balls in the full matrix (1, 2, 3, …) |
+| `omit` | string list | no | Empty ball places: names ("E5") or rectangles of places from one corner to the other ("D4:K11") |
+| `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level) One of: `moulded`, `wafer-level`. |
 
 ## Pin roles
 

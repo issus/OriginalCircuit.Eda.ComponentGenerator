@@ -76,6 +76,13 @@ public sealed class FootprintStyle
     /// <summary>The smallest copper gap between neighbouring pads; pad widths are reduced to keep it.</summary>
     public double MinPadSpacing { get; set; } = 0.20;
 
+    /// <summary>
+    /// The courtyard excess for area arrays (BGA) at each density level [least, nominal, most]. IPC-7351
+    /// (2005) gives none for area arrays; these are the other tables' values, and v2's BGA footprints
+    /// use 0.25 (nominal).
+    /// </summary>
+    public double[] AreaArrayCourtyard { get; set; } = [0.10, 0.25, 0.50];
+
     /// <summary>The smallest copper gap between lead pads and an exposed pad.</summary>
     public double MinExposedPadSpacing { get; set; } = 0.20;
 

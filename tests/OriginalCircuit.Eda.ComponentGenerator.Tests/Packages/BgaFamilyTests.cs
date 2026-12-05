@@ -1,0 +1,177 @@
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Footprints;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
+
+public class BgaFamilyTests
+{
+    /// <summary>ST UFBGA64 (A019): DS12232 Rev 5, Table 85.</summary>
+    internal static PackageDefinition Ufbga64(string parameters = """{ "rows": 8, "columns": 8 }""", double ball = 0.28, double pitch = 0.5, double size = 5.0) =>
+        PackageFamilyTests.Package("bga", new()
+        {
+            ["D"] = size, ["E"] = size, ["A"] = new Dimension(null, null, 0.6),
+            ["b"] = new Dimension(ball - 0.05, ball, ball + 0.05), ["e"] = pitch,
+        }, parameters);
+
+    private static (PackageGeometry? Geometry, IssueList Issues) Describe(PackageDefinition p)
+    {
+        var issues = new IssueList();
+        return (new BgaFamily().Describe(p, issues), issues);
+    }
+
+    [Theory]
+    [InlineData(0, "A")]
+    [InlineData(7, "H")]
+    [InlineData(8, "J")]
+    [InlineData(19, "Y")]
+    [InlineData(20, "AA")]
+    [InlineData(39, "AY")]
+    [InlineData(40, "BA")]
+    public void Rows_are_lettered_without_I_O_Q_S_X_and_Z(int index, string name)
+    {
+        // IPC-7351 (2005) §14.2.5 and JEDEC: the letters I, O, Q, S, X and Z are not used.
+        Assert.Equal(name, BgaFamily.RowName(index));
+        Assert.Equal(index, BgaFamily.RowIndex(name));
+    }
+
+    [Fact]
+    public void Ball_names_parse_to_row_and_column()
+    {
+        Assert.Equal((21, 11), BgaFamily.Parse("AB12"));
+        Assert.Equal((0, 0), BgaFamily.Parse("a1"));
+        Assert.Null(BgaFamily.Parse("I3"));
+        Assert.Null(BgaFamily.Parse("A0"));
+        Assert.Null(BgaFamily.Parse("12"));
+        Assert.Null(BgaFamily.Parse("A"));
+    }
+
+    [Fact]
+    public void A1_is_at_the_top_left_with_rows_down_and_columns_right()
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(Ufbga64());
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        BallGrid grid = g!.Grid!;
+        Assert.Equal(64, grid.Balls.Count);
+        Assert.Equal(new Vec2(-1.75, 1.75), grid.Balls.Single(b => b.Designator == "A1").Centre);
+        Assert.Equal(new Vec2(1.75, 1.75), grid.Balls.Single(b => b.Designator == "A8").Centre);
+        Assert.Equal(new Vec2(-1.75, 1.25), grid.Balls.Single(b => b.Designator == "B1").Centre);
+        Assert.Equal(new Vec2(1.75, -1.75), grid.Balls.Single(b => b.Designator == "H8").Centre);
+        Assert.Equal("A1", g.Pin1Designator);
+        Assert.Equal(new Vec2(-1.75, 1.75), g.Pin1Position);
+        Assert.Equal(5.0, g.BodyLength.Nominal);
+        Assert.Equal(0.6, g.Height);
+    }
+
+    [Fact]
+    public void Omit_takes_names_and_rectangles()
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(Ufbga64("""{ "rows": 8, "columns": 8, "omit": ["C3:F6", "H8"] }"""));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        var names = g!.Designators.ToHashSet();
+        Assert.Equal(64 - 16 - 1, names.Count);
+        Assert.DoesNotContain("C3", names);
+        Assert.DoesNotContain("F6", names);
+        Assert.DoesNotContain("H8", names);
+        Assert.Contains("B3", names);
+        Assert.Contains("G6", names);
+    }
+
+    [Theory]
+    [InlineData("""{ "rows": 8, "columns": 8, "omit": ["I3"] }""", "package.params.omit[0]")]
+    [InlineData("""{ "rows": 8, "columns": 8, "omit": ["J1"] }""", "package.params.omit[0]")]
+    [InlineData("""{ "rows": 8, "columns": 8, "omit": ["A1:H8"] }""", "package.params.omit")]
+    [InlineData("""{ "rows": 11, "columns": 8 }""", "package.params.rows")]
+    [InlineData("""{ "rows": 0, "columns": 8 }""", "package.params.rows")]
+    [InlineData("""{ "columns": 8 }""", "package.params.rows")]
+    public void Bad_grids_are_errors_at_their_path(string parameters, string path)
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(Ufbga64(parameters));
+        Assert.Null(g);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void More_balls_than_pins_allowed_is_an_error()
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(Ufbga64("""{ "rows": 70, "columns": 70 }""", ball: 0.3, pitch: 0.5, size: 36));
+        Assert.Null(g);
+        Assert.Contains(issues.All, i => i.Message.Contains("4096", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    // IPC-7351 (2005) Table 14-3 (nominal land) and Table 14-5 (land at LMC and MMC).
+    [InlineData(0.50, 1.0, 0.35, 0.40, 0.45)]
+    [InlineData(0.25, 0.4, 0.17, 0.20, 0.20)]
+    [InlineData(0.30, 0.5, 0.20, 0.25, 0.25)]
+    // Not listed: the nearest ball's reduction (0.30 mm, 20%) → 0.224 → 0.22, ±0.05 for the 0.1 mm MMC–LMC allowance.
+    [InlineData(0.28, 0.5, 0.17, 0.22, 0.27)]
+    public void Lands_follow_IPC_7351_tables_14_3_and_14_5(double ball, double pitch, double least, double nominal, double most)
+    {
+        PackageGeometry g = Describe(Ufbga64(ball: ball, pitch: pitch, size: (pitch * 8) + 1)).Geometry!;
+        var issues = new IssueList();
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(g, "BGA", null, Rotation.None, new StyleProfile(), issues);
+        Assert.False(issues.HasErrors);
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Equal([least, nominal, most], results.Select(r => r.Footprint.Pads[0].Width));
+        Assert.All(results, r => Assert.All(r.Footprint.Pads, p => Assert.Equal(PadShape.Circle, p.Shape)));
+        Assert.All(results, r => Assert.Equal(64, r.Footprint.Pads.Count));
+    }
+
+    [Fact]
+    public void Footprint_has_courtyard_and_pin_1_dot_outside_the_body()
+    {
+        PackageGeometry g = Describe(Ufbga64()).Geometry!;
+        var style = new StyleProfile();
+        Footprint n = FootprintGenerator.Generate(g, "BGA", null, Rotation.None, style, new IssueList())[1].Footprint;
+
+        // Courtyard: the 5 mm body grown by the 0.25 mm area-array excess (nominal).
+        var courtyard = n.On(FootprintLayer.TopCourtyard).Cast<FootprintLine>().SelectMany(l => new[] { l.Start, l.End }).ToList();
+        Assert.Equal(2.75, courtyard.Max(p => p.X), 6);
+        Assert.Equal(-2.75, courtyard.Min(p => p.Y), 6);
+
+        // The pin-1 dot is left of the body, level with row A.
+        FootprintArc dot = Assert.Single(n.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
+        Assert.True(dot.Centre.X < -2.5 - style.Footprint.SilkscreenLineWidth, $"dot at {dot.Centre}");
+        Assert.Equal(1.75, dot.Centre.Y, 6);
+    }
+
+    [Fact]
+    public void Manufacturer_lands_are_round_at_every_ball_and_close_lands_are_noted_not_warned()
+    {
+        // ST WLCSP25: Dpad 0.225 mm at 0.4 mm pitch (DS12232 Rev 5, Table 77) leaves 0.175 mm.
+        PackageGeometry g = Describe(Ufbga64("""{ "rows": 5, "columns": 5 }""", ball: 0.25, pitch: 0.4, size: 2.4)).Geometry!;
+        var issues = new IssueList();
+        var mfr = new ManufacturerLandPattern { PadWidth = 0.225 };
+        Footprint m = FootprintGenerator.Generate(g, "WLCSP", mfr, Rotation.None, new StyleProfile(), issues)[0].Footprint;
+        Assert.Equal(FootprintVariant.Manufacturer, m.Variant);
+        Assert.Equal(25, m.Pads.Count);
+        Assert.All(m.Pads, p => Assert.Equal((0.225, 0.225, PadShape.Circle), (p.Width, p.Height, p.Shape)));
+        Assert.DoesNotContain(issues.All, i => i.Severity != IssueSeverity.Info);
+        Assert.Contains(issues.All, i => i.Message.Contains("40 pairs", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Body_puts_a_terminal_under_every_ball()
+    {
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(Ufbga64("""{ "rows": 8, "columns": 8, "omit": ["D4:E5"] }"""), "BGA", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(60, body.Terminals.Count);
+        BodyTerminal a1 = body.Terminals.Single(t => t.Name == "A1");
+        Assert.Equal((-1.75, 1.75), (a1.X, a1.Y));
+        Assert.Equal(0.6, body.Height, 6);
+        Assert.Contains("mould", body.StepText, StringComparison.Ordinal);
+        Assert.Contains("substrate", body.StepText, StringComparison.Ordinal);
+
+        BodyResult wafer = BodyGenerator.Generate(Ufbga64("""{ "rows": 8, "columns": 8, "kind": "wafer-level" }"""), "WLCSP", new IssueList())!;
+        Assert.Contains("'die'", wafer.StepText, StringComparison.Ordinal);
+        Assert.DoesNotContain("substrate", wafer.StepText, StringComparison.Ordinal);
+    }
+}

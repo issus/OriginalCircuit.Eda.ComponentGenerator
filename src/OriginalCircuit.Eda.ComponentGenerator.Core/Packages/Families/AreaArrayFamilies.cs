@@ -1,0 +1,224 @@
+using System.Globalization;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
+
+/// <summary>
+/// Ball grid arrays (BGA, FBGA, WLCSP/DSBGA): balls in a full matrix of rows and columns, less
+/// any depopulated places. IPC zero orientation and naming follow IPC-7351 (2005) §14.2.5: A1 at
+/// the top left seen from above, rows lettered from the top down (skipping I, O, Q, S, X and Z,
+/// then AA, AB, …), columns numbered from left to right.
+/// </summary>
+public sealed class BgaFamily : PackageFamily
+{
+    /// <summary>The row letters, in order: IPC-7351 (2005) §14.2.5 omits I, O, Q, S, X and Z.</summary>
+    public const string RowLetters = "ABCDEFGHJKLMNPRTUVWY";
+
+    /// <summary>The largest number of rows or columns read.</summary>
+    public const int MaxSide = 100;
+
+    /// <inheritdoc/>
+    public override string Id => "bga";
+
+    /// <inheritdoc/>
+    public override string Title => "BGA (ball grid array)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Ball grid arrays, including fine-pitch BGAs and wafer-level chip-scale packages (WLCSP, DSBGA). Read the drawing from above, with ball A1 at the top left: " +
+        "rows are lettered from the top down (A, B, C, … without I, O, Q, S, X and Z; then AA, AB, …) and columns numbered from the left. " +
+        "Give the full matrix (rows × columns) and list the empty places in omit.";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("D", "Body length along Y (the rows' direction, A to the last row)"),
+        new("E", "Body width along X (the columns' direction)"),
+        new("A", "Seated height (maximum)"),
+        new("A1", "Ball height: from the seating plane to the package underside", Required: false),
+        new("b", "Ball diameter"),
+        new("e", "Ball pitch"),
+        new("eD", "Row pitch along Y, when it differs from e", Required: false),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("rows", ParameterType.Integer, "Rows of balls in the full matrix (A, B, C, …)", Required: true),
+        new("columns", ParameterType.Integer, "Columns of balls in the full matrix (1, 2, 3, …)", Required: true),
+        new("omit", ParameterType.StringList, "Empty ball places: names (\"E5\") or rectangles of places from one corner to the other (\"D4:K11\")"),
+        new("kind", ParameterType.String, "The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level)", Allowed: ["moulded", "wafer-level"]),
+    ];
+
+    /// <summary>The name of row <paramref name="index"/> (0 → A, 19 → Y, 20 → AA).</summary>
+    public static string RowName(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        int n = RowLetters.Length;
+        return index < n ? RowLetters[index].ToString() : RowName((index / n) - 1) + RowLetters[index % n];
+    }
+
+    /// <summary>The row index of a row name, or -1.</summary>
+    public static int RowIndex(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        int index = -1;
+        foreach (char c in name)
+        {
+            int i = RowLetters.IndexOf(char.ToUpperInvariant(c), StringComparison.Ordinal);
+            if (i < 0)
+            {
+                return -1;
+            }
+
+            index = ((index + 1) * RowLetters.Length) + i;
+        }
+
+        return index;
+    }
+
+    /// <summary>A ball name's row and column indexes, or null when it is not one.</summary>
+    public static (int Row, int Column)? Parse(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        string t = name.Trim();
+        int split = 0;
+        while (split < t.Length && char.IsLetter(t[split]))
+        {
+            split++;
+        }
+
+        if (split == 0 || split == t.Length || !int.TryParse(t[split..], NumberStyles.None, CultureInfo.InvariantCulture, out int column) || column < 1)
+        {
+            return null;
+        }
+
+        int row = RowIndex(t[..split]);
+        return row < 0 ? null : (row, column - 1);
+    }
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+        Dimension b = reader.Positive("b"), pitch = reader.Positive("e");
+        Dimension? rowPitch = reader.OptionalDim("eD");
+        Dimension? a1 = reader.OptionalDim("A1");
+        reader.WantTolerance("b");
+        int rows = reader.Int("rows", -1), columns = reader.Int("columns", -1);
+        if (rows is < 1 or > MaxSide)
+        {
+            reader.Issues.Error(reader.ParamPath("rows"), $"rows must be between 1 and {MaxSide}.");
+        }
+
+        if (columns is < 1 or > MaxSide)
+        {
+            reader.Issues.Error(reader.ParamPath("columns"), $"columns must be between 1 and {MaxSide}.");
+        }
+
+        if (reader.Issues.HasErrors)
+        {
+            return null;
+        }
+
+        double ex = pitch.Nominal, ey = rowPitch?.Nominal ?? pitch.Nominal;
+        if (((columns - 1) * ex) + b.Nominal > e.Nominal + 1e-9 || ((rows - 1) * ey) + b.Nominal > d.Nominal + 1e-9)
+        {
+            reader.Issues.Error(reader.ParamPath("rows"), $"{rows} rows × {columns} columns of {PackageReader.F(b.Nominal)} mm balls at {PackageReader.F(ex)} mm pitch do not fit the {PackageReader.F(e.Nominal)} × {PackageReader.F(d.Nominal)} mm body.");
+            return null;
+        }
+
+        if (b.Nominal >= Math.Min(ex, ey))
+        {
+            reader.Issues.Error(reader.DimPath("b"), "The balls are as wide as the pitch: check b and e.");
+            return null;
+        }
+
+        HashSet<(int, int)>? omitted = Omitted(reader, rows, columns);
+        if (omitted is null)
+        {
+            return null;
+        }
+
+        var balls = new List<GridBall>();
+        for (int r = 0; r < rows; r++)
+        {
+            for (int c = 0; c < columns; c++)
+            {
+                if (omitted.Contains((r, c)))
+                {
+                    continue;
+                }
+
+                // A1 at the top left: rows run down (−Y), columns right (+X), centred on the body.
+                var centre = new Vec2((c - ((columns - 1) / 2.0)) * ex, (((rows - 1) / 2.0) - r) * ey);
+                balls.Add(new GridBall(RowName(r) + (c + 1).ToString(CultureInfo.InvariantCulture), new Vec2(Math.Round(centre.X, 6), Math.Round(centre.Y, 6))));
+            }
+        }
+
+        if (balls.Count > Validation.DefinitionValidator.MaxPins)
+        {
+            reader.Issues.Error(reader.ParamPath("rows"), $"{balls.Count} balls: at most {Validation.DefinitionValidator.MaxPins} are supported.");
+            return null;
+        }
+
+        if (balls.Count == 0)
+        {
+            reader.Issues.Error(reader.ParamPath("omit"), "Every ball place is omitted.");
+            return null;
+        }
+
+        if (!balls.Any(x => x.Designator == "A1"))
+        {
+            reader.Issues.Warning(reader.ParamPath("omit"), "Ball A1 is omitted: the pin-1 mark is placed at the A1 corner.");
+        }
+
+        // The ball height, if the drawing gives it; otherwise a typical collapsed ball (recorded).
+        double ballHeight = a1?.Nominal ?? Math.Round(b.Nominal * 0.6, 3);
+        if (a1 is null)
+        {
+            reader.Issues.Info(reader.DimPath("A1"), $"No A1: the 3D model assumes balls {PackageReader.F(ballHeight)} mm high (0.6 × b).");
+        }
+
+        return new PackageGeometry(Id, e, d, a.Max, [])
+        {
+            Grid = new BallGrid(b, ex, ballHeight, balls) { RowPitch = ey },
+            Standoff = ballHeight,
+        };
+    }
+
+    private static HashSet<(int, int)>? Omitted(PackageReader reader, int rows, int columns)
+    {
+        var omitted = new HashSet<(int, int)>();
+        IReadOnlyList<string> list = reader.StringList("omit");
+        for (int i = 0; i < list.Count; i++)
+        {
+            string item = list[i];
+            string[] ends = item.Split(':', 2, StringSplitOptions.TrimEntries);
+            var a = Parse(ends[0]);
+            var b = ends.Length == 2 ? Parse(ends[1]) : a;
+            if (a is not (int r0, int c0) || b is not (int r1, int c1))
+            {
+                reader.Issues.Error($"{reader.ParamPath("omit")}[{i}]", $"'{item}' is not a ball name (\"E5\") or a rectangle of places (\"D4:K11\").");
+                return null;
+            }
+
+            if (Math.Max(r0, r1) >= rows || Math.Max(c0, c1) >= columns)
+            {
+                reader.Issues.Error($"{reader.ParamPath("omit")}[{i}]", $"'{item}' is outside the {rows} × {columns} matrix (last ball {RowName(rows - 1)}{columns}).");
+                return null;
+            }
+
+            for (int r = Math.Min(r0, r1); r <= Math.Max(r0, r1); r++)
+            {
+                for (int c = Math.Min(c0, c1); c <= Math.Max(c0, c1); c++)
+                {
+                    omitted.Add((r, c));
+                }
+            }
+        }
+
+        return omitted;
+    }
+}

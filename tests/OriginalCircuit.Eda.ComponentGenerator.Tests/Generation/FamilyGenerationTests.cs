@@ -109,6 +109,8 @@ public class FamilyGenerationTests
             ["D"] = Dimension.Tolerance(3.0, 0.1), ["E"] = Dimension.Tolerance(3.0, 0.1), ["A"] = new Dimension(null, null, 0.86), ["e"] = 0.5,
             ["b"] = Dimension.Tolerance(0.25, 0.05), ["L"] = Dimension.Tolerance(0.475, 0.05),
         }, """{ "nd": 4, "ne": 4 }"""),
+        ["bga"] = () => BgaFamilyTests.Ufbga64(),
+        ["bga-wafer-level"] = () => BgaFamilyTests.Ufbga64("""{ "rows": 8, "columns": 8, "omit": ["D4:E5"], "kind": "wafer-level" }"""),
     };
 
     [Fact]

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "STMicroelectronics",
+    "description": "UFBGA64 ultra thin fine pitch ball grid array, 5 x 5 mm, 0.5 mm pitch, 0.6 mm max height",
+    "category": "Leadless - BGA"
+  },
+  "package": {
+    "family": "bga",
+    "name": "UFBGA-64",
+    "code": "A019",
+    "footprintName": "STM UFBGA-64 A019",
+    "dims": {
+      "D": 5.0,
+      "E": 5.0,
+      "A": { "max": 0.6 },
+      "b": { "min": 0.23, "nom": 0.28, "max": 0.33 },
+      "e": 0.5
+    },
+    "params": { "rows": 8, "columns": 8 }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "ST DS12232 Rev 5, Table 86 UFBGA64 example of PCB design rules: Dpad 0.280 mm",
+      "padWidth": 0.28,
+      "shape": "circle"
+    }
+  },
+  "orientation": { "pin1": "top-left" }
+}

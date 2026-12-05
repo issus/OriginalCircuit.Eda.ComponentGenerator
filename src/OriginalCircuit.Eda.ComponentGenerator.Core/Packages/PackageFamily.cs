@@ -25,6 +25,9 @@ public enum ParameterType
 
     /// <summary>A list of whole numbers.</summary>
     IntegerList,
+
+    /// <summary>A list of strings.</summary>
+    StringList,
 }
 
 /// <summary>A non-dimension parameter a family reads.</summary>
@@ -256,6 +259,23 @@ public sealed class PackageReader
         }
 
         Issues.Error(ParamPath(name), $"{name} must be a list of whole numbers.");
+        return [];
+    }
+
+    /// <summary>A string-list parameter, or an empty list if absent.</summary>
+    public IReadOnlyList<string> StringList(string name)
+    {
+        if (Package.Params is null || !Package.Params.TryGetValue(name, out JsonElement e))
+        {
+            return [];
+        }
+
+        if (e.ValueKind == JsonValueKind.Array && e.EnumerateArray().All(x => x.ValueKind == JsonValueKind.String))
+        {
+            return e.EnumerateArray().Select(x => x.GetString()!).ToList();
+        }
+
+        Issues.Error(ParamPath(name), $"{name} must be a list of strings.");
         return [];
     }
 

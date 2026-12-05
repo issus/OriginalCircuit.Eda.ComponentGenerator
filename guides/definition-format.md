@@ -173,6 +173,35 @@ levels. The manufacturer pattern has no suffix. `footprintName` overrides the te
 
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model.
 
+### Ball grid arrays
+
+A `bga` package is a matrix of balls rather than rows of leads. Read the drawing from above,
+with ball A1 at the top left:
+
+- Rows are lettered from the top down (A, B, C, … without I, O, Q, S, X and Z; then AA, AB, …).
+- Columns are numbered from the left.
+- `E` is the body along X (across the columns) and `D` is the body along Y (down the rows). A
+  drawing may letter them the other way round, so check it against the top view.
+- `params.rows` and `params.columns` give the full matrix. `omit` lists the empty places, as
+  names (`"E5"`) or rectangles (`"D4:K11"`).
+- `kind: "wafer-level"` models a bare die (WLCSP, DSBGA) instead of a moulded package on a
+  substrate.
+
+```json
+"package": {
+  "family": "bga",
+  "name": "UFBGA-64",
+  "code": "A019",
+  "dims": { "D": 5.0, "E": 5.0, "A": { "max": 0.6 }, "b": { "min": 0.23, "nom": 0.28, "max": 0.33 }, "e": 0.5 },
+  "params": { "rows": 8, "columns": 8, "omit": ["D4:E5"] }
+}
+```
+
+The IPC lands are round, sized from the nominal ball diameter by IPC-7351 (2005) Tables 14-3
+and 14-5. The nominal level uses the nominal land. The least and most levels use the land at
+least and maximum material condition. IPC-7351 gives no courtyard for area arrays, so the
+profile supplies one (0.25 mm at the nominal level).
+
 ## landPatterns.manufacturer
 
 The datasheet's recommended land pattern becomes the footprint without a suffix, beside the
@@ -193,6 +222,10 @@ Uniform pads, the usual case:
   }
 }
 ```
+
+For a ball grid, `padWidth` alone is the land diameter (Dpad), placed at every ball:
+`{ "padWidth": 0.28 }`. See [`examples/st-ufbga64-a019.json`](../examples/st-ufbga64-a019.json)
+and [`examples/st-wlcsp25.json`](../examples/st-wlcsp25.json).
 
 `rowSpacing` is the centre-to-centre distance between the left and right pad rows (C), and
 `rowSpacingY` the distance between the top and bottom rows of a quad package. Explicit `pads`

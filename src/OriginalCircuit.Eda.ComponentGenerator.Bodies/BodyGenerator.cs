@@ -26,7 +26,7 @@ public sealed record BodyResult(string ModelName, string StepText, double Height
 public static class BodyGenerator
 {
     /// <summary>Whether a family has a body template.</summary>
-    public static bool Supports(string family) => TemplateFor(family) is not null;
+    public static bool Supports(string family) => TemplateFor(family) is not null || CustomFor(family) is not null;
 
     /// <summary>
     /// Builds the body. Template failures (dimensions the template rejects or cannot model) are
@@ -38,7 +38,8 @@ public static class BodyGenerator
         ArgumentNullException.ThrowIfNull(modelName);
         ArgumentNullException.ThrowIfNull(issues);
         Func<PackageDefinition, string, Palette, PackageTemplate>? factory = TemplateFor(package.Family);
-        if (factory is null)
+        Func<PackageDefinition, string, ComponentBuildOptions, ComponentModel>? custom = CustomFor(package.Family);
+        if (factory is null && custom is null)
         {
             issues.Error("package.family", $"No 3D body template for '{package.Family}'.");
             return null;
@@ -53,12 +54,11 @@ public static class BodyGenerator
         try
         {
             Palette palette = PaletteFor(package, issues);
-            PackageTemplate template = factory(package, modelName, palette);
             var options = new ComponentBuildOptions(
                 BuildVariant.Nominal,
                 package.Body?.Simplified == true ? DetailLevel.Simplified : DetailLevel.Full,
                 palette);
-            ComponentModel model = template.Build(options);
+            ComponentModel model = factory is not null ? factory(package, modelName, palette).Build(options) : custom!(package, modelName, options);
             string step = model.ToStep().ToText();
             string? padNumber = ExposedPadNumber(package);
             var terminals = model.Terminals.Select(t => new BodyTerminal(
@@ -109,6 +109,13 @@ public static class BodyGenerator
         "aluminium-electrolytic" => LeadedBodies.Electrolytic,
         "wound-inductor" => LeadedBodies.WoundInductor,
         "lga" => LeadedBodies.Lga,
+        _ => null,
+    };
+
+    /// <summary>Families the STEP library has no template for, built from primitives with its custom builder.</summary>
+    private static Func<PackageDefinition, string, ComponentBuildOptions, ComponentModel>? CustomFor(string family) => family switch
+    {
+        "bga" => AreaArrayBodies.Bga,
         _ => null,
     };
 

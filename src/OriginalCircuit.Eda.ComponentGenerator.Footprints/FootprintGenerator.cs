@@ -55,6 +55,10 @@ public static class FootprintGenerator
             IpcLandPattern pattern = IpcCalculator.Calculate(package, variant, style, data, issues);
             LandPattern lands = LandPatterns.FromIpc(package, pattern, style, issues);
             var notes = pattern.Rows.Select(r => $"{variant.Id()} {r.Row.Side.ToString().ToLowerInvariant()}: {r.Explanation}").ToList();
+            if (pattern.Grid is GridLand grid)
+            {
+                notes.Add($"{variant.Id()} balls: {grid.Explanation}; courtyard excess {pattern.CourtyardExcess} (area arrays: profile value, IPC-7351 gives none)");
+            }
             results.Add(Assemble(package, baseName, variant, lands, pattern.CourtyardExcess, rotation, profile, body, notes));
         }
 
@@ -76,27 +80,58 @@ public static class FootprintGenerator
         return new FootprintResult(footprint.Rotated(rotation), notes);
     }
 
+    private static bool IsRound(Pad p) => p.Shape == PadShape.Circle && Math.Abs(p.Width - p.Height) < 1e-9;
+
     private static void CheckClearances(IReadOnlyList<FootprintResult> results, FootprintStyle style, IssueList issues)
     {
         foreach (Footprint fp in results.Select(r => r.Footprint))
         {
-            IReadOnlyList<Pad> pads = fp.Pads;
+            // Sweep along X: once a pad starts clear of pad i, so do all after it (area arrays have thousands of pads).
+            List<(Pad Pad, int Index)> pads = [.. fp.Pads.Select((p, n) => (p, n)).OrderBy(x => x.p.Bounds.Min.X)];
+            int close = 0;
+            (Pad A, Pad B, double Gap)? closest = null;
             for (int i = 0; i < pads.Count; i++)
             {
-                for (int j = i + 1; j < pads.Count; j++)
+                for (int j = i + 1; j < pads.Count && pads[j].Pad.Bounds.Min.X - pads[i].Pad.Bounds.Max.X < style.MinPadSpacing; j++)
                 {
-                    if (pads[i].Designator == pads[j].Designator)
+                    (Pad first, Pad second) = pads[i].Index < pads[j].Index ? (pads[i].Pad, pads[j].Pad) : (pads[j].Pad, pads[i].Pad);
+                    if (first.Designator == second.Designator)
                     {
                         // Lands of one terminal (a lead and its tab) may touch.
                         continue;
                     }
 
-                    Rect2 a = pads[i].Bounds, b = pads[j].Bounds;
+                    Rect2 a = first.Bounds, b = second.Bounds;
                     double gap = Math.Max(Math.Max(b.Min.X - a.Max.X, a.Min.X - b.Max.X), Math.Max(b.Min.Y - a.Max.Y, a.Min.Y - b.Max.Y));
+                    if (IsRound(first) && IsRound(second))
+                    {
+                        // Round lands (area arrays): the true gap, so diagonal neighbours are not flagged by their bounding boxes.
+                        gap = (second.Centre - first.Centre).Length - ((first.Width + second.Width) / 2);
+                    }
                     if (gap < style.MinPadSpacing - 1e-6)
                     {
-                        issues.Warning("package", $"{fp.Name}: pads {pads[i].Designator} and {pads[j].Designator} are {Snap.Clean(gap)} mm apart, less than the {style.MinPadSpacing} mm minimum.");
+                        close++;
+                        if (closest is not { } c || gap < c.Gap - 1e-9)
+                        {
+                            closest = (first, second, gap);
+                        }
                     }
+                }
+            }
+
+            // One warning per footprint: an area array can have hundreds of close pairs.
+            if (closest is (Pad pa, Pad pb, double g))
+            {
+                string more = close > 1 ? $" ({close} pairs closer than the minimum)" : "";
+                // The manufacturer's own pattern is the datasheet's decision: noted, not a warning.
+                string message = $"{fp.Name}: pads {pa.Designator} and {pb.Designator} are {Snap.Clean(g)} mm apart, less than the {style.MinPadSpacing} mm minimum{more}.";
+                if (fp.Variant == FootprintVariant.Manufacturer)
+                {
+                    issues.Info("package", message);
+                }
+                else
+                {
+                    issues.Warning("package", message);
                 }
             }
         }

@@ -104,6 +104,11 @@ public sealed class DefinitionDraftTests
         Assert.Equal(3, (int)p["pinsPerSide"]!);
         Assert.Equal([5, 6], p["omit"]!.AsArray().Select(n => (int)n!));
         Assert.Equal("5, 6", d.Parameter("omit"));
+
+        d.SetFamily("bga");
+        Assert.Null(d.SetParameter("omit", ParameterType.StringList, "E5, D4:K11"));
+        Assert.Equal(["E5", "D4:K11"], Json(d)["package"]!["params"]!["omit"]!.AsArray().Select(n => (string)n!));
+        Assert.Equal("E5, D4:K11", d.Parameter("omit"));
     }
 
     [Fact]

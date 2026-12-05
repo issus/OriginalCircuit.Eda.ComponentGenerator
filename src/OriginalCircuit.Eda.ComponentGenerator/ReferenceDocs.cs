@@ -86,6 +86,7 @@ public static class ReferenceDocs
         ParameterType.Integer => "integer",
         ParameterType.String => "string",
         ParameterType.Boolean => "boolean",
+        ParameterType.StringList => "string list",
         _ => "integer list",
     };
 

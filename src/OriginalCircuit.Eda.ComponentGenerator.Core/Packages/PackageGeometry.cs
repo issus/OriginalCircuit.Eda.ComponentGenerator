@@ -131,6 +131,22 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
 /// <param name="Height">Its Y size (D2).</param>
 public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width, Dimension Height);
 
+/// <summary>A ball of a ball grid array.</summary>
+/// <param name="Designator">Its name: row letter(s) and column number ("A1", "AB12").</param>
+/// <param name="Centre">Its centre in IPC zero orientation (A1 at the top left).</param>
+public sealed record GridBall(string Designator, Vec2 Centre);
+
+/// <summary>An area array's balls, with the dimensions the land calculation needs.</summary>
+/// <param name="BallDiameter">The ball diameter (b).</param>
+/// <param name="Pitch">The ball pitch along X (e).</param>
+/// <param name="BallHeight">The ball height above the seating plane, to the package underside (A1).</param>
+/// <param name="Balls">The balls, row by row from A1.</param>
+public sealed record BallGrid(Dimension BallDiameter, double Pitch, double BallHeight, IReadOnlyList<GridBall> Balls)
+{
+    /// <summary>The row pitch along Y (default: <see cref="Pitch"/>).</summary>
+    public double RowPitch { get; init; } = Pitch;
+}
+
 /// <summary>
 /// A package as the footprint generator sees it, in IPC-7351 zero orientation with the origin at
 /// the body centre: the body's extents and every lead row's toleranced dimensions.
@@ -142,6 +158,9 @@ public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width,
 /// <param name="Rows">The lead rows.</param>
 public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimension BodyWidth, double Height, IReadOnlyList<LeadRow> Rows)
 {
+    /// <summary>The balls of an area array (BGA), whose terminals are not in rows; null otherwise.</summary>
+    public BallGrid? Grid { get; init; }
+
     /// <summary>The exposed pads.</summary>
     public IReadOnlyList<ExposedPad> ExposedPads { get; init; } = [];
 
@@ -168,6 +187,11 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     {
         get
         {
+            if (Grid is { Balls.Count: > 0 } grid)
+            {
+                return grid.Balls.FirstOrDefault(b => b.Designator == Pin1Designator)?.Centre ?? grid.Balls[0].Centre;
+            }
+
             (LeadRow row, Lead lead) = AllLeads.FirstOrDefault(x => x.Lead.Designator == "1");
             if (row is null)
             {
@@ -179,6 +203,9 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
         }
     }
 
-    /// <summary>Every pin number, leads then exposed pads.</summary>
-    public IEnumerable<string> Designators => AllLeads.Select(x => x.Lead.Designator).Concat(ExposedPads.Select(p => p.Designator));
+    /// <summary>Pin 1's number: "A1" for an area array, "1" otherwise.</summary>
+    public string Pin1Designator => Grid is null ? "1" : "A1";
+
+    /// <summary>Every pin number: leads, balls, then exposed pads.</summary>
+    public IEnumerable<string> Designators => AllLeads.Select(x => x.Lead.Designator).Concat(Grid?.Balls.Select(b => b.Designator) ?? []).Concat(ExposedPads.Select(p => p.Designator));
 }

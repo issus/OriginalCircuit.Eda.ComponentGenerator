@@ -29,6 +29,7 @@ public static class PackageFamilies
         new AluminiumElectrolyticFamily(),
         new WoundInductorFamily(),
         new LgaFamily(),
+        new BgaFamily(),
     ];
 
     private static readonly Dictionary<string, PackageFamily> s_byId = s_all.ToDictionary(f => f.Id, StringComparer.Ordinal);

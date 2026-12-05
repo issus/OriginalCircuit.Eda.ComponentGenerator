@@ -40,6 +40,12 @@ public static class LandPatterns
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(pattern);
         ArgumentNullException.ThrowIfNull(style);
+        if (pattern.Grid is GridLand gridLand && package.Grid is BallGrid grid)
+        {
+            // An area array: the same round land under every ball.
+            return new LandPattern([.. grid.Balls.Select(b => StyledPad(b.Designator, b.Centre, gridLand.Diameter, gridLand.Diameter, style, PadShape.Circle))], []);
+        }
+
         var pads = new List<Pad>();
         var trims = new List<string>();
         foreach (RowLand land in pattern.Rows)
@@ -202,7 +208,20 @@ public static class LandPatterns
         PadShape? shape = mfr.Shape is PadShapeName s ? ToShape(s) : null;
         var pads = new List<Pad>();
         bool uniform = mfr.PadLength is not null || mfr.PadWidth is not null || mfr.RowSpacing is not null;
-        if (uniform)
+        if (uniform && package.Grid is BallGrid grid)
+        {
+            // An area array: one land per ball, round unless a shape is given; no row spacing.
+            if (mfr.PadWidth is not double diameter || diameter <= 0)
+            {
+                issues.Error($"{path}.padWidth", "A ball grid's manufacturer land pattern needs padWidth (> 0), the land diameter.");
+            }
+            else
+            {
+                double height = mfr.PadLength is double pl && pl > 0 ? pl : diameter;
+                pads.AddRange(grid.Balls.Select(b => StyledPad(b.Designator, b.Centre, diameter, height, style, shape ?? PadShape.Circle, mfr.CornerRatio)));
+            }
+        }
+        else if (uniform)
         {
             if (mfr.PadLength is not double length || length <= 0)
             {

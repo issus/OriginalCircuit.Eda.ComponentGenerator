@@ -101,7 +101,7 @@ public class ExampleTests
         PcbLibrary library = await ReadPcbLibAsync(result);
         foreach (PcbComponent c in library.Components.Cast<PcbComponent>())
         {
-            var pad = (PcbPad)c.Pads.Single(p => p.Designator == "1");
+            var pad = (PcbPad)c.Pads.Single(p => p.Designator is "1" or "A1");
             double x = pad.Location.X.ToMm(), y = pad.Location.Y.ToMm();
             switch (pin1)
             {

@@ -125,5 +125,17 @@
       "courtyard": [0.10, 0.25, 0.50],
       "round": { "outer": 0.05, "inner": 0.05, "side": 0.05 }
     }
-  }
+  },
+  "ballLandsSource": "IPC-7351 (February 2005) section 14.4: Table 14-3 (land approximation: reduction from the nominal ball diameter, nominal land diameter) and Table 14-5 (land size at maximum and least material condition). The note on land pattern naming suffixes (section 3) says BGAs are listed at the nominal density level only; the most and least density levels here use the land sizes at MMC and LMC. Section 14.4.1: the manufacturing allowance between MMC and LMC land sizes is 0.1 mm.",
+  "ballLands": [
+    { "ball": 0.75, "reduction": 0.25, "land": 0.55, "landMmc": 0.60, "landLmc": 0.50 },
+    { "ball": 0.60, "reduction": 0.25, "land": 0.45, "landMmc": 0.50, "landLmc": 0.40 },
+    { "ball": 0.50, "reduction": 0.20, "land": 0.40, "landMmc": 0.45, "landLmc": 0.35 },
+    { "ball": 0.45, "reduction": 0.20, "land": 0.35, "landMmc": 0.40, "landLmc": 0.30 },
+    { "ball": 0.40, "reduction": 0.20, "land": 0.30, "landMmc": 0.35, "landLmc": 0.25 },
+    { "ball": 0.30, "reduction": 0.20, "land": 0.25, "landMmc": 0.25, "landLmc": 0.20 },
+    { "ball": 0.25, "reduction": 0.20, "land": 0.20, "landMmc": 0.20, "landLmc": 0.17 },
+    { "ball": 0.20, "reduction": 0.20, "land": 0.15, "landMmc": 0.15, "landLmc": 0.12 },
+    { "ball": 0.15, "reduction": 0.20, "land": 0.10, "landMmc": 0.10, "landLmc": 0.08 }
+  ]
 }

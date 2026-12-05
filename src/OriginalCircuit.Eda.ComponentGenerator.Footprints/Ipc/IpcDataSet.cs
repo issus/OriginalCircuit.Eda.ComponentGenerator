@@ -49,6 +49,25 @@ public sealed class IpcLeadTypeData
     public string? InnerWhenLeadsUnderBodyNote { get; set; }
 }
 
+/// <summary>A ball grid array land size row: the land for a nominal ball diameter.</summary>
+public sealed class IpcBallLand
+{
+    /// <summary>The nominal ball diameter.</summary>
+    public double Ball { get; set; }
+
+    /// <summary>The land's reduction from the nominal ball diameter (0.25 = 25%).</summary>
+    public double Reduction { get; set; }
+
+    /// <summary>The nominal land diameter.</summary>
+    public double Land { get; set; }
+
+    /// <summary>The land diameter at maximum material condition.</summary>
+    public double LandMmc { get; set; }
+
+    /// <summary>The land diameter at least material condition.</summary>
+    public double LandLmc { get; set; }
+}
+
 /// <summary>
 /// A revision of IPC-7351's solder fillet tables, loaded from a data file, with where every value
 /// came from. Adding a revision is adding a data file.
@@ -71,6 +90,12 @@ public sealed class IpcDataSet
 
     /// <summary>The fillet goals by lead type key.</summary>
     public Dictionary<string, IpcLeadTypeData> LeadTypes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Where the ball grid land sizes came from.</summary>
+    public string BallLandsSource { get; set; } = "";
+
+    /// <summary>Ball grid array land sizes by nominal ball diameter, largest ball first.</summary>
+    public List<IpcBallLand> BallLands { get; set; } = [];
 
     /// <summary>IPC-7351 (February 2005).</summary>
     public static IpcDataSet Ipc7351_2005 => s_ipc7351_2005.Value;

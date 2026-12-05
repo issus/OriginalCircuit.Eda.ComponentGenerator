@@ -187,7 +187,7 @@ public sealed class DefinitionDraft
     /// <summary>A package parameter as text (an integer list as "1, 5").</summary>
     public string Parameter(string name) => Object("package")?["params"]?[name] switch
     {
-        JsonArray a => string.Join(", ", a.Select(n => n?.ToJsonString())),
+        JsonArray a => string.Join(", ", a.Select(n => n is JsonValue s && s.GetValueKind() == JsonValueKind.String ? s.GetValue<string>() : n?.ToJsonString())),
         JsonValue v when v.GetValueKind() == JsonValueKind.String => v.GetValue<string>(),
         JsonNode n => n.ToJsonString(),
         null => "",
@@ -235,6 +235,9 @@ public sealed class DefinitionDraft
                 }
 
                 value = list;
+                break;
+            case Packages.ParameterType.StringList:
+                value = new JsonArray([.. text.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries).Select(s => (JsonNode)JsonValue.Create(s.Trim())!)]);
                 break;
             default:
                 value = text.Trim();

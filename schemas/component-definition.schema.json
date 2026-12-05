@@ -104,7 +104,8 @@
             "chip-array",
             "aluminium-electrolytic",
             "wound-inductor",
-            "lga"
+            "lga",
+            "bga"
           ]
         },
         "name": {
@@ -1967,6 +1968,98 @@
                 "additionalProperties": false,
                 "required": [
                   "nd"
+                ]
+              }
+            },
+            "required": [
+              "params"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "bga"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Ball grid arrays, including fine-pitch BGAs and wafer-level chip-scale packages (WLCSP, DSBGA). Read the drawing from above, with ball A1 at the top left: rows are lettered from the top down (A, B, C, … without I, O, Q, S, X and Z; then AA, AB, …) and columns numbered from the left. Give the full matrix (rows × columns) and list the empty places in omit.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body length along Y (the rows' direction, A to the last row)"
+                  },
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body width along X (the columns' direction)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Seated height (maximum)"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Ball height: from the seating plane to the package underside"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Ball diameter"
+                  },
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Ball pitch"
+                  },
+                  "eD": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Row pitch along Y, when it differs from e"
+                  }
+                },
+                "required": [
+                  "D",
+                  "E",
+                  "A",
+                  "b",
+                  "e"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "rows": {
+                    "type": "integer",
+                    "description": "Rows of balls in the full matrix (A, B, C, …)"
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "description": "Columns of balls in the full matrix (1, 2, 3, …)"
+                  },
+                  "omit": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Empty ball places: names (\"E5\") or rectangles of places from one corner to the other (\"D4:K11\")"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level)",
+                    "enum": [
+                      "moulded",
+                      "wafer-level"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "rows",
+                  "columns"
                 ]
               }
             },

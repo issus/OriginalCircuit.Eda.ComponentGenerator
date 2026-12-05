@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "STMicroelectronics",
+    "description": "WLCSP25 wafer level chip scale package, 2.30 x 2.48 mm, 0.4 mm pitch",
+    "category": "Leadless - BGA"
+  },
+  "package": {
+    "family": "bga",
+    "name": "WLCSP-25",
+    "code": "A06J",
+    "footprintName": "STM WLCSP-25 A06J",
+    "dims": {
+      "D": { "min": 2.46, "nom": 2.48, "max": 2.5 },
+      "E": { "min": 2.28, "nom": 2.3, "max": 2.32 },
+      "A": { "max": 0.59 },
+      "A1": 0.18,
+      "b": { "min": 0.22, "nom": 0.25, "max": 0.28 },
+      "e": 0.4
+    },
+    "params": { "rows": 5, "columns": 5, "kind": "wafer-level" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "ST DS12232 Rev 5, Table 77 WLCSP25 recommended PCB design rules: Dpad 0.225 mm",
+      "padWidth": 0.225,
+      "shape": "circle"
+    }
+  },
+  "orientation": { "pin1": "top-left" }
+}

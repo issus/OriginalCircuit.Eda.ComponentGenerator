@@ -130,7 +130,15 @@ public static class FootprintGraphics
             }
         }
 
-        if (package.Polarised && !IsTwoTerminal(package) && pads.FirstOrDefault(p => p.Designator == "1") is Pad pin1)
+        if (package.Grid is not null)
+        {
+            // An area array's A1 is under the body: mark its corner outside the outline, level with row A.
+            double r = style.SilkscreenPin1DotDiameter / 2;
+            Rect2 body = package.BodyMaxRect;
+            var centre = new Vec2(body.Min.X - w - style.SilkscreenToPadClearance - r, package.Pin1Position.Y);
+            yield return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(centre), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
+        }
+        else if (package.Polarised && !IsTwoTerminal(package) && pads.FirstOrDefault(p => p.Designator == "1") is Pad pin1)
         {
             yield return Pin1Dot(package, pin1, keepouts, style);
         }

@@ -141,7 +141,7 @@
                                     }
                                     else
                                     {
-                                        <input value="@_draft.Parameter(p.Name)" placeholder="@(p.Type == ParameterType.IntegerList ? "5, 6" : "")" @onchange="e => SetParameter(p, e.Value as string)" />
+                                        <input value="@_draft.Parameter(p.Name)" placeholder='@(p.Type == ParameterType.IntegerList ? "5, 6" : p.Type == ParameterType.StringList ? "E5, D4:K11" : "")' @onchange="e => SetParameter(p, e.Value as string)" />
                                     }
                                     <small>@p.Description</small>
                                 </label>

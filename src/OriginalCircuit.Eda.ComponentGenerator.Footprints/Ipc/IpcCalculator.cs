@@ -27,7 +27,16 @@ public sealed record RowLand(LeadRow Row, double Inner, double Outer, IReadOnlyD
 /// <param name="Variant">The density level.</param>
 /// <param name="Rows">The lands, one entry per lead row.</param>
 /// <param name="CourtyardExcess">The courtyard excess the lead types call for (the largest of the rows).</param>
-public sealed record IpcLandPattern(FootprintVariant Variant, IReadOnlyList<RowLand> Rows, double CourtyardExcess);
+public sealed record IpcLandPattern(FootprintVariant Variant, IReadOnlyList<RowLand> Rows, double CourtyardExcess)
+{
+    /// <summary>An area array's land, the same for every ball; null for a package with lead rows.</summary>
+    public GridLand? Grid { get; init; }
+}
+
+/// <summary>An area array's land: one round land per ball.</summary>
+/// <param name="Diameter">The land diameter.</param>
+/// <param name="Explanation">How it was found, for the report.</param>
+public sealed record GridLand(double Diameter, string Explanation);
 
 /// <summary>
 /// The IPC-7351 land pattern calculation (§3.1.5): from the package's toleranced dimensions and
@@ -59,6 +68,12 @@ public static class IpcCalculator
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(issues);
         int level = IpcDataSet.Index(variant);
+        if (package.Grid is BallGrid grid)
+        {
+            double excess = style.AreaArrayCourtyard[level];
+            return new IpcLandPattern(variant, [], excess) { Grid = BallLand(grid, level, data, issues) };
+        }
+
         double f = style.FabricationTolerance, p = style.PlacementTolerance;
         var rows = new List<RowLand>();
         double courtyard = 0;
@@ -127,6 +142,34 @@ public static class IpcCalculator
             $"L={Fmt(l.Min)}..{Fmt(l.Max)} T={Fmt(t.Min)}..{Fmt(t.Max)} Smin={Fmt(sMin)} Stol(RMS)={Fmt(sTolRms)}; " +
             $"Z={Fmt(z)}→{Fmt(zr)} G={Fmt(g)}→{Fmt(gr)}{raised}";
         return new RowLand(row, Snap.Clean(gr / 2), Snap.Clean(zr / 2), widths, goals, explanation);
+    }
+
+    /// <summary>
+    /// An area array's land from the nominal ball diameter (IPC-7351 (2005) §14.4): Table 14-3's
+    /// nominal land at the nominal density level, Table 14-5's land at maximum and least material
+    /// condition at the most and least levels. A ball the tables do not list takes the reduction of
+    /// the nearest listed ball, with the 0.1 mm MMC to LMC manufacturing allowance of §14.4.1.
+    /// </summary>
+    private static GridLand BallLand(BallGrid grid, int level, IpcDataSet data, IssueList issues)
+    {
+        double ball = grid.BallDiameter.Nominal;
+        IpcBallLand row = data.BallLands.MinBy(r => Math.Abs(r.Ball - ball))
+            ?? throw new InvalidOperationException($"{data.Id} has no ball grid land data.");
+        string[] levels = ["least (LMC)", "nominal", "most (MMC)"];
+        if (Math.Abs(row.Ball - ball) < 0.005)
+        {
+            double land = level switch { 0 => row.LandLmc, 1 => row.Land, _ => row.LandMmc };
+            return new GridLand(land, $"Tables 14-3/14-5: {Fmt(ball)} mm ball, {Fmt(row.Reduction * 100)}% reduction; {levels[level]} land {Fmt(land)}");
+        }
+
+        double nominal = Snap.Nearest(ball * (1 - row.Reduction), 0.01);
+        double sized = Snap.Clean(nominal + ((level - 1) * 0.05));
+        if (level == 1)
+        {
+            issues.Info("package.dims.b", $"IPC-7351 lists no {Fmt(ball)} mm ball: the lands use the {Fmt(row.Reduction * 100)}% reduction of the nearest listed ball ({Fmt(row.Ball)} mm). Check them against the manufacturer's recommendation.");
+        }
+
+        return new GridLand(sized, $"{Fmt(ball)} mm ball not in Tables 14-3/14-5: {Fmt(row.Reduction * 100)}% reduction (as {Fmt(row.Ball)} mm) = {Fmt(nominal)}, {levels[level]} land {Fmt(sized)} (0.1 mm MMC-LMC allowance, §14.4.1)");
     }
 
     private static double Rss(double c, double f, double p) => Math.Sqrt((c * c) + (f * f) + (p * p));
