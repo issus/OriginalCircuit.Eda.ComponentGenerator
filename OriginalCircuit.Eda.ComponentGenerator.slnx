@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/FontMetrics/FontMetrics.csproj" />
+    <Project Path="tools/SymbolCorpus/SymbolCorpus.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OriginalCircuit.Eda.ComponentGenerator.Tests/OriginalCircuit.Eda.ComponentGenerator.Tests.csproj" />

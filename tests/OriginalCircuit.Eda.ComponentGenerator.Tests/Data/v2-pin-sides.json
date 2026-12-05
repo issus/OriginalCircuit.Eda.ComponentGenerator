@@ -1,0 +1,5188 @@
+{
+  "source": "Pin sides counted from the Celestial Altium Library v2 symbols by tools/SymbolCorpus",
+  "minOccurrences": 20,
+  "names": {
+    "*EN": {
+      "left": 75
+    },
+    "*OUT0": {
+      "right": 21
+    },
+    "*OUT1": {
+      "right": 21
+    },
+    "*OUT2": {
+      "right": 21
+    },
+    "*OUT3": {
+      "right": 21
+    },
+    "*OUT4": {
+      "right": 21
+    },
+    "*OUT5": {
+      "right": 21
+    },
+    "*OUT6": {
+      "right": 21
+    },
+    "*OUT7": {
+      "right": 21
+    },
+    "*RESET": {
+      "right": 31
+    },
+    "\u002B": {
+      "left": 71,
+      "right": 1
+    },
+    "-": {
+      "left": 58,
+      "right": 7
+    },
+    "/RESET": {
+      "left": 55
+    },
+    "1": {
+      "bottom": 2,
+      "left": 103,
+      "right": 46
+    },
+    "10": {
+      "left": 11,
+      "right": 25
+    },
+    "11": {
+      "left": 9,
+      "right": 26
+    },
+    "12": {
+      "left": 8,
+      "right": 25
+    },
+    "13": {
+      "left": 7,
+      "right": 21
+    },
+    "14": {
+      "left": 5,
+      "right": 23
+    },
+    "15": {
+      "left": 6,
+      "right": 18
+    },
+    "16": {
+      "left": 4,
+      "right": 18
+    },
+    "2": {
+      "bottom": 2,
+      "left": 42,
+      "right": 86
+    },
+    "2G4RF_ION": {
+      "right": 87
+    },
+    "2G4RF_IOP": {
+      "right": 87
+    },
+    "3": {
+      "left": 31,
+      "right": 73,
+      "top": 1
+    },
+    "4": {
+      "bottom": 1,
+      "left": 31,
+      "right": 55
+    },
+    "5": {
+      "left": 26,
+      "right": 45,
+      "top": 1
+    },
+    "6": {
+      "left": 24,
+      "right": 47,
+      "top": 1
+    },
+    "7": {
+      "left": 21,
+      "right": 46
+    },
+    "8": {
+      "left": 18,
+      "right": 44,
+      "top": 1
+    },
+    "9": {
+      "left": 14,
+      "right": 28
+    },
+    "A": {
+      "left": 31,
+      "right": 11
+    },
+    "A0": {
+      "left": 6,
+      "right": 37
+    },
+    "A1": {
+      "left": 24,
+      "right": 34
+    },
+    "A2": {
+      "left": 19,
+      "right": 28
+    },
+    "A3": {
+      "left": 16,
+      "right": 19
+    },
+    "A4": {
+      "left": 9,
+      "right": 11
+    },
+    "ADC6": {
+      "right": 66
+    },
+    "ADC7": {
+      "right": 66
+    },
+    "ADEN": {
+      "left": 20
+    },
+    "ADJ": {
+      "left": 12,
+      "right": 62
+    },
+    "ADTG_0": {
+      "right": 120
+    },
+    "ADTG_1": {
+      "right": 108
+    },
+    "ADTG_2": {
+      "right": 144
+    },
+    "ADTG_3": {
+      "right": 144
+    },
+    "ADTG_4": {
+      "right": 48
+    },
+    "ADTG_5": {
+      "right": 120
+    },
+    "ADTG_6": {
+      "right": 84
+    },
+    "ADTG_7": {
+      "right": 60
+    },
+    "ADTG_8": {
+      "right": 24
+    },
+    "ADVREF": {
+      "right": 36
+    },
+    "ADVREFN": {
+      "right": 26
+    },
+    "ADVREFP": {
+      "right": 26
+    },
+    "AGND": {
+      "left": 449,
+      "right": 40
+    },
+    "AN00": {
+      "right": 144
+    },
+    "AN01": {
+      "right": 144
+    },
+    "AN02": {
+      "right": 144
+    },
+    "AN03": {
+      "right": 84
+    },
+    "AN04": {
+      "right": 144
+    },
+    "AN05": {
+      "right": 144
+    },
+    "AN06": {
+      "right": 108
+    },
+    "AN07": {
+      "right": 108
+    },
+    "AN08": {
+      "right": 108
+    },
+    "AN09": {
+      "right": 144
+    },
+    "AN10": {
+      "right": 108
+    },
+    "AN11": {
+      "right": 108
+    },
+    "AN12": {
+      "right": 60
+    },
+    "AN13": {
+      "right": 84
+    },
+    "AN15": {
+      "right": 84
+    },
+    "AN16": {
+      "right": 84
+    },
+    "AN17": {
+      "right": 84
+    },
+    "AN18": {
+      "right": 60
+    },
+    "AN19": {
+      "right": 84
+    },
+    "AN20": {
+      "right": 60
+    },
+    "AN21": {
+      "right": 60
+    },
+    "AN22": {
+      "right": 60
+    },
+    "ANA0": {
+      "right": 24
+    },
+    "ANA1": {
+      "right": 24
+    },
+    "AREF": {
+      "right": 236
+    },
+    "AT0": {
+      "right": 20
+    },
+    "AT1": {
+      "right": 20
+    },
+    "AVCC": {
+      "left": 816
+    },
+    "AVCC0": {
+      "left": 63
+    },
+    "AVDD": {
+      "left": 957,
+      "right": 5
+    },
+    "AVDD50": {
+      "left": 24
+    },
+    "AVDD_0": {
+      "left": 227,
+      "right": 1
+    },
+    "AVDD_1": {
+      "left": 125,
+      "right": 1
+    },
+    "AVDD_2": {
+      "left": 166
+    },
+    "AVIN": {
+      "left": 59
+    },
+    "AVRH": {
+      "right": 347
+    },
+    "AVRL": {
+      "right": 351
+    },
+    "AVSS": {
+      "left": 779
+    },
+    "AVSS0": {
+      "left": 63
+    },
+    "AVSS_0": {
+      "left": 68
+    },
+    "AVSS_1": {
+      "left": 67
+    },
+    "AVSS_2": {
+      "left": 71
+    },
+    "B": {
+      "left": 26,
+      "right": 16
+    },
+    "BIAS": {
+      "left": 11,
+      "right": 68
+    },
+    "BLANK": {
+      "right": 47
+    },
+    "BODEN": {
+      "right": 28
+    },
+    "BOOT": {
+      "right": 220
+    },
+    "BOOT0": {
+      "left": 519,
+      "right": 371
+    },
+    "BOOT1": {
+      "right": 63
+    },
+    "BOOT2": {
+      "right": 63
+    },
+    "BST": {
+      "right": 46
+    },
+    "BST1": {
+      "right": 30
+    },
+    "BST2": {
+      "right": 31
+    },
+    "BYPASS": {
+      "left": 24,
+      "right": 2
+    },
+    "BYPASS_REG": {
+      "left": 18,
+      "right": 75
+    },
+    "BYPASS_REG1V8": {
+      "right": 84
+    },
+    "C": {
+      "left": 4,
+      "right": 356,
+      "top": 17
+    },
+    "C1\u002B": {
+      "left": 1,
+      "right": 84
+    },
+    "C1-": {
+      "left": 1,
+      "right": 84
+    },
+    "C2\u002B": {
+      "left": 1,
+      "right": 83
+    },
+    "C2-": {
+      "left": 1,
+      "right": 83
+    },
+    "CAI": {
+      "right": 31
+    },
+    "CAOUT": {
+      "right": 31
+    },
+    "CLK": {
+      "left": 44,
+      "right": 23
+    },
+    "CLK_AUDIO": {
+      "right": 32
+    },
+    "COMP": {
+      "left": 329,
+      "right": 17
+    },
+    "COMP1": {
+      "left": 40,
+      "right": 2
+    },
+    "COMP2": {
+      "left": 37,
+      "right": 2
+    },
+    "COMPN": {
+      "right": 32
+    },
+    "COMPP": {
+      "right": 32
+    },
+    "CS": {
+      "left": 77,
+      "right": 46
+    },
+    "CSI_CKN": {
+      "left": 24
+    },
+    "CSI_CKP": {
+      "left": 24
+    },
+    "CSI_D0N": {
+      "left": 24
+    },
+    "CSI_D0P": {
+      "left": 24
+    },
+    "CSI_D1N": {
+      "left": 24
+    },
+    "CSI_D1P": {
+      "left": 24
+    },
+    "CSI_REXT": {
+      "left": 24
+    },
+    "CT": {
+      "right": 56
+    },
+    "CTRL": {
+      "left": 6,
+      "right": 33
+    },
+    "D": {
+      "bottom": 2,
+      "right": 7,
+      "top": 59
+    },
+    "D\u002B": {
+      "left": 27,
+      "right": 12
+    },
+    "D-": {
+      "left": 28,
+      "right": 11
+    },
+    "D1": {
+      "left": 2,
+      "right": 23,
+      "top": 17
+    },
+    "D2": {
+      "left": 2,
+      "right": 22,
+      "top": 17
+    },
+    "D3": {
+      "left": 2,
+      "right": 21
+    },
+    "D4": {
+      "left": 2,
+      "right": 18
+    },
+    "DAP": {
+      "left": 28,
+      "right": 27
+    },
+    "DDRM_VDD": {
+      "right": 58
+    },
+    "DDRM_VDDQ": {
+      "right": 24
+    },
+    "DDRM_VSS": {
+      "right": 153
+    },
+    "DDRM_VSSQ": {
+      "right": 24
+    },
+    "DDR_A0": {
+      "right": 108
+    },
+    "DDR_A1": {
+      "right": 108
+    },
+    "DDR_A10": {
+      "right": 108
+    },
+    "DDR_A11": {
+      "right": 108
+    },
+    "DDR_A12": {
+      "right": 108
+    },
+    "DDR_A13": {
+      "right": 108
+    },
+    "DDR_A14": {
+      "right": 84
+    },
+    "DDR_A15": {
+      "right": 84
+    },
+    "DDR_A2": {
+      "right": 108
+    },
+    "DDR_A3": {
+      "right": 108
+    },
+    "DDR_A4": {
+      "right": 108
+    },
+    "DDR_A5": {
+      "right": 108
+    },
+    "DDR_A6": {
+      "right": 108
+    },
+    "DDR_A7": {
+      "right": 108
+    },
+    "DDR_A8": {
+      "right": 108
+    },
+    "DDR_A9": {
+      "right": 108
+    },
+    "DDR_ATO": {
+      "right": 84
+    },
+    "DDR_BA0": {
+      "right": 108
+    },
+    "DDR_BA1": {
+      "right": 108
+    },
+    "DDR_BA2": {
+      "right": 108
+    },
+    "DDR_CAS": {
+      "right": 24
+    },
+    "DDR_CASN": {
+      "right": 84
+    },
+    "DDR_CKE": {
+      "right": 108
+    },
+    "DDR_CLK": {
+      "right": 24
+    },
+    "DDR_CLKN": {
+      "right": 108
+    },
+    "DDR_CLKP": {
+      "right": 84
+    },
+    "DDR_CS": {
+      "right": 24
+    },
+    "DDR_CSN": {
+      "right": 84
+    },
+    "DDR_D0": {
+      "right": 24
+    },
+    "DDR_D1": {
+      "right": 24
+    },
+    "DDR_D10": {
+      "right": 24
+    },
+    "DDR_D11": {
+      "right": 24
+    },
+    "DDR_D12": {
+      "right": 24
+    },
+    "DDR_D13": {
+      "right": 24
+    },
+    "DDR_D14": {
+      "right": 24
+    },
+    "DDR_D15": {
+      "right": 24
+    },
+    "DDR_D2": {
+      "right": 24
+    },
+    "DDR_D3": {
+      "right": 24
+    },
+    "DDR_D4": {
+      "right": 24
+    },
+    "DDR_D5": {
+      "right": 24
+    },
+    "DDR_D6": {
+      "right": 24
+    },
+    "DDR_D7": {
+      "right": 24
+    },
+    "DDR_D8": {
+      "right": 24
+    },
+    "DDR_D9": {
+      "right": 24
+    },
+    "DDR_DQ0": {
+      "right": 84
+    },
+    "DDR_DQ1": {
+      "right": 84
+    },
+    "DDR_DQ10": {
+      "right": 84
+    },
+    "DDR_DQ11": {
+      "right": 84
+    },
+    "DDR_DQ12": {
+      "right": 84
+    },
+    "DDR_DQ13": {
+      "right": 84
+    },
+    "DDR_DQ14": {
+      "right": 84
+    },
+    "DDR_DQ15": {
+      "right": 84
+    },
+    "DDR_DQ16": {
+      "right": 24
+    },
+    "DDR_DQ17": {
+      "right": 24
+    },
+    "DDR_DQ18": {
+      "right": 24
+    },
+    "DDR_DQ19": {
+      "right": 24
+    },
+    "DDR_DQ2": {
+      "right": 84
+    },
+    "DDR_DQ20": {
+      "right": 24
+    },
+    "DDR_DQ21": {
+      "right": 24
+    },
+    "DDR_DQ22": {
+      "right": 24
+    },
+    "DDR_DQ23": {
+      "right": 24
+    },
+    "DDR_DQ24": {
+      "right": 24
+    },
+    "DDR_DQ25": {
+      "right": 24
+    },
+    "DDR_DQ26": {
+      "right": 24
+    },
+    "DDR_DQ27": {
+      "right": 24
+    },
+    "DDR_DQ28": {
+      "right": 24
+    },
+    "DDR_DQ29": {
+      "right": 24
+    },
+    "DDR_DQ3": {
+      "right": 84
+    },
+    "DDR_DQ30": {
+      "right": 24
+    },
+    "DDR_DQ31": {
+      "right": 24
+    },
+    "DDR_DQ4": {
+      "right": 84
+    },
+    "DDR_DQ5": {
+      "right": 84
+    },
+    "DDR_DQ6": {
+      "right": 84
+    },
+    "DDR_DQ7": {
+      "right": 84
+    },
+    "DDR_DQ8": {
+      "right": 84
+    },
+    "DDR_DQ9": {
+      "right": 84
+    },
+    "DDR_DQM0": {
+      "right": 108
+    },
+    "DDR_DQM1": {
+      "right": 108
+    },
+    "DDR_DQM2": {
+      "right": 38
+    },
+    "DDR_DQM3": {
+      "right": 38
+    },
+    "DDR_DQS0": {
+      "right": 24
+    },
+    "DDR_DQS0N": {
+      "right": 84
+    },
+    "DDR_DQS0P": {
+      "right": 84
+    },
+    "DDR_DQS1": {
+      "right": 24
+    },
+    "DDR_DQS1N": {
+      "right": 84
+    },
+    "DDR_DQS1P": {
+      "right": 84
+    },
+    "DDR_DQS2N": {
+      "right": 24
+    },
+    "DDR_DQS2P": {
+      "right": 24
+    },
+    "DDR_DQS3N": {
+      "right": 24
+    },
+    "DDR_DQS3P": {
+      "right": 24
+    },
+    "DDR_DQSN0": {
+      "right": 24
+    },
+    "DDR_DQSN1": {
+      "right": 24
+    },
+    "DDR_DTO0": {
+      "right": 60
+    },
+    "DDR_DTO1": {
+      "right": 72
+    },
+    "DDR_ODT": {
+      "right": 84
+    },
+    "DDR_RAS": {
+      "right": 24
+    },
+    "DDR_RASN": {
+      "right": 84
+    },
+    "DDR_RESETN": {
+      "right": 108
+    },
+    "DDR_VREF": {
+      "right": 152
+    },
+    "DDR_WE": {
+      "right": 24
+    },
+    "DDR_WEN": {
+      "right": 84
+    },
+    "DDR_ZQ": {
+      "right": 84
+    },
+    "DECOUPLE": {
+      "left": 308,
+      "right": 2
+    },
+    "DEF": {
+      "right": 20
+    },
+    "DGND": {
+      "left": 42,
+      "right": 18
+    },
+    "DIM": {
+      "left": 1,
+      "right": 27
+    },
+    "DM": {
+      "left": 1,
+      "right": 38
+    },
+    "DNU": {
+      "right": 192
+    },
+    "DP": {
+      "left": 1,
+      "right": 38
+    },
+    "DRVOUT": {
+      "right": 31
+    },
+    "DSIHOST_CKN": {
+      "right": 59
+    },
+    "DSIHOST_CKP": {
+      "right": 59
+    },
+    "DSIHOST_D0N": {
+      "right": 59
+    },
+    "DSIHOST_D0P": {
+      "right": 59
+    },
+    "DSIHOST_D1N": {
+      "right": 55
+    },
+    "DSIHOST_D1P": {
+      "right": 55
+    },
+    "DSI_CKN": {
+      "right": 21
+    },
+    "DSI_CKP": {
+      "right": 21
+    },
+    "DSI_D0N": {
+      "right": 21
+    },
+    "DSI_D0P": {
+      "right": 21
+    },
+    "DVDD": {
+      "left": 339,
+      "right": 2
+    },
+    "E": {
+      "bottom": 21,
+      "right": 2
+    },
+    "EN": {
+      "left": 1084
+    },
+    "EN1": {
+      "left": 83
+    },
+    "EN2": {
+      "left": 77,
+      "right": 8
+    },
+    "ENA": {
+      "left": 45
+    },
+    "ENABLE": {
+      "left": 20,
+      "right": 1
+    },
+    "EP": {
+      "bottom": 1,
+      "left": 68,
+      "right": 1
+    },
+    "EPAD": {
+      "bottom": 1,
+      "left": 460,
+      "right": 4
+    },
+    "ETHVCC": {
+      "left": 77
+    },
+    "FAULT": {
+      "left": 2,
+      "right": 36
+    },
+    "FB": {
+      "left": 17,
+      "right": 852
+    },
+    "FB1": {
+      "right": 96
+    },
+    "FB2": {
+      "right": 74
+    },
+    "FB3": {
+      "right": 41
+    },
+    "FREQ": {
+      "left": 38
+    },
+    "FSEL": {
+      "left": 2,
+      "right": 23
+    },
+    "FSW": {
+      "left": 2,
+      "right": 38
+    },
+    "G": {
+      "bottom": 2,
+      "left": 41,
+      "right": 1
+    },
+    "GATE": {
+      "left": 1,
+      "right": 25
+    },
+    "GDRV": {
+      "right": 21
+    },
+    "GND": {
+      "bottom": 16,
+      "left": 7143,
+      "right": 344
+    },
+    "GND0": {
+      "left": 44
+    },
+    "GND1": {
+      "left": 64
+    },
+    "GND2": {
+      "left": 15,
+      "right": 28
+    },
+    "GNDANA": {
+      "left": 654
+    },
+    "GNDAUDIOPLL": {
+      "left": 32
+    },
+    "GNDBU": {
+      "left": 32
+    },
+    "GNDCORE": {
+      "left": 209
+    },
+    "GNDDPLL": {
+      "left": 32
+    },
+    "GNDIO": {
+      "left": 1845
+    },
+    "GNDIODDR": {
+      "left": 226
+    },
+    "GNDIOP0": {
+      "left": 64
+    },
+    "GNDIOP1": {
+      "left": 50
+    },
+    "GNDIOP2": {
+      "left": 25
+    },
+    "GNDLED": {
+      "left": 28
+    },
+    "GNDOSC": {
+      "left": 33
+    },
+    "GNDPLL": {
+      "left": 62
+    },
+    "GNDPLLA": {
+      "left": 32
+    },
+    "GNDPLLUSB": {
+      "left": 62
+    },
+    "GNDSDMMC": {
+      "left": 22
+    },
+    "GNDUTMI": {
+      "left": 63
+    },
+    "GNDUTMIC": {
+      "left": 32
+    },
+    "GNDUTMII": {
+      "left": 32
+    },
+    "GND_HEATSINK": {
+      "left": 20
+    },
+    "GPIO2": {
+      "left": 1,
+      "right": 26
+    },
+    "GPIO3": {
+      "left": 1,
+      "right": 30
+    },
+    "GSCLK": {
+      "left": 25
+    },
+    "HFXTAL_I": {
+      "left": 44
+    },
+    "HFXTAL_N": {
+      "left": 112,
+      "right": 6
+    },
+    "HFXTAL_O": {
+      "left": 44
+    },
+    "HFXTAL_P": {
+      "left": 112,
+      "right": 6
+    },
+    "HHSDMA": {
+      "right": 36
+    },
+    "HHSDMB": {
+      "right": 36
+    },
+    "HHSDMSTRC": {
+      "right": 21
+    },
+    "HHSDPA": {
+      "right": 36
+    },
+    "HHSDPB": {
+      "right": 36
+    },
+    "HHSDPDATC": {
+      "right": 21
+    },
+    "HSDM": {
+      "right": 106
+    },
+    "HSDP": {
+      "right": 106
+    },
+    "IAC": {
+      "right": 31
+    },
+    "IADJ": {
+      "left": 1,
+      "right": 21
+    },
+    "ICE_CK": {
+      "left": 26
+    },
+    "ICE_CLK": {
+      "left": 60
+    },
+    "ICE_DAT": {
+      "left": 86
+    },
+    "IFB1": {
+      "right": 26
+    },
+    "IFB2": {
+      "right": 26
+    },
+    "IFB3": {
+      "right": 20
+    },
+    "IFB4": {
+      "right": 20
+    },
+    "IFB5": {
+      "right": 20
+    },
+    "IFB6": {
+      "right": 20
+    },
+    "ILIM": {
+      "left": 48,
+      "right": 8
+    },
+    "IN": {
+      "left": 674,
+      "right": 1
+    },
+    "IN\u002B": {
+      "left": 25,
+      "right": 18
+    },
+    "IN-": {
+      "left": 25,
+      "right": 17
+    },
+    "INITX": {
+      "left": 351
+    },
+    "INPUT": {
+      "left": 36,
+      "right": 1
+    },
+    "INT06_2": {
+      "right": 24
+    },
+    "IOVDD": {
+      "left": 209
+    },
+    "IOVDD0": {
+      "left": 601
+    },
+    "IOVDD1": {
+      "left": 50
+    },
+    "IOVDD2": {
+      "left": 22
+    },
+    "IOVDD_0": {
+      "left": 209
+    },
+    "IOVDD_1": {
+      "left": 105
+    },
+    "IOVDD_2": {
+      "left": 64
+    },
+    "IOVDD_3": {
+      "left": 208
+    },
+    "IOVDD_4": {
+      "left": 119
+    },
+    "IOVDD_5": {
+      "left": 216
+    },
+    "IOVDD_6": {
+      "left": 70
+    },
+    "IOVSS_0": {
+      "left": 68
+    },
+    "IOVSS_1": {
+      "left": 72
+    },
+    "IOVSS_2": {
+      "left": 32
+    },
+    "IOVSS_3": {
+      "left": 72
+    },
+    "IOVSS_4": {
+      "left": 65
+    },
+    "IOVSS_5": {
+      "left": 64
+    },
+    "IOVSS_6": {
+      "left": 70
+    },
+    "IOVSS_7": {
+      "left": 32
+    },
+    "IREF": {
+      "right": 62
+    },
+    "ISET": {
+      "left": 1,
+      "right": 59
+    },
+    "ISNS": {
+      "right": 27
+    },
+    "JTAGSEL": {
+      "left": 109,
+      "right": 76
+    },
+    "JTCK-SWCLK": {
+      "right": 48
+    },
+    "JTDI": {
+      "right": 48
+    },
+    "JTDO-TRACESWO": {
+      "right": 48
+    },
+    "JTMS-SWDIO": {
+      "right": 48
+    },
+    "L": {
+      "right": 35
+    },
+    "L1": {
+      "right": 49
+    },
+    "L2": {
+      "right": 49
+    },
+    "LBI": {
+      "left": 4,
+      "right": 103
+    },
+    "LBO": {
+      "right": 103
+    },
+    "LCDCAP": {
+      "right": 42
+    },
+    "LCD_VLCD": {
+      "left": 20
+    },
+    "LDO": {
+      "left": 1,
+      "right": 52
+    },
+    "LDOEN": {
+      "left": 22
+    },
+    "LDOIN": {
+      "right": 25
+    },
+    "LDOOUT": {
+      "right": 24
+    },
+    "LDOSENSE": {
+      "left": 22
+    },
+    "LDO_CAP": {
+      "left": 507
+    },
+    "LL": {
+      "right": 39
+    },
+    "LX": {
+      "right": 67
+    },
+    "LX1": {
+      "right": 28
+    },
+    "LX2": {
+      "right": 28
+    },
+    "MADATA00_0": {
+      "right": 84
+    },
+    "MADATA01_0": {
+      "right": 84
+    },
+    "MADATA02_0": {
+      "right": 84
+    },
+    "MADATA06_0": {
+      "right": 84
+    },
+    "MADATA07_0": {
+      "right": 24
+    },
+    "MADATA08_0": {
+      "right": 24
+    },
+    "MADATA11_0": {
+      "right": 24
+    },
+    "MADATA13_0": {
+      "right": 36
+    },
+    "MADATA14_0": {
+      "right": 36
+    },
+    "MADATA15_0": {
+      "right": 36
+    },
+    "MCSX1_0": {
+      "right": 84
+    },
+    "MD0": {
+      "right": 351
+    },
+    "MNREX_0": {
+      "right": 24
+    },
+    "MNWEX_0": {
+      "right": 24
+    },
+    "MODE": {
+      "left": 21,
+      "right": 164
+    },
+    "MOUT": {
+      "right": 31
+    },
+    "MWEX_0": {
+      "right": 42
+    },
+    "NC": {
+      "left": 22,
+      "right": 21
+    },
+    "NJTRST": {
+      "right": 84
+    },
+    "NMIX": {
+      "right": 60
+    },
+    "NPOR": {
+      "left": 34,
+      "right": 3
+    },
+    "NR": {
+      "left": 5,
+      "right": 64
+    },
+    "NRST": {
+      "left": 1054,
+      "right": 541
+    },
+    "NRST_CORE": {
+      "right": 48
+    },
+    "OPAMP1_VINM": {
+      "right": 72
+    },
+    "OPAMP2_VINM": {
+      "right": 72
+    },
+    "OSC_IN": {
+      "left": 55,
+      "right": 10
+    },
+    "OSC_OUT": {
+      "left": 55,
+      "right": 10
+    },
+    "OTG1_HSDM": {
+      "left": 24
+    },
+    "OTG1_HSDP": {
+      "left": 24
+    },
+    "OTG1_ID": {
+      "left": 24
+    },
+    "OTG1_TXRTUNE": {
+      "left": 24
+    },
+    "OTG2_HSDM": {
+      "left": 24
+    },
+    "OTG2_HSDP": {
+      "left": 24
+    },
+    "OTG2_ID": {
+      "left": 24
+    },
+    "OTG2_TXRTUNE": {
+      "left": 24
+    },
+    "OTG_VBUS": {
+      "right": 48
+    },
+    "OUT": {
+      "left": 1,
+      "right": 788
+    },
+    "OUT\u002B": {
+      "right": 25
+    },
+    "OUT-": {
+      "right": 25
+    },
+    "OUT0": {
+      "right": 56
+    },
+    "OUT1": {
+      "right": 104
+    },
+    "OUT10": {
+      "right": 53
+    },
+    "OUT11": {
+      "right": 52
+    },
+    "OUT12": {
+      "right": 51
+    },
+    "OUT13": {
+      "right": 51
+    },
+    "OUT14": {
+      "right": 51
+    },
+    "OUT15": {
+      "right": 51
+    },
+    "OUT2": {
+      "right": 104
+    },
+    "OUT3": {
+      "right": 87
+    },
+    "OUT4": {
+      "right": 65
+    },
+    "OUT5": {
+      "right": 58
+    },
+    "OUT6": {
+      "right": 58
+    },
+    "OUT7": {
+      "right": 56
+    },
+    "OUT8": {
+      "right": 56
+    },
+    "OUT9": {
+      "right": 56
+    },
+    "OUTPUT": {
+      "left": 1,
+      "right": 80
+    },
+    "OVP": {
+      "left": 32,
+      "right": 27
+    },
+    "P0.0": {
+      "right": 129
+    },
+    "P0.1": {
+      "right": 119
+    },
+    "P0.10": {
+      "right": 25
+    },
+    "P0.11": {
+      "left": 1,
+      "right": 21
+    },
+    "P0.12": {
+      "right": 39
+    },
+    "P0.13": {
+      "right": 32
+    },
+    "P0.14": {
+      "right": 36
+    },
+    "P0.15": {
+      "right": 36
+    },
+    "P0.2": {
+      "right": 93
+    },
+    "P0.3": {
+      "right": 93
+    },
+    "P0.4": {
+      "right": 113
+    },
+    "P0.5": {
+      "right": 122
+    },
+    "P0.6": {
+      "right": 117
+    },
+    "P0.7": {
+      "right": 117
+    },
+    "P0.8": {
+      "right": 47
+    },
+    "P0.9": {
+      "right": 45
+    },
+    "P00": {
+      "right": 195
+    },
+    "P000": {
+      "right": 60
+    },
+    "P001": {
+      "right": 56
+    },
+    "P002": {
+      "right": 54
+    },
+    "P003": {
+      "right": 47
+    },
+    "P004": {
+      "right": 44
+    },
+    "P005": {
+      "right": 33
+    },
+    "P006": {
+      "right": 33
+    },
+    "P007": {
+      "right": 33
+    },
+    "P008": {
+      "right": 33
+    },
+    "P01": {
+      "right": 207
+    },
+    "P010": {
+      "right": 45
+    },
+    "P011": {
+      "right": 41
+    },
+    "P012": {
+      "right": 41
+    },
+    "P013": {
+      "right": 43
+    },
+    "P014": {
+      "right": 60
+    },
+    "P015": {
+      "right": 60
+    },
+    "P02": {
+      "right": 195
+    },
+    "P03": {
+      "right": 207
+    },
+    "P04": {
+      "right": 187
+    },
+    "P05": {
+      "right": 56
+    },
+    "P06": {
+      "right": 36
+    },
+    "P07": {
+      "right": 42
+    },
+    "P08": {
+      "right": 173
+    },
+    "P09": {
+      "right": 181
+    },
+    "P0A": {
+      "right": 189
+    },
+    "P0B": {
+      "right": 61
+    },
+    "P0C": {
+      "right": 58
+    },
+    "P0D": {
+      "right": 50
+    },
+    "P0E": {
+      "right": 50
+    },
+    "P0F": {
+      "right": 38
+    },
+    "P1.0": {
+      "right": 111
+    },
+    "P1.1": {
+      "right": 87
+    },
+    "P1.2": {
+      "right": 119
+    },
+    "P1.3": {
+      "right": 119
+    },
+    "P1.4": {
+      "right": 122
+    },
+    "P1.5": {
+      "right": 121
+    },
+    "P1.6": {
+      "right": 75
+    },
+    "P1.7": {
+      "right": 69
+    },
+    "P10": {
+      "left": 1,
+      "right": 208
+    },
+    "P100": {
+      "right": 63
+    },
+    "P101": {
+      "right": 63
+    },
+    "P102": {
+      "right": 61
+    },
+    "P103": {
+      "right": 60
+    },
+    "P104": {
+      "right": 55
+    },
+    "P105": {
+      "right": 48
+    },
+    "P106": {
+      "right": 47
+    },
+    "P107": {
+      "right": 47
+    },
+    "P108": {
+      "right": 63
+    },
+    "P109": {
+      "right": 63
+    },
+    "P11": {
+      "left": 1,
+      "right": 209
+    },
+    "P110": {
+      "right": 63
+    },
+    "P111": {
+      "right": 57
+    },
+    "P112": {
+      "right": 59
+    },
+    "P113": {
+      "right": 44
+    },
+    "P114": {
+      "right": 33
+    },
+    "P115": {
+      "right": 33
+    },
+    "P12": {
+      "left": 1,
+      "right": 209
+    },
+    "P13": {
+      "left": 1,
+      "right": 208
+    },
+    "P14": {
+      "left": 1,
+      "right": 204
+    },
+    "P15": {
+      "left": 1,
+      "right": 203
+    },
+    "P16": {
+      "right": 187
+    },
+    "P17": {
+      "right": 187
+    },
+    "P18": {
+      "right": 187
+    },
+    "P19": {
+      "right": 187
+    },
+    "P1A": {
+      "right": 197
+    },
+    "P1B": {
+      "right": 206
+    },
+    "P1C": {
+      "right": 181
+    },
+    "P1D": {
+      "right": 181
+    },
+    "P1E": {
+      "right": 181
+    },
+    "P1F": {
+      "right": 161
+    },
+    "P2.0": {
+      "right": 102
+    },
+    "P2.1": {
+      "right": 89
+    },
+    "P2.10": {
+      "right": 43
+    },
+    "P2.11": {
+      "right": 36
+    },
+    "P2.2": {
+      "right": 118
+    },
+    "P2.3": {
+      "right": 101
+    },
+    "P2.4": {
+      "right": 119
+    },
+    "P2.5": {
+      "right": 122
+    },
+    "P2.6": {
+      "right": 108
+    },
+    "P2.7": {
+      "right": 83
+    },
+    "P2.8": {
+      "right": 37
+    },
+    "P2.9": {
+      "right": 45
+    },
+    "P20": {
+      "right": 173
+    },
+    "P200": {
+      "right": 63
+    },
+    "P201": {
+      "right": 63
+    },
+    "P202": {
+      "right": 28
+    },
+    "P203": {
+      "right": 28
+    },
+    "P204": {
+      "right": 41
+    },
+    "P205": {
+      "right": 48
+    },
+    "P206": {
+      "right": 55
+    },
+    "P21": {
+      "right": 207
+    },
+    "P212": {
+      "right": 63
+    },
+    "P213": {
+      "right": 63
+    },
+    "P214": {
+      "right": 54
+    },
+    "P215": {
+      "right": 44
+    },
+    "P22": {
+      "right": 207
+    },
+    "P23": {
+      "right": 207
+    },
+    "P24": {
+      "right": 159
+    },
+    "P25": {
+      "right": 159
+    },
+    "P26": {
+      "right": 159
+    },
+    "P27": {
+      "right": 159
+    },
+    "P28": {
+      "right": 143
+    },
+    "P29": {
+      "right": 137
+    },
+    "P2A": {
+      "right": 139
+    },
+    "P3.0": {
+      "right": 108
+    },
+    "P3.1": {
+      "right": 95
+    },
+    "P3.2": {
+      "right": 95
+    },
+    "P3.3": {
+      "right": 46
+    },
+    "P3.4": {
+      "right": 81
+    },
+    "P3.5": {
+      "right": 75
+    },
+    "P3.6": {
+      "right": 65
+    },
+    "P30": {
+      "right": 162
+    },
+    "P300": {
+      "right": 63
+    },
+    "P301": {
+      "right": 59
+    },
+    "P302": {
+      "right": 54
+    },
+    "P303": {
+      "right": 45
+    },
+    "P304": {
+      "right": 45
+    },
+    "P305": {
+      "right": 33
+    },
+    "P306": {
+      "right": 33
+    },
+    "P307": {
+      "right": 33
+    },
+    "P308": {
+      "right": 20
+    },
+    "P309": {
+      "right": 20
+    },
+    "P31": {
+      "right": 150
+    },
+    "P313": {
+      "right": 20
+    },
+    "P32": {
+      "right": 191
+    },
+    "P33": {
+      "right": 191
+    },
+    "P34": {
+      "right": 181
+    },
+    "P35": {
+      "right": 181
+    },
+    "P36": {
+      "right": 173
+    },
+    "P37": {
+      "right": 173
+    },
+    "P38": {
+      "right": 173
+    },
+    "P39": {
+      "right": 187
+    },
+    "P3A": {
+      "right": 197
+    },
+    "P3B": {
+      "right": 198
+    },
+    "P3C": {
+      "right": 195
+    },
+    "P3D": {
+      "right": 195
+    },
+    "P3E": {
+      "right": 195
+    },
+    "P3F": {
+      "right": 58
+    },
+    "P4.0": {
+      "right": 53
+    },
+    "P4.1": {
+      "right": 53
+    },
+    "P4.2": {
+      "right": 36
+    },
+    "P4.3": {
+      "right": 30
+    },
+    "P4.4": {
+      "right": 44
+    },
+    "P4.5": {
+      "right": 44
+    },
+    "P4.6": {
+      "right": 90
+    },
+    "P4.7": {
+      "right": 68
+    },
+    "P40": {
+      "right": 181
+    },
+    "P400": {
+      "right": 59
+    },
+    "P401": {
+      "right": 52
+    },
+    "P402": {
+      "right": 47
+    },
+    "P403": {
+      "right": 37
+    },
+    "P404": {
+      "right": 33
+    },
+    "P405": {
+      "right": 33
+    },
+    "P406": {
+      "right": 33
+    },
+    "P407": {
+      "right": 63
+    },
+    "P408": {
+      "right": 59
+    },
+    "P409": {
+      "right": 54
+    },
+    "P41": {
+      "right": 181
+    },
+    "P410": {
+      "right": 47
+    },
+    "P411": {
+      "right": 47
+    },
+    "P412": {
+      "right": 33
+    },
+    "P413": {
+      "right": 33
+    },
+    "P414": {
+      "right": 33
+    },
+    "P415": {
+      "right": 33
+    },
+    "P42": {
+      "right": 181
+    },
+    "P43": {
+      "right": 181
+    },
+    "P44": {
+      "right": 187
+    },
+    "P45": {
+      "right": 187
+    },
+    "P46": {
+      "right": 351
+    },
+    "P47": {
+      "right": 351
+    },
+    "P48": {
+      "right": 295
+    },
+    "P49": {
+      "right": 295
+    },
+    "P4A": {
+      "right": 75
+    },
+    "P4B": {
+      "right": 107
+    },
+    "P4C": {
+      "right": 115
+    },
+    "P4D": {
+      "right": 123
+    },
+    "P4E": {
+      "right": 105
+    },
+    "P5.0": {
+      "right": 68
+    },
+    "P5.1": {
+      "right": 69
+    },
+    "P5.2": {
+      "right": 60
+    },
+    "P5.3": {
+      "right": 53
+    },
+    "P5.4": {
+      "right": 46
+    },
+    "P5.5": {
+      "right": 35
+    },
+    "P5.6": {
+      "right": 32
+    },
+    "P5.7": {
+      "right": 31
+    },
+    "P50": {
+      "right": 166
+    },
+    "P500": {
+      "right": 57
+    },
+    "P501": {
+      "right": 51
+    },
+    "P502": {
+      "right": 49
+    },
+    "P503": {
+      "right": 33
+    },
+    "P504": {
+      "right": 33
+    },
+    "P505": {
+      "right": 28
+    },
+    "P506": {
+      "right": 20
+    },
+    "P51": {
+      "right": 166
+    },
+    "P511": {
+      "right": 20
+    },
+    "P512": {
+      "right": 20
+    },
+    "P52": {
+      "right": 166
+    },
+    "P53": {
+      "right": 91
+    },
+    "P54": {
+      "right": 75
+    },
+    "P55": {
+      "right": 75
+    },
+    "P56": {
+      "right": 75
+    },
+    "P57": {
+      "right": 47
+    },
+    "P58": {
+      "right": 47
+    },
+    "P59": {
+      "right": 47
+    },
+    "P5A": {
+      "right": 47
+    },
+    "P5B": {
+      "right": 47
+    },
+    "P5C": {
+      "right": 25
+    },
+    "P5D": {
+      "right": 96
+    },
+    "P5E": {
+      "right": 96
+    },
+    "P5F": {
+      "right": 96
+    },
+    "P6.0": {
+      "right": 24
+    },
+    "P6.1": {
+      "right": 24
+    },
+    "P6.2": {
+      "right": 24
+    },
+    "P60": {
+      "right": 207
+    },
+    "P600": {
+      "right": 33
+    },
+    "P601": {
+      "right": 33
+    },
+    "P602": {
+      "right": 33
+    },
+    "P603": {
+      "right": 28
+    },
+    "P604": {
+      "right": 20
+    },
+    "P605": {
+      "right": 20
+    },
+    "P608": {
+      "right": 33
+    },
+    "P609": {
+      "right": 33
+    },
+    "P61": {
+      "right": 203
+    },
+    "P610": {
+      "right": 33
+    },
+    "P611": {
+      "right": 20
+    },
+    "P612": {
+      "right": 20
+    },
+    "P613": {
+      "right": 20
+    },
+    "P62": {
+      "right": 187
+    },
+    "P63": {
+      "right": 187
+    },
+    "P64": {
+      "right": 118
+    },
+    "P65": {
+      "right": 118
+    },
+    "P66": {
+      "right": 47
+    },
+    "P67": {
+      "right": 47
+    },
+    "P68": {
+      "right": 47
+    },
+    "P69": {
+      "right": 25
+    },
+    "P6A": {
+      "right": 25
+    },
+    "P6B": {
+      "right": 25
+    },
+    "P6C": {
+      "right": 25
+    },
+    "P6D": {
+      "right": 25
+    },
+    "P6E": {
+      "right": 137
+    },
+    "P70": {
+      "right": 159
+    },
+    "P700": {
+      "right": 20
+    },
+    "P701": {
+      "right": 20
+    },
+    "P702": {
+      "right": 20
+    },
+    "P708": {
+      "right": 31
+    },
+    "P71": {
+      "right": 159
+    },
+    "P72": {
+      "right": 159
+    },
+    "P73": {
+      "right": 159
+    },
+    "P74": {
+      "right": 183
+    },
+    "P75": {
+      "right": 137
+    },
+    "P76": {
+      "right": 137
+    },
+    "P77": {
+      "right": 137
+    },
+    "P78": {
+      "right": 137
+    },
+    "P79": {
+      "right": 137
+    },
+    "P7A": {
+      "right": 137
+    },
+    "P7B": {
+      "right": 105
+    },
+    "P7C": {
+      "right": 105
+    },
+    "P7D": {
+      "right": 105
+    },
+    "P7E": {
+      "right": 105
+    },
+    "P80": {
+      "right": 351
+    },
+    "P800": {
+      "right": 20
+    },
+    "P801": {
+      "right": 20
+    },
+    "P81": {
+      "right": 351
+    },
+    "P82": {
+      "right": 155
+    },
+    "P83": {
+      "right": 137
+    },
+    "P90": {
+      "right": 96
+    },
+    "P91": {
+      "right": 96
+    },
+    "P914": {
+      "right": 32
+    },
+    "P915": {
+      "right": 32
+    },
+    "P92": {
+      "right": 96
+    },
+    "P93": {
+      "right": 96
+    },
+    "P94": {
+      "right": 96
+    },
+    "P95": {
+      "right": 96
+    },
+    "P96": {
+      "right": 25
+    },
+    "P97": {
+      "right": 25
+    },
+    "PA.0": {
+      "right": 452
+    },
+    "PA.1": {
+      "right": 443
+    },
+    "PA.10": {
+      "right": 339
+    },
+    "PA.11": {
+      "right": 339
+    },
+    "PA.12": {
+      "right": 324
+    },
+    "PA.13": {
+      "right": 324
+    },
+    "PA.14": {
+      "right": 331
+    },
+    "PA.15": {
+      "right": 327
+    },
+    "PA.2": {
+      "right": 445
+    },
+    "PA.3": {
+      "right": 445
+    },
+    "PA.4": {
+      "right": 362
+    },
+    "PA.5": {
+      "right": 357
+    },
+    "PA.6": {
+      "right": 336
+    },
+    "PA.7": {
+      "right": 262
+    },
+    "PA.8": {
+      "right": 319
+    },
+    "PA.9": {
+      "right": 320
+    },
+    "PA0": {
+      "left": 1,
+      "right": 2636
+    },
+    "PA0-CK_IN": {
+      "right": 46
+    },
+    "PA0-WKUP": {
+      "right": 143
+    },
+    "PA0-WKUP1": {
+      "right": 91
+    },
+    "PA00": {
+      "right": 745
+    },
+    "PA01": {
+      "right": 747
+    },
+    "PA02": {
+      "right": 777
+    },
+    "PA03": {
+      "right": 773
+    },
+    "PA04": {
+      "right": 774
+    },
+    "PA05": {
+      "right": 772
+    },
+    "PA06": {
+      "right": 747
+    },
+    "PA07": {
+      "right": 721
+    },
+    "PA08": {
+      "right": 752
+    },
+    "PA09": {
+      "right": 709
+    },
+    "PA0_C": {
+      "right": 30
+    },
+    "PA1": {
+      "left": 1,
+      "right": 2904
+    },
+    "PA10": {
+      "left": 1,
+      "right": 2694
+    },
+    "PA10 [PA12]": {
+      "right": 102
+    },
+    "PA11": {
+      "right": 2513
+    },
+    "PA11 [PA9]": {
+      "right": 111
+    },
+    "PA12": {
+      "right": 2381
+    },
+    "PA12 [PA10]": {
+      "right": 111
+    },
+    "PA13": {
+      "right": 1943
+    },
+    "PA13 (JTMS": {
+      "right": 384
+    },
+    "PA13 (JTMS-SWDIO)": {
+      "right": 53
+    },
+    "PA13(JTMS": {
+      "right": 118
+    },
+    "PA14": {
+      "right": 2104
+    },
+    "PA14 (JTCK": {
+      "right": 384
+    },
+    "PA14 (JTCK-SWCLK)": {
+      "right": 53
+    },
+    "PA14(JTCK": {
+      "right": 118
+    },
+    "PA14-BOOT0": {
+      "right": 105
+    },
+    "PA15": {
+      "left": 1,
+      "right": 2138
+    },
+    "PA15 (JTDI)": {
+      "right": 437
+    },
+    "PA15(JTDI)": {
+      "right": 119
+    },
+    "PA16": {
+      "right": 931
+    },
+    "PA17": {
+      "right": 924
+    },
+    "PA18": {
+      "right": 933
+    },
+    "PA19": {
+      "right": 938
+    },
+    "PA1_C": {
+      "right": 30
+    },
+    "PA2": {
+      "left": 1,
+      "right": 2833
+    },
+    "PA20": {
+      "right": 712
+    },
+    "PA21": {
+      "right": 724
+    },
+    "PA22": {
+      "right": 964
+    },
+    "PA23": {
+      "right": 932
+    },
+    "PA24": {
+      "right": 938
+    },
+    "PA25": {
+      "right": 902
+    },
+    "PA26": {
+      "right": 217
+    },
+    "PA27": {
+      "right": 911
+    },
+    "PA28": {
+      "right": 643
+    },
+    "PA29": {
+      "right": 117
+    },
+    "PA3": {
+      "left": 1,
+      "right": 2806
+    },
+    "PA30": {
+      "right": 890
+    },
+    "PA31": {
+      "right": 895
+    },
+    "PA4": {
+      "left": 1,
+      "right": 2785
+    },
+    "PA5": {
+      "left": 1,
+      "right": 2800
+    },
+    "PA6": {
+      "left": 1,
+      "right": 2598
+    },
+    "PA7": {
+      "right": 2574
+    },
+    "PA8": {
+      "left": 1,
+      "right": 2181
+    },
+    "PA9": {
+      "left": 1,
+      "right": 2140
+    },
+    "PA9 [PA11]": {
+      "right": 102
+    },
+    "PAA": {
+      "right": 137
+    },
+    "PAB": {
+      "right": 137
+    },
+    "PAC": {
+      "right": 137
+    },
+    "PAD": {
+      "left": 6,
+      "right": 446
+    },
+    "PAD_DEC_0": {
+      "right": 60
+    },
+    "PAD_DEC_2": {
+      "right": 162
+    },
+    "PAD_GROUNDRING": {
+      "right": 174
+    },
+    "PAD_RESET": {
+      "left": 222
+    },
+    "PAE": {
+      "right": 137
+    },
+    "PAF": {
+      "right": 137
+    },
+    "PAVDD": {
+      "left": 130
+    },
+    "PAVSS": {
+      "left": 91
+    },
+    "PB.0": {
+      "right": 432
+    },
+    "PB.1": {
+      "right": 432
+    },
+    "PB.10": {
+      "right": 258
+    },
+    "PB.11": {
+      "right": 270
+    },
+    "PB.12": {
+      "right": 351
+    },
+    "PB.13": {
+      "right": 315
+    },
+    "PB.14": {
+      "right": 329
+    },
+    "PB.15": {
+      "right": 380
+    },
+    "PB.2": {
+      "right": 428
+    },
+    "PB.3": {
+      "right": 428
+    },
+    "PB.4": {
+      "right": 452
+    },
+    "PB.5": {
+      "right": 438
+    },
+    "PB.6": {
+      "right": 344
+    },
+    "PB.7": {
+      "right": 340
+    },
+    "PB.8": {
+      "right": 325
+    },
+    "PB.9": {
+      "right": 254
+    },
+    "PB0": {
+      "right": 2638
+    },
+    "PB00": {
+      "right": 357
+    },
+    "PB01": {
+      "right": 357
+    },
+    "PB02": {
+      "right": 513
+    },
+    "PB03": {
+      "right": 513
+    },
+    "PB04": {
+      "right": 330
+    },
+    "PB05": {
+      "right": 314
+    },
+    "PB06": {
+      "right": 299
+    },
+    "PB07": {
+      "right": 297
+    },
+    "PB08": {
+      "right": 475
+    },
+    "PB09": {
+      "right": 475
+    },
+    "PB1": {
+      "right": 2631
+    },
+    "PB10": {
+      "right": 2039
+    },
+    "PB11": {
+      "left": 1,
+      "right": 2221
+    },
+    "PB12": {
+      "left": 1,
+      "right": 2183
+    },
+    "PB13": {
+      "left": 1,
+      "right": 2289
+    },
+    "PB14": {
+      "left": 1,
+      "right": 2203
+    },
+    "PB15": {
+      "right": 1969
+    },
+    "PB16": {
+      "right": 370
+    },
+    "PB17": {
+      "right": 370
+    },
+    "PB18": {
+      "right": 139
+    },
+    "PB19": {
+      "right": 141
+    },
+    "PB2": {
+      "right": 2523
+    },
+    "PB20": {
+      "right": 139
+    },
+    "PB21": {
+      "right": 124
+    },
+    "PB22": {
+      "right": 527
+    },
+    "PB23": {
+      "right": 529
+    },
+    "PB24": {
+      "right": 139
+    },
+    "PB25": {
+      "right": 124
+    },
+    "PB26": {
+      "right": 79
+    },
+    "PB27": {
+      "right": 79
+    },
+    "PB28": {
+      "right": 69
+    },
+    "PB29": {
+      "right": 69
+    },
+    "PB3": {
+      "right": 2223
+    },
+    "PB3 (JTDO": {
+      "right": 384
+    },
+    "PB3 (JTDO-TRACESWO)": {
+      "right": 53
+    },
+    "PB3(JTDO": {
+      "right": 95
+    },
+    "PB30": {
+      "right": 338
+    },
+    "PB31": {
+      "right": 332
+    },
+    "PB4": {
+      "right": 2054
+    },
+    "PB4 (NJTRST)": {
+      "right": 437
+    },
+    "PB4(NJTRST)": {
+      "right": 119
+    },
+    "PB5": {
+      "right": 2589
+    },
+    "PB5(JTDO": {
+      "right": 24
+    },
+    "PB6": {
+      "right": 2559
+    },
+    "PB7": {
+      "left": 1,
+      "right": 2655
+    },
+    "PB8": {
+      "left": 1,
+      "right": 1991
+    },
+    "PB8-BOOT0": {
+      "right": 84
+    },
+    "PB9": {
+      "right": 1785
+    },
+    "PBA": {
+      "right": 25
+    },
+    "PBB": {
+      "right": 25
+    },
+    "PBC": {
+      "right": 25
+    },
+    "PBD": {
+      "right": 25
+    },
+    "PBE": {
+      "right": 25
+    },
+    "PBF": {
+      "right": 25
+    },
+    "PC.0": {
+      "right": 449
+    },
+    "PC.1": {
+      "right": 459
+    },
+    "PC.10": {
+      "right": 189
+    },
+    "PC.11": {
+      "right": 182
+    },
+    "PC.12": {
+      "right": 118
+    },
+    "PC.13": {
+      "right": 105
+    },
+    "PC.14": {
+      "right": 240
+    },
+    "PC.15": {
+      "right": 117
+    },
+    "PC.2": {
+      "right": 414
+    },
+    "PC.3": {
+      "right": 414
+    },
+    "PC.4": {
+      "right": 277
+    },
+    "PC.5": {
+      "right": 255
+    },
+    "PC.6": {
+      "right": 340
+    },
+    "PC.7": {
+      "right": 334
+    },
+    "PC.8": {
+      "right": 200
+    },
+    "PC.9": {
+      "right": 189
+    },
+    "PC0": {
+      "left": 1,
+      "right": 2160
+    },
+    "PC00": {
+      "right": 118
+    },
+    "PC01": {
+      "right": 118
+    },
+    "PC02": {
+      "right": 118
+    },
+    "PC03": {
+      "right": 118
+    },
+    "PC04": {
+      "right": 77
+    },
+    "PC05": {
+      "right": 118
+    },
+    "PC06": {
+      "right": 90
+    },
+    "PC07": {
+      "right": 86
+    },
+    "PC08": {
+      "right": 24
+    },
+    "PC09": {
+      "right": 24
+    },
+    "PC1": {
+      "left": 1,
+      "right": 2168
+    },
+    "PC10": {
+      "left": 1,
+      "right": 1630
+    },
+    "PC11": {
+      "left": 1,
+      "right": 1626
+    },
+    "PC12": {
+      "left": 1,
+      "right": 1442
+    },
+    "PC13": {
+      "left": 3,
+      "right": 1529
+    },
+    "PC13-ANTI_TAMP": {
+      "right": 42
+    },
+    "PC13-TAMPER-RTC": {
+      "right": 54
+    },
+    "PC13-WKUP2": {
+      "right": 91
+    },
+    "PC14": {
+      "left": 19,
+      "right": 494
+    },
+    "PC14-OSC32_IN": {
+      "left": 1,
+      "right": 726
+    },
+    "PC14-OSC32_IN (OSC32_IN)": {
+      "right": 63
+    },
+    "PC14-OSC32_IN (PC14)": {
+      "right": 465
+    },
+    "PC14-OSC32_IN(OSC32_IN)": {
+      "right": 76
+    },
+    "PC15": {
+      "left": 19,
+      "right": 495
+    },
+    "PC15-OSC32_OUT": {
+      "left": 1,
+      "right": 726
+    },
+    "PC15-OSC32_OUT (OSC32_OUT)": {
+      "right": 63
+    },
+    "PC15-OSC32_OUT (PC15)": {
+      "right": 462
+    },
+    "PC15-OSC32_OUT(OSC32_OUT)": {
+      "right": 76
+    },
+    "PC16": {
+      "right": 150
+    },
+    "PC17": {
+      "right": 150
+    },
+    "PC18": {
+      "right": 150
+    },
+    "PC19": {
+      "right": 150
+    },
+    "PC2": {
+      "left": 1,
+      "right": 2023
+    },
+    "PC20": {
+      "right": 150
+    },
+    "PC21": {
+      "right": 150
+    },
+    "PC22": {
+      "right": 109
+    },
+    "PC23": {
+      "right": 109
+    },
+    "PC24": {
+      "right": 150
+    },
+    "PC25": {
+      "right": 150
+    },
+    "PC26": {
+      "right": 150
+    },
+    "PC27": {
+      "right": 150
+    },
+    "PC28": {
+      "right": 150
+    },
+    "PC29": {
+      "right": 85
+    },
+    "PC2_C": {
+      "right": 127
+    },
+    "PC3": {
+      "left": 1,
+      "right": 1998
+    },
+    "PC30": {
+      "right": 106
+    },
+    "PC31": {
+      "right": 106
+    },
+    "PC3_C": {
+      "right": 127
+    },
+    "PC4": {
+      "left": 1,
+      "right": 2097
+    },
+    "PC5": {
+      "left": 1,
+      "right": 2049
+    },
+    "PC6": {
+      "left": 1,
+      "right": 2257
+    },
+    "PC7": {
+      "left": 1,
+      "right": 2131
+    },
+    "PC8": {
+      "left": 1,
+      "right": 1662
+    },
+    "PC9": {
+      "left": 1,
+      "right": 1657
+    },
+    "PCA": {
+      "right": 137
+    },
+    "PCB": {
+      "right": 137
+    },
+    "PCC": {
+      "right": 137
+    },
+    "PCD": {
+      "right": 137
+    },
+    "PCE": {
+      "right": 137
+    },
+    "PCF": {
+      "right": 137
+    },
+    "PD.0": {
+      "right": 223
+    },
+    "PD.1": {
+      "right": 237
+    },
+    "PD.10": {
+      "right": 109
+    },
+    "PD.11": {
+      "right": 105
+    },
+    "PD.12": {
+      "right": 119
+    },
+    "PD.13": {
+      "right": 118
+    },
+    "PD.14": {
+      "right": 158
+    },
+    "PD.15": {
+      "right": 196
+    },
+    "PD.2": {
+      "right": 227
+    },
+    "PD.3": {
+      "right": 231
+    },
+    "PD.4": {
+      "right": 127
+    },
+    "PD.5": {
+      "right": 123
+    },
+    "PD.6": {
+      "right": 175
+    },
+    "PD.7": {
+      "right": 216
+    },
+    "PD.8": {
+      "right": 129
+    },
+    "PD.9": {
+      "right": 131
+    },
+    "PD0": {
+      "left": 6,
+      "right": 2002
+    },
+    "PD0-OSC_IN": {
+      "right": 36
+    },
+    "PD00": {
+      "right": 77
+    },
+    "PD01": {
+      "right": 77
+    },
+    "PD02": {
+      "right": 45
+    },
+    "PD03": {
+      "right": 45
+    },
+    "PD04": {
+      "right": 27
+    },
+    "PD08": {
+      "right": 24
+    },
+    "PD09": {
+      "right": 24
+    },
+    "PD1": {
+      "left": 8,
+      "right": 2012
+    },
+    "PD1-OSC_OUT": {
+      "right": 36
+    },
+    "PD10": {
+      "right": 1256
+    },
+    "PD11": {
+      "right": 1239
+    },
+    "PD12": {
+      "right": 1234
+    },
+    "PD13": {
+      "right": 1154
+    },
+    "PD14": {
+      "right": 1189
+    },
+    "PD15": {
+      "right": 1189
+    },
+    "PD16": {
+      "right": 145
+    },
+    "PD17": {
+      "right": 145
+    },
+    "PD18": {
+      "right": 145
+    },
+    "PD19": {
+      "right": 145
+    },
+    "PD2": {
+      "left": 3,
+      "right": 2234
+    },
+    "PD20": {
+      "right": 169
+    },
+    "PD21": {
+      "right": 197
+    },
+    "PD22": {
+      "right": 169
+    },
+    "PD23": {
+      "right": 91
+    },
+    "PD24": {
+      "right": 158
+    },
+    "PD25": {
+      "right": 158
+    },
+    "PD26": {
+      "right": 158
+    },
+    "PD27": {
+      "right": 130
+    },
+    "PD28": {
+      "right": 130
+    },
+    "PD29": {
+      "right": 80
+    },
+    "PD3": {
+      "left": 1,
+      "right": 1825
+    },
+    "PD30": {
+      "right": 130
+    },
+    "PD31": {
+      "right": 158
+    },
+    "PD4": {
+      "left": 1,
+      "right": 1821
+    },
+    "PD5": {
+      "left": 1,
+      "right": 1817
+    },
+    "PD6": {
+      "left": 1,
+      "right": 1821
+    },
+    "PD7": {
+      "left": 1,
+      "right": 1803
+    },
+    "PD8": {
+      "left": 1,
+      "right": 1340
+    },
+    "PD9": {
+      "right": 1209
+    },
+    "PDI": {
+      "right": 140
+    },
+    "PDR_ON": {
+      "left": 41,
+      "right": 336
+    },
+    "PDR_ON_CORE": {
+      "right": 48
+    },
+    "PE.0": {
+      "right": 135
+    },
+    "PE.1": {
+      "right": 106
+    },
+    "PE.10": {
+      "right": 128
+    },
+    "PE.11": {
+      "right": 128
+    },
+    "PE.12": {
+      "right": 121
+    },
+    "PE.13": {
+      "right": 136
+    },
+    "PE.14": {
+      "right": 81
+    },
+    "PE.15": {
+      "right": 74
+    },
+    "PE.2": {
+      "right": 107
+    },
+    "PE.3": {
+      "right": 108
+    },
+    "PE.4": {
+      "right": 109
+    },
+    "PE.5": {
+      "right": 172
+    },
+    "PE.6": {
+      "right": 116
+    },
+    "PE.7": {
+      "right": 110
+    },
+    "PE.8": {
+      "right": 122
+    },
+    "PE.9": {
+      "right": 116
+    },
+    "PE0": {
+      "right": 1627
+    },
+    "PE1": {
+      "right": 1271
+    },
+    "PE10": {
+      "left": 1,
+      "right": 1152
+    },
+    "PE11": {
+      "left": 1,
+      "right": 1139
+    },
+    "PE12": {
+      "left": 1,
+      "right": 1155
+    },
+    "PE13": {
+      "left": 1,
+      "right": 1150
+    },
+    "PE14": {
+      "left": 1,
+      "right": 1114
+    },
+    "PE15": {
+      "left": 1,
+      "right": 1114
+    },
+    "PE2": {
+      "right": 1687
+    },
+    "PE3": {
+      "right": 1671
+    },
+    "PE4": {
+      "right": 1300
+    },
+    "PE5": {
+      "right": 1294
+    },
+    "PE6": {
+      "right": 1178
+    },
+    "PE6-WKUP3": {
+      "right": 47
+    },
+    "PE7": {
+      "right": 1252
+    },
+    "PE8": {
+      "left": 1,
+      "right": 1142
+    },
+    "PE9": {
+      "left": 1,
+      "right": 1132
+    },
+    "PEN": {
+      "right": 22
+    },
+    "PF.0": {
+      "right": 367
+    },
+    "PF.1": {
+      "right": 351
+    },
+    "PF.10": {
+      "right": 32
+    },
+    "PF.11": {
+      "right": 32
+    },
+    "PF.14": {
+      "right": 42
+    },
+    "PF.15": {
+      "right": 79
+    },
+    "PF.2": {
+      "right": 326
+    },
+    "PF.3": {
+      "right": 334
+    },
+    "PF.4": {
+      "right": 285
+    },
+    "PF.5": {
+      "right": 271
+    },
+    "PF.6": {
+      "right": 165
+    },
+    "PF.7": {
+      "right": 95
+    },
+    "PF.8": {
+      "right": 53
+    },
+    "PF.9": {
+      "right": 32
+    },
+    "PF0": {
+      "left": 6,
+      "right": 1292
+    },
+    "PF0-OSC_IN": {
+      "right": 201
+    },
+    "PF0-OSC_IN (PF0)": {
+      "right": 47
+    },
+    "PF1": {
+      "left": 6,
+      "right": 1292
+    },
+    "PF1-OSC_OUT": {
+      "right": 201
+    },
+    "PF1-OSC_OUT (PF1)": {
+      "right": 47
+    },
+    "PF10": {
+      "right": 742
+    },
+    "PF11": {
+      "right": 747
+    },
+    "PF12": {
+      "right": 703
+    },
+    "PF13": {
+      "right": 528
+    },
+    "PF14": {
+      "right": 533
+    },
+    "PF15": {
+      "right": 515
+    },
+    "PF2": {
+      "left": 6,
+      "right": 1327
+    },
+    "PF2 - NRST": {
+      "right": 38
+    },
+    "PF2-NRST": {
+      "right": 63
+    },
+    "PF3": {
+      "left": 1,
+      "right": 1147
+    },
+    "PF4": {
+      "left": 1,
+      "right": 1120
+    },
+    "PF5": {
+      "left": 1,
+      "right": 1230
+    },
+    "PF6": {
+      "left": 26,
+      "right": 1058
+    },
+    "PF7": {
+      "right": 1026
+    },
+    "PF8": {
+      "right": 682
+    },
+    "PF9": {
+      "right": 695
+    },
+    "PFA": {
+      "right": 25
+    },
+    "PFB": {
+      "right": 25
+    },
+    "PFC": {
+      "right": 25
+    },
+    "PG": {
+      "left": 7,
+      "right": 284
+    },
+    "PG.10": {
+      "right": 38
+    },
+    "PG.11": {
+      "right": 37
+    },
+    "PG.12": {
+      "right": 38
+    },
+    "PG.13": {
+      "right": 37
+    },
+    "PG.14": {
+      "right": 38
+    },
+    "PG.15": {
+      "right": 38
+    },
+    "PG.2": {
+      "right": 28
+    },
+    "PG.3": {
+      "right": 28
+    },
+    "PG.4": {
+      "right": 28
+    },
+    "PG.9": {
+      "right": 28
+    },
+    "PG0": {
+      "right": 604
+    },
+    "PG1": {
+      "right": 615
+    },
+    "PG10": {
+      "right": 545
+    },
+    "PG10-NRST": {
+      "right": 84
+    },
+    "PG11": {
+      "right": 486
+    },
+    "PG12": {
+      "right": 537
+    },
+    "PG13": {
+      "right": 511
+    },
+    "PG14": {
+      "right": 490
+    },
+    "PG15": {
+      "right": 477
+    },
+    "PG2": {
+      "right": 620
+    },
+    "PG3": {
+      "right": 599
+    },
+    "PG4": {
+      "right": 603
+    },
+    "PG5": {
+      "right": 565
+    },
+    "PG6": {
+      "right": 515
+    },
+    "PG7": {
+      "right": 507
+    },
+    "PG8": {
+      "right": 517
+    },
+    "PG9": {
+      "right": 534
+    },
+    "PGND": {
+      "left": 1047
+    },
+    "PGND1": {
+      "left": 61
+    },
+    "PGND2": {
+      "left": 62
+    },
+    "PGND3": {
+      "left": 21
+    },
+    "PGOOD": {
+      "right": 114
+    },
+    "PH": {
+      "right": 453
+    },
+    "PH.10": {
+      "right": 24
+    },
+    "PH.11": {
+      "right": 24
+    },
+    "PH.4": {
+      "right": 24
+    },
+    "PH.5": {
+      "right": 24
+    },
+    "PH.6": {
+      "right": 24
+    },
+    "PH.7": {
+      "right": 24
+    },
+    "PH.8": {
+      "right": 24
+    },
+    "PH.9": {
+      "right": 24
+    },
+    "PH0": {
+      "left": 8,
+      "right": 148
+    },
+    "PH0 - OSC_IN": {
+      "right": 43
+    },
+    "PH0-OSC_IN": {
+      "left": 3,
+      "right": 385
+    },
+    "PH0-OSC_IN (PH0)": {
+      "right": 417
+    },
+    "PH0-OSC_IN(PH0)": {
+      "right": 74
+    },
+    "PH1": {
+      "left": 8,
+      "right": 157
+    },
+    "PH1 - OSC_OUT": {
+      "right": 43
+    },
+    "PH1-OSC_OUT": {
+      "left": 3,
+      "right": 385
+    },
+    "PH1-OSC_OUT (PH1)": {
+      "right": 417
+    },
+    "PH1-OSC_OUT(PH1)": {
+      "right": 74
+    },
+    "PH10": {
+      "right": 269
+    },
+    "PH11": {
+      "right": 249
+    },
+    "PH12": {
+      "right": 253
+    },
+    "PH13": {
+      "right": 250
+    },
+    "PH14": {
+      "right": 250
+    },
+    "PH15": {
+      "right": 207
+    },
+    "PH2": {
+      "right": 367
+    },
+    "PH3": {
+      "right": 265
+    },
+    "PH3-BOOT0": {
+      "right": 339
+    },
+    "PH3-BOOT0 (BOOT0)": {
+      "right": 50
+    },
+    "PH4": {
+      "right": 276
+    },
+    "PH5": {
+      "right": 278
+    },
+    "PH6": {
+      "right": 265
+    },
+    "PH7": {
+      "right": 265
+    },
+    "PH8": {
+      "right": 245
+    },
+    "PH9": {
+      "right": 270
+    },
+    "PI0": {
+      "right": 254
+    },
+    "PI1": {
+      "right": 256
+    },
+    "PI10": {
+      "right": 186
+    },
+    "PI11": {
+      "right": 190
+    },
+    "PI12": {
+      "right": 68
+    },
+    "PI13": {
+      "right": 68
+    },
+    "PI14": {
+      "right": 65
+    },
+    "PI15": {
+      "right": 71
+    },
+    "PI2": {
+      "right": 246
+    },
+    "PI3": {
+      "right": 254
+    },
+    "PI4": {
+      "right": 209
+    },
+    "PI4-BOOT0": {
+      "right": 36
+    },
+    "PI5": {
+      "right": 204
+    },
+    "PI5-BOOT1": {
+      "right": 36
+    },
+    "PI6": {
+      "right": 212
+    },
+    "PI6-BOOT2": {
+      "right": 36
+    },
+    "PI7": {
+      "right": 248
+    },
+    "PI8": {
+      "right": 175
+    },
+    "PI9": {
+      "right": 186
+    },
+    "PIO0_0": {
+      "right": 108
+    },
+    "PIO0_1": {
+      "right": 119
+    },
+    "PIO0_10": {
+      "right": 107
+    },
+    "PIO0_11": {
+      "right": 112
+    },
+    "PIO0_12": {
+      "right": 111
+    },
+    "PIO0_13": {
+      "right": 111
+    },
+    "PIO0_14": {
+      "right": 102
+    },
+    "PIO0_15": {
+      "right": 102
+    },
+    "PIO0_16": {
+      "right": 105
+    },
+    "PIO0_17": {
+      "right": 104
+    },
+    "PIO0_18": {
+      "right": 89
+    },
+    "PIO0_19": {
+      "right": 83
+    },
+    "PIO0_2": {
+      "right": 89
+    },
+    "PIO0_20": {
+      "right": 91
+    },
+    "PIO0_21": {
+      "right": 88
+    },
+    "PIO0_22": {
+      "right": 83
+    },
+    "PIO0_23": {
+      "right": 85
+    },
+    "PIO0_24": {
+      "right": 64
+    },
+    "PIO0_25": {
+      "right": 69
+    },
+    "PIO0_26": {
+      "right": 69
+    },
+    "PIO0_27": {
+      "right": 67
+    },
+    "PIO0_28": {
+      "right": 62
+    },
+    "PIO0_29": {
+      "right": 65
+    },
+    "PIO0_3": {
+      "right": 89
+    },
+    "PIO0_30": {
+      "right": 63
+    },
+    "PIO0_31": {
+      "right": 57
+    },
+    "PIO0_4": {
+      "right": 124
+    },
+    "PIO0_5": {
+      "right": 91
+    },
+    "PIO0_6": {
+      "right": 103
+    },
+    "PIO0_7": {
+      "right": 114
+    },
+    "PIO0_8": {
+      "right": 123
+    },
+    "PIO0_9": {
+      "right": 123
+    },
+    "PIO1_0": {
+      "right": 65
+    },
+    "PIO1_1": {
+      "right": 64
+    },
+    "PIO1_10": {
+      "right": 45
+    },
+    "PIO1_11": {
+      "right": 44
+    },
+    "PIO1_12": {
+      "right": 36
+    },
+    "PIO1_13": {
+      "right": 43
+    },
+    "PIO1_14": {
+      "right": 41
+    },
+    "PIO1_15": {
+      "right": 44
+    },
+    "PIO1_16": {
+      "right": 41
+    },
+    "PIO1_17": {
+      "right": 36
+    },
+    "PIO1_18": {
+      "right": 35
+    },
+    "PIO1_19": {
+      "right": 44
+    },
+    "PIO1_2": {
+      "right": 64
+    },
+    "PIO1_20": {
+      "right": 42
+    },
+    "PIO1_21": {
+      "right": 52
+    },
+    "PIO1_22": {
+      "right": 43
+    },
+    "PIO1_23": {
+      "right": 45
+    },
+    "PIO1_24": {
+      "right": 39
+    },
+    "PIO1_25": {
+      "right": 42
+    },
+    "PIO1_26": {
+      "right": 38
+    },
+    "PIO1_27": {
+      "right": 38
+    },
+    "PIO1_28": {
+      "right": 38
+    },
+    "PIO1_29": {
+      "right": 43
+    },
+    "PIO1_3": {
+      "right": 64
+    },
+    "PIO1_30": {
+      "right": 32
+    },
+    "PIO1_31": {
+      "right": 34
+    },
+    "PIO1_4": {
+      "right": 54
+    },
+    "PIO1_5": {
+      "right": 56
+    },
+    "PIO1_6": {
+      "right": 44
+    },
+    "PIO1_7": {
+      "right": 45
+    },
+    "PIO1_8": {
+      "right": 44
+    },
+    "PIO1_9": {
+      "right": 49
+    },
+    "PIOBU0": {
+      "right": 32
+    },
+    "PIOBU1": {
+      "right": 32
+    },
+    "PIOBU2": {
+      "right": 30
+    },
+    "PIOBU3": {
+      "right": 30
+    },
+    "PIOBU4": {
+      "right": 30
+    },
+    "PIOBU5": {
+      "right": 30
+    },
+    "PJ0": {
+      "right": 86
+    },
+    "PJ1": {
+      "right": 84
+    },
+    "PJ10": {
+      "right": 63
+    },
+    "PJ11": {
+      "right": 63
+    },
+    "PJ12": {
+      "right": 58
+    },
+    "PJ13": {
+      "right": 58
+    },
+    "PJ14": {
+      "right": 64
+    },
+    "PJ15": {
+      "right": 64
+    },
+    "PJ2": {
+      "right": 81
+    },
+    "PJ3": {
+      "right": 81
+    },
+    "PJ4": {
+      "right": 81
+    },
+    "PJ5": {
+      "right": 81
+    },
+    "PJ6": {
+      "right": 74
+    },
+    "PJ7": {
+      "right": 74
+    },
+    "PJ8": {
+      "right": 63
+    },
+    "PJ9": {
+      "right": 63
+    },
+    "PK0": {
+      "right": 86
+    },
+    "PK1": {
+      "right": 86
+    },
+    "PK2": {
+      "right": 86
+    },
+    "PK3": {
+      "right": 78
+    },
+    "PK4": {
+      "right": 78
+    },
+    "PK5": {
+      "right": 78
+    },
+    "PK6": {
+      "right": 78
+    },
+    "PK7": {
+      "right": 78
+    },
+    "PKLMT": {
+      "right": 31
+    },
+    "PN0": {
+      "right": 24
+    },
+    "PN1": {
+      "right": 24
+    },
+    "PN10": {
+      "right": 24
+    },
+    "PN11": {
+      "right": 24
+    },
+    "PN12": {
+      "right": 24
+    },
+    "PN2": {
+      "right": 24
+    },
+    "PN3": {
+      "right": 24
+    },
+    "PN4": {
+      "right": 24
+    },
+    "PN5": {
+      "right": 24
+    },
+    "PN6": {
+      "right": 24
+    },
+    "PN7": {
+      "right": 24
+    },
+    "PN8": {
+      "right": 24
+    },
+    "PN9": {
+      "right": 24
+    },
+    "PR0": {
+      "right": 144
+    },
+    "PR1": {
+      "left": 1,
+      "right": 148
+    },
+    "PS": {
+      "left": 10,
+      "right": 25
+    },
+    "PVDD": {
+      "left": 50
+    },
+    "PVIN": {
+      "left": 94
+    },
+    "PVSS": {
+      "left": 145
+    },
+    "PWM": {
+      "left": 1,
+      "right": 46
+    },
+    "PWRGD": {
+      "right": 105
+    },
+    "PWR_CPU_ON": {
+      "right": 36
+    },
+    "PWR_LP": {
+      "right": 84
+    },
+    "PWR_ON": {
+      "left": 1,
+      "right": 108
+    },
+    "PZ0": {
+      "right": 24
+    },
+    "PZ1": {
+      "right": 24
+    },
+    "PZ2": {
+      "right": 24
+    },
+    "PZ3": {
+      "right": 24
+    },
+    "PZ4": {
+      "right": 24
+    },
+    "PZ5": {
+      "right": 24
+    },
+    "PZ6": {
+      "right": 24
+    },
+    "PZ7": {
+      "right": 24
+    },
+    "R-EXT": {
+      "right": 20
+    },
+    "RC": {
+      "right": 63
+    },
+    "REF": {
+      "bottom": 2,
+      "left": 9,
+      "right": 134
+    },
+    "RES": {
+      "right": 63
+    },
+    "RESET": {
+      "left": 357,
+      "right": 31
+    },
+    "RESETN": {
+      "left": 71
+    },
+    "RESET_N": {
+      "left": 700,
+      "right": 21
+    },
+    "RESETn": {
+      "left": 297,
+      "right": 26
+    },
+    "RF": {
+      "right": 27
+    },
+    "RF1": {
+      "left": 2,
+      "right": 24
+    },
+    "RF2G4_IO2": {
+      "right": 20
+    },
+    "RFIN": {
+      "left": 23
+    },
+    "RFVDD": {
+      "right": 156
+    },
+    "RFVSS": {
+      "left": 176
+    },
+    "ROSC": {
+      "left": 3,
+      "right": 21
+    },
+    "RST": {
+      "left": 37,
+      "right": 6
+    },
+    "RT": {
+      "left": 58,
+      "right": 124
+    },
+    "RT_CLK": {
+      "left": 28,
+      "right": 1
+    },
+    "RX0_2": {
+      "right": 42
+    },
+    "RXD": {
+      "left": 2,
+      "right": 29
+    },
+    "RXN": {
+      "left": 1,
+      "right": 21
+    },
+    "RXP": {
+      "left": 1,
+      "right": 24
+    },
+    "S": {
+      "bottom": 74,
+      "left": 5,
+      "right": 3,
+      "top": 2
+    },
+    "S1": {
+      "bottom": 13,
+      "left": 2,
+      "right": 5
+    },
+    "S2": {
+      "bottom": 13,
+      "left": 2,
+      "right": 5
+    },
+    "SCL": {
+      "left": 18,
+      "right": 103
+    },
+    "SCLK": {
+      "left": 65,
+      "right": 30
+    },
+    "SD": {
+      "left": 14,
+      "right": 10
+    },
+    "SDA": {
+      "left": 18,
+      "right": 99
+    },
+    "SDI": {
+      "left": 2,
+      "right": 46
+    },
+    "SDO": {
+      "left": 4,
+      "right": 47
+    },
+    "SENSE": {
+      "left": 31,
+      "right": 16
+    },
+    "SHDN": {
+      "left": 30,
+      "right": 36,
+      "top": 1
+    },
+    "SIN": {
+      "right": 43
+    },
+    "SKIPEN": {
+      "left": 22
+    },
+    "SNS": {
+      "right": 21
+    },
+    "SOUT": {
+      "right": 48
+    },
+    "SS": {
+      "left": 309,
+      "right": 2
+    },
+    "SS1": {
+      "left": 20
+    },
+    "SS_TR": {
+      "left": 37,
+      "right": 1
+    },
+    "SUBGRF_IN": {
+      "right": 40
+    },
+    "SUBGRF_IP": {
+      "right": 40
+    },
+    "SUBGRF_ON": {
+      "right": 40
+    },
+    "SUBGRF_OP": {
+      "right": 40
+    },
+    "SUP": {
+      "left": 2,
+      "right": 23
+    },
+    "SW": {
+      "left": 1,
+      "right": 916
+    },
+    "SW1": {
+      "right": 71
+    },
+    "SW2": {
+      "right": 71
+    },
+    "SWCLK": {
+      "right": 195
+    },
+    "SWDIO": {
+      "left": 30,
+      "right": 166
+    },
+    "SWN": {
+      "right": 42
+    },
+    "SWO": {
+      "right": 145
+    },
+    "SYNC": {
+      "left": 139,
+      "right": 9
+    },
+    "TAB": {
+      "right": 20
+    },
+    "TCK": {
+      "left": 17,
+      "right": 9
+    },
+    "TDI": {
+      "left": 3,
+      "right": 161
+    },
+    "TDO": {
+      "left": 3,
+      "right": 17
+    },
+    "TEST": {
+      "left": 2,
+      "right": 31
+    },
+    "TIOA0_0": {
+      "right": 84
+    },
+    "TIOA0_1": {
+      "right": 84
+    },
+    "TIOA1_0": {
+      "right": 84
+    },
+    "TIOA1_1": {
+      "right": 84
+    },
+    "TIOA1_2": {
+      "right": 84
+    },
+    "TIOA2_0": {
+      "right": 120
+    },
+    "TIOA2_1": {
+      "right": 84
+    },
+    "TIOA2_2": {
+      "right": 84
+    },
+    "TIOA3_0": {
+      "right": 60
+    },
+    "TIOA3_1": {
+      "right": 84
+    },
+    "TIOA4_0": {
+      "right": 144
+    },
+    "TIOA4_1": {
+      "right": 144
+    },
+    "TIOA4_2": {
+      "right": 24
+    },
+    "TIOA5_0": {
+      "right": 84
+    },
+    "TIOA5_1": {
+      "right": 84
+    },
+    "TIOA5_2": {
+      "right": 84
+    },
+    "TIOA6_0": {
+      "right": 84
+    },
+    "TIOA6_1": {
+      "right": 84
+    },
+    "TIOA6_2": {
+      "right": 24
+    },
+    "TIOA7_0": {
+      "right": 48
+    },
+    "TIOA7_2": {
+      "right": 24
+    },
+    "TIOB0_0": {
+      "right": 108
+    },
+    "TIOB0_1": {
+      "right": 84
+    },
+    "TIOB1_0": {
+      "right": 108
+    },
+    "TIOB1_1": {
+      "right": 84
+    },
+    "TIOB1_2": {
+      "right": 84
+    },
+    "TIOB2_0": {
+      "right": 144
+    },
+    "TIOB2_1": {
+      "right": 84
+    },
+    "TIOB2_2": {
+      "right": 84
+    },
+    "TIOB3_0": {
+      "right": 92
+    },
+    "TIOB4_0": {
+      "right": 144
+    },
+    "TIOB4_1": {
+      "right": 68
+    },
+    "TIOB4_2": {
+      "right": 24
+    },
+    "TIOB5_0": {
+      "right": 84
+    },
+    "TIOB5_1": {
+      "right": 60
+    },
+    "TIOB5_2": {
+      "right": 84
+    },
+    "TIOB6_0": {
+      "right": 84
+    },
+    "TIOB6_1": {
+      "right": 84
+    },
+    "TIOB7_0": {
+      "right": 24
+    },
+    "TIOB7_2": {
+      "right": 24
+    },
+    "TMS": {
+      "left": 17,
+      "right": 18
+    },
+    "TRIP": {
+      "right": 31
+    },
+    "TRST": {
+      "left": 18,
+      "right": 10
+    },
+    "TRSTX": {
+      "right": 144
+    },
+    "TST": {
+      "right": 175
+    },
+    "Thermal_Pad": {
+      "right": 23
+    },
+    "UCPD1_CC1": {
+      "left": 24
+    },
+    "UCPD1_CC2": {
+      "left": 24
+    },
+    "UCPD1_DBCC1": {
+      "left": 44
+    },
+    "UCPD1_DBCC2": {
+      "left": 44
+    },
+    "UPDI": {
+      "right": 42
+    },
+    "USB0_3V3": {
+      "right": 30
+    },
+    "USB0_DM": {
+      "left": 63,
+      "right": 12
+    },
+    "USB0_DP": {
+      "left": 63,
+      "right": 12
+    },
+    "USB0_VSS": {
+      "right": 31
+    },
+    "USB1_3V3": {
+      "right": 30
+    },
+    "USB1_DM": {
+      "left": 43
+    },
+    "USB1_DP": {
+      "left": 43
+    },
+    "USB1_VBUS": {
+      "left": 4,
+      "right": 39
+    },
+    "USBDM": {
+      "right": 31
+    },
+    "USBDP": {
+      "right": 31
+    },
+    "USBVCC": {
+      "left": 72
+    },
+    "USBVCC0": {
+      "left": 109
+    },
+    "USBVCC1": {
+      "left": 109
+    },
+    "USB_D\u002B": {
+      "left": 146,
+      "right": 1
+    },
+    "USB_D-": {
+      "left": 146,
+      "right": 1
+    },
+    "USB_DM": {
+      "left": 29,
+      "right": 2
+    },
+    "USB_DM1": {
+      "right": 84
+    },
+    "USB_DM2": {
+      "right": 84
+    },
+    "USB_DP": {
+      "left": 29,
+      "right": 2
+    },
+    "USB_DP1": {
+      "right": 84
+    },
+    "USB_DP2": {
+      "right": 84
+    },
+    "USB_RREF": {
+      "right": 84
+    },
+    "USB_VBUS": {
+      "left": 257
+    },
+    "USB_VDD33_CAP": {
+      "left": 145
+    },
+    "USB_VREGI_0": {
+      "left": 26
+    },
+    "USB_VREGI_1": {
+      "left": 99
+    },
+    "USB_VREGO_0": {
+      "left": 26
+    },
+    "USB_VREGO_1": {
+      "left": 99
+    },
+    "UVLO": {
+      "left": 32
+    },
+    "V\u002B": {
+      "left": 11,
+      "right": 3,
+      "top": 42
+    },
+    "V-": {
+      "bottom": 41,
+      "left": 7,
+      "right": 3
+    },
+    "V08CAP": {
+      "right": 24
+    },
+    "V15SMPS": {
+      "right": 20
+    },
+    "VAOUT": {
+      "right": 31
+    },
+    "VBAT": {
+      "left": 1706,
+      "right": 113
+    },
+    "VBATT": {
+      "left": 54
+    },
+    "VBAT_PMU": {
+      "left": 40
+    },
+    "VBG": {
+      "right": 144
+    },
+    "VBIAS": {
+      "left": 1,
+      "right": 58
+    },
+    "VBST": {
+      "left": 1,
+      "right": 85
+    },
+    "VBUS": {
+      "left": 140,
+      "right": 12
+    },
+    "VCAP": {
+      "left": 523,
+      "right": 4
+    },
+    "VCAP1": {
+      "left": 48
+    },
+    "VCAP2": {
+      "left": 32
+    },
+    "VCAPDSI": {
+      "left": 55,
+      "right": 1
+    },
+    "VCAP_1": {
+      "left": 182,
+      "right": 3
+    },
+    "VCAP_2": {
+      "left": 169,
+      "right": 3
+    },
+    "VCC": {
+      "left": 3877,
+      "right": 14,
+      "top": 5
+    },
+    "VCCINT": {
+      "left": 60
+    },
+    "VCCUSB": {
+      "left": 62
+    },
+    "VCCUSBLDO": {
+      "left": 44
+    },
+    "VCL": {
+      "right": 57
+    },
+    "VCORE": {
+      "left": 67
+    },
+    "VDD": {
+      "left": 10849,
+      "right": 83,
+      "top": 9
+    },
+    "VDD0": {
+      "left": 54
+    },
+    "VDD1": {
+      "left": 39
+    },
+    "VDD11": {
+      "left": 177
+    },
+    "VDD12": {
+      "left": 128
+    },
+    "VDD12DSI": {
+      "left": 48
+    },
+    "VDD1V2_Unused": {
+      "left": 64
+    },
+    "VDD2": {
+      "left": 17,
+      "right": 9
+    },
+    "VDD33": {
+      "left": 34
+    },
+    "VDD33USB": {
+      "left": 59
+    },
+    "VDD33_USB": {
+      "left": 88
+    },
+    "VDD3V3_USBFS": {
+      "left": 36
+    },
+    "VDD3V3_USBHS": {
+      "left": 72
+    },
+    "VDD50": {
+      "left": 32
+    },
+    "VDD50_USB": {
+      "left": 52
+    },
+    "VDD8": {
+      "left": 21
+    },
+    "VDDA": {
+      "left": 1522,
+      "right": 1
+    },
+    "VDDA18ADC": {
+      "left": 24
+    },
+    "VDDA18AON": {
+      "left": 24
+    },
+    "VDDA18CSI": {
+      "left": 24
+    },
+    "VDDA18PLL": {
+      "left": 24
+    },
+    "VDDA18PMU": {
+      "left": 24
+    },
+    "VDDA18USB": {
+      "left": 24
+    },
+    "VDDA1V1_REG": {
+      "left": 84
+    },
+    "VDDA1V8_REG": {
+      "left": 84
+    },
+    "VDDA1V8_Unused": {
+      "left": 32
+    },
+    "VDDANA": {
+      "left": 820
+    },
+    "VDDAUDIOPLL": {
+      "left": 32
+    },
+    "VDDBU": {
+      "left": 36
+    },
+    "VDDC": {
+      "left": 48
+    },
+    "VDDCORE": {
+      "left": 3063
+    },
+    "VDDCPU": {
+      "left": 216
+    },
+    "VDDCSI": {
+      "left": 24
+    },
+    "VDDDSI": {
+      "left": 51
+    },
+    "VDDFUSE": {
+      "left": 32
+    },
+    "VDDHSIC": {
+      "left": 21
+    },
+    "VDDIN": {
+      "left": 637
+    },
+    "VDDIO": {
+      "left": 2333,
+      "right": 12
+    },
+    "VDDIO2": {
+      "left": 401
+    },
+    "VDDIO3": {
+      "left": 48
+    },
+    "VDDIO4": {
+      "left": 40
+    },
+    "VDDIOB": {
+      "left": 58
+    },
+    "VDDIODDR": {
+      "left": 224
+    },
+    "VDDIOP0": {
+      "left": 66
+    },
+    "VDDIOP1": {
+      "left": 76
+    },
+    "VDDIOP2": {
+      "left": 21
+    },
+    "VDDLDO": {
+      "left": 227
+    },
+    "VDDMMC": {
+      "left": 28
+    },
+    "VDDOSC": {
+      "left": 33
+    },
+    "VDDOUT": {
+      "left": 149
+    },
+    "VDDP": {
+      "left": 105,
+      "right": 1
+    },
+    "VDDPLL": {
+      "left": 134
+    },
+    "VDDPLLA": {
+      "left": 33
+    },
+    "VDDPLLUSB": {
+      "left": 134
+    },
+    "VDDQ": {
+      "left": 49,
+      "right": 1
+    },
+    "VDDQ_DDR": {
+      "left": 840
+    },
+    "VDDRF": {
+      "left": 44
+    },
+    "VDDSD1": {
+      "left": 36
+    },
+    "VDDSD2": {
+      "left": 36
+    },
+    "VDDSDMMC": {
+      "left": 66
+    },
+    "VDDSMPS": {
+      "left": 319
+    },
+    "VDDUSB": {
+      "left": 455
+    },
+    "VDDUTMIC": {
+      "left": 138
+    },
+    "VDDUTMII": {
+      "left": 139
+    },
+    "VDD_ANA": {
+      "left": 86
+    },
+    "VDD_CORE": {
+      "left": 55
+    },
+    "VDD_DREG": {
+      "left": 168
+    },
+    "VDD_PLL": {
+      "left": 61
+    },
+    "VDD_PLL2": {
+      "left": 60
+    },
+    "VDD_PMU": {
+      "left": 52
+    },
+    "VDD_USB": {
+      "left": 60,
+      "right": 1
+    },
+    "VDD_Unused": {
+      "left": 32
+    },
+    "VFB": {
+      "right": 80
+    },
+    "VFBSMPS": {
+      "right": 129
+    },
+    "VFF": {
+      "right": 44
+    },
+    "VI": {
+      "left": 1,
+      "right": 19
+    },
+    "VIN": {
+      "left": 1309,
+      "right": 1
+    },
+    "VIN1": {
+      "left": 47
+    },
+    "VIN2": {
+      "left": 48
+    },
+    "VINA": {
+      "left": 22
+    },
+    "VLCD": {
+      "left": 48,
+      "right": 161
+    },
+    "VLXSMPS": {
+      "right": 316
+    },
+    "VO": {
+      "left": 1,
+      "right": 41
+    },
+    "VOS": {
+      "right": 60
+    },
+    "VOUT": {
+      "left": 2,
+      "right": 491
+    },
+    "VREF": {
+      "left": 272,
+      "right": 79
+    },
+    "VREF\u002B": {
+      "left": 940,
+      "right": 3
+    },
+    "VREF-": {
+      "left": 348,
+      "right": 3
+    },
+    "VREFH": {
+      "left": 32,
+      "right": 2
+    },
+    "VREFH0": {
+      "left": 23
+    },
+    "VREFL": {
+      "left": 32,
+      "right": 2
+    },
+    "VREFL0": {
+      "left": 23
+    },
+    "VREFN": {
+      "left": 155
+    },
+    "VREFP": {
+      "left": 204
+    },
+    "VREG": {
+      "left": 13,
+      "right": 29
+    },
+    "VREG5": {
+      "right": 59
+    },
+    "VREGI": {
+      "left": 89
+    },
+    "VREGIN": {
+      "left": 3,
+      "right": 17
+    },
+    "VREGO": {
+      "left": 89
+    },
+    "VREGSW": {
+      "left": 220,
+      "right": 1
+    },
+    "VREGVDD": {
+      "left": 225,
+      "right": 1
+    },
+    "VREGVSS": {
+      "left": 234,
+      "right": 1
+    },
+    "VS": {
+      "left": 14,
+      "right": 10
+    },
+    "VSENSE": {
+      "left": 168,
+      "right": 4
+    },
+    "VSS": {
+      "bottom": 7,
+      "left": 20280,
+      "right": 521
+    },
+    "VSSA": {
+      "left": 1427,
+      "right": 24
+    },
+    "VSSAON": {
+      "right": 24
+    },
+    "VSSAPMU": {
+      "right": 24
+    },
+    "VSSDSI": {
+      "left": 110
+    },
+    "VSSIO_0_0": {
+      "left": 57
+    },
+    "VSSP": {
+      "left": 28
+    },
+    "VSSQ": {
+      "left": 45,
+      "right": 10
+    },
+    "VSSRF": {
+      "left": 106
+    },
+    "VSSSMPS": {
+      "left": 214,
+      "right": 104
+    },
+    "VSSUSB": {
+      "left": 59
+    },
+    "VSS_ANA": {
+      "left": 72
+    },
+    "VSS_DCDC": {
+      "left": 22
+    },
+    "VSS_DREG": {
+      "left": 40
+    },
+    "VSS_DSI": {
+      "left": 44
+    },
+    "VSS_PLL": {
+      "left": 61
+    },
+    "VSS_PLL2": {
+      "left": 60
+    },
+    "VSS_USBHS": {
+      "left": 156
+    },
+    "VSW": {
+      "right": 256
+    },
+    "Vin": {
+      "left": 70
+    },
+    "Vout": {
+      "right": 73
+    },
+    "Vref": {
+      "left": 33
+    },
+    "WKUP": {
+      "right": 32
+    },
+    "X32I": {
+      "left": 33
+    },
+    "X32O": {
+      "left": 33
+    },
+    "X32_IN": {
+      "left": 98
+    },
+    "X32_OUT": {
+      "left": 98
+    },
+    "XERR": {
+      "right": 23
+    },
+    "XIN": {
+      "left": 28,
+      "right": 39
+    },
+    "XIN32": {
+      "left": 1,
+      "right": 39
+    },
+    "XLAT": {
+      "right": 27
+    },
+    "XOUT": {
+      "left": 29,
+      "right": 39
+    },
+    "XOUT32": {
+      "left": 1,
+      "right": 39
+    },
+    "XT1_IN": {
+      "left": 49,
+      "right": 55
+    },
+    "XT1_OUT": {
+      "left": 49,
+      "right": 55
+    },
+    "XTAL1": {
+      "left": 246,
+      "right": 4
+    },
+    "XTAL2": {
+      "left": 240,
+      "right": 4
+    },
+    "XTAL32K_N": {
+      "left": 40
+    },
+    "XTAL32K_P": {
+      "left": 40
+    },
+    "XTAL32M_N": {
+      "left": 40
+    },
+    "XTAL32M_P": {
+      "left": 40
+    },
+    "nRESET": {
+      "left": 440,
+      "right": 6
+    },
+    "nRST": {
+      "left": 25
+    },
+    "~SD": {
+      "right": 61
+    }
+  }
+}

@@ -98,6 +98,6 @@ public static partial class PinNames
         return drawn.Replace("\\", "", StringComparison.Ordinal);
     }
 
-    [GeneratedRegex(@"^(?:(?<g>P[A-K])(?<i>\d{1,2})|(?<g>P\d{1,2})[._](?<i>\d{1,2})|(?<g>PIO\d{1,2})_(?<i>\d{1,2})|(?<g>GPIO)_?(?<i>\d{1,3})|(?<g>R[A-K])(?<i>\d)|(?<g>IO)(?<i>\d{1,3}))$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:(?<g>P[A-K])\.?(?<i>\d{1,2})|(?<g>P\d{1,2})[._](?<i>\d{1,2})|(?<g>PIO\d{1,2})_(?<i>\d{1,2})|(?<g>GPIO)_?(?<i>\d{1,3})|(?<g>R[A-K])(?<i>\d)|(?<g>IO)(?<i>\d{1,3}))(?:[-\s(].*)?$", RegexOptions.CultureInvariant)]
     private static partial Regex PortPattern();
 }

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Reads a folder of SchLibs (the v2 library) and measures the pin classifier against it: for
+    each pin, the side and height the library drew it at against the side and zone the role
+    table would give it. Writes a summary, the commonest disagreements, and a corpus of
+    name → side counts the tests use as a regression set.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OriginalCircuit.Eda.ComponentGenerator.Symbols\OriginalCircuit.Eda.ComponentGenerator.Symbols.csproj" />
+    <ProjectReference Include="..\..\shared\AltiumSharp\src\OriginalCircuit.Altium\OriginalCircuit.Altium.csproj" />
+    <ProjectReference Include="..\..\shared\AltiumSharp\shared\OriginalCircuit.Eda.Abstractions\src\OriginalCircuit.Eda.Abstractions\OriginalCircuit.Eda.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

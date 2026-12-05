@@ -29,16 +29,19 @@ public static partial class PinClassifier
     private static readonly Rule[] s_rules =
     [
         // Supplies.
-        R(@"VIN\d*|VI|VCC\d*|VDD\d*|VDDD|DVDD|DVCC|VBAT|VBATT|VSUP|VSUPPLY|VS|VPWR|PVIN\d*|PVDD\d*|AVIN|V\+|VCORE|VDD_?CORE|VDDQ|VPP|VM|VMOT|VBUS|VCCINT|VCCAUX|VDDC|VDDE", "power.in", 0.9),
+        R(@"VIN\d*|VCC\d*|VDD\d*|VDDD|DVDD|DVCC|VBAT|VBATT|VSUP|VSUPPLY|VS|VPWR|PVIN\d*|PVDD\d*|AVIN|V\+|VCORE|VDD_?CORE|VDDQ|VPP|VM|VMOT|VBUS|VCCINT|VCCAUX|VDDC|VDDE", "power.in", 0.9),
         R(@"VDD_?\w+|VCC_?\w+|VIN_?\w+|VBAT_?\w+", "power.in", 0.7),
         R(@"AVDD\d*|VDDA\d*|AVCC|VCCA|VDD_?A|VA|AVDD_?\w+|VDDA_?\w+", "power.in.analog", 0.95),
-        R(@"VDDIO\d*|VIO|VCCIO\d*|VDD_?IO\w*|IOVDD|DVDDIO|VL|VLOGIC|VDDIO_?\w+|OVDD", "power.in.io", 0.95),
-        R(@"VREF\+?|VREFP|VREFH|REF|REFIN|REF_?IN|REFOUT|REF_?OUT|VREF_?OUT|VREF_?IN|REF\+|VREF-|VREFN|VREFL|REF-", "power.ref", 0.9),
+        R(@"VDDIO\d*|VIO|VCCIO\d*|VDD_?IO\w*|IOVDD\d*|DVDDIO|VL|VLOGIC|VDDIO_?\w+|OVDD", "power.in.io", 0.95),
+        R(@"VREF\+?|VREFP|VREFH|REFIN|REF_?IN|VREF_?IN|REF\+|VREF-|VREFN|VREFL|REF-|AVR[HL]|AVREF\w*|AREF", "power.ref", 0.9),
+        R(@"REFOUT|REF_?OUT|VREF_?OUT", "analog.out", 0.85),
+        R(@"VCAP\d*|VCAP_\w+|DECOUPLE\d*|VDD_?CAP|LDO_?CAP|VREG_?CAP|VCORE_?CAP|DEC\d", "power.core", 0.9),
 
         // Grounds.
         R(@"GND\d*|VSS\d*|DGND|GNDD|DVSS|0V|GND_?D", "ground", 0.9),
         R(@"VSS_?\w+|GND_?\w+", "ground", 0.7),
         R(@"AGND\d*|VSSA|AVSS|GNDA|SGND|GND_?A|AGND_?\w+", "ground.analog", 0.95),
+        R(@"RF_?VSS\w*|RF_?GND\w*|VSS_?RF\w*|GND_?RF\w*", "ground", 0.95),
         R(@"PGND\d*|GND_?P|PWRGND|PWR_?GND|PGND_?\w+", "ground.power", 0.95),
         R(@"VEE|V-|VNEG|VCC-|VSS-|VN|-VS|VS-|-V|VEE\d|V_?NEG", "power.negative", 0.9),
         R(@"\+VS|VS\+|\+V|VCC\+|VDD\+", "power.in", 0.9),
@@ -47,17 +50,17 @@ public static partial class PinClassifier
         // Power outputs and switch nodes.
         R(@"VOUT\d*|VO\d*|VREG|LDO_?OUT\d*|VOUT_?\w+|V_OUT|VOUT[+-]", "power.out", 0.9),
         R(@"OUT\d*", "power.out", 0.5),
-        R(@"SW\d*|LX\d*|PH|SW_?[A-Z]|LX_?[A-Z]", "power.switch", 0.85),
+        R(@"SW\d*|LX\d*|PH|SW_?[A-Z]|LX_?[A-Z]|VSW|VLX\w*|LX_\w+", "power.switch", 0.85),
         R(@"BST\d*|CB|BOOTSTRAP|VBST|CBOOT|VBOOT|BOOT_?SW", "power.boot", 0.8),
         R(@"FB\d*|VFB\d*|FB[+-]|VSENSE|VOS|VSNS|FBK", "feedback", 0.85),
         R(@"FB_?\w+", "feedback", 0.7),
         R(@"SENSE|SNS", "feedback", 0.6),
-        R(@"BYP|BYPASS|NR|NR_?SS|CAP|VCAP\d*|C_?BYP|CBYP|VDD_?CAP|DECOUPLE|VREG_?CAP|FILT|CFILT", "power.decouple", 0.8),
+        R(@"BYP|BYPASS|NR|NR_?SS|CAP|C_?BYP|CBYP|FILT|CFILT", "power.decouple", 0.8),
 
         // Controls.
         R(@"EN\d*|ENABLE\d*|CE|ON|ON_?OFF|SHDN|SHUTDOWN|PD|PWDN|POWERDOWN|STBY|STANDBY|SLEEP|ENA|ENB", "control.enable", 0.85),
         R(@"EN_?\w+|SD", "control.enable", 0.7),
-        R(@"RST\d*|RESET\d*|NRST|NRESET|NMCLR|MR|RSTB|RESETB|RST_?N|RESET_?N|XRES|MCLR|MCLRB|RESETN|RSTN|POR|SYS_?RST|HW_?RST", "control.reset", 0.9),
+        R(@"RST\d*|RESET\d*|NRST|NRESET|NMCLR|MR|RSTB|RESETB|RST_?N|RESET_?N|XRES|MCLR|MCLRB|RESETN|RSTN|POR|SYS_?RST|HW_?RST|INITX", "control.reset", 0.9),
         R(@"WAKE|WAKEUP|LATCH|LE|TRIG|TRIGGER|START|CONVST|LDAC|SYNC_?IN|CNV|HOLD|WP|INH|INHIBIT|DIR|OE|STB|STROBE", "control.other", 0.75),
 
         // Status outputs.
@@ -65,7 +68,7 @@ public static partial class PinClassifier
         R(@"PGOOD_?\w+|INT_?\w+|IRQ_?\w+", "status.out", 0.7),
 
         // Configuration.
-        R(@"MODE\d*|MODE_?\w+|BOOT\d|BOOT_?SEL|SEL\d*|CFG\d*|CONFIG\d*|MS|FSEL|FREQ_?SEL|PSM|PFM|FPWM|AUTO|PS|MODE/SYNC|TEST\d*|TM", "config.mode", 0.8),
+        R(@"MODE\d*|MODE_?\w+|MD\d|BOOT\d|BOOT_?SEL|SEL\d*|CFG\d*|CONFIG\d*|MS|FSEL|FREQ_?SEL|PSM|PFM|FPWM|AUTO|PS|MODE/SYNC|TEST\d*|TM", "config.mode", 0.8),
         R(@"ADDR\d*|ADR\d*|A\d|AD\d|ILIM\d*|ISET|IREF|RT|RT_?CT|RT/CLK|RFREQ|FREQ|SS|TR|SS_?TR|SS/TR|COMP\d*|ITH|VC|CT|TIMER|DELAY|CDLY|DLY|RSET|PROG|TS|NTC|IADJ|ADJ|VADJ|TRIM|VSET|CSS|UV|OV|UVLO|OVP|HYS|RLIM|ISNS_?SET|RILIM|CDELAY|TSET|PGM", "config.strap", 0.8),
 
         // Clocks.
@@ -91,23 +94,25 @@ public static partial class PinClassifier
         R(@"D\+|DP|USB_?DP|USB_?D\+|DPLUS|UDP|USBDP|USB_?P", "bus.usb.dp", 0.9),
         R(@"D-|DM|DN|USB_?DM|USB_?DN|USB_?D-|DMINUS|UDM|USBDM|USB_?N", "bus.usb.dm", 0.9),
         R(@"USB_?ID|ID", "bus.usb.id", 0.7),
+        R(@"USB_?VBUS", "bus.usb.vbus", 0.9),
         R(@"CANH|CAN_?H", "bus.can.h", 0.95),
         R(@"CANL|CAN_?L", "bus.can.l", 0.95),
         R(@"BCLK|BCK|LRCLK|LRCK|WCLK|FSYNC|SDOUT|SDIN|ASDOUT|DACDAT|ADCDAT|DACLRC|ADCLRC|I2S_?\w+", "bus.i2s", 0.8),
 
         // Analog.
-        R(@"AIN\d*|ADC\d*|AN\d+|IN[+-]|INP|INN|INP\d|INN\d|VIN[+-]|AINP|AINN|AIN\d*[+-]|CH\d+|CH\d*[+-]|ISNS\d*|ISENSE|IMON|VMON|SENSE[+-]|SNS[+-]|CSP|CSN|CS[+-]|IN\d+|IN[A-D]", "analog.in", 0.75),
+        R(@"AIN\d*|ADC|IN[+-]|INP|INN|INP\d|INN\d|VIN[+-]|AINP|AINN|AIN\d*[+-]|CH\d+|CH\d*[+-]|ISNS\d*|ISENSE|IMON|VMON|SENSE[+-]|SNS[+-]|CSP|CSN|CS[+-]|IN\d+|IN[A-D]", "analog.in", 0.75),
         R(@"AOUT\d*|DAC\d*|DAC_?OUT\d*|IOUT\d*|VOUT[A-H]|OUT[A-H]", "analog.out", 0.8),
 
         // I/O and general signals.
-        R(@"P[A-K]\d{1,2}|P\d{1,2}[._]\d{1,2}|PIO\d{1,2}_\d{1,2}|GPIO_?\d{1,3}|R[A-K]\d|IO\d{1,3}", "io.port", 0.95),
+        R(@"(?:P[A-K]\.?\d{1,2}|P\d{1,2}[._]\d{1,2}|PIO\d{1,2}_\d{1,2}|GPIO_?\d{1,3}|R[A-K]\d|IO\d{1,3}|AN\d{1,2}|ADC\d{1,2})(?:[-\s(].*)?", "io.port", 0.95),
         R(@"D\d{1,2}|DQ\d{1,2}|DB\d{1,2}|DATA\d{1,2}", "signal.bidir", 0.7),
         R(@"IN", "power.in", 0.5),
         R(@"\w+_IN|\w+IN", "signal.in", 0.55),
         R(@"\w+_OUT|\w+OUT", "signal.out", 0.55),
 
         // RF.
-        R(@"ANT\d*|RF\d*|RFIN|RFOUT|RF_?IN|RF_?OUT|RF_?P|RF_?N|LNA_?IN|PA_?OUT|RF_?\w+|RFIO", "rf", 0.85),
+        R(@"RFIN|RF_?IN|LNA_?IN|RF_?INP|RF_?INN", "rf.in", 0.9),
+        R(@"ANT\d*|RF\d*|RFOUT|RF_?OUT|RF_?P|RF_?N|LNA_?IN|PA_?OUT|RF_?\w+|RFIO", "rf", 0.85),
 
         // Not connected.
         R(@"NC\d*|N/C|N\.C\.|DNC|NU|RSVD\d*|RESERVED\d*|NIC|DO_?NOT_?CONNECT|RFU", "nc", 0.95),
@@ -210,7 +215,8 @@ public static partial class PinClassifier
             "IN" => new("signal.in", 0.6, "IN as a plain input"),
             "OUT" => new("signal.out", 0.6, "OUT as a plain output"),
             "BOOT" or "BS" or "CB" when regulator => new("power.boot", 0.9, "the bootstrap pin of a switching regulator"),
-            "BOOT" => new("config.mode", 0.75, "BOOT on a part without a switch node is a boot-mode strap"),
+            "BOOT" when names.Any(n => PinNames.Port(n) is not null) => new("config.mode", 0.75, "BOOT on a part with I/O ports is a boot-mode strap"),
+            "BOOT" => new("power.boot", 0.8, "BOOT on a part without I/O ports is a bootstrap capacitor pin (as all 220 in v2)"),
             "SENSE" when regulator => new("feedback", 0.85, "SENSE on a regulator is the output sense"),
             _ => null,
         };

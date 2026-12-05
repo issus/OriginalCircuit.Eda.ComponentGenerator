@@ -28,25 +28,18 @@ public static class Roles
         new("power.in", "Supply input (VIN, VDD, VCC)", SymbolSide.Left, SymbolZone.Upper, 10, PinElectrical.Power),
         new("power.in.analog", "Analog supply input (AVDD, VDDA)", SymbolSide.Left, SymbolZone.Upper, 11, PinElectrical.Power),
         new("power.in.io", "I/O supply input (VDDIO, VIO)", SymbolSide.Left, SymbolZone.Upper, 12, PinElectrical.Power),
-        new("power.ref", "Reference voltage input or output (VREF, REFIN)", SymbolSide.Left, SymbolZone.Upper, 15, PinElectrical.Power),
+        new("power.core", "Core regulator capacitor of a microcontroller (VCAP, DECOUPLE, VDDCORE); v2 puts 523 of 527 VCAP pins here", SymbolSide.Left, SymbolZone.Upper, 13, PinElectrical.Power),
+        new("power.ref", "Reference voltage input (VREF, REFIN)", SymbolSide.Left, SymbolZone.Upper, 15, PinElectrical.Power),
 
-        // Left, middle: controls, inputs, clocks, host interfaces, debug.
+        // Left, middle: controls, inputs and clocks.
         new("control.enable", "Enable or shutdown (EN, SHDN, CE)", SymbolSide.Left, SymbolZone.Middle, 20, PinElectrical.Input),
         new("control.reset", "Reset (RST, NRST, MR)", SymbolSide.Left, SymbolZone.Middle, 21, PinElectrical.Input),
         new("control.other", "Other control input (WAKE, LATCH, LE)", SymbolSide.Left, SymbolZone.Middle, 22, PinElectrical.Input),
         new("signal.in", "Digital input", SymbolSide.Left, SymbolZone.Middle, 30, PinElectrical.Input),
         new("analog.in", "Analog input (AIN, IN+, IN−, SENSE)", SymbolSide.Left, SymbolZone.Middle, 31, PinElectrical.Input),
+        new("rf.in", "RF input (RFIN, LNA_IN)", SymbolSide.Left, SymbolZone.Middle, 32, PinElectrical.Passive),
         new("clock.in", "Clock input (CLKIN, SYNC)", SymbolSide.Left, SymbolZone.Middle, 40, PinElectrical.Input),
         new("clock.xtal", "Crystal connection (XIN, XOUT, OSC_IN)", SymbolSide.Left, SymbolZone.Middle, 41, PinElectrical.Passive),
-        new("bus.spi", "SPI (SCK, MOSI/SDI, MISO/SDO, CS)", SymbolSide.Left, SymbolZone.Middle, 50, PinElectrical.Bidirectional),
-        new("bus.qspi", "Quad SPI (CLK, IO0–IO3, CS)", SymbolSide.Left, SymbolZone.Middle, 51, PinElectrical.Bidirectional),
-        new("bus.i2c", "I²C / SMBus (SCL, SDA)", SymbolSide.Left, SymbolZone.Middle, 52, PinElectrical.Bidirectional),
-        new("bus.uart", "UART (TX, RX, RTS, CTS)", SymbolSide.Left, SymbolZone.Middle, 53, PinElectrical.Bidirectional),
-        new("bus.usb", "USB (D+, D−, VBUS, ID)", SymbolSide.Left, SymbolZone.Middle, 54, PinElectrical.Bidirectional),
-        new("bus.can", "CAN (CANH, CANL, TXD, RXD)", SymbolSide.Left, SymbolZone.Middle, 55, PinElectrical.Bidirectional),
-        new("bus.i2s", "I²S / audio serial (BCLK, LRCLK, SDIN, SDOUT, MCLK)", SymbolSide.Left, SymbolZone.Middle, 56, PinElectrical.Bidirectional),
-        new("bus.other", "Another serial or parallel bus", SymbolSide.Left, SymbolZone.Middle, 57, PinElectrical.Bidirectional),
-        new("debug", "Debug and programming (SWDIO, SWCLK, TCK, TMS)", SymbolSide.Left, SymbolZone.Middle, 60, PinElectrical.Bidirectional),
 
         // Left, lower: straps and modes above the grounds.
         new("config.mode", "Mode select (MODE, BOOT0)", SymbolSide.Left, SymbolZone.Lower, 70, PinElectrical.Input),
@@ -63,17 +56,27 @@ public static class Roles
         new("power.boot", "Bootstrap capacitor (BOOT, BST, CB)", SymbolSide.Right, SymbolZone.Upper, 12, PinElectrical.Passive),
         new("feedback", "Feedback or output sense (FB, VSENSE, VOS)", SymbolSide.Right, SymbolZone.Upper, 15, PinElectrical.Input),
 
-        // Right, middle: outputs, I/O, status.
+        // Right, middle: outputs, I/O, host interfaces and debug, status. v2 draws digital interfaces on
+        // the right: 103 of 121 SCL, 166 of 196 SWDIO and 38 of 39 DP pins in the v2 symbols.
         new("signal.out", "Digital output", SymbolSide.Right, SymbolZone.Middle, 30, PinElectrical.Output),
         new("analog.out", "Analog output (AOUT, DAC)", SymbolSide.Right, SymbolZone.Middle, 31, PinElectrical.Output),
         new("signal.bidir", "Bidirectional signal", SymbolSide.Right, SymbolZone.Middle, 32, PinElectrical.Bidirectional),
-        new("rf", "RF port (ANT, RFIN, RFOUT)", SymbolSide.Right, SymbolZone.Middle, 34, PinElectrical.Passive),
+        new("rf", "RF port or output (ANT, RFOUT, RFIO)", SymbolSide.Right, SymbolZone.Middle, 34, PinElectrical.Passive),
         new("io.port", "General-purpose I/O port pin (PA0, P1_3, GPIO5)", SymbolSide.Right, SymbolZone.Middle, 35, PinElectrical.Bidirectional, System: false),
         new("clock.out", "Clock output (CLKOUT, MCO)", SymbolSide.Right, SymbolZone.Middle, 40, PinElectrical.Output),
-        new("status.out", "Status or interrupt output (PG, FAULT, INT, ALERT)", SymbolSide.Right, SymbolZone.Middle, 50, PinElectrical.OpenCollector),
+        new("bus.spi", "SPI (SCK, MOSI/SDI, MISO/SDO, CS)", SymbolSide.Right, SymbolZone.Middle, 50, PinElectrical.Bidirectional),
+        new("bus.qspi", "Quad SPI (CLK, IO0–IO3, CS)", SymbolSide.Right, SymbolZone.Middle, 51, PinElectrical.Bidirectional),
+        new("bus.i2c", "I²C / SMBus (SCL, SDA)", SymbolSide.Right, SymbolZone.Middle, 52, PinElectrical.Bidirectional),
+        new("bus.uart", "UART (TX, RX, RTS, CTS)", SymbolSide.Right, SymbolZone.Middle, 53, PinElectrical.Bidirectional),
+        new("bus.usb", "USB (D+, D−, VBUS, ID)", SymbolSide.Right, SymbolZone.Middle, 54, PinElectrical.Bidirectional),
+        new("bus.can", "CAN (CANH, CANL, TXD, RXD)", SymbolSide.Right, SymbolZone.Middle, 55, PinElectrical.Bidirectional),
+        new("bus.i2s", "I²S / audio serial (BCLK, LRCLK, SDIN, SDOUT, MCLK)", SymbolSide.Right, SymbolZone.Middle, 56, PinElectrical.Bidirectional),
+        new("bus.other", "Another serial or parallel bus", SymbolSide.Right, SymbolZone.Middle, 57, PinElectrical.Bidirectional),
+        new("debug", "Debug and programming (SWDIO, SWCLK, TCK, TMS)", SymbolSide.Right, SymbolZone.Middle, 60, PinElectrical.Bidirectional),
+        new("status.out", "Status or interrupt output (PG, FAULT, INT, ALERT)", SymbolSide.Right, SymbolZone.Middle, 65, PinElectrical.OpenCollector),
 
         // Right, lower: decoupling and the rest.
-        new("power.decouple", "Decoupling or noise-reduction capacitor (BYP, NR, CAP, VCAP)", SymbolSide.Right, SymbolZone.Lower, 70, PinElectrical.Passive),
+        new("power.decouple", "Decoupling or noise-reduction capacitor of a regulator or reference (BYP, NR, CAP)", SymbolSide.Right, SymbolZone.Lower, 70, PinElectrical.Passive),
         new("nc", "Not connected (NC, DNC)", SymbolSide.Right, SymbolZone.Lower, 90, PinElectrical.Passive),
     ];
 
