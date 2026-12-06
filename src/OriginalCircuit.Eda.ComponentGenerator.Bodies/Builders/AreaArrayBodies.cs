@@ -1,126 +1,57 @@
+using System.Text.Json;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Packages;
 using OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 using OriginalCircuit.Mech.STEP.Components;
-using OriginalCircuit.Mech.STEP.Geometry;
-using OriginalCircuit.Mech.STEP.Modeling;
-using StepProfile = OriginalCircuit.Mech.STEP.Modeling.Profile;
+using StepDim = OriginalCircuit.Mech.STEP.Components.Dim;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
 
 /// <summary>
-/// Ball grid array bodies, built with the STEP library's <see cref="ComponentBuilder.Custom"/>
-/// (it has no area-array template): balls on a substrate under a moulded cap, or on a bare die
-/// for wafer-level packages. Built in IPC zero orientation with A1 at the top left, Z = 0 on the
-/// seating plane.
+/// Ball grid array bodies, from the STEP library's <see cref="OriginalCircuit.Mech.STEP.Components.Bga"/>
+/// template. It names and places the balls as the <c>bga</c> family does (JEDEC row letters, A1 at
+/// the top left seen from above, D along Y and E along X), so the definition maps across directly.
 /// </summary>
-public static class AreaArrayBodies
+internal static class AreaArrayBodies
 {
-    /// <summary>A bare silicon die's colour (wafer-level packages).</summary>
-    public static Appearance Silicon { get; } = Appearance.FromHex("#2B2E36", "silicon die");
-
-    /// <summary>The substrate's share of the height above the balls, when moulded.</summary>
-    private const double SubstrateShare = 0.35;
-
-    /// <summary>The thickest substrate assumed (mm).</summary>
-    private const double MaxSubstrate = 0.36;
-
-    /// <summary>How deep the printed pin-1 mark is inlaid (mm).</summary>
-    private const double MarkDepth = 0.01;
-
-    /// <summary>Builds the body of a <c>bga</c> definition.</summary>
+    /// <summary>The template for a <c>bga</c> definition.</summary>
     /// <exception cref="ArgumentException">The definition does not describe a ball grid.</exception>
-    public static ComponentModel Bga(PackageDefinition package, string name, ComponentBuildOptions options, IReadOnlyList<OriginalCircuit.Eda.ComponentGenerator.Model.Pad> pads)
+    public static PackageTemplate Bga(PackageDefinition p, string name, Palette palette)
     {
-        ArgumentNullException.ThrowIfNull(package);
+        // The family supplies the ball height when the drawing gives none (0.6 × b), and reports it.
         var issues = new IssueList();
-        PackageGeometry geometry = new BgaFamily().Describe(package, issues)
+        BallGrid grid = new BgaFamily().Describe(p, issues)?.Grid
             ?? throw new ArgumentException("The ball grid could not be read: " + string.Join("; ", issues.All.Select(i => i.Message)));
-        BallGrid grid = geometry.Grid!;
-        double length = geometry.BodyLength.Nominal, width = geometry.BodyWidth.Nominal, height = geometry.Height;
-        bool waferLevel = package.Params is not null && package.Params.TryGetValue("kind", out System.Text.Json.JsonElement k)
-            && k.ValueKind == System.Text.Json.JsonValueKind.String && k.GetString() == "wafer-level";
+        StepDim a1 = p.Dims.TryGetValue("A1", out Dimension given)
+            ? BodyGenerator.ToDim(given)
+            : StepDim.Assumed(grid.BallHeight, "0.6 × the ball diameter");
 
-        return ComponentBuilder.Custom("bga", Envelope.Centred(length, width, height), ctx =>
+        return new Bga
         {
-            double ballHeight = ctx.Use("A1", new Dim(grid.BallHeight));
-            double ball = ctx.Positive("b", BodyGenerator.ToDim(grid.BallDiameter));
-            if (ballHeight >= height)
-            {
-                throw new ArgumentException($"The balls ({ballHeight} mm) are as high as the package ({height} mm): check A and A1.");
-            }
-
-            Palette palette = ctx.Palette;
-            double z = ballHeight;
-            var part = new Part(name);
-            Solid top;
-            Appearance topColour;
-            string topName = waferLevel ? "die" : "mould";
-            if (waferLevel)
-            {
-                top = Primitives.Box(new Vec3(-length / 2, -width / 2, z), new Vec3(length / 2, width / 2, height), topName);
-                topColour = Silicon;
-            }
-            else
-            {
-                double substrate = ctx.Derive("substrate", Math.Round(Math.Min(MaxSubstrate, SubstrateShare * (height - z)), 3), "typical BT substrate: 35% of the height above the balls, at most 0.36 mm");
-                part = part.Add("substrate", Primitives.Box(new Vec3(-length / 2, -width / 2, z), new Vec3(length / 2, width / 2, z + substrate), "substrate"), palette.Substrate);
-                top = Primitives.Box(new Vec3(-length / 2, -width / 2, z + substrate), new Vec3(length / 2, width / 2, height), topName);
-                topColour = palette.Epoxy;
-            }
-
-            // The pin-1 mark: a dot printed on the top over the A1 corner, inlaid into the top body.
-            double dot = Math.Round(Math.Clamp(0.1 * Math.Min(length, width), 0.2, 0.8), 3);
-            double inset = Math.Max(dot, Math.Min(grid.Pitch, 0.1 * Math.Min(length, width)));
-            Solid? mark = null;
-            if (ctx.FullDetail && dot + inset < Math.Min(length, width) / 2)
-            {
-                Solid dotSolid = Primitives.Cylinder(dot / 2, MarkDepth, null, "pin 1 mark").Translated(new Vec3(-(length / 2) + inset, (width / 2) - inset, height - MarkDepth));
-                Solid cut = ctx.Cosmetic("pin 1 mark", top, t => t.Subtract(dotSolid));
-                if (!ReferenceEquals(cut, top))
-                {
-                    top = cut;
-                    mark = dotSolid;
-                }
-            }
-
-            part = part.Add(topName, top, topColour);
-            if (mark is not null)
-            {
-                part = part.Add("pin 1 mark", mark, palette.Marking);
-            }
-
-            Solid shape = Ball(ball / 2, ballHeight, ctx);
-            var terminals = new List<TerminalSpec>();
-            foreach (PointTerminal b in geometry.Points)
-            {
-                string body = "ball " + b.Designator;
-                part = part.Add(body, shape.Translated(new Vec3(b.Centre.X, b.Centre.Y, 0)), palette.Tin);
-                terminals.Add(new TerminalSpec(b.Designator, body));
-            }
-
-            return (part, terminals);
-        }, options);
+            Name = name,
+            Construction = Str(p, "kind") == "wafer-level" ? BgaConstruction.WaferLevel : BgaConstruction.Moulded,
+            D = BodyGenerator.ToDim(p.Dims["D"]),
+            E = BodyGenerator.ToDim(p.Dims["E"]),
+            A = BodyGenerator.ToDim(p.Dims["A"]),
+            A1 = a1,
+            BallDiameter = BodyGenerator.ToDim(p.Dims["b"]),
+            Pitch = BodyGenerator.ToDim(p.Dims["e"]),
+            RowPitch = p.Dims.TryGetValue("eD", out Dimension rowPitch) ? BodyGenerator.ToDim(rowPitch) : null,
+            Rows = Int(p, "rows"),
+            Columns = Int(p, "columns"),
+            Omit = Strings(p, "omit") is { Count: > 0 } omit ? omit : null,
+        };
     }
 
-    /// <summary>
-    /// A collapsed solder ball: a sphere of the ball's radius cut flat at the seating plane and at
-    /// the package underside (its centre midway), or a cylinder when the balls are too tall to be
-    /// a truncated sphere or at simplified detail.
-    /// </summary>
-    private static Solid Ball(double radius, double height, BuildContext ctx)
-    {
-        double half = height / 2;
-        if (!ctx.FullDetail || half >= radius * 0.98)
-        {
-            return Primitives.Cylinder(radius * 0.9, height, null, "ball");
-        }
+    private static int Int(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.TryGetInt32(out int v) ? v : 0;
 
-        double flat = Math.Sqrt((radius * radius) - (half * half));
-        StepProfile meridian = StepProfile.Begin(Vec2.Zero).LineTo(new Vec2(flat, 0), "contact")
-            .ArcTo(new Vec2(flat, height), new Vec2(0, half), name: "ball")
-            .LineTo(new Vec2(0, height), "top").Close("axis");
-        return Feature.Revolve(meridian, Workplane.XZ, Vec2.Zero, Vec2.UnitY, name: "ball");
-    }
+    private static string? Str(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+
+    private static List<string> Strings(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.Array
+            ? [.. e.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!)]
+            : [];
 }

@@ -116,13 +116,13 @@ public static class BodyGenerator
         "wound-inductor" => LeadedBodies.WoundInductor,
         "lga" => LeadedBodies.Lga,
         "crystal-2" or "crystal-4" => LeadedBodies.Crystal,
+        "bga" => AreaArrayBodies.Bga,
         _ => null,
     };
 
     /// <summary>Families the STEP library has no template for, built from primitives with its custom builder.</summary>
     private static Func<PackageDefinition, string, ComponentBuildOptions, IReadOnlyList<Pad>, ComponentModel>? CustomFor(string family) => family switch
     {
-        "bga" => AreaArrayBodies.Bga,
         "pin-header" => ThroughHoleBodies.PinHeader,
         "custom" => ThroughHoleBodies.Custom,
         "radial" => ThroughHoleBodies.Radial,

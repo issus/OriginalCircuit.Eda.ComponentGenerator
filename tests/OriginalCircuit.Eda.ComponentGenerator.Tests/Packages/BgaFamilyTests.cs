@@ -177,7 +177,7 @@ public class BgaFamilyTests
         BodyTerminal a1 = body.Terminals.Single(t => t.Name == "A1");
         Assert.Equal((-1.75, 1.75), (a1.X, a1.Y));
         Assert.Equal(0.6, body.Height, 6);
-        Assert.Contains("mould", body.StepText, StringComparison.Ordinal);
+        Assert.Contains("'cap'", body.StepText, StringComparison.Ordinal);
         Assert.Contains("substrate", body.StepText, StringComparison.Ordinal);
 
         BodyResult wafer = BodyGenerator.Generate(Ufbga64("""{ "rows": 8, "columns": 8, "kind": "wafer-level" }"""), "WLCSP", new IssueList())!;
