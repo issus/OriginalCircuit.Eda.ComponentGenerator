@@ -190,6 +190,20 @@ remaining leads are numbered in sequence, skipping the empty places.
 gives `TI SOT-23-5 DBV0005A`, plus ` - IPC L`, ` - IPC N` and ` - IPC M` for the three density
 levels. The manufacturer pattern has no suffix. `footprintName` overrides the template.
 
+The silkscreen follows the body outline, broken where it would come near a pad. Pin 1 of a
+polarised part gets two marks:
+
+- **A dot outside the body**, beyond pin 1's pad. For a ball grid array it goes left of the
+  body, level with row A.
+- **A filled chamfer under the body**: a right triangle hanging from the outline at the corner
+  nearest pin 1. Where pin 1's pad covers that corner, the chamfer moves along the edge to just
+  past the pad. It never moves past pin 1's pad, and it shrinks to clear the pads. Because it is
+  under the part, a neighbouring part can't hide it even when it sits right against pin 1. A
+  round body, and a body whose pads leave no room, gets only the dot.
+
+A polarised two-terminal part (a tantalum capacitor, a diode) gets a bold bar across its pin-1
+end instead.
+
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. `body.model` replaces it
 with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 

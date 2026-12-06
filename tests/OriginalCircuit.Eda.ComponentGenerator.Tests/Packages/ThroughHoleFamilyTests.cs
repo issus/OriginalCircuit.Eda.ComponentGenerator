@@ -106,13 +106,8 @@ public class ThroughHoleFamilyTests
         var courtyard = f.On(FootprintLayer.TopCourtyard).Cast<FootprintLine>().SelectMany(l => new[] { l.Start, l.End }).ToList();
         Assert.Equal(6.55, courtyard.Max(p => p.Y), 6);
 
-        // Pin 1 (top of the left row) is marked by a solid triangle under the insulator, between it
-        // and pin 3 below, pointing up at it.
-        FootprintPolygon triangle = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
-        Vec2 pin1 = f.Pads.Single(p => p.Designator == "1").Centre, pin3 = f.Pads.Single(p => p.Designator == "3").Centre;
-        Vec2 tip = triangle.Points.MaxBy(p => p.Y);
-        Assert.Equal(pin1.X, tip.X, 6);
-        Assert.All(triangle.Points, p => Assert.InRange(p.Y, pin3.Y, pin1.Y));
+        // Pin 1 (top of the left row): a dot outside the insulator and a chamfer under it at its corner.
+        Footprints.MarkingTests.AssertPin1Marks(Describe(Header()), f);
     }
 
     [Fact]
@@ -247,12 +242,13 @@ public class ThroughHoleFamilyTests
         Pad p1 = f.Pads.Single(p => p.Designator == "1");
         Assert.Equal((1.5, 2.0, 0.8), (p1.Width, p1.Height, p1.Drill!.Diameter));
 
-        // Silkscreen: a circle on the body (5 mm nominal) and a pin-1 triangle under it, below pin 1 pointing up at it.
-        FootprintArc circle = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
-        Assert.Equal((Vec2.Zero, 2.5), (circle.Centre, circle.Radius));
-        FootprintPolygon triangle = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
-        Assert.All(triangle.Points, p => Assert.True(p.Length < 2.5 && p.Y < p1.Bounds.Min.Y, $"{p}"));
-        Assert.Equal(p1.Centre.X, triangle.Points.MaxBy(p => p.Y).X, 6);
+        // Silkscreen: a circle on the body (5 mm nominal) and a pin-1 dot outside it, level with pin 1.
+        // A round body has no corner for the chamfer.
+        Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>(), a => a.Centre == Vec2.Zero && a.Radius == 2.5);
+        Footprints.MarkingTests.AssertPin1Marks(Describe(Radial()), f, chamfer: false);
+        FootprintArc dot = f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>().Single(a => a.Radius < 1);
+        Assert.Equal(p1.Centre.Y, dot.Centre.Y, 6);
+        Assert.True(dot.Centre.X < -2.5, $"{dot.Centre}");
         Assert.Contains(f.On(FootprintLayer.TopAssembly), g => g is FootprintArc { Radius: 2.5 });
     }
 

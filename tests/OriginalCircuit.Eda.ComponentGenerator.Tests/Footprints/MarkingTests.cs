@@ -44,7 +44,7 @@ public class MarkingTests
     }
 
     [Fact]
-    public void Polarised_two_terminal_parts_have_a_bold_bar_at_pin_1_and_no_triangle()
+    public void Polarised_two_terminal_parts_have_a_bold_bar_at_pin_1_and_no_other_mark()
     {
         var style = new FootprintStyle();
         foreach (Footprint f in Generate(CaseB(), CaseBLands).Select(r => r.Footprint))
@@ -58,6 +58,7 @@ public class MarkingTests
             Assert.True(bar.Start.X + (bar.Width / 2) <= pin1.Bounds.Min.X - style.SilkscreenToPadClearance + 1e-9, $"{f.Name}: bar at {bar.Start.X}");
             Assert.True(Math.Abs(bar.End.Y - bar.Start.Y) >= pin1.Bounds.Height, $"{f.Name}: bar shorter than pad 1");
             Assert.Empty(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
+            Assert.Empty(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
 
             // The long edges lie on the body (2.8 mm nominal) where the pads leave them clear.
             Assert.Contains(silk, l => l.Width == style.SilkscreenLineWidth && Math.Abs(l.Start.Y) >= 1.4 - 1e-9 && l.Start.Y == l.End.Y);
@@ -65,25 +66,64 @@ public class MarkingTests
     }
 
     [Fact]
-    public void Pin_1_triangle_sits_under_the_body_pointing_at_pin_1()
+    public void Pin_1_is_marked_by_a_dot_outside_and_a_chamfer_under_the_body()
     {
         PackageGeometry so14 = PackageFamilyTests.Describe(PackageFamilyTests.So14());
-        var style = new FootprintStyle();
         foreach (Footprint f in Generate(so14).Select(r => r.Footprint))
         {
-            FootprintPolygon triangle = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
-            Assert.Equal(3, triangle.Points.Count);
-            Pad pin1 = f.Pads.Single(p => p.Designator == "1");
-
-            // Every corner under the body, clear of every pad.
-            Assert.All(triangle.Points, p => Assert.True(so14.BodyRect.Contains(p), $"{f.Name}: {p} outside the body"));
-            Assert.All(f.Pads, pad => Assert.DoesNotContain(triangle.Points, p => pad.Bounds.Inflate(style.SilkscreenToPadClearance - 1e-6).Contains(p, 0)));
-
-            // Its tip is the corner nearest pin 1, level with it, pointing left at it.
-            Vec2 tip = triangle.Points.MinBy(p => (p - pin1.Centre).Length);
-            Assert.Equal(pin1.Centre.Y, tip.Y, 6);
-            Assert.All(triangle.Points.Where(p => p != tip), p => Assert.True(p.X > tip.X));
+            AssertPin1Marks(so14, f);
         }
+    }
+
+    /// <summary>
+    /// The pin-1 marks: a dot outside the body beyond pin 1, clear of the pads, and a filled
+    /// right-triangle chamfer under the body, its right angle on the body outline at the pin-1
+    /// corner's end, its legs along the outline's directions, clear of every pad.
+    /// </summary>
+    internal static void AssertPin1Marks(PackageGeometry g, Footprint f, bool chamfer = true)
+    {
+        var style = new FootprintStyle();
+        Rect2 body = g.BodyRect;
+        Pad pin1 = f.Pads.Single(p => p.Designator == g.Pin1Designator);
+        FootprintArc dot = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>(), a => a.Radius * 2 <= style.SilkscreenPin1DotDiameter + 1e-9);
+        Assert.False(body.Contains(dot.Centre), $"{f.Name}: dot {dot.Centre} on the body");
+        Assert.All(f.Pads, pad => Assert.False(pad.Bounds.Inflate(style.SilkscreenToPadClearance + (style.SilkscreenPin1DotDiameter / 2) - 1e-6).Contains(dot.Centre, 0), $"{f.Name}: dot on pad {pad.Designator}"));
+
+        var polygons = f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>().ToList();
+        if (!chamfer)
+        {
+            Assert.Empty(polygons);
+            return;
+        }
+
+        FootprintPolygon triangle = Assert.Single(polygons);
+        Assert.Equal(3, triangle.Points.Count);
+        Assert.All(triangle.Points, p => Assert.True(body.Inflate(1e-6).Contains(p), $"{f.Name}: {p} outside the body"));
+        Assert.True(Clear(triangle.Points, f.Pads, style.SilkscreenToPadClearance - 1e-6), $"{f.Name}: the chamfer touches a pad");
+
+        // The right angle: the corner sharing X with one other corner and Y with the other, on the outline.
+        Vec2 right = triangle.Points.Single(p => triangle.Points.Count(q => q != p && Math.Abs(q.X - p.X) < 1e-9) == 1 && triangle.Points.Count(q => q != p && Math.Abs(q.Y - p.Y) < 1e-9) == 1);
+        bool onEdge = Math.Abs(right.X - body.Min.X) < 1e-6 || Math.Abs(right.X - body.Max.X) < 1e-6 || Math.Abs(right.Y - body.Min.Y) < 1e-6 || Math.Abs(right.Y - body.Max.Y) < 1e-6;
+        Assert.True(onEdge, $"{f.Name}: the chamfer's right angle {right} is not on the body outline");
+
+        // It belongs to the body corner nearest pin 1.
+        Vec2 corner = body.Corners.MinBy(c => (c - pin1.Centre).Length);
+        Assert.Equal(corner, body.Corners.MinBy(c => (c - right).Length));
+    }
+
+    /// <summary>Whether no triangle corner or edge midpoint lies within <paramref name="clearance"/> of a pad.</summary>
+    private static bool Clear(IReadOnlyList<Vec2> tri, IReadOnlyList<Pad> pads, double clearance)
+    {
+        var samples = new List<Vec2>();
+        for (int i = 0; i < 3; i++)
+        {
+            for (int k = 0; k <= 20; k++)
+            {
+                samples.Add(tri[i] + ((tri[(i + 1) % 3] - tri[i]) * (k / 20.0)));
+            }
+        }
+
+        return pads.All(pad => !samples.Any(s => pad.Bounds.Inflate(clearance).Contains(s, 0)));
     }
 
     [Fact]

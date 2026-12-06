@@ -138,9 +138,14 @@ public static class FootprintGraphics
             }
         }
 
-        if (package.Polarised && Pin1Triangle(package, pads, style) is FootprintPolygon triangle)
+        // Pin 1: a dot outside the body, and a filled chamfer under it where one fits clear of the pads.
+        if (package.Polarised && (pads.FirstOrDefault(p => p.Designator == package.Pin1Designator) ?? pads.FirstOrDefault(p => p.Designator == "1")) is Pad pin1)
         {
-            yield return triangle;
+            yield return Pin1Dot(package, pin1, keepouts, style);
+            if (Pin1Chamfer(package, pads, pin1, style) is FootprintPolygon chamfer)
+            {
+                yield return chamfer;
+            }
         }
     }
 
@@ -200,88 +205,92 @@ public static class FootprintGraphics
     private static double Length(IEnumerable<(Vec2 A, Vec2 B)> segments) => segments.Sum(s => (s.B - s.A).Length);
 
     /// <summary>
-    /// A solid triangle pointing at pin 1. It goes under the body where it fits clear of every pad,
-    /// so a neighbouring part cannot hide it; otherwise outside the body, beyond pin 1.
+    /// The filled pin-1 chamfer, as the v2 library draws it: a right triangle under the body whose
+    /// right angle sits on the body outline at the corner nearest pin 1, its legs running along the
+    /// two edges that meet there. Under the body, a neighbouring part cannot hide it. Where pin 1's
+    /// pad covers the corner, the triangle moves along an edge until it clears every pad, first along
+    /// the edge away from pin 1's row, no further than just past pin 1's pad and within two thirds of
+    /// that edge from the corner, and shrinks only if it
+    /// still does not fit. Null when none fits (pins under the whole body, as a BGA's), leaving the dot.
     /// </summary>
-    private static FootprintPolygon? Pin1Triangle(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style)
+    private static FootprintPolygon? Pin1Chamfer(PackageGeometry package, IReadOnlyList<Pad> pads, Pad pin1, FootprintStyle style)
     {
-        Pad? pin1 = pads.FirstOrDefault(p => p.Designator == package.Pin1Designator) ?? pads.FirstOrDefault(p => p.Designator == "1");
-        if (pin1 is null)
+        if (package.Round)
         {
             return null;
         }
 
-        double gap = style.SilkscreenToPadClearance, w = style.SilkscreenLineWidth;
-        List<Rect2> keepouts = pads.Select(p => p.Bounds.Inflate(gap)).ToList();
-        Vec2 c = pin1.Centre;
-        Rect2 b = pin1.Bounds;
-        double Reach(Vec2 d) => Math.Abs(d.X) > 0 ? b.Width / 2 : b.Height / 2;
+        Rect2 body = package.BodyRect;
+        List<Rect2> keepouts = pads.Select(p => p.Bounds.Inflate(style.SilkscreenToPadClearance)).ToList();
+        Vec2 corner = body.Corners.OrderBy(c => (c - pin1.Centre).Length).ThenBy(c => c.X).ThenByDescending(c => c.Y).First();
+        var alongX = new Vec2(corner.X < 0 ? 1 : -1, 0);
+        var alongY = new Vec2(0, corner.Y < 0 ? 1 : -1);
 
-        // Under the body: next to pin 1 on its inward side (or, for pins at points, on any side not
-        // facing away from the body's centre), pointing at it. It may slide sideways by up to half
-        // its size to stay under the body, but never moves past another pad: it stays within one
-        // triangle's length of pin 1's pad.
+        // Move first along the edge that leads away from pin 1's row (along the top edge for a left
+        // row), then along the row's own edge.
         LeadRow? row = package.AllLeads.Where(x => x.Lead.Designator == pin1.Designator).Select(x => x.Row).FirstOrDefault();
-        IEnumerable<Vec2> inward = row is not null
-            ? [-row.Side.Outward()]
-            : new[] { new Vec2(1, 0), new Vec2(0, -1), new Vec2(-1, 0), new Vec2(0, 1) }
-                .Select(d => (d, dot: (d.X * -c.X) + (d.Y * -c.Y)))
-                .Where(x => x.dot > -1e-9)
-                .OrderByDescending(x => x.dot)
-                .Select(x => x.d);
-        List<Vec2> directions = inward.ToList();
-        for (double size = style.SilkscreenPin1TriangleSize; size >= style.SilkscreenPin1TriangleMinSize - 1e-9; size -= 0.05)
-        {
-            foreach (Vec2 d in directions)
-            {
-                var across = new Vec2(-d.Y, d.X);
-                double towardCentre = ((across.X * -c.X) + (across.Y * -c.Y)) >= 0 ? 1 : -1;
-                List<double> slides = [0];
-                for (int k = 1; k * 0.05 <= (size / 2) + 1e-9; k++)
-                {
-                    slides.Add(towardCentre * k * 0.05);
-                    slides.Add(-towardCentre * k * 0.05);
-                }
+        bool rowAlongY = row?.Side is PackageSide.Left or PackageSide.Right || (row is null && body.Width <= body.Height);
+        (Vec2 first, double firstLength, Vec2 second, double secondLength) = rowAlongY
+            ? (alongX, body.Width, alongY, body.Height)
+            : (alongY, body.Height, alongX, body.Width);
 
-                for (double t = Reach(d) + gap; t <= Reach(d) + gap + size + 1e-9; t += 0.05)
+        // It never moves past pin 1's own pad, so no other pin sits between it and pin 1.
+        Rect2 own = pin1.Bounds.Inflate(style.SilkscreenToPadClearance);
+        double Reach(Vec2 along) => Math.Max(0, along.X > 0 ? own.Max.X - corner.X : along.X < 0 ? corner.X - own.Min.X : along.Y > 0 ? own.Max.Y - corner.Y : corner.Y - own.Min.Y);
+
+        double largest = Math.Min(style.SilkscreenPin1ChamferSize, style.SilkscreenPin1ChamferBodyFraction * Math.Min(body.Width, body.Height));
+        for (double size = Snap.Nearest(largest, 0.05); size >= style.SilkscreenPin1ChamferMinSize - 1e-9; size -= 0.05)
+        {
+            foreach ((Vec2 along, double length) in new[] { (first, firstLength), (second, secondLength) })
+            {
+                // Steps of 0.05 up to just past pin 1's pad, and that position itself.
+                double reach = Reach(along);
+                IEnumerable<double> offsets = Enumerable.Range(0, (int)Math.Floor((reach / 0.05) + 1e-9) + 1).Select(i => i * 0.05).Append(Snap.Clean(reach)).Distinct();
+                foreach (double offset in offsets.Where(o => o + size <= (length * 2 / 3) + 1e-9))
                 {
-                    foreach (double slide in slides)
+                    Vec2 right = corner + (along * offset);
+                    IReadOnlyList<Vec2> tri = CounterClockwise([right, right + (alongX * size), right + (alongY * size)]);
+                    if (tri.All(p => UnderBody(package, p, -1e-6)) && Clear(tri, keepouts))
                     {
-                        IReadOnlyList<Vec2> tri = Triangle(c + (d * t) + (across * slide), d, size);
-                        if (tri.All(p => UnderBody(package, p, w)) && Clear(tri, keepouts))
-                        {
-                            return new FootprintPolygon(FootprintLayer.TopSilkscreen, tri.Select(Clean).ToList());
-                        }
+                        return new FootprintPolygon(FootprintLayer.TopSilkscreen, tri.Select(Clean).ToList());
                     }
                 }
-            }
-        }
-
-        // Outside: beyond pin 1's pad on its outward side (left of the body for area arrays and pin
-        // fields), pointing back at it, clear of the body outline and every pad.
-        double s = style.SilkscreenPin1TriangleSize;
-        Vec2 outward = row?.Side.Outward() ?? new Vec2(-1, 0);
-        Vec2 from = row is not null ? c + (outward * (Reach(outward) + gap)) : new Vec2(package.BodyRect.Min.X - w, c.Y);
-        for (int i = 0; i < 200; i++)
-        {
-            IReadOnlyList<Vec2> tri = Triangle(from + (outward * (0.05 * i)), outward, s);
-            if (Clear(tri, keepouts) && !tri.Any(p => UnderBody(package, p, -w)))
-            {
-                return new FootprintPolygon(FootprintLayer.TopSilkscreen, tri.Select(Clean).ToList());
             }
         }
 
         return null;
     }
 
-    /// <summary>A triangle with its tip at <paramref name="tip"/>, its base <paramref name="size"/> back along <paramref name="back"/> and as wide, counter-clockwise.</summary>
-    private static IReadOnlyList<Vec2> Triangle(Vec2 tip, Vec2 back, double size)
+    /// <summary>
+    /// The pin-1 dot, outside the body: beyond pin 1's pad on its outward side, or for pins under
+    /// the body (area arrays, pin fields) left of the body level with pin 1, clear of every pad. A dot
+    /// is an arc of half its radius drawn with a stroke as wide as its radius.
+    /// </summary>
+    private static FootprintArc Pin1Dot(PackageGeometry package, Pad pin1, IReadOnlyList<Rect2> keepouts, FootprintStyle style)
     {
-        Vec2 baseCentre = tip + (back * size);
-        var across = new Vec2(-back.Y, back.X);
-        List<Vec2> points = [tip, baseCentre + (across * (size / 2)), baseCentre - (across * (size / 2))];
-        double turn = ((points[1].X - points[0].X) * (points[2].Y - points[0].Y)) - ((points[1].Y - points[0].Y) * (points[2].X - points[0].X));
-        return turn >= 0 ? points : [points[0], points[2], points[1]];
+        double r = style.SilkscreenPin1DotDiameter / 2;
+        double w = style.SilkscreenLineWidth;
+        LeadRow? row = package.AllLeads.Where(x => x.Lead.Designator == pin1.Designator).Select(x => x.Row).FirstOrDefault();
+        Vec2 outward = row?.Side.Outward() ?? new Vec2(-1, 0);
+        Rect2 b = pin1.Bounds;
+        double reach = Math.Abs(outward.X) > 0 ? b.Width / 2 : b.Height / 2;
+        Vec2 centre = row is not null
+            ? pin1.Centre + (outward * (reach + style.SilkscreenToPadClearance + r))
+            : new Vec2(Math.Min(package.BodyRect.Min.X, b.Min.X - style.SilkscreenToPadClearance) - w - r, pin1.Centre.Y);
+
+        // Keep moving outward while a pad's keepout still covers the dot.
+        for (int i = 0; i < 200 && keepouts.Any(k => k.Inflate(r).Contains(centre)); i++)
+        {
+            centre += outward * 0.05;
+        }
+
+        return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(centre), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
+    }
+
+    private static IReadOnlyList<Vec2> CounterClockwise(IReadOnlyList<Vec2> p)
+    {
+        double turn = ((p[1].X - p[0].X) * (p[2].Y - p[0].Y)) - ((p[1].Y - p[0].Y) * (p[2].X - p[0].X));
+        return turn >= 0 ? p : [p[0], p[2], p[1]];
     }
 
     /// <summary>Whether a point lies under the body, at least <paramref name="margin"/> inside its outline (a negative margin reaches outside it).</summary>

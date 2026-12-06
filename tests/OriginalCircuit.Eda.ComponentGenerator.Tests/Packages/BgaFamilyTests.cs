@@ -134,7 +134,7 @@ public class BgaFamilyTests
     }
 
     [Fact]
-    public void Footprint_has_courtyard_and_pin_1_triangle_outside_the_body()
+    public void Footprint_has_courtyard_a_pin_1_dot_and_a_chamfer_beside_A1()
     {
         PackageGeometry g = Describe(Ufbga64()).Geometry!;
         var style = new StyleProfile();
@@ -145,11 +145,11 @@ public class BgaFamilyTests
         Assert.Equal(2.75, courtyard.Max(p => p.X), 6);
         Assert.Equal(-2.75, courtyard.Min(p => p.Y), 6);
 
-        // The balls leave no room under the body: the pin-1 triangle is left of it, level with row A, pointing right at A1.
-        FootprintPolygon triangle = Assert.Single(n.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
-        Assert.All(triangle.Points, p => Assert.True(p.X <= -2.5 - style.Footprint.SilkscreenLineWidth + 1e-9, $"{p}"));
-        Vec2 tip = triangle.Points.MaxBy(p => p.X);
-        Assert.Equal(1.75, tip.Y, 6);
+        // The dot left of the body level with row A, and a chamfer in the A1 corner, clear of ball A1.
+        Footprints.MarkingTests.AssertPin1Marks(g, n);
+        FootprintArc dot = Assert.Single(n.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
+        Assert.Equal(1.75, dot.Centre.Y, 6);
+        Assert.True(dot.Centre.X < -2.5 - style.Footprint.SilkscreenLineWidth, $"{dot.Centre}");
     }
 
     [Fact]

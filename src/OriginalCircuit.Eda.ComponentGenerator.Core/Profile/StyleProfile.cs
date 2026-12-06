@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "3";
+    public string Version { get; set; } = "4";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -104,11 +104,22 @@ public sealed class FootprintStyle
     /// <summary>The silkscreen polarity bar's width: the bold line across the pin-1 end of a polarised two-terminal part.</summary>
     public double SilkscreenPolarityLineWidth { get; set; } = 0.40;
 
-    /// <summary>The solid silkscreen pin-1 triangle's size: its height towards pin 1 and its base. It shrinks to fit, down to <see cref="SilkscreenPin1TriangleMinSize"/>.</summary>
-    public double SilkscreenPin1TriangleSize { get; set; } = 0.50;
+    /// <summary>The silkscreen pin-1 dot's diameter: outside the body, beyond pin 1's pad.</summary>
+    public double SilkscreenPin1DotDiameter { get; set; } = 0.40;
 
-    /// <summary>The smallest pin-1 triangle tried under the body before it is placed outside instead.</summary>
-    public double SilkscreenPin1TriangleMinSize { get; set; } = 0.30;
+    /// <summary>
+    /// The largest leg of the filled pin-1 chamfer: a right triangle under the body, hanging from
+    /// the body outline at the pin-1 corner (as the v2 library draws it), so a neighbouring part
+    /// cannot hide the mark. It is also at most <see cref="SilkscreenPin1ChamferBodyFraction"/> of
+    /// the body's smaller side, and shrinks to clear the pads.
+    /// </summary>
+    public double SilkscreenPin1ChamferSize { get; set; } = 1.25;
+
+    /// <summary>The pin-1 chamfer's largest leg as a share of the body's smaller side.</summary>
+    public double SilkscreenPin1ChamferBodyFraction { get; set; } = 0.40;
+
+    /// <summary>The smallest pin-1 chamfer drawn; where none fits under the body, only the dot marks pin 1.</summary>
+    public double SilkscreenPin1ChamferMinSize { get; set; } = 0.30;
 
     /// <summary>Assembly layer line width.</summary>
     public double AssemblyLineWidth { get; set; } = 0.10;
