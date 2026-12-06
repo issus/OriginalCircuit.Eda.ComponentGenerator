@@ -415,3 +415,6 @@ FodyWeavers.xsd
 # Generated libraries from local runs.
 /output/
 nul
+
+# Request inbox between agents (working files)
+inbox/
