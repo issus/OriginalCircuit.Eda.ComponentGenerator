@@ -35,6 +35,20 @@ public class ChipResistorEndToEndTests
     }
 
     [Fact]
+    public async Task Designator_text_is_only_on_the_designator_layer_pair()
+    {
+        PcbLibrary library = await ReadBackAsync((await GenerateExampleAsync()).File(GeneratedFileKind.PcbLib)!);
+        PcbMechanicalLayer top = library.MechanicalLayers.Find(PcbMechanicalLayerKind.DesignatorTop)!;
+        Assert.Equal(7, top.Number);
+        Assert.Equal(8, library.MechanicalLayers.Find(PcbMechanicalLayerKind.DesignatorBottom)!.Number);
+        foreach (PcbComponent c in library.Components.Cast<PcbComponent>())
+        {
+            PcbText text = Assert.Single(c.Texts.Cast<PcbText>());
+            Assert.Equal((".Designator", top.LayerId), (text.Text, text.Layer));
+        }
+    }
+
+    [Fact]
     public async Task PcbLib_reads_back_without_diagnostics()
     {
         GenerationResult result = await GenerateExampleAsync();

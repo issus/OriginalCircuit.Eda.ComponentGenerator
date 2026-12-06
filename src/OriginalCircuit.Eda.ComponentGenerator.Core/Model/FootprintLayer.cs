@@ -18,8 +18,11 @@ public enum FootprintLayer
     /// <summary>Top silkscreen (legend).</summary>
     TopSilkscreen,
 
-    /// <summary>Top assembly drawing: body outline, pin-1 mark, reference designator.</summary>
+    /// <summary>Top assembly drawing: body outline and pin-1 mark.</summary>
     TopAssembly,
+
+    /// <summary>Top designator: the reference designator for assembly drawings.</summary>
+    TopDesignator,
 
     /// <summary>Top courtyard: the component's keep-out boundary.</summary>
     TopCourtyard,

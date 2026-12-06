@@ -241,8 +241,7 @@ profile supplies one (0.25 mm at the nominal level).
 
 IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
 `to-220` and `custom` families have one footprint: the manufacturer's land pattern, with no
-IPC density levels. A `landPatterns.manufacturer` is required, and the courtyard comes from the
-profile (0.25 mm).
+IPC density levels. A `landPatterns.manufacturer` is required.
 
 - **`pin-header`.** Straight headers and sockets.
   - `params.pins` is the number of pins in each row. `params.rows` is the number of rows
@@ -263,7 +262,7 @@ profile (0.25 mm).
 - **`axial`.** Cylinders lying on the board, such as resistors and DO-41 diodes.
   - The leads are bent down into holes `e` apart, so `e` must be at least `L + 2b`.
   - `params.polarised` marks pin 1, which is the cathode. The 3D model gets a band at that end,
-    and the pin-1 dot sits between the body and pad 1.
+    and the silkscreen a bold bar across it.
   - [`examples/vishay-1n4007-do-41.json`](../examples/vishay-1n4007-do-41.json) shows a complete
     axial part.
 - **`to-220`.** TO-220 and TO-247 power packages standing on their lead shoulders. The
@@ -285,7 +284,8 @@ profile (0.25 mm).
 
 The datasheet's recommended land pattern becomes the footprint without a suffix, beside the
 three IPC levels. It is given in IPC zero orientation: pin 1 at the top left, with the rows
-vertical (left and right) for dual-row parts.
+vertical (left and right) for dual-row parts. Its courtyard is 0.2 mm from every pad's bounding box
+and from the largest body, not moved out to the courtyard grid.
 
 Uniform pads, the usual case:
 

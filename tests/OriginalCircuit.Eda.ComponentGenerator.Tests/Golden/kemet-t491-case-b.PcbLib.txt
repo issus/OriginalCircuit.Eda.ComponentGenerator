@@ -5,6 +5,8 @@ mechanical 3 name="Top Component Center" enabled=True kind=ComponentCenterTop
 mechanical 4 name="Bottom Component Center" enabled=True kind=ComponentCenterBottom
 mechanical 5 name="Top Component Outline" enabled=True kind=ComponentOutlineTop
 mechanical 6 name="Bottom Component Outline" enabled=True kind=ComponentOutlineBottom
+mechanical 7 name="Top Designator" enabled=True kind=DesignatorTop
+mechanical 8 name="Bottom Designator" enabled=True kind=DesignatorBottom
 mechanical 13 name="Top Assembly" enabled=True kind=AssemblyTop
 mechanical 14 name="Bottom Assembly" enabled=True kind=AssemblyBottom
 mechanical 15 name="Top Courtyard" enabled=True kind=CourtyardTop
@@ -12,6 +14,7 @@ mechanical 16 name="Bottom Courtyard" enabled=True kind=CourtyardBottom
 pair 1/2
 pair 3/4
 pair 5/6
+pair 7/8
 pair 13/14
 pair 15/16
 model Checksum=593585078 Id={81436AAE-02AB-574D-9876-A203CD339E93} IsEmbedded=True ModelSource=Undefined Name="KEMET CASE B 3528-21.step" stepBytes=66659
@@ -19,37 +22,33 @@ model Checksum=593585078 Id={81436AAE-02AB-574D-9876-A203CD339E93} IsEmbedded=Tr
 component ComponentType=Standard Description="Moulded capacitor (tantalum / polymer), 3.5 x 2.8 x 2.1 mm, manufacturer recommended land pattern" Enabled=True Height=2.1 JumpersVisible=True Name="KEMET CASE B 3528-21"
   pad ComponentIndex=-1 CornerRadiusPercentage=28 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.46,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.8,2.23) SizeMiddle=(1.8,2.23) SizeTop=(1.8,2.23) SolderMaskExpansionMode=1
   pad ComponentIndex=-1 CornerRadiusPercentage=28 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(1.46,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.8,2.23) SizeMiddle=(1.8,2.23) SizeTop=(1.8,2.23) SolderMaskExpansionMode=1
-  track ComponentIndex=-1 Enabled=True End=(2.635,-1.775) IsFreePrimitive=True Layer=33 LengthMils=207.4804 NetIndex=65535 Start=(-2.635,-1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(2.635,-1.39) IsFreePrimitive=True Layer=33 LengthMils=15.1575 NetIndex=65535 Start=(2.635,-1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(2.635,1.775) IsFreePrimitive=True Layer=33 LengthMils=15.1575 NetIndex=65535 Start=(2.635,1.39) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(-2.635,1.775) IsFreePrimitive=True Layer=33 LengthMils=207.4804 NetIndex=65535 Start=(2.635,1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(-2.635,-1.775) IsFreePrimitive=True Layer=33 LengthMils=139.7638 NetIndex=65535 Start=(-2.635,1.775) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.76,1.4) IsFreePrimitive=True Layer=33 LengthMils=110.2362 NetIndex=65535 Start=(-2.76,-1.4) Width=0.4
+  track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=33 LengthMils=177.559 NetIndex=65535 Start=(-2.76,1.4) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=33 LengthMils=177.559 NetIndex=65535 Start=(-2.76,-1.4) Width=0.15
   track ComponentIndex=-1 Enabled=True End=(-1.75,-1.4) IsFreePrimitive=True Layer=69 LengthMils=82.6772 NetIndex=65535 Start=(-1.75,0.7) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=69 LengthMils=137.7952 NetIndex=65535 Start=(-1.75,-1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.05,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.75,0.7) IsFreePrimitive=True Layer=69 LengthMils=38.974312 NetIndex=65535 Start=(-1.05,1.4) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.65,-1.75) IsFreePrimitive=True Layer=71 LengthMils=208.6614 NetIndex=65535 Start=(-2.65,-1.75) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(2.65,1.75) IsFreePrimitive=True Layer=71 LengthMils=137.7952 NetIndex=65535 Start=(2.65,-1.75) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.65,1.75) IsFreePrimitive=True Layer=71 LengthMils=208.6614 NetIndex=65535 Start=(2.65,1.75) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.65,-1.75) IsFreePrimitive=True Layer=71 LengthMils=137.7952 NetIndex=65535 Start=(-2.65,1.75) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.56,-1.7) IsFreePrimitive=True Layer=71 LengthMils=201.5748 NetIndex=65535 Start=(-2.56,-1.7) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.56,1.7) IsFreePrimitive=True Layer=71 LengthMils=133.8582 NetIndex=65535 Start=(2.56,-1.7) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.56,1.7) IsFreePrimitive=True Layer=71 LengthMils=201.5748 NetIndex=65535 Start=(2.56,1.7) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.56,-1.7) IsFreePrimitive=True Layer=71 LengthMils=133.8582 NetIndex=65535 Start=(-2.56,1.7) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(-1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(1.75,1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.75,-1.4) IsFreePrimitive=True Layer=61 LengthMils=110.2362 NetIndex=65535 Start=(-1.75,1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
-  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=69 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
   body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=593585078 ModelEmbed=True ModelId={81436AAE-02AB-574D-9876-A203CD339E93} ModelName="KEMET CASE B 3528-21.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=2.1 SubPolyIndex=-1 outline=[(-1.75,-1.4) (1.75,-1.4) (1.75,1.4) (-1.75,1.4)]
 
 component ComponentType=Standard Description="Moulded capacitor (tantalum / polymer), 3.5 x 2.8 x 2.1 mm, IPC-7351 least density (L)" Enabled=True Height=2.1 JumpersVisible=True Name="KEMET CASE B 3528-21 - IPC L"
   pad ComponentIndex=-1 CornerRadiusPercentage=33 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.35,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.5,2.2) SizeMiddle=(1.5,2.2) SizeTop=(1.5,2.2) SolderMaskExpansionMode=1
   pad ComponentIndex=-1 CornerRadiusPercentage=33 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(1.35,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.5,2.2) SizeMiddle=(1.5,2.2) SizeTop=(1.5,2.2) SolderMaskExpansionMode=1
-  track ComponentIndex=-1 Enabled=True End=(2.375,-1.775) IsFreePrimitive=True Layer=33 LengthMils=187.0078 NetIndex=65535 Start=(-2.375,-1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(2.375,-1.375) IsFreePrimitive=True Layer=33 LengthMils=15.748 NetIndex=65535 Start=(2.375,-1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(2.375,1.775) IsFreePrimitive=True Layer=33 LengthMils=15.748 NetIndex=65535 Start=(2.375,1.375) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(-2.375,1.775) IsFreePrimitive=True Layer=33 LengthMils=187.0078 NetIndex=65535 Start=(2.375,1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(-2.375,-1.775) IsFreePrimitive=True Layer=33 LengthMils=139.7638 NetIndex=65535 Start=(-2.375,1.775) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.5,1.4) IsFreePrimitive=True Layer=33 LengthMils=110.2362 NetIndex=65535 Start=(-2.5,-1.4) Width=0.4
+  track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=33 LengthMils=167.3228 NetIndex=65535 Start=(-2.5,1.4) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=33 LengthMils=167.3228 NetIndex=65535 Start=(-2.5,-1.4) Width=0.15
   track ComponentIndex=-1 Enabled=True End=(-1.75,-1.4) IsFreePrimitive=True Layer=69 LengthMils=82.6772 NetIndex=65535 Start=(-1.75,0.7) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=69 LengthMils=137.7952 NetIndex=65535 Start=(-1.75,-1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.1
@@ -65,17 +64,15 @@ component ComponentType=Standard Description="Moulded capacitor (tantalum / poly
   track ComponentIndex=-1 Enabled=True End=(-1.75,-1.4) IsFreePrimitive=True Layer=61 LengthMils=110.2362 NetIndex=65535 Start=(-1.75,1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
-  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=69 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
   body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=593585078 ModelEmbed=True ModelId={81436AAE-02AB-574D-9876-A203CD339E93} ModelName="KEMET CASE B 3528-21.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=2.1 SubPolyIndex=-1 outline=[(-1.75,-1.4) (1.75,-1.4) (1.75,1.4) (-1.75,1.4)]
 
 component ComponentType=Standard Description="Moulded capacitor (tantalum / polymer), 3.5 x 2.8 x 2.1 mm, IPC-7351 nominal density (N)" Enabled=True Height=2.1 JumpersVisible=True Name="KEMET CASE B 3528-21 - IPC N"
   pad ComponentIndex=-1 CornerRadiusPercentage=26 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.45,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.9,2.3) SizeMiddle=(1.9,2.3) SizeTop=(1.9,2.3) SolderMaskExpansionMode=1
   pad ComponentIndex=-1 CornerRadiusPercentage=26 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(1.45,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(1.9,2.3) SizeMiddle=(1.9,2.3) SizeTop=(1.9,2.3) SolderMaskExpansionMode=1
-  track ComponentIndex=-1 Enabled=True End=(2.675,-1.775) IsFreePrimitive=True Layer=33 LengthMils=210.63 NetIndex=65535 Start=(-2.675,-1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(2.675,-1.425) IsFreePrimitive=True Layer=33 LengthMils=13.7795 NetIndex=65535 Start=(2.675,-1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(2.675,1.775) IsFreePrimitive=True Layer=33 LengthMils=13.7795 NetIndex=65535 Start=(2.675,1.425) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(-2.675,1.775) IsFreePrimitive=True Layer=33 LengthMils=210.63 NetIndex=65535 Start=(2.675,1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(-2.675,-1.775) IsFreePrimitive=True Layer=33 LengthMils=139.7638 NetIndex=65535 Start=(-2.675,1.775) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.8,1.425) IsFreePrimitive=True Layer=33 LengthMils=112.2048 NetIndex=65535 Start=(-2.8,-1.425) Width=0.4
+  track ComponentIndex=-1 Enabled=True End=(1.75,1.425) IsFreePrimitive=True Layer=33 LengthMils=179.1338 NetIndex=65535 Start=(-2.8,1.425) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(1.75,-1.425) IsFreePrimitive=True Layer=33 LengthMils=179.1338 NetIndex=65535 Start=(-2.8,-1.425) Width=0.15
   track ComponentIndex=-1 Enabled=True End=(-1.75,-1.4) IsFreePrimitive=True Layer=69 LengthMils=82.6772 NetIndex=65535 Start=(-1.75,0.7) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=69 LengthMils=137.7952 NetIndex=65535 Start=(-1.75,-1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.1
@@ -91,17 +88,15 @@ component ComponentType=Standard Description="Moulded capacitor (tantalum / poly
   track ComponentIndex=-1 Enabled=True End=(-1.75,-1.4) IsFreePrimitive=True Layer=61 LengthMils=110.2362 NetIndex=65535 Start=(-1.75,1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
-  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=69 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
   body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=593585078 ModelEmbed=True ModelId={81436AAE-02AB-574D-9876-A203CD339E93} ModelName="KEMET CASE B 3528-21.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=2.1 SubPolyIndex=-1 outline=[(-1.75,-1.4) (1.75,-1.4) (1.75,1.4) (-1.75,1.4)]
 
 component ComponentType=Standard Description="Moulded capacitor (tantalum / polymer), 3.5 x 2.8 x 2.1 mm, IPC-7351 most density (M)" Enabled=True Height=2.1 JumpersVisible=True Name="KEMET CASE B 3528-21 - IPC M"
   pad ComponentIndex=-1 CornerRadiusPercentage=22 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.55,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(2.3,2.4) SizeMiddle=(2.3,2.4) SizeTop=(2.3,2.4) SolderMaskExpansionMode=1
   pad ComponentIndex=-1 CornerRadiusPercentage=22 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(1.55,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(2.3,2.4) SizeMiddle=(2.3,2.4) SizeTop=(2.3,2.4) SolderMaskExpansionMode=1
-  track ComponentIndex=-1 Enabled=True End=(2.975,-1.775) IsFreePrimitive=True Layer=33 LengthMils=234.252 NetIndex=65535 Start=(-2.975,-1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(2.975,-1.475) IsFreePrimitive=True Layer=33 LengthMils=11.811 NetIndex=65535 Start=(2.975,-1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(2.975,1.775) IsFreePrimitive=True Layer=33 LengthMils=11.811 NetIndex=65535 Start=(2.975,1.475) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(-2.975,1.775) IsFreePrimitive=True Layer=33 LengthMils=234.252 NetIndex=65535 Start=(2.975,1.775) Width=0.15
-  track ComponentIndex=-1 Enabled=True End=(-2.975,-1.775) IsFreePrimitive=True Layer=33 LengthMils=139.7638 NetIndex=65535 Start=(-2.975,1.775) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-3.1,1.475) IsFreePrimitive=True Layer=33 LengthMils=116.1418 NetIndex=65535 Start=(-3.1,-1.475) Width=0.4
+  track ComponentIndex=-1 Enabled=True End=(1.75,1.475) IsFreePrimitive=True Layer=33 LengthMils=190.9448 NetIndex=65535 Start=(-3.1,1.475) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(1.75,-1.475) IsFreePrimitive=True Layer=33 LengthMils=190.9448 NetIndex=65535 Start=(-3.1,-1.475) Width=0.15
   track ComponentIndex=-1 Enabled=True End=(-1.75,-1.4) IsFreePrimitive=True Layer=69 LengthMils=82.6772 NetIndex=65535 Start=(-1.75,0.7) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=69 LengthMils=137.7952 NetIndex=65535 Start=(-1.75,-1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.1
@@ -117,5 +112,5 @@ component ComponentType=Standard Description="Moulded capacitor (tantalum / poly
   track ComponentIndex=-1 Enabled=True End=(-1.75,-1.4) IsFreePrimitive=True Layer=61 LengthMils=110.2362 NetIndex=65535 Start=(-1.75,1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
-  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=69 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
   body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=593585078 ModelEmbed=True ModelId={81436AAE-02AB-574D-9876-A203CD339E93} ModelName="KEMET CASE B 3528-21.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=2.1 SubPolyIndex=-1 outline=[(-1.75,-1.4) (1.75,-1.4) (1.75,1.4) (-1.75,1.4)]

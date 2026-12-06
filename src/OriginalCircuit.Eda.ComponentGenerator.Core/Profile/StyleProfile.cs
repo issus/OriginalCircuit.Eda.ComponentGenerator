@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "1";
+    public string Version { get; set; } = "2";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -84,10 +84,10 @@ public sealed class FootprintStyle
     public double[] AreaArrayCourtyard { get; set; } = [0.10, 0.25, 0.50];
 
     /// <summary>
-    /// The courtyard excess for families with only a manufacturer land pattern (through-hole parts,
-    /// connectors), which IPC-7351 does not cover: the other tables' nominal value.
+    /// The courtyard excess round the manufacturer's land pattern: its distance from every pad's
+    /// bounding box and from the body (the largest body). Not moved out to the courtyard grid.
     /// </summary>
-    public double ManufacturerOnlyCourtyard { get; set; } = 0.25;
+    public double ManufacturerCourtyard { get; set; } = 0.20;
 
     /// <summary>The smallest copper gap between lead pads and an exposed pad.</summary>
     public double MinExposedPadSpacing { get; set; } = 0.20;
@@ -101,8 +101,14 @@ public sealed class FootprintStyle
     /// <summary>The shortest silkscreen segment worth drawing; shorter pieces are dropped.</summary>
     public double SilkscreenMinSegment { get; set; } = 0.20;
 
-    /// <summary>The silkscreen pin-1 dot's diameter.</summary>
-    public double SilkscreenPin1DotDiameter { get; set; } = 0.40;
+    /// <summary>The silkscreen polarity bar's width: the bold line across the pin-1 end of a polarised two-terminal part.</summary>
+    public double SilkscreenPolarityLineWidth { get; set; } = 0.40;
+
+    /// <summary>The solid silkscreen pin-1 triangle's size: its height towards pin 1 and its base. It shrinks to fit, down to <see cref="SilkscreenPin1TriangleMinSize"/>.</summary>
+    public double SilkscreenPin1TriangleSize { get; set; } = 0.50;
+
+    /// <summary>The smallest pin-1 triangle tried under the body before it is placed outside instead.</summary>
+    public double SilkscreenPin1TriangleMinSize { get; set; } = 0.30;
 
     /// <summary>Assembly layer line width.</summary>
     public double AssemblyLineWidth { get; set; } = 0.10;
@@ -113,13 +119,13 @@ public sealed class FootprintStyle
     /// <summary>The largest assembly pin-1 chamfer.</summary>
     public double AssemblyPin1ChamferMax { get; set; } = 1.0;
 
-    /// <summary>The largest reference designator height on the assembly layer.</summary>
+    /// <summary>The largest reference designator height (on the designator layer, inside the body).</summary>
     public double AssemblyTextMaxHeight { get; set; } = 1.0;
 
-    /// <summary>The smallest reference designator height on the assembly layer.</summary>
+    /// <summary>The smallest reference designator height.</summary>
     public double AssemblyTextMinHeight { get; set; } = 0.30;
 
-    /// <summary>The assembly text stroke width as a fraction of its height.</summary>
+    /// <summary>The reference designator's stroke width as a fraction of its height.</summary>
     public double AssemblyTextStrokeRatio { get; set; } = 0.15;
 
     /// <summary>Courtyard line width.</summary>
@@ -264,6 +270,9 @@ public sealed class AltiumStyle
 
     /// <summary>The Component Outline pair.</summary>
     public int[] ComponentOutline { get; set; } = [5, 6];
+
+    /// <summary>The Designator pair: the reference designator for assembly drawings.</summary>
+    public int[] Designator { get; set; } = [7, 8];
 
     /// <summary>The Assembly pair.</summary>
     public int[] Assembly { get; set; } = [13, 14];

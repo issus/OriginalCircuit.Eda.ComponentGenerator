@@ -43,6 +43,7 @@ public static class PcbLibWriter
         mech.AddComponentLayerPair(PcbComponentLayerType.Body3D, style.Body3D[0], style.Body3D[1]);
         mech.AddComponentLayerPair(PcbComponentLayerType.ComponentCenter, style.ComponentCenter[0], style.ComponentCenter[1]);
         mech.AddComponentLayerPair(PcbComponentLayerType.ComponentOutline, style.ComponentOutline[0], style.ComponentOutline[1]);
+        mech.AddComponentLayerPair(PcbComponentLayerType.Designator, style.Designator[0], style.Designator[1]);
         mech.AddComponentLayerPair(PcbComponentLayerType.Assembly, style.Assembly[0], style.Assembly[1]);
         mech.AddComponentLayerPair(PcbComponentLayerType.Courtyard, style.Courtyard[0], style.Courtyard[1]);
 
@@ -75,6 +76,7 @@ public static class PcbLibWriter
             FootprintLayer.TopPaste => TopPaste,
             FootprintLayer.TopSolderMask => TopSolder,
             FootprintLayer.TopAssembly => PcbMechanicalLayer.LayerIdOf(style.Assembly[0]),
+            FootprintLayer.TopDesignator => PcbMechanicalLayer.LayerIdOf(style.Designator[0]),
             FootprintLayer.TopCourtyard => PcbMechanicalLayer.LayerIdOf(style.Courtyard[0]),
             FootprintLayer.TopBody3D => PcbMechanicalLayer.LayerIdOf(style.Body3D[0]),
             FootprintLayer.TopComponentCenter => PcbMechanicalLayer.LayerIdOf(style.ComponentCenter[0]),

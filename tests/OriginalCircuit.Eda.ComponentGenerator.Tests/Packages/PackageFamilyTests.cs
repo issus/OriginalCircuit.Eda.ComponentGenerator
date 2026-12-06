@@ -270,7 +270,7 @@ public class PackageFamilyTests
     }
 
     [Fact]
-    public void Polarised_two_terminal_silk_closes_the_pin1_end()
+    public void Polarised_two_terminal_silk_has_a_bold_bar_at_the_pin1_end()
     {
         var diode = new Dictionary<string, Dimension>
         {
@@ -284,9 +284,9 @@ public class PackageFamilyTests
         var silk = FootprintGraphics.Draw(g, lands.Pads, p.CourtyardExcess, style).Where(x => x.Layer == FootprintLayer.TopSilkscreen).ToList();
         var lines = silk.OfType<FootprintLine>().ToList();
         double minX = lines.Min(l => Math.Min(l.Start.X, l.End.X)), maxX = lines.Max(l => Math.Max(l.Start.X, l.End.X));
-        // One unbroken line across the pin-1 (left) end, none across the right end, and no dot.
-        Assert.Single(lines, l => Math.Abs(l.Start.X - minX) < 1e-9 && Math.Abs(l.End.X - minX) < 1e-9);
+        // One unbroken bold line across the pin-1 (left) end, none across the right end, and no triangle.
+        Assert.Single(lines, l => Math.Abs(l.Start.X - minX) < 1e-9 && Math.Abs(l.End.X - minX) < 1e-9 && l.Width == style.SilkscreenPolarityLineWidth);
         Assert.DoesNotContain(lines, l => Math.Abs(l.Start.X - maxX) < 1e-9 && Math.Abs(l.End.X - maxX) < 1e-9 && Math.Abs(l.Start.Y - l.End.Y) > 1);
-        Assert.Empty(silk.OfType<FootprintArc>());
+        Assert.Empty(silk.OfType<FootprintPolygon>());
     }
 }

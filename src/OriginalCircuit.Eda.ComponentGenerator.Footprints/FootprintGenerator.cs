@@ -43,13 +43,10 @@ public static class FootprintGenerator
             LandPattern lands = LandPatterns.FromManufacturer(package, manufacturer, style, issues);
             if (lands.Pads.Count > 0)
             {
-                // The manufacturer gives no courtyard: use the nominal density level's excess, or
-                // the profile's value for families IPC-7351 does not cover.
-                double excess = package.ManufacturerOnly is null
-                    ? IpcCalculator.Calculate(package, FootprintVariant.IpcNominal, style, data, new IssueList()).CourtyardExcess
-                    : style.ManufacturerOnlyCourtyard;
-                string from = package.ManufacturerOnly is null ? "IPC nominal" : "profile value";
-                string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard excess {excess} ({from}).";
+                // The manufacturer gives no courtyard: the profile's, exactly that far from every pad
+                // and the body (not moved out to the courtyard grid).
+                double excess = style.ManufacturerCourtyard;
+                string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {excess} mm from the pads and body (profile value).";
                 results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, body, [note]));
             }
         }
@@ -88,7 +85,7 @@ public static class FootprintGenerator
 
     private static FootprintResult Assemble(PackageGeometry package, string baseName, FootprintVariant variant, LandPattern lands, double courtyardExcess, Rotation rotation, StyleProfile profile, FootprintBody? body, IReadOnlyList<string> notes)
     {
-        var graphics = FootprintGraphics.Draw(package, lands.Pads, courtyardExcess, profile.Footprint).Concat(lands.PasteApertures).ToList();
+        var graphics = FootprintGraphics.Draw(package, lands.Pads, courtyardExcess, profile.Footprint, snapCourtyard: variant != FootprintVariant.Manufacturer).Concat(lands.PasteApertures).ToList();
         string suffix = profile.Naming.VariantSuffixes.GetValueOrDefault(variant.Id(), "");
         var footprint = new Footprint(baseName + suffix, variant)
         {

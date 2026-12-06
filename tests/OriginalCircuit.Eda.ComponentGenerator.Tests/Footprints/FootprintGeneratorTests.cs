@@ -72,9 +72,13 @@ public class FootprintGeneratorTests
     public void Non_polarised_parts_have_no_pin1_marks()
     {
         Footprint n = Generate(Rotation.None)[1].Footprint;
-        Assert.Empty(n.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
+        Assert.Empty(n.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
+        Assert.All(n.On(FootprintLayer.TopSilkscreen).OfType<FootprintLine>(), l => Assert.Equal(new StyleProfile().Footprint.SilkscreenLineWidth, l.Width));
         Assert.Equal(4, n.On(FootprintLayer.TopAssembly).OfType<FootprintLine>().Count());
-        Assert.Single(n.On(FootprintLayer.TopAssembly).OfType<FootprintText>(), t => t.Text == ".Designator");
+
+        // The designator goes on the designator layer only.
+        Assert.Empty(n.On(FootprintLayer.TopAssembly).OfType<FootprintText>());
+        Assert.Single(n.On(FootprintLayer.TopDesignator).OfType<FootprintText>(), t => t.Text == ".Designator");
     }
 
     [Fact]

@@ -102,9 +102,17 @@ public class ThroughHoleFamilyTests
         Assert.Equal(PadShape.Rectangle, f.Pads.Single(p => p.Designator == "1").Shape);
         Assert.All(f.Pads.Where(p => p.Designator != "1"), p => Assert.Equal(PadShape.Circle, p.Shape));
 
-        // Courtyard: the 12.7 mm insulator (along Y) grown by the profile's 0.25 mm.
+        // Courtyard: exactly 0.2 mm beyond the 12.7 mm insulator (along Y), off the courtyard grid.
         var courtyard = f.On(FootprintLayer.TopCourtyard).Cast<FootprintLine>().SelectMany(l => new[] { l.Start, l.End }).ToList();
-        Assert.Equal(6.6, courtyard.Max(p => p.Y), 6);
+        Assert.Equal(6.55, courtyard.Max(p => p.Y), 6);
+
+        // Pin 1 (top of the left row) is marked by a solid triangle under the insulator, between it
+        // and pin 3 below, pointing up at it.
+        FootprintPolygon triangle = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
+        Vec2 pin1 = f.Pads.Single(p => p.Designator == "1").Centre, pin3 = f.Pads.Single(p => p.Designator == "3").Centre;
+        Vec2 tip = triangle.Points.MaxBy(p => p.Y);
+        Assert.Equal(pin1.X, tip.X, 6);
+        Assert.All(triangle.Points, p => Assert.InRange(p.Y, pin3.Y, pin1.Y));
     }
 
     [Fact]
@@ -239,11 +247,12 @@ public class ThroughHoleFamilyTests
         Pad p1 = f.Pads.Single(p => p.Designator == "1");
         Assert.Equal((1.5, 2.0, 0.8), (p1.Width, p1.Height, p1.Drill!.Diameter));
 
-        // Silkscreen: a circle just outside the largest body (5.5 mm) and the pin-1 dot left of it.
-        var silk = f.On(FootprintLayer.TopSilkscreen).Cast<FootprintArc>().ToList();
-        double w = new StyleProfile().Footprint.SilkscreenLineWidth;
-        Assert.Contains(silk, a => a.Centre == Vec2.Zero && Math.Abs(a.Radius - (2.75 + (w / 2))) < 1e-9);
-        Assert.Contains(silk, a => a.Centre.X < -2.75 && a.Centre.Y == 0);
+        // Silkscreen: a circle on the body (5 mm nominal) and a pin-1 triangle under it, below pin 1 pointing up at it.
+        FootprintArc circle = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
+        Assert.Equal((Vec2.Zero, 2.5), (circle.Centre, circle.Radius));
+        FootprintPolygon triangle = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
+        Assert.All(triangle.Points, p => Assert.True(p.Length < 2.5 && p.Y < p1.Bounds.Min.Y, $"{p}"));
+        Assert.Equal(p1.Centre.X, triangle.Points.MaxBy(p => p.Y).X, 6);
         Assert.Contains(f.On(FootprintLayer.TopAssembly), g => g is FootprintArc { Radius: 2.5 });
     }
 
@@ -274,15 +283,17 @@ public class ThroughHoleFamilyTests
     }
 
     [Fact]
-    public void Axial_footprint_marks_pin_1_between_the_body_and_its_pad()
+    public void Axial_footprint_marks_pin_1_with_a_bold_bar_on_the_body_s_end()
     {
         var issues = new IssueList();
         Footprint f = Assert.Single(FootprintGenerator.Generate(Describe(Axial()), "D", AxialPads(), Rotation.None, new StyleProfile(), issues)).Footprint;
         Assert.Equal(new Vec2(-5.08, 0), f.Pads.Single(p => p.Designator == "1").Centre);
         Assert.Equal(PadShape.Rectangle, f.Pads.Single(p => p.Designator == "1").Shape);
-        FootprintArc dot = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
-        Assert.InRange(dot.Centre.X, -4.28, -2.6);
-        Assert.Equal(0, dot.Centre.Y);
+        // The body (4.65 mm nominal) has a polarity bar across its pin-1 end, like the cathode band.
+        var style = new StyleProfile().Footprint;
+        FootprintLine bar = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintLine>(), l => l.Width == style.SilkscreenPolarityLineWidth);
+        Assert.Equal((-2.325, -2.325), (bar.Start.X, bar.End.X));
+        Assert.Empty(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
     }
 
     [Fact]
