@@ -29,6 +29,22 @@ public class PreviewTests
     }
 
     [Fact]
+    public async Task Footprints_show_the_designator_of_their_symbol()
+    {
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(await File.ReadAllTextAsync(TestPaths.Example("ti-tlv75533p-dbv.json")));
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+
+        async Task<IReadOnlyList<byte[]>> FootprintsAsync(string? designator) =>
+            (await PreviewRenderer.RenderAsync(result.Files, new PreviewOptions { Model = false, Designator = designator }))
+            .Where(i => i.Kind == PreviewKind.Footprint).Select(i => i.Content).ToList();
+
+        // The symbol's designator is IC?, so its footprints read IC1 as a board would number it.
+        IReadOnlyList<byte[]> derived = await FootprintsAsync(null);
+        Assert.Equal(await FootprintsAsync("IC1"), derived);
+        Assert.NotEqual(await FootprintsAsync("U1"), derived);
+    }
+
+    [Fact]
     public async Task Draws_each_part_of_a_multi_part_symbol()
     {
         IReadOnlyList<PreviewImage> images = await PreviewAsync("ti-tlv9002-opamp.json", model: false);
