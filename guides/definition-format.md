@@ -181,6 +181,33 @@ outer face. A PLCC follows IPC-7351's zero orientation for chip carriers: pin 1 
 of the top side, numbered counter-clockwise, so `ne` must be odd. These families have no 3D body
 yet: ask for `pcblib` without `step`.
 
+### Crystals and oscillators
+
+`crystal-2` (a pad across each end) and `crystal-4` (a pad in each corner) cover ceramic SMD
+crystals, oscillators, TCXOs and VCXOs. Enter the datasheet's top view as drawn:
+
+- `L` runs across the drawing, with pins 1 and 2 along its bottom edge and pin 1 at the bottom
+  left. `W` runs up the drawing.
+- `Lp` and `Wp` are the pad sizes along `L` and `W`.
+- `eL` and `eW` are the pads' centre distances. Drawings give the gaps between the pads, so
+  each pitch is the gap plus the pad size.
+- `R` (corner castellation radius) and `C` (pad 1's index chamfer) shape the 3D model only.
+
+A four-pad part is turned a quarter turn clockwise into IPC zero orientation: pin 1 at the top
+left, with `L` along Y. `orientation.pin1: "bottom-left"` turns it back to the drawing's view.
+
+IPC-7351 (2005) has no table for these packages. `params.terminations` chooses one:
+
+- `no-lead` (Table 3-14): toe only. The default for four pads, whose gaps are too small for a
+  heel.
+- `bottom-only` (Table 3-8): toe and heel. The default for two pads.
+- `castellated` (Table 3-9): pads that reach castellations.
+
+On a four-pad part, `params.mark` is `dot` (the default) or `none`, for crystals with no
+pin-1 dot on the lid.
+[`examples/abracon-abs07-32768khz.json`](../examples/abracon-abs07-32768khz.json) and
+[`examples/abracon-abm8g-25mhz.json`](../examples/abracon-abm8g-25mhz.json) show both.
+
 ### Ball grid arrays
 
 A `bga` package is a matrix of balls rather than rows of leads. Read the drawing from above,

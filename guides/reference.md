@@ -32,6 +32,8 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`aluminium-electrolytic`](#aluminium-electrolytic) | Aluminium electrolytic capacitor (V-chip) |
 | [`wound-inductor`](#wound-inductor) | Wire-wound power inductor |
 | [`lga`](#lga) | LGA (perimeter lands) |
+| [`crystal-2`](#crystal-2) | Ceramic SMD crystal, two pads |
+| [`crystal-4`](#crystal-4) | Ceramic SMD crystal or oscillator, four pads |
 | [`soj`](#soj) | SOJ (J-lead small outline) |
 | [`plcc`](#plcc) | PLCC (J-lead chip carrier) |
 | [`bga`](#bga) | BGA (ball grid array) |
@@ -507,6 +509,52 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `ne` | integer | no | Lands on each of the top and bottom sides (0 for none) |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+
+### crystal-2
+
+Ceramic SMD crystal, two pads. Ceramic crystal with a pad across each end. Enter the drawing's top view: L along the pads' axis, W across it. Lp and Wp are the pad sizes along L and W, eL the pads' centre distance (the gap between them plus Lp).
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Body length, across the drawing's top view (the side with pins 1 and 2) |
+| `W` | yes | Body width, up the drawing's top view |
+| `A` | yes | Height, from the pads' undersides to the top of the lid (a drawing usually gives only a maximum) |
+| `A1` | no | How far the pads stand proud of the ceramic (default 0.02) |
+| `Lp` | yes | Pad size along L |
+| `Wp` | yes | Pad size along W |
+| `eL` | yes | Pad centre pitch along L: the gap between the pads plus Lp |
+| `R` | no | Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only) |
+| `C` | no | Chamfer on pad 1's inner corner, the index seen from below (3D model only) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `terminations` | string | no | Which IPC-7351 fillet goals the lands use: no-lead (Table 3-14: toe only, no heel), bottom-only (Table 3-8: toe and heel) or castellated (Table 3-9). Default bottom-only. One of: `no-lead`, `bottom-only`, `castellated`. |
+
+### crystal-4
+
+Ceramic SMD crystal or oscillator, four pads. Ceramic crystal, oscillator, TCXO or VCXO with a pad in each corner. Enter the drawing's top view: L across it with pins 1 and 2 along the bottom edge, pin 1 at the bottom left, W up it. Lp and Wp are the pad sizes along L and W, eL and eW the pads' centre distances (each gap plus the pad). The footprint is in IPC zero orientation, the drawing turned a quarter turn clockwise: pin 1 at the top left, L along Y.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Body length, across the drawing's top view (the side with pins 1 and 2) |
+| `W` | yes | Body width, up the drawing's top view |
+| `A` | yes | Height, from the pads' undersides to the top of the lid (a drawing usually gives only a maximum) |
+| `A1` | no | How far the pads stand proud of the ceramic (default 0.02) |
+| `Lp` | yes | Pad size along L |
+| `Wp` | yes | Pad size along W |
+| `eL` | yes | Pad centre pitch along L: the gap between the pads plus Lp |
+| `eW` | yes | Pad centre pitch along W: the gap between the pads plus Wp |
+| `R` | no | Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only) |
+| `C` | no | Chamfer on pad 1's inner corner, the index seen from below (3D model only) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `terminations` | string | no | Which IPC-7351 fillet goals the lands use: no-lead (Table 3-14: toe only, no heel), bottom-only (Table 3-8: toe and heel) or castellated (Table 3-9). Default no-lead. One of: `no-lead`, `bottom-only`, `castellated`. |
+| `mark` | string | no | The pin-1 mark on the lid: dot (default) or none (most four-pad crystals) One of: `dot`, `none`. |
 
 ### soj
 

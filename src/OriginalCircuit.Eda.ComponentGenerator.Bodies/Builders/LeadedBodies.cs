@@ -131,6 +131,21 @@ internal static class LeadedBodies
         D2 = Opt(p, "D2"), E2 = Opt(p, "E2"),
     };
 
+    /// <summary>A ceramic crystal or oscillator: the template takes the drawing's top view and builds it in IPC zero orientation, as the family describes it.</summary>
+    public static PackageTemplate Crystal(PackageDefinition p, string name, Palette palette)
+    {
+        bool four = p.Family == "crystal-4";
+        return new CrystalPackage
+        {
+            Name = name,
+            Pads = four ? 4 : 2,
+            L = D(p, "L"), W = D(p, "W"), A = D(p, "A"), A1 = Opt(p, "A1"),
+            PadLength = D(p, "Lp"), PadWidth = D(p, "Wp"), PitchX = D(p, "eL"), PitchY = four ? D(p, "eW") : null,
+            CornerCastellation = Opt(p, "R"), Pin1Chamfer = Opt(p, "C"),
+            Pin1 = Str(p, "mark") switch { "none" => Pin1Mark.None, "dot" => Pin1Mark.Dot, _ => null },
+        };
+    }
+
     /// <summary>Whether the template can model the definition (the quad templates have no omitted places).</summary>
     public static string? Unsupported(PackageDefinition p) =>
         p.Family is "qfp" or "qfn" or "dfn" or "lga" && IntList(p, "omit").Count > 0

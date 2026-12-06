@@ -105,6 +105,8 @@
             "aluminium-electrolytic",
             "wound-inductor",
             "lga",
+            "crystal-2",
+            "crystal-4",
             "soj",
             "plcc",
             "bga",
@@ -1981,6 +1983,179 @@
             "required": [
               "params"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "crystal-2"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Ceramic crystal with a pad across each end. Enter the drawing's top view: L along the pads' axis, W across it. Lp and Wp are the pad sizes along L and W, eL the pads' centre distance (the gap between them plus Lp).",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body length, across the drawing's top view (the side with pins 1 and 2)"
+                  },
+                  "W": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body width, up the drawing's top view"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height, from the pads' undersides to the top of the lid (a drawing usually gives only a maximum)"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "How far the pads stand proud of the ceramic (default 0.02)"
+                  },
+                  "Lp": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pad size along L"
+                  },
+                  "Wp": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pad size along W"
+                  },
+                  "eL": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pad centre pitch along L: the gap between the pads plus Lp"
+                  },
+                  "R": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only)"
+                  },
+                  "C": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Chamfer on pad 1's inner corner, the index seen from below (3D model only)"
+                  }
+                },
+                "required": [
+                  "L",
+                  "W",
+                  "A",
+                  "Lp",
+                  "Wp",
+                  "eL"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "terminations": {
+                    "type": "string",
+                    "description": "Which IPC-7351 fillet goals the lands use: no-lead (Table 3-14: toe only, no heel), bottom-only (Table 3-8: toe and heel) or castellated (Table 3-9). Default bottom-only.",
+                    "enum": [
+                      "no-lead",
+                      "bottom-only",
+                      "castellated"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "crystal-4"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Ceramic crystal, oscillator, TCXO or VCXO with a pad in each corner. Enter the drawing's top view: L across it with pins 1 and 2 along the bottom edge, pin 1 at the bottom left, W up it. Lp and Wp are the pad sizes along L and W, eL and eW the pads' centre distances (each gap plus the pad). The footprint is in IPC zero orientation, the drawing turned a quarter turn clockwise: pin 1 at the top left, L along Y.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body length, across the drawing's top view (the side with pins 1 and 2)"
+                  },
+                  "W": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body width, up the drawing's top view"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height, from the pads' undersides to the top of the lid (a drawing usually gives only a maximum)"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "How far the pads stand proud of the ceramic (default 0.02)"
+                  },
+                  "Lp": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pad size along L"
+                  },
+                  "Wp": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pad size along W"
+                  },
+                  "eL": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pad centre pitch along L: the gap between the pads plus Lp"
+                  },
+                  "eW": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pad centre pitch along W: the gap between the pads plus Wp"
+                  },
+                  "R": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only)"
+                  },
+                  "C": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Chamfer on pad 1's inner corner, the index seen from below (3D model only)"
+                  }
+                },
+                "required": [
+                  "L",
+                  "W",
+                  "A",
+                  "Lp",
+                  "Wp",
+                  "eL",
+                  "eW"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "terminations": {
+                    "type": "string",
+                    "description": "Which IPC-7351 fillet goals the lands use: no-lead (Table 3-14: toe only, no heel), bottom-only (Table 3-8: toe and heel) or castellated (Table 3-9). Default no-lead.",
+                    "enum": [
+                      "no-lead",
+                      "bottom-only",
+                      "castellated"
+                    ]
+                  },
+                  "mark": {
+                    "type": "string",
+                    "description": "The pin-1 mark on the lid: dot (default) or none (most four-pad crystals)",
+                    "enum": [
+                      "dot",
+                      "none"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
           }
         },
         {

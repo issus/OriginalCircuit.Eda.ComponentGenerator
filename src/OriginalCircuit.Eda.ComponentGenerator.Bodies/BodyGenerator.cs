@@ -115,6 +115,7 @@ public static class BodyGenerator
         "aluminium-electrolytic" => LeadedBodies.Electrolytic,
         "wound-inductor" => LeadedBodies.WoundInductor,
         "lga" => LeadedBodies.Lga,
+        "crystal-2" or "crystal-4" => LeadedBodies.Crystal,
         _ => null,
     };
 
