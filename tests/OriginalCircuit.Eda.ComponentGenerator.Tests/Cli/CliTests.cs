@@ -130,4 +130,24 @@ public sealed class CliTests : IDisposable
         Assert.Contains("cubemx", text, StringComparison.Ordinal);
         Assert.Contains("sysconfig", text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Generate_reads_the_body_model_relative_to_the_definition()
+    {
+        string definition = Write("parts/r0603.json", Generation.ExternalBodyTests.Definition("models/r0603.step"));
+        byte[] model = Generation.ExternalBodyTests.Fitting;
+        Directory.CreateDirectory(Path.Combine(_dir, "parts", "models"));
+        File.WriteAllBytes(Path.Combine(_dir, "parts", "models", "r0603.step"), model);
+        string output = Path.Combine(_dir, "out");
+
+        (int exit, string text, _) = await RunAsync("generate", definition, "-o", output);
+        Assert.True(exit == 0, text);
+        string step = Assert.Single(Directory.GetFiles(output, "*.step"));
+        Assert.Equal(OriginalCircuit.Mech.STEP.Core.StepFile.ParseBytes(model).ToText(), File.ReadAllText(step));
+
+        File.Delete(Path.Combine(_dir, "parts", "models", "r0603.step"));
+        (int missing, string missingText, _) = await RunAsync("generate", definition, "-o", output);
+        Assert.Equal(CliApp.Invalid, missing);
+        Assert.Contains("package.body.model", missingText, StringComparison.Ordinal);
+    }
 }

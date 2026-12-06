@@ -22,7 +22,11 @@ public sealed record BodyTerminal(string Name, double X, double Y);
 /// <param name="Height">The model's overall height.</param>
 /// <param name="Terminals">Where each pin meets the board.</param>
 /// <param name="Notes">The build report: assumed values, simplifications and warnings.</param>
-public sealed record BodyResult(string ModelName, string StepText, double Height, IReadOnlyList<BodyTerminal> Terminals, IReadOnlyList<string> Notes);
+public sealed record BodyResult(string ModelName, string StepText, double Height, IReadOnlyList<BodyTerminal> Terminals, IReadOnlyList<string> Notes)
+{
+    /// <summary>Where the body came from when it was modelled outside the generator (package.body.model); null for a template body.</summary>
+    public ExternalModelInfo? External { get; init; }
+}
 
 /// <summary>Builds a package's 3D body with the STEP library's component templates.</summary>
 public static class BodyGenerator

@@ -121,6 +121,43 @@ public sealed class ApiTests : IClassFixture<WebFactory>
     }
 
     [Fact]
+    public async Task Multipart_takes_the_body_model_a_definition_names()
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(Repo.Example("resistor-0603.json"))!;
+        node["package"]!["body"] = new System.Text.Json.Nodes.JsonObject { ["model"] = "r0603.step" };
+        string definition = node.ToJsonString();
+        var part = new OriginalCircuit.Mech.STEP.Modeling.Part("r0603").Add(
+            "body",
+            OriginalCircuit.Mech.STEP.Modeling.Primitives.Box(new OriginalCircuit.Mech.STEP.Geometry.Vec3(-0.8, -0.4, 0), new OriginalCircuit.Mech.STEP.Geometry.Vec3(0.8, 0.4, 0.45), "body"),
+            OriginalCircuit.Mech.STEP.Modeling.Appearance.FromHex("#202020", "epoxy"));
+        byte[] model = Encoding.ASCII.GetBytes(OriginalCircuit.Mech.STEP.Build.StepExporter.Export(part).ToText());
+        HttpClient client = _factory.CreateClient();
+
+        async Task<HttpResponseMessage> Post(byte[]? body)
+        {
+            var form = new MultipartFormDataContent
+            {
+                { new StringContent(definition, Encoding.UTF8, "application/json"), "definition", "part.json" },
+            };
+            if (body is not null)
+            {
+                var file = new ByteArrayContent(body);
+                file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+                form.Add(file, "bodyModel", "r0603.step");
+            }
+
+            return await client.PostAsync("/api/v1/validate", form);
+        }
+
+        HttpResponseMessage ok = await Post(model);
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+
+        HttpResponseMessage missing = await Post(null);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, missing.StatusCode);
+        Assert.Contains("\"path\":\"package.body.model\"", await missing.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Multipart_takes_a_footprint_library_to_check_pins_against()
     {
         byte[] library = await Repo.FootprintLibraryAsync();

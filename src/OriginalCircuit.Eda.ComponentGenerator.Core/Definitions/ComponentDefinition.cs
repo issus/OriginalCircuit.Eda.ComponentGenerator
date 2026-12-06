@@ -137,6 +137,15 @@ public sealed class BodyOptions
     /// <summary>Whether to build the simplified body (no cosmetic rounds or markings).</summary>
     [Description("Whether to build the simplified body (no cosmetic rounds or markings).")]
     public bool Simplified { get; set; }
+
+    /// <summary>
+    /// A STEP file to embed as the 3D body in place of the family's template: a path relative to the
+    /// definition file (the CLI reads it; the web service takes it as the bodyModel upload). Model it in
+    /// millimetres in IPC zero orientation, with the origin at the footprint origin (the body centre),
+    /// Z = 0 on the board surface and +Z up.
+    /// </summary>
+    [Description("A STEP file to embed as the 3D body in place of the family's template: a path relative to the definition file (the CLI reads it; the web service takes it as the bodyModel upload). Model it in millimetres in IPC zero orientation, with the origin at the footprint origin (the body centre), Z = 0 on the board surface and +Z up.")]
+    public string? Model { get; set; }
 }
 
 /// <summary>The land patterns given by the datasheet.</summary>

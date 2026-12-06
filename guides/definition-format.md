@@ -190,7 +190,53 @@ remaining leads are numbered in sequence, skipping the empty places.
 gives `TI SOT-23-5 DBV0005A`, plus ` - IPC L`, ` - IPC N` and ` - IPC M` for the three density
 levels. The manufacturer pattern has no suffix. `footprintName` overrides the template.
 
-`body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model.
+`body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. `body.model` replaces it
+with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
+
+### Externally modelled bodies
+
+Where a family's template body is too plain (the `custom` family's box, for example) or there is
+no template at all, model the body yourself and name the STEP file in `package.body.model`:
+
+```json
+"package": {
+  "family": "custom",
+  "body": { "model": "models/luxeon-2835.step" }
+}
+```
+
+The path is relative to the definition file, and the command line reads it from there. The web
+service takes the file as a `bodyModel` upload, and the MCP tool as `bodyModelBase64`. The model
+replaces the template body in every footprint (the manufacturer's and IPC L, N and M) and is
+written as the STEP output. It is embedded as written, read back through the STEP library.
+
+Model it the way the template bodies are built, so it lands right in every footprint:
+
+- in millimetres (a file in other units is measured in them and embedded unchanged);
+- in IPC zero orientation, as the footprint is drawn before it is turned to `orientation`. The
+  generator turns the model with the footprint, so don't rotate it for `orientation` yourself;
+- with the origin at the footprint origin, which is the body centre for every family;
+- with Z = 0 on the board surface and +Z up. Leads may reach below the board (through-hole parts).
+
+Turn a drawing's view into IPC zero orientation by rotating it, never by mirroring it. A bottom
+view is the top view mirrored.
+
+The generator measures the model's extent and warns at `package.body.model` when it doesn't fit
+the package:
+
+- it looks turned a quarter turn;
+- it doesn't cover the body (wrong units, origin or orientation);
+- it reaches past the body and the lead tips;
+- its underside floats above the board;
+- it is taller than the package's `A`, or under half of it.
+
+The report records the file's path, size and SHA-256 and the measured extent, and the manifest's
+`package.body` says `"source": "external"` with the same path, size and hash. A template body is
+recorded as `"source": "template"`. The body terminals of an external model are not checked
+against the lands, so check that each terminal sits on its pad.
+
+You can build a body with the STEP library the generator uses (`shared/OriginalCircuit.Mech.STEP`,
+its Modeling and Build projects), so it matches the template bodies' colours and conventions.
 
 ### J-lead packages
 

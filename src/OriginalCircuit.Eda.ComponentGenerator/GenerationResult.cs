@@ -58,4 +58,7 @@ public sealed class GenerationInputs
     /// to check the symbol's pin numbers against its pads.
     /// </summary>
     public byte[]? FootprintLibrary { get; init; }
+
+    /// <summary>The STEP file package.body.model names, embedded as the 3D body in place of the family's template.</summary>
+    public byte[]? BodyModel { get; init; }
 }

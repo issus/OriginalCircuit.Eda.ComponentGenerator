@@ -12,7 +12,7 @@ WebLimits limits = builder.Configuration.GetSection("Limits").Get<WebLimits>() ?
 // The largest request: a definition and a footprint library, base64-encoded when sent over MCP.
 builder.WebHost.ConfigureKestrel(k =>
 {
-    k.Limits.MaxRequestBodySize = Math.Max(limits.MaxDefinitionBytes + ((long)limits.MaxFootprintLibraryBytes * 4 / 3), (long)limits.MaxImportBytes * 4 / 3) + (64 * 1024);
+    k.Limits.MaxRequestBodySize = Math.Max(limits.MaxDefinitionBytes + (((long)limits.MaxFootprintLibraryBytes + limits.MaxBodyModelBytes) * 4 / 3), (long)limits.MaxImportBytes * 4 / 3) + (64 * 1024);
     k.AddServerHeader = false;
 });
 

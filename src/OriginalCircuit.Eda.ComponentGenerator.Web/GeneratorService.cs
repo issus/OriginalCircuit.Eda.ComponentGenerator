@@ -31,7 +31,7 @@ public sealed class GeneratorService : IDisposable
     /// Checks a definition as generation does (every error generation would report, including
     /// pins the classifier cannot place), without returning the files.
     /// </summary>
-    public async Task<IReadOnlyList<Issue>> ValidateAsync(string json, byte[]? footprintLibrary, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Issue>> ValidateAsync(string json, GenerationInputs? inputs, CancellationToken cancellationToken)
     {
         IReadOnlyList<Issue> issues = _generator.Validate(json);
         if (issues.Any(i => i.Severity == IssueSeverity.Error))
@@ -39,7 +39,7 @@ public sealed class GeneratorService : IDisposable
             return issues;
         }
 
-        (GenerationResult result, _) = await GenerateAsync(json, footprintLibrary, previews: false, model: false, cancellationToken).ConfigureAwait(false);
+        (GenerationResult result, _) = await GenerateAsync(json, inputs, previews: false, model: false, cancellationToken).ConfigureAwait(false);
         return result.Issues;
     }
 
@@ -47,12 +47,11 @@ public sealed class GeneratorService : IDisposable
     /// <exception cref="ServiceBusyException">Too many requests are already waiting.</exception>
     /// <exception cref="TimeoutException">The generation took longer than the limit.</exception>
     public async Task<(GenerationResult Result, IReadOnlyList<PreviewImage> Previews)> GenerateAsync(
-        string json, byte[]? footprintLibrary, bool previews, bool model, CancellationToken cancellationToken)
+        string json, GenerationInputs? inputs, bool previews, bool model, CancellationToken cancellationToken)
     {
         return await RunAsync(
             async token =>
             {
-                var inputs = footprintLibrary is null ? null : new GenerationInputs { FootprintLibrary = footprintLibrary };
                 GenerationResult result = await _generator.GenerateAsync(json, inputs, token).ConfigureAwait(false);
                 IReadOnlyList<PreviewImage> images = previews && result.Success
                     ? await PreviewRenderer.RenderAsync(result.Files, new PreviewOptions { Model = model }, token).ConfigureAwait(false)

@@ -6,7 +6,7 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Web.Api;
 /// <summary>
 /// The REST API under /api/v1. Reading endpoints describe the format; validate, generate and
 /// preview take a definition (application/json, or multipart/form-data with "definition" and an
-/// optional "footprintLibrary" PcbLib). A definition with errors gets 422 and the issues, each
+/// optional "footprintLibrary" PcbLib and "bodyModel" STEP file). A definition with errors gets 422 and the issues, each
 /// with its JSON path. Import takes a pin file (multipart "file", optional "companion" parts) and
 /// returns a symbol-only definition for each part in it.
 /// </summary>
@@ -67,7 +67,7 @@ public static class ApiEndpoints
             return TypedResults.BadRequest(new ProblemDetailsLite(error!));
         }
 
-        var issues = await generator.ValidateAsync(definition.Json, definition.FootprintLibrary, cancellationToken).ConfigureAwait(false);
+        var issues = await generator.ValidateAsync(definition.Json, definition.Inputs, cancellationToken).ConfigureAwait(false);
         var response = new ValidationResponse(issues.All(i => i.Severity != Validation.IssueSeverity.Error), issues);
         return response.Valid ? TypedResults.Ok(response) : TypedResults.UnprocessableEntity(response);
     }
@@ -87,7 +87,7 @@ public static class ApiEndpoints
         }
 
         bool withPreviews = previews == true && format == "json";
-        var (result, images) = await generator.GenerateAsync(definition.Json, definition.FootprintLibrary, withPreviews, model: true, cancellationToken).ConfigureAwait(false);
+        var (result, images) = await generator.GenerateAsync(definition.Json, definition.Inputs, withPreviews, model: true, cancellationToken).ConfigureAwait(false);
         if (!result.Success)
         {
             return TypedResults.UnprocessableEntity(new GenerationResponse(false, result.Issues, null, null, null));
@@ -115,7 +115,7 @@ public static class ApiEndpoints
             return TypedResults.BadRequest(new ProblemDetailsLite(error!));
         }
 
-        var (result, images) = await generator.GenerateAsync(definition.Json, definition.FootprintLibrary, previews: true, model: model != false, cancellationToken).ConfigureAwait(false);
+        var (result, images) = await generator.GenerateAsync(definition.Json, definition.Inputs, previews: true, model: model != false, cancellationToken).ConfigureAwait(false);
         var response = new GenerationResponse(result.Success, result.Issues, result.Manifest, null, images.Select(PreviewResponse.From).ToList());
         return result.Success ? TypedResults.Ok(response) : TypedResults.UnprocessableEntity(response);
     }

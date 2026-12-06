@@ -71,6 +71,19 @@ public static class DefinitionValidator
         CheckText(package.Name, "package.name", issues);
         CheckText(package.Code, "package.code", issues);
         CheckText(package.FootprintName, "package.footprintName", issues);
+        if (package.Body?.Model is string model)
+        {
+            CheckText(model, "package.body.model", issues);
+            if (string.IsNullOrWhiteSpace(model))
+            {
+                issues.Error("package.body.model", "Give the STEP file's path, relative to the definition, or leave model out.");
+            }
+            else if (!model.Trim().EndsWith(".step", StringComparison.OrdinalIgnoreCase) && !model.Trim().EndsWith(".stp", StringComparison.OrdinalIgnoreCase))
+            {
+                issues.Error("package.body.model", "The body model must be a STEP file (.step or .stp).");
+            }
+        }
+
         PackageFamily? family = PackageFamilies.Find(package.Family);
         if (family is null)
         {

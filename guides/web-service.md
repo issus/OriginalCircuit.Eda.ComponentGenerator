@@ -69,6 +69,7 @@ You can send a definition in either of two forms:
 - as the request body, with `Content-Type: application/json`;
 - as a `multipart/form-data` form with a `definition` part. Add a `footprintLibrary` part (a
   PcbLib) to check a symbol-only definition's pins against the pads of the footprint it names.
+  Add a `bodyModel` part (a STEP file) when the definition names one in `package.body.model`.
 
 ```bash
 curl -X POST -H "Content-Type: application/json" --data-binary @part.json \
@@ -123,6 +124,7 @@ variables (`Limits__MaxDefinitionBytes=…`):
 |---|---|---|
 | `Limits:MaxDefinitionBytes` | 1 MiB | The largest definition. |
 | `Limits:MaxFootprintLibraryBytes` | 16 MiB | The largest uploaded footprint library. |
+| `Limits:MaxBodyModelBytes` | 16 MiB | The largest uploaded 3D body model (STEP). |
 | `Limits:MaxImportBytes` | 32 MiB | The largest pin file to import, with its companion files. |
 | `Limits:GenerationTimeout` | 60 s | How long one generation may run. |
 | `Limits:MaxConcurrentGenerations` | processor count | Generations running at once. |

@@ -197,12 +197,38 @@ public sealed class ComponentTools
         return new CallToolResult { Content = content };
     });
 
+    /// <summary>Decodes an optional base64 upload within a size limit; the error, or null.</summary>
+    private static string? Decode(string? base64, string name, int limit, out byte[]? bytes)
+    {
+        bytes = null;
+        if (string.IsNullOrEmpty(base64))
+        {
+            return null;
+        }
+
+        if (base64.Length > (limit / 3 * 4) + 4)
+        {
+            return $"{name} is larger than the limit of {limit} bytes.";
+        }
+
+        try
+        {
+            bytes = Convert.FromBase64String(base64);
+            return null;
+        }
+        catch (FormatException)
+        {
+            return $"{name} is not valid base64.";
+        }
+    }
+
     /// <summary>Generates a definition's files.</summary>
     [McpServerTool(Name = "generate_component", Title = "Generate component files", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Generates the outputs the definition asks for (Altium SchLib, PcbLib with the manufacturer and IPC-7351 L/N/M footprints and embedded 3D bodies, STEP model) and returns them as embedded resources, with the manifest and the report of every calculation and decision. The same request to POST /api/v1/generate returns a zip.")]
     public Task<CallToolResult> GenerateComponentAsync(
         [Description("The component definition: a JSON object in the format from get_definition_guide.")] JsonElement definition,
         [Description("An existing PcbLib, base64-encoded, holding the footprint a symbol-only definition names, to check the pins against its pads.")] string? footprintLibraryBase64 = null,
+        [Description("The STEP file the definition's package.body.model names, base64-encoded, embedded as the 3D body in place of the family's template.")] string? bodyModelBase64 = null,
         CancellationToken cancellationToken = default) => Guarded(async () =>
     {
         if (DefinitionText(definition) is not string json)
@@ -210,25 +236,18 @@ public sealed class ComponentTools
             return Error(NotADefinition);
         }
 
-        byte[]? footprints = null;
-        if (!string.IsNullOrEmpty(footprintLibraryBase64))
+        if (Decode(footprintLibraryBase64, nameof(footprintLibraryBase64), _generator.Limits.MaxFootprintLibraryBytes, out byte[]? footprints) is string footprintError)
         {
-            if (footprintLibraryBase64.Length > (_generator.Limits.MaxFootprintLibraryBytes / 3 * 4) + 4)
-            {
-                return Error($"footprintLibraryBase64 is larger than the limit of {_generator.Limits.MaxFootprintLibraryBytes} bytes.");
-            }
-
-            try
-            {
-                footprints = Convert.FromBase64String(footprintLibraryBase64);
-            }
-            catch (FormatException)
-            {
-                return Error("footprintLibraryBase64 is not valid base64.");
-            }
+            return Error(footprintError);
         }
 
-        (GenerationResult result, _) = await _generator.GenerateAsync(json, footprints, previews: false, model: false, cancellationToken).ConfigureAwait(false);
+        if (Decode(bodyModelBase64, nameof(bodyModelBase64), _generator.Limits.MaxBodyModelBytes, out byte[]? bodyModel) is string modelError)
+        {
+            return Error(modelError);
+        }
+
+        var inputs = footprints is null && bodyModel is null ? null : new GenerationInputs { FootprintLibrary = footprints, BodyModel = bodyModel };
+        (GenerationResult result, _) = await _generator.GenerateAsync(json, inputs, previews: false, model: false, cancellationToken).ConfigureAwait(false);
         if (!result.Success)
         {
             return Error("The definition has errors." + Issues(result.Issues));

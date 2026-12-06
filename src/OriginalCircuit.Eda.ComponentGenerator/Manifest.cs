@@ -75,7 +75,18 @@ public sealed record ManifestPart(string? Manufacturer, string? PartNumber, stri
 /// <param name="Name">The package name.</param>
 /// <param name="Code">The package code.</param>
 /// <param name="Key">The footprint base name, which identifies the package across parts.</param>
-public sealed record ManifestPackage(string Family, string? Name, string? Code, string Key);
+public sealed record ManifestPackage(string Family, string? Name, string? Code, string Key)
+{
+    /// <summary>Where the 3D body came from; null when there is none.</summary>
+    public ManifestBody? Body { get; init; }
+}
+
+/// <summary>Where the 3D body came from.</summary>
+/// <param name="Source">template (the family's STEP template) or external (package.body.model).</param>
+/// <param name="Path">An external model's path, as the definition gives it.</param>
+/// <param name="Sha256">An external model's SHA-256, lower-case hex, as supplied.</param>
+/// <param name="Bytes">An external model's size.</param>
+public sealed record ManifestBody(string Source, string? Path = null, string? Sha256 = null, long? Bytes = null);
 
 /// <summary>A generated file.</summary>
 /// <param name="Kind">What it is.</param>

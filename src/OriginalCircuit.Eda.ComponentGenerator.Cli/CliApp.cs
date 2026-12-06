@@ -291,21 +291,26 @@ public static class CliApp
 
     /// <summary>
     /// The files a definition refers to: the PcbLib of --footprints, or the definition's
-    /// symbol.footprintLibrary, a path relative to the definition file.
+    /// symbol.footprintLibrary, and the STEP file of package.body.model, paths relative to the
+    /// definition file. A body model that is not there is left out, and generation reports it.
     /// </summary>
     private static async Task<GenerationInputs?> InputsAsync(string file, string json, Options options)
     {
+        string folder = Path.GetDirectoryName(Path.GetFullPath(file)) ?? ".";
+        ComponentDefinition? definition = DefinitionJson.Parse(json, new IssueList());
         string? path = options.Footprints;
-        if (path is null)
+        if (path is null && definition?.Symbol?.FootprintLibrary is { Length: > 0 } relative)
         {
-            ComponentDefinition? definition = DefinitionJson.Parse(json, new IssueList());
-            if (definition?.Symbol?.FootprintLibrary is { Length: > 0 } relative)
-            {
-                path = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file)) ?? ".", relative);
-            }
+            path = Path.Combine(folder, relative);
         }
 
-        return path is null ? null : new GenerationInputs { FootprintLibrary = await File.ReadAllBytesAsync(path).ConfigureAwait(false) };
+        string? model = definition?.Package?.Body?.Model is { Length: > 0 } m ? Path.Combine(folder, m.Trim()) : null;
+        byte[]? modelBytes = model is not null && File.Exists(model) ? await File.ReadAllBytesAsync(model).ConfigureAwait(false) : null;
+        return path is null && modelBytes is null ? null : new GenerationInputs
+        {
+            FootprintLibrary = path is null ? null : await File.ReadAllBytesAsync(path).ConfigureAwait(false),
+            BodyModel = modelBytes,
+        };
     }
 
     /// <summary>A preview's file name: the symbol or footprint name, its part, and what it shows.</summary>

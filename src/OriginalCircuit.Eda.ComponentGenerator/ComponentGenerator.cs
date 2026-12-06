@@ -88,10 +88,18 @@ public sealed class ComponentGenerator
 
         if (definition.Wants(OutputKind.PcbLib) || definition.Wants(OutputKind.Step))
         {
-            PackageOutputs? package = BuildPackage(definition, issues, report);
+            PackageOutputs? package = BuildPackage(definition, inputs, issues, report);
             if (package is not null)
             {
-                manifestPackage = new ManifestPackage(definition.Package!.Family, definition.Package.Name, definition.Package.Code, package.BaseName);
+                manifestPackage = new ManifestPackage(definition.Package!.Family, definition.Package.Name, definition.Package.Code, package.BaseName)
+                {
+                    Body = package.Body switch
+                    {
+                        null => null,
+                        { External: { } x } => new ManifestBody("external", x.Path, x.Sha256, x.Bytes),
+                        _ => new ManifestBody("template"),
+                    },
+                };
                 if (definition.Wants(OutputKind.PcbLib) && package.Footprints.Count > 0 && CheckStorageNames(package.Footprints, issues))
                 {
                     var library = PcbLibWriter.Build(package.Footprints, _profile.Altium, ids);
@@ -273,7 +281,7 @@ public sealed class ComponentGenerator
 
     private sealed record PackageOutputs(string BaseName, BodyResult? Body, IReadOnlyList<Footprint> Footprints);
 
-    private PackageOutputs? BuildPackage(ComponentDefinition definition, IssueList issues, List<string> report)
+    private PackageOutputs? BuildPackage(ComponentDefinition definition, GenerationInputs? inputs, IssueList issues, List<string> report)
     {
         PackageDefinition package = definition.Package!;
         PackageFamily family = PackageFamilies.Find(package.Family)!;
@@ -290,8 +298,30 @@ public sealed class ComponentGenerator
             return null;
         }
 
+        if (inputs?.BodyModel is not null && package.Body?.Model is not { Length: > 0 })
+        {
+            issues.Warning("package.body.model", "A body model was supplied but the definition names none in package.body.model: it is ignored.");
+        }
+
         BodyResult? body = null;
-        if (BodyGenerator.Supports(package.Family))
+        if (package.Body?.Model is { Length: > 0 } modelPath)
+        {
+            // A body modelled outside the generator replaces the template; the host supplies the file.
+            if (inputs?.BodyModel is not byte[] model)
+            {
+                issues.Error("package.body.model", $"The body model '{modelPath}' was not supplied: the CLI reads it relative to the definition file (check that it is there); the web service takes it as the bodyModel upload.");
+                return null;
+            }
+
+            body = ExternalBody.Load(model, modelPath.Trim(), baseName, geometry, issues);
+            if (body is null)
+            {
+                return null;
+            }
+
+            report.AddRange(body.Notes.Select(n => $"body: {n}"));
+        }
+        else if (BodyGenerator.Supports(package.Family))
         {
             // Bodies built around the pads (custom outlines) take the manufacturer's, in IPC zero orientation.
             IReadOnlyList<Pad>? pads = definition.LandPatterns?.Manufacturer is ManufacturerLandPattern mfr

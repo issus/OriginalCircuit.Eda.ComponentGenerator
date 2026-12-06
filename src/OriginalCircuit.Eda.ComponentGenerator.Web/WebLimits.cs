@@ -12,6 +12,9 @@ public sealed class WebLimits
     /// <summary>The largest uploaded footprint library (PcbLib) accepted, in bytes.</summary>
     public int MaxFootprintLibraryBytes { get; set; } = 16 * 1024 * 1024;
 
+    /// <summary>The largest uploaded 3D body model (STEP) accepted, in bytes.</summary>
+    public int MaxBodyModelBytes { get; set; } = 16 * 1024 * 1024;
+
     /// <summary>The largest pin file accepted for import, with its companion files, in bytes.</summary>
     public int MaxImportBytes { get; set; } = 32 * 1024 * 1024;
 

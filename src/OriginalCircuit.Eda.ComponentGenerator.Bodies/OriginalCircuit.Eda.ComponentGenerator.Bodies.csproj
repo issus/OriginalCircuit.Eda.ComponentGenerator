@@ -9,6 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator.Core\OriginalCircuit.Eda.ComponentGenerator.Core.csproj" />
     <ProjectReference Include="..\..\shared\OriginalCircuit.Mech.STEP\src\OriginalCircuit.Mech.STEP.Components\OriginalCircuit.Mech.STEP.Components.csproj" />
+    <!-- Tessellation: measures externally modelled bodies (package.body.model) to check them against the package. -->
+    <ProjectReference Include="..\..\shared\OriginalCircuit.Mech.STEP\src\OriginalCircuit.Mech.STEP.Tessellation\OriginalCircuit.Mech.STEP.Tessellation.csproj" />
   </ItemGroup>
 
 </Project>

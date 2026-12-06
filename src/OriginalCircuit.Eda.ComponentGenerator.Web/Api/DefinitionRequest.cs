@@ -6,12 +6,16 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Web.Api;
 
 /// <summary>
 /// A definition read from a request: the body itself (application/json), or a multipart form
-/// with a "definition" part and an optional "footprintLibrary" part (a PcbLib to check a
-/// symbol-only definition's pins against). Every part is read with a size limit; nothing is
+/// with a "definition" part, an optional "footprintLibrary" part (a PcbLib to check a
+/// symbol-only definition's pins against) and an optional "bodyModel" part (the STEP file
+/// package.body.model names). Every part is read with a size limit; nothing is
 /// written to disk.
 /// </summary>
-public sealed record DefinitionRequest(string Json, byte[]? FootprintLibrary)
+public sealed record DefinitionRequest(string Json, byte[]? FootprintLibrary, byte[]? BodyModel = null)
 {
+    /// <summary>The uploaded files, for the generator; null when there are none.</summary>
+    public GenerationInputs? Inputs => FootprintLibrary is null && BodyModel is null ? null : new GenerationInputs { FootprintLibrary = FootprintLibrary, BodyModel = BodyModel };
+
     /// <summary>Reads the request, or returns an error message.</summary>
     public static async Task<(DefinitionRequest? Request, string? Error)> ReadAsync(HttpRequest request, WebLimits limits, CancellationToken cancellationToken)
     {
@@ -47,12 +51,13 @@ public sealed record DefinitionRequest(string Json, byte[]? FootprintLibrary)
         var reader = new MultipartReader(boundary, request.Body) { HeadersCountLimit = 16, HeadersLengthLimit = 8 * 1024 };
         string? json = null;
         byte[]? footprints = null;
+        byte[]? bodyModel = null;
         int sections = 0;
         while (await reader.ReadNextSectionAsync(cancellationToken).ConfigureAwait(false) is MultipartSection section)
         {
             if (++sections > 8)
             {
-                return (null, "Too many parts: send 'definition' and optionally 'footprintLibrary'.");
+                return (null, "Too many parts: send 'definition' and optionally 'footprintLibrary' and 'bodyModel'.");
             }
 
             if (!ContentDispositionHeaderValue.TryParse(section.ContentDisposition, out ContentDispositionHeaderValue? disposition))
@@ -87,12 +92,24 @@ public sealed record DefinitionRequest(string Json, byte[]? FootprintLibrary)
                     break;
                 }
 
+                case "bodyModel":
+                {
+                    (byte[]? bytes, string? error) = await ReadLimitedAsync(section.Body, limits.MaxBodyModelBytes, "bodyModel", cancellationToken).ConfigureAwait(false);
+                    if (bytes is null)
+                    {
+                        return (null, error);
+                    }
+
+                    bodyModel = bytes.Length == 0 ? null : bytes;
+                    break;
+                }
+
                 default:
-                    return (null, $"Unknown part '{name}': send 'definition' and optionally 'footprintLibrary'.");
+                    return (null, $"Unknown part '{name}': send 'definition' and optionally 'footprintLibrary' and 'bodyModel'.");
             }
         }
 
-        return json is null ? (null, "The multipart request has no 'definition' part.") : (new DefinitionRequest(json, footprints), null);
+        return json is null ? (null, "The multipart request has no 'definition' part.") : (new DefinitionRequest(json, footprints, bodyModel), null);
     }
 
     private static async Task<(byte[]?, string?)> ReadLimitedAsync(Stream stream, int limit, string what, CancellationToken cancellationToken)

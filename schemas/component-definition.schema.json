@@ -169,6 +169,13 @@
             "simplified": {
               "description": "Whether to build the simplified body (no cosmetic rounds or markings).",
               "type": "boolean"
+            },
+            "model": {
+              "description": "A STEP file to embed as the 3D body in place of the family's template: a path relative to the definition file (the CLI reads it; the web service takes it as the bodyModel upload). Model it in millimetres in IPC zero orientation, with the origin at the footprint origin (the body centre), Z = 0 on the board surface and +Z up.",
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "additionalProperties": false
