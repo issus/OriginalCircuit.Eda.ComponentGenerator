@@ -14,7 +14,8 @@ public static partial class PinNames
 {
     /// <summary>
     /// The port and bit of a general-purpose I/O pin name: PA7, P1_3, P1.3, PIO0_12, GPIO5, RA4,
-    /// IO12. Null for anything else.
+    /// IO12. A name may go on past the bit after a separator (PA19/SWDIO, PA0-WKUP, PB3 (JTDO)).
+    /// Null for anything else.
     /// </summary>
     public static PortBit? Port(string name)
     {
@@ -98,6 +99,6 @@ public static partial class PinNames
         return drawn.Replace("\\", "", StringComparison.Ordinal);
     }
 
-    [GeneratedRegex(@"^(?:(?<g>P[A-K])\.?(?<i>\d{1,2})|(?<g>P\d{1,2})[._](?<i>\d{1,2})|(?<g>PIO\d{1,2})_(?<i>\d{1,2})|(?<g>GPIO)_?(?<i>\d{1,3})|(?<g>R[A-K])(?<i>\d)|(?<g>IO)(?<i>\d{1,3}))(?:[-\s(].*)?$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:(?<g>P[A-K])\.?(?<i>\d{1,2})|(?<g>P\d{1,2})[._](?<i>\d{1,2})|(?<g>PIO\d{1,2})_(?<i>\d{1,2})|(?<g>GPIO)_?(?<i>\d{1,3})|(?<g>R[A-K])(?<i>\d)|(?<g>IO)(?<i>\d{1,3}))(?:[-\s(/].*)?$", RegexOptions.CultureInvariant)]
     private static partial Regex PortPattern();
 }

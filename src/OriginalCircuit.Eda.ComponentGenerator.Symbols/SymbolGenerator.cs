@@ -25,6 +25,18 @@ public static class SymbolGenerator
     {
         /// <summary>Pins in one group sit together; a gap separates groups.</summary>
         public string GroupKey => Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : $"role:{Role.Id}";
+
+        /// <summary>
+        /// Whether the pin sorts as a port pin, with its port's other bits: a port pin (PA19, or
+        /// PA19/SWDIO) that sits where the ports go (the port role's side, middle zone) and was not
+        /// placed by hand, whatever role it has there (debug, analog, clock).
+        /// </summary>
+        public bool JoinsPort => Port is not null && Pin.Placement is null && Side == PortRole.Side && Zone == PortRole.Zone;
+
+        /// <summary>The role the pin sorts by: the port role when it joins its port.</summary>
+        public PinRole SortRole => JoinsPort ? PortRole : Role;
+
+        private static PinRole PortRole => Roles.Find("io.port")!;
     }
 
     /// <summary>Generates the symbol, or returns null with errors in <paramref name="issues"/>.</summary>
@@ -98,7 +110,8 @@ public static class SymbolGenerator
     /// <summary>Gives each pin its role, drawn name and placement.</summary>
     internal static List<PlacedPin>? Resolve(List<PinDefinition> pins, IEnumerable<int> indices, SymbolStyle style, IssueList issues, List<string> notes, bool logic = false)
     {
-        var names = pins.Select(p => p.Name).ToList();
+        // Names may carry Altium overbar markers (PA1/N\R\S\T\): classify and parse them without.
+        var names = pins.Select(p => PinNames.Plain(p.Name)).ToList();
         var result = new List<PlacedPin>();
         bool ok = true;
         foreach (int i in indices)
@@ -118,7 +131,7 @@ public static class SymbolGenerator
             }
             else
             {
-                Classification c = PinClassifier.Classify(pin.Name, names, logic);
+                Classification c = PinClassifier.Classify(PinNames.Plain(pin.Name), names, logic);
                 if (c.Role is null || c.Confidence < style.ClassifierMinConfidence)
                 {
                     issues.Error($"{path}.role", $"Pin {pin.Number} '{pin.Name}' has no role and cannot be classified from its name ({c.Reason}); give its role from the datasheet's pin description.");
@@ -133,17 +146,22 @@ public static class SymbolGenerator
             PinRole role = Roles.Find(roleId)!;
             SymbolSide side = pin.Placement?.Side ?? role.Side;
             SymbolZone zone = pin.Placement?.Zone ?? (pin.Placement is null ? role.Zone : SymbolZone.Middle);
-            PortBit? port = pin.Group is { Length: > 0 } g ? new PortBit(g, pin.Index ?? 0) : PinNames.Port(pin.Name);
+            PortBit? port = pin.Group is { Length: > 0 } g ? new PortBit(g, pin.Index ?? 0) : PinNames.Port(PinNames.Plain(pin.Name));
             result.Add(new PlacedPin(i, pin, role, roleId, DrawnName(pin, names, style), side, zone, pin.Placement?.Part, pin.Placement?.Order, port));
         }
 
         return ok ? result : null;
     }
 
-    /// <summary>The name as drawn: overbarred when active low, with alternate functions when the profile shows them.</summary>
+    /// <summary>
+    /// The name as drawn: overbarred when active low, with alternate functions when the profile
+    /// shows them. A name that already carries Altium overbar markers (a backslash after each
+    /// barred character, as PA1/N\R\S\T\) is drawn as written: its markers say what is barred.
+    /// </summary>
     internal static string DrawnName(PinDefinition pin, IReadOnlyCollection<string> allNames, SymbolStyle style)
     {
-        bool activeLow = pin.ActiveLow || PinNames.LooksActiveLow(pin.Name, allNames);
+        bool marked = pin.Name.Contains('\\', StringComparison.Ordinal);
+        bool activeLow = !marked && (pin.ActiveLow || PinNames.LooksActiveLow(pin.Name, allNames));
         string main = activeLow ? PinNames.Overbar(PinNames.WithoutMarker(pin.Name)) : pin.Name.Trim();
         if (style.AlternateFunctionsInName && pin.AlternateFunctions is { Count: > 0 } functions)
         {
@@ -185,7 +203,7 @@ public static class SymbolGenerator
         }
 
         var free = pins.Where(p => p.Part is null).ToList();
-        var system = free.Where(p => p.Role.System || p.Pin.Placement is not null).ToList();
+        var system = free.Where(p => (p.Role.System && !p.JoinsPort) || p.Pin.Placement is not null).ToList();
         var ports = free.Except(system).ToList();
 
         // System pins: part 1, overflowing a side onto further parts in order.
@@ -234,14 +252,18 @@ public static class SymbolGenerator
         return parts;
     }
 
-    /// <summary>The order of pins within a side: zone, then explicit order, role rank, bus order, group and number.</summary>
+    /// <summary>
+    /// The order of pins within a side: zone, then explicit order, role rank, port, group, bus
+    /// order, bit and number. Port pins with another role sort with their port (<see cref="PlacedPin.JoinsPort"/>),
+    /// so a port reads in bit order down its side: PA0, PA19 (SWDIO), PA20 (SWCLK), PA24.
+    /// </summary>
     internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins) => Pairs(pins
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
-        .ThenBy(p => p.Role.Rank)
+        .ThenBy(p => p.SortRole.Rank)
         .ThenBy(p => p.Port is null ? "" : p.Port.Value.Group, NaturalComparer.Instance)
-        .ThenBy(p => p.Pin.Group ?? "", NaturalComparer.Instance)
-        .ThenBy(p => Roles.BusOrder(p.RoleId))
+        .ThenBy(p => p.Port is null ? p.Pin.Group ?? "" : "", NaturalComparer.Instance)
+        .ThenBy(p => p.JoinsPort ? 0 : Roles.BusOrder(p.RoleId))
         .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? 0)
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
         .ToList());

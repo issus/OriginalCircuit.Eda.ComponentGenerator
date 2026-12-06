@@ -3078,7 +3078,7 @@
             "type": "string"
           },
           "name": {
-            "description": "The pin name (\"VIN\", \"PA0\", \"RESET\"). Active-low pins are named without a bar and marked ActiveLow.",
+            "description": "The pin name (\"VIN\", \"PA0\", \"RESET\"). Active-low pins are named without a bar and marked activeLow. To bar only part of a name, put Altium's marker (a backslash) after each barred character: PA1/N\\R\\S\\T\\ (in JSON each backslash is written twice).",
             "type": "string"
           },
           "role": {
@@ -3128,7 +3128,7 @@
             ]
           },
           "alternateFunctions": {
-            "description": "Alternate functions of a multiplexed pin (\"USART1_TX\", \"TIM2_CH1\").",
+            "description": "Alternate functions of a multiplexed pin (\"USART1_TX\", \"TIM2_CH1\"), one entry each. Written to Altium's pin Functions; the name holds the name only.",
             "type": [
               "array",
               "null"

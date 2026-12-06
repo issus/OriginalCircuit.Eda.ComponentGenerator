@@ -105,8 +105,12 @@ public sealed class PinDefinition
     [Description("The pin number as on the footprint (\"1\", \"A1\", \"EP\").")]
     public string Number { get; set; } = "";
 
-    /// <summary>The pin name ("VIN", "PA0", "RESET"). Active-low pins are named without a bar and marked <see cref="ActiveLow"/>.</summary>
-    [Description("The pin name (\"VIN\", \"PA0\", \"RESET\"). Active-low pins are named without a bar and marked ActiveLow.")]
+    /// <summary>
+    /// The pin name ("VIN", "PA0", "RESET"). Active-low pins are named without a bar and marked
+    /// <see cref="ActiveLow"/>. To bar only part of a name, put Altium's marker (a backslash) after
+    /// each barred character: PA1/N\R\S\T\ (in JSON each backslash is written twice).
+    /// </summary>
+    [Description("The pin name (\"VIN\", \"PA0\", \"RESET\"). Active-low pins are named without a bar and marked activeLow. To bar only part of a name, put Altium's marker (a backslash) after each barred character: PA1/N\\R\\S\\T\\ (in JSON each backslash is written twice).")]
     public string Name { get; set; } = "";
 
     /// <summary>The pin's role from the role vocabulary ("power.in", "ground", "io.port", …). Missing roles are classified from the name and reported.</summary>
@@ -133,8 +137,8 @@ public sealed class PinDefinition
     [Description("The datasheet's pin description.")]
     public string? Description { get; set; }
 
-    /// <summary>Alternate functions of a multiplexed pin ("USART1_TX", "TIM2_CH1").</summary>
-    [Description("Alternate functions of a multiplexed pin (\"USART1_TX\", \"TIM2_CH1\").")]
+    /// <summary>Alternate functions of a multiplexed pin ("USART1_TX", "TIM2_CH1"), one entry each. Written to Altium's pin Functions; the name holds the name only.</summary>
+    [Description("Alternate functions of a multiplexed pin (\"USART1_TX\", \"TIM2_CH1\"), one entry each. Written to Altium's pin Functions; the name holds the name only.")]
     public List<string>? AlternateFunctions { get; set; }
 
     /// <summary>Whether the pin is hidden on the symbol (for example a duplicate ground pin).</summary>

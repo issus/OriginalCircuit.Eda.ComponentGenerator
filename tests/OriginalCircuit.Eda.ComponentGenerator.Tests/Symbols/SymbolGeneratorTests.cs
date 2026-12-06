@@ -109,13 +109,99 @@ public class SymbolGeneratorTests
     }
 
     [Fact]
-    public void Alternate_functions_join_the_name()
+    public void Alternate_functions_go_in_Functions_only()
     {
-        var (r, _) = Generate(Definition([new { number = "1", name = "PA0", alternateFunctions = new[] { "ADC_IN0", "TIM2_CH1" } }, Pin("2", "VDD"), Pin("3", "VSS")]));
+        var (r, _) = Generate(Definition([new { number = "1", name = "PA24", alternateFunctions = new[] { "SPI0_CS2", "TIMG14_C1", "ADC0_3 (A3)" } }, Pin("2", "VDD"), Pin("3", "VSS")]));
         SymbolPin pin = P(r!, "1");
+        Assert.Equal("PA24", pin.Name);
+        Assert.Equal(["SPI0_CS2", "TIMG14_C1", "ADC0_3 (A3)"], pin.Functions);
+    }
+
+    [Fact]
+    public void A_profile_can_join_alternate_functions_to_the_name_as_v2()
+    {
+        var profile = new StyleProfile();
+        profile.Symbol.AlternateFunctionsInName = true;
+        var issues = new IssueList();
+        SymbolResult r = SymbolGenerator.Generate(Definition([new { number = "1", name = "PA0", alternateFunctions = new[] { "ADC_IN0", "TIM2_CH1" } }, Pin("2", "VDD"), Pin("3", "VSS")]), profile, issues)!;
+        SymbolPin pin = P(r, "1");
         Assert.Equal("PA0/ADC_IN0/TIM2_CH1", pin.Name);
         Assert.Equal(["ADC_IN0", "TIM2_CH1"], pin.Functions);
     }
+
+    [Fact]
+    public void Overbar_markers_in_a_name_bar_only_that_part()
+    {
+        var (r, issues) = Generate(Definition([new { number = "1", name = "PA1/N\\R\\S\\T\\", role = "control.reset", activeLow = true }, Pin("2", "VDD"), Pin("3", "VSS"), Pin("4", "PA0")]));
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        Assert.Equal("PA1/N\\R\\S\\T\\", P(r, "1").Name);
+        Assert.Equal(SymbolSide.Left, P(r, "1").Side);
+    }
+
+    [Fact]
+    public void A_marked_name_is_classified_without_its_markers()
+    {
+        var (r, issues) = Generate(Definition([Pin("1", "R\\E\\S\\E\\T\\"), Pin("2", "VDD"), Pin("3", "GND")]));
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        Assert.Equal("R\\E\\S\\E\\T\\", P(r, "1").Name);
+        Assert.Equal(SymbolSide.Left, P(r, "1").Side);
+    }
+
+    [Theory]
+    [InlineData("\\RST")]
+    [InlineData("R\\\\ST")]
+    [InlineData("PA1/ \\NRST")]
+    public void Stray_overbar_markers_are_errors(string name)
+    {
+        var issues = new IssueList();
+        DefinitionValidator.Validate(Definition([Pin("1", name, "control.reset"), Pin("2", "VDD")]), issues);
+        Assert.Contains(issues.All, i => i.Path == "pins[0].name" && i.Message.Contains("backslash", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Port_pins_read_in_bit_order_whatever_their_role()
+    {
+        // TI MSPM0C1104 (WSON-8): the owner expects PA0, PA19, PA20, PA24, PA27 down the right, with
+        // the debug pins in their place in port A, and PA1/NRST (a reset) on the left.
+        var (r, issues) = Generate(Definition(
+        [
+            Pin("1", "PA24", "io.port"), Pin("2", "PA27", "io.port"), Pin("3", "VDD"), Pin("4", "VSS"),
+            Pin("5", "PA19/SWDIO", "debug"), Pin("6", "PA20/SWCLK", "debug"), Pin("7", "PA0", "io.port"),
+            Pin("8", "PA1/N\\R\\S\\T\\", "control.reset"),
+        ]));
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        string[] right = [.. r.Symbol.AllPins.Where(p => p.Side == SymbolSide.Right).OrderByDescending(p => p.Location.Y).Select(p => p.Name)];
+        Assert.Equal(["PA0", "PA19/SWDIO", "PA20/SWCLK", "PA24", "PA27"], right);
+
+        // One group: no gap between the debug pins and the rest of the port.
+        double[] ys = [.. r.Symbol.AllPins.Where(p => p.Side == SymbolSide.Right).Select(p => p.Location.Y).OrderDescending()];
+        Assert.All(ys.Zip(ys.Skip(1)), pair => Assert.Equal(pair.First - pair.Second, ys[0] - ys[1], 6));
+        Assert.Equal(SymbolSide.Left, P(r, "8").Side);
+    }
+
+    [Fact]
+    public void A_port_reads_in_bit_order_when_only_some_pins_give_their_group()
+    {
+        // As submitted: the io.port pins give group and index, the debug pins are bare port names.
+        var (r, issues) = Generate(Definition(
+        [
+            new { number = "1", name = "PA27", role = "io.port", group = "PA", index = 27 },
+            Pin("3", "VSS"), Pin("4", "VDD"),
+            new { number = "5", name = "PA0", role = "io.port", group = "PA", index = 0 },
+            Pin("6", "PA19", "debug"), Pin("7", "PA20", "debug"),
+            new { number = "8", name = "PA24", role = "io.port", group = "PA", index = 24 },
+        ]));
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        string[] right = [.. r.Symbol.AllPins.Where(p => p.Side == SymbolSide.Right).OrderByDescending(p => p.Location.Y).Select(p => p.Name)];
+        Assert.Equal(["PA0", "PA19", "PA20", "PA24", "PA27"], right);
+    }
+
+    [Theory]
+    [InlineData("PA19/SWDIO", "PA", 19)]
+    [InlineData("PA0-WKUP", "PA", 0)]
+    [InlineData("PB3 (JTDO)", "PB", 3)]
+    public void Port_names_may_carry_a_function_after_the_bit(string name, string group, int index) =>
+        Assert.Equal(new PortBit(group, index), PinNames.Port(name));
 
     [Fact]
     public void Explicit_placement_overrides_the_table()

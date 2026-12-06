@@ -188,6 +188,11 @@ public static class DefinitionValidator
 
             CheckText(pin.Number, $"{path}.number", issues);
             CheckText(pin.Name, $"{path}.name", issues);
+            if (pin.Name is { } named && !OverbarMarkersValid(named))
+            {
+                issues.Error($"{path}.name", "A backslash marks the character before it as overbarred (N\\R\\S\\T\\): it must follow a character, not a space, another backslash or the start of the name.");
+            }
+
             CheckText(pin.Description, $"{path}.description", issues);
             CheckText(pin.Group, $"{path}.group", issues);
             if (pin.Placement?.Part is int part && part < 1)
@@ -195,6 +200,21 @@ public static class DefinitionValidator
                 issues.Error($"{path}.placement.part", "Parts are numbered from 1.");
             }
         }
+    }
+
+    /// <summary>Whether every Altium overbar marker (a backslash) follows a character it can bar.</summary>
+    private static bool OverbarMarkersValid(string name)
+    {
+        string n = name.Trim();
+        for (int i = 0; i < n.Length; i++)
+        {
+            if (n[i] == '\\' && (i == 0 || n[i - 1] == '\\' || char.IsWhiteSpace(n[i - 1])))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static void CheckText(string? text, string path, IssueList issues)

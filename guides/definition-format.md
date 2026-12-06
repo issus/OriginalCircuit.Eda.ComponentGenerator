@@ -81,9 +81,9 @@ as hidden component parameters.
 | `name` | The name as the datasheet prints it. |
 | `role` | Where the pin belongs, from the role vocabulary in [reference.md](reference.md#pin-roles). |
 | `electrical` | An explicit electrical type, used when the profile takes types from roles. |
-| `activeLow` | Draws the name with an overbar. Names such as `nRESET`, `RESET#` and `~CS` are recognised without it. |
-| `group`, `index` | The port or bus a pin belongs to and its bit (`PA`, `7`). Port names such as PA7, P1_3 and GPIO12 are recognised. |
-| `alternateFunctions` | The pin's other functions. They are written to Altium's pin Functions and joined into the name (`PA0/ADC_IN0/TIM2_CH1`), as the v2 library does. |
+| `activeLow` | Draws the whole name with an overbar. Names such as `nRESET`, `RESET#` and `~CS` are recognised without it. To bar only part of a name, see [Partly barred names](#partly-barred-names). |
+| `group`, `index` | The port or bus a pin belongs to and its bit (`PA`, `7`). Port names such as PA7, P1_3 and GPIO12 are recognised, also with a function after the bit (`PA19/SWDIO`, `PA0-WKUP`). |
+| `alternateFunctions` | The pin's other functions, one entry each (`["SPI0_CS2", "TIMG14_C1", "ADC0_3 (A3)"]`). They are written to Altium's pin Functions, and the name keeps the name only (`PA24`). A profile with `symbol.alternateFunctionsInName` set also joins them into the name (`PA0/ADC_IN0/TIM2_CH1`), as the v2 library did. |
 | `description` | The pin description. |
 | `hidden` | Hides the pin. |
 | `placement` | Overrides the role table: `{ "side": "right", "zone": "lower", "order": 2, "part": 3 }`. |
@@ -98,6 +98,25 @@ The house style places power inputs top left, grounds at the bottom left with co
 straps above them, controls, inputs, clocks and buses on the left, and outputs, I/O ports and
 status signals on the right. Pins are grouped by role, port and bus with a gap between groups.
 Bus signals follow a canonical order (SPI: SCK, MOSI, MISO, CS).
+
+A port pin on the ports' side stays with its port in bit order, whatever its role there. With
+`PA19/SWDIO` and `PA20/SWCLK` given the role `debug`, the right side reads PA0, PA19, PA20, PA24,
+PA27 as one group. A port pin whose role puts it on another side stays there (`PA1/NRST` as
+`control.reset` goes on the left with the controls), and so does a pin with a `placement`.
+
+### Partly barred names
+
+`activeLow` bars the whole name. To bar only part of it, write the name with Altium's own
+overbar markers: a backslash after each barred character. In JSON each backslash is doubled:
+
+```json
+{ "number": "8", "name": "PA1/N\\R\\S\\T\\", "role": "control.reset" }
+```
+
+This draws PA1/NRST with the bar over NRST only. A name with markers is drawn exactly as written,
+and `activeLow` is ignored on it. Classifying, port matching and measuring read the name without
+the markers. A backslash must follow the character it bars. One at the start of a name, after a
+space or after another backslash is an error.
 
 ## symbol
 

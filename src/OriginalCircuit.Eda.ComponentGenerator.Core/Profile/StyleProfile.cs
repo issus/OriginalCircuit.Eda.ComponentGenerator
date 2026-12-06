@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "2";
+    public string Version { get; set; } = "3";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -201,8 +201,12 @@ public sealed class SymbolStyle
     /// <summary>Empty pin slots between groups of pins (zones, roles, ports) on a side.</summary>
     public int GroupGapSlots { get; set; } = 1;
 
-    /// <summary>Whether a pin's alternate functions are written into its name ("PA0/ADC1_IN0/TIM2_CH1", as v2) as well as its Functions property.</summary>
-    public bool AlternateFunctionsInName { get; set; } = true;
+    /// <summary>
+    /// Whether a pin's alternate functions are written into its name ("PA0/ADC1_IN0/TIM2_CH1", as v2)
+    /// as well as its Functions property. Off in v3: the name holds the name only, and each
+    /// alternate function is one entry in Functions.
+    /// </summary>
+    public bool AlternateFunctionsInName { get; set; }
 
     /// <summary>The separator between a pin's name and its alternate functions.</summary>
     public string AlternateFunctionSeparator { get; set; } = "/";
