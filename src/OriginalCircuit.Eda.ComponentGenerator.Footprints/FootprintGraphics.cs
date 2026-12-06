@@ -131,7 +131,18 @@ public static class FootprintGraphics
             IReadOnlyList<Vec2> outline = BodyOutline(package);
             for (int i = 0; i < outline.Count; i++)
             {
-                foreach ((Vec2 a, Vec2 b) in Clip(outline[i], outline[(i + 1) % outline.Count], keepouts, style.SilkscreenMinSegment))
+                Vec2 start = outline[i], end = outline[(i + 1) % outline.Count];
+                List<(Vec2 A, Vec2 B)> segments = Clip(start, end, keepouts, style.SilkscreenMinSegment).ToList();
+
+                // An edge the pads all but cover (a small no-lead part's, under its corner pads and
+                // exposed pad) moves out just clear of them, if that is near, so the body stays outlined.
+                if (package.Outline is null && Length(segments) < (end - start).Length / 4
+                    && MovedClear(start, end, keepouts, style.SilkscreenMaxOutlineShift) is (Vec2 movedStart, Vec2 movedEnd))
+                {
+                    segments = Clip(movedStart, movedEnd, keepouts, style.SilkscreenMinSegment).ToList();
+                }
+
+                foreach ((Vec2 a, Vec2 b) in segments)
                 {
                     yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(a), Clean(b), w);
                 }
@@ -203,6 +214,40 @@ public static class FootprintGraphics
     }
 
     private static double Length(IEnumerable<(Vec2 A, Vec2 B)> segments) => segments.Sum(s => (s.B - s.A).Length);
+
+    /// <summary>
+    /// A body-rectangle edge moved straight out, away from the body centre, just past every keepout
+    /// along its length (to the next 0.01 mm), or null when that is further than <paramref name="limit"/>
+    /// (an edge under a row of leads, whose toes reach well beyond it).
+    /// </summary>
+    private static (Vec2 A, Vec2 B)? MovedClear(Vec2 a, Vec2 b, IReadOnlyList<Rect2> keepouts, double limit)
+    {
+        bool horizontal = Math.Abs(a.Y - b.Y) < 1e-9;
+        double at = horizontal ? a.Y : a.X;
+        double sign = at >= 0 ? 1 : -1;
+        double lo = horizontal ? Math.Min(a.X, b.X) : Math.Min(a.Y, b.Y), hi = horizontal ? Math.Max(a.X, b.X) : Math.Max(a.Y, b.Y);
+        double shift = 0;
+        foreach (Rect2 k in keepouts)
+        {
+            double kLo = horizontal ? k.Min.X : k.Min.Y, kHi = horizontal ? k.Max.X : k.Max.Y;
+            if (kHi <= lo || kLo >= hi)
+            {
+                continue;
+            }
+
+            double reach = sign > 0 ? (horizontal ? k.Max.Y : k.Max.X) - at : at - (horizontal ? k.Min.Y : k.Min.X);
+            shift = Math.Max(shift, reach);
+        }
+
+        shift = Math.Ceiling((shift / 0.01) - 1e-6) * 0.01;
+        if (shift <= 0 || shift > limit + 1e-9)
+        {
+            return null;
+        }
+
+        Vec2 offset = horizontal ? new Vec2(0, sign * shift) : new Vec2(sign * shift, 0);
+        return (a + offset, b + offset);
+    }
 
     /// <summary>
     /// The filled pin-1 chamfer, as the v2 library draws it: a right triangle under the body whose

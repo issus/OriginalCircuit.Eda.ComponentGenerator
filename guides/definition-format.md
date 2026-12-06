@@ -190,8 +190,10 @@ remaining leads are numbered in sequence, skipping the empty places.
 gives `TI SOT-23-5 DBV0005A`, plus ` - IPC L`, ` - IPC N` and ` - IPC M` for the three density
 levels. The manufacturer pattern has no suffix. `footprintName` overrides the template.
 
-The silkscreen follows the body outline, broken where it would come near a pad. Pin 1 of a
-polarised part gets two marks:
+The silkscreen follows the body outline, broken where it would come near a pad. On a small
+part whose pads cover almost all of an edge, such as a 2 × 2 mm WSON, that edge moves out just
+clear of the pads, by up to 0.3 mm, so the body is still outlined. An edge under a row of leads
+whose toes reach further out is left off. Pin 1 of a polarised part gets two marks:
 
 - **A dot outside the body**, beyond pin 1's pad. For a ball grid array it goes left of the
   body, level with row A.

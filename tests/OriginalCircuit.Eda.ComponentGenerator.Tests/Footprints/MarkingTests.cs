@@ -66,6 +66,39 @@ public class MarkingTests
     }
 
     [Fact]
+    public void A_small_no_lead_body_the_pads_all_but_cover_is_still_outlined()
+    {
+        // TI WSON-8 (DSG0008A): a 2 × 2 body whose corner pads and exposed pad leave its top and
+        // bottom edges almost bare once clipped, so each moves out just clear of the pads instead.
+        PackageGeometry wson = PackageFamilyTests.Describe(PackageFamilyTests.Package("dfn", new()
+        {
+            ["D"] = Dimension.Range(1.9, 2.1), ["E"] = Dimension.Range(1.9, 2.1), ["A"] = new Dimension(null, null, 0.8), ["A1"] = Dimension.Range(0, 0.05),
+            ["e"] = 0.5, ["b"] = Dimension.Range(0.2, 0.3), ["L"] = Dimension.Range(0.2, 0.4), ["D2"] = Dimension.Tolerance(1.6, 0.1), ["E2"] = Dimension.Tolerance(0.9, 0.1),
+        }, """{ "pinsPerSide": 4 }"""));
+        var lands = new ManufacturerLandPattern { PadLength = 0.5, PadWidth = 0.25, RowSpacing = 1.9, Pads = [new ManufacturerPad { Number = "9", Width = 0.9, Height = 1.6 }] };
+        var style = new FootprintStyle();
+        foreach (Footprint f in Generate(wson, lands).Select(r => r.Footprint))
+        {
+            FootprintLine[] silk = f.On(FootprintLayer.TopSilkscreen).OfType<FootprintLine>().ToArray();
+            foreach (double side in new[] { 1.0, -1.0 })
+            {
+                // The whole edge, no further out than the profile allows, and clear of every pad.
+                FootprintLine edge = Assert.Single(silk, l => l.Start.Y == l.End.Y && Math.Sign(l.Start.Y) == side);
+                double offset = (Math.Abs(edge.Start.Y) - 1.0);
+                Assert.InRange(offset, 1e-9, style.SilkscreenMaxOutlineShift);
+                Assert.Equal(2.0, Math.Abs(edge.End.X - edge.Start.X), 6);
+                Assert.All(f.Pads, pad => Assert.True(Math.Abs(edge.Start.Y) - (edge.Width / 2) >= pad.Bounds.Max.Y + style.SilkscreenToPadClearance - 1e-6
+                    || side < 0, $"{f.Name}: top edge {edge.Start.Y} on pad {pad.Designator}"));
+                Assert.All(f.Pads, pad => Assert.True(-Math.Abs(edge.Start.Y) + (edge.Width / 2) <= pad.Bounds.Min.Y - style.SilkscreenToPadClearance + 1e-6
+                    || side > 0, $"{f.Name}: bottom edge {edge.Start.Y} on pad {pad.Designator}"));
+            }
+
+            // The sides, under the rows of lands whose toes reach further out, stay unlined.
+            Assert.DoesNotContain(silk, l => l.Start.X == l.End.X);
+        }
+    }
+
+    [Fact]
     public void Pin_1_is_marked_by_a_dot_outside_and_a_chamfer_under_the_body()
     {
         PackageGeometry so14 = PackageFamilyTests.Describe(PackageFamilyTests.So14());

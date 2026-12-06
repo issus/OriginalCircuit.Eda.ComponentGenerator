@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "4";
+    public string Version { get; set; } = "5";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -100,6 +100,13 @@ public sealed class FootprintStyle
 
     /// <summary>The shortest silkscreen segment worth drawing; shorter pieces are dropped.</summary>
     public double SilkscreenMinSegment { get; set; } = 0.20;
+
+    /// <summary>
+    /// How far a body-outline edge the pads all but cover may move out to clear them (a small
+    /// no-lead part's edges, under its corner pads and exposed pad). An edge that would have to
+    /// move further, past a row of lead toes, is left off.
+    /// </summary>
+    public double SilkscreenMaxOutlineShift { get; set; } = 0.30;
 
     /// <summary>The silkscreen polarity bar's width: the bold line across the pin-1 end of a polarised two-terminal part.</summary>
     public double SilkscreenPolarityLineWidth { get; set; } = 0.40;
