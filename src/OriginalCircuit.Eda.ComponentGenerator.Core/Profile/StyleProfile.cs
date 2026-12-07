@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "8";
+    public string Version { get; set; } = "9";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -218,6 +218,18 @@ public sealed class SymbolStyle
 
     /// <summary>Empty pin slots between groups of pins (zones, roles, ports) on a side.</summary>
     public int GroupGapSlots { get; set; } = 1;
+
+    /// <summary>
+    /// Empty pin slots between a regulator's bootstrap pin and the switch node below it, so the
+    /// bootstrap capacitor fits across the two pins.
+    /// </summary>
+    public int BootSwitchGapSlots { get; set; } = 1;
+
+    /// <summary>
+    /// Empty pin slots below a regulator's switch node before the next pin (normally the feedback),
+    /// room for the inductor and the parts that join the switch node.
+    /// </summary>
+    public int SwitchGapSlots { get; set; } = 2;
 
     /// <summary>
     /// Whether a pin's alternate functions are written into its name ("PA0/ADC1_IN0/TIM2_CH1", as v2)

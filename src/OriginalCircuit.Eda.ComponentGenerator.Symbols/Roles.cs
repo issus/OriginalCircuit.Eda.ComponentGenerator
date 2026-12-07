@@ -53,7 +53,7 @@ public static class Roles
         // Right, upper: power outputs and what belongs beside them.
         new("power.out", "Supply output (VOUT, OUT)", SymbolSide.Right, SymbolZone.Upper, 10, PinElectrical.Power),
         new("power.switch", "Switch node (SW, LX, PH)", SymbolSide.Right, SymbolZone.Upper, 11, PinElectrical.Output),
-        new("power.boot", "Bootstrap capacitor (BOOT, BST, CB); placed directly above its switch node", SymbolSide.Right, SymbolZone.Upper, 12, PinElectrical.Passive),
+        new("power.boot", "Bootstrap capacitor (BOOT, BST, CB); placed above its switch node, one empty row between", SymbolSide.Right, SymbolZone.Upper, 12, PinElectrical.Passive),
         new("feedback", "Feedback or output sense (FB, VSENSE, VOS)", SymbolSide.Right, SymbolZone.Upper, 15, PinElectrical.Input),
 
         // Right, middle: outputs, I/O, host interfaces and debug, status. v2 draws digital interfaces on

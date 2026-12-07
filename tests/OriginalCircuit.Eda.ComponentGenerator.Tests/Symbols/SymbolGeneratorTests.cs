@@ -37,9 +37,10 @@ public class SymbolGeneratorTests
     private static SymbolPin P(SymbolResult r, string number) => r.Symbol.AllPins.Single(p => p.Number == number);
 
     [Fact]
-    public void A_bootstrap_pin_sits_directly_above_its_switch_node()
+    public void A_bootstrap_pin_sits_two_rows_above_its_switch_node_and_feedback_three_rows_below()
     {
-        // TI TPS54331: BOOT charges from PH, so the capacitor goes straight across the two pins.
+        // TI TPS54331: BOOT above PH with a row between them for the bootstrap capacitor, then two
+        // empty rows below PH before VSENSE.
         var (r, issues) = Generate(Definition([Pin("1", "BOOT"), Pin("2", "VIN"), Pin("3", "EN"), Pin("4", "SS"), Pin("5", "VSENSE"), Pin("6", "COMP"), Pin("7", "GND"), Pin("8", "PH")]));
         Assert.True(r is not null, string.Join("\n", issues.All));
         double pitch = new StyleProfile().Symbol.GridMils * new StyleProfile().Symbol.PinPitchGrids;
@@ -47,7 +48,9 @@ public class SymbolGeneratorTests
         Assert.Equal(SymbolSide.Right, boot.Side);
         Assert.Equal(SymbolSide.Right, ph.Side);
         Assert.Equal(r.Symbol.AllPins.Where(p => p.Side == SymbolSide.Right).Max(p => p.Location.Y), boot.Location.Y);
-        Assert.Equal(pitch, boot.Location.Y - ph.Location.Y, 6);
+        Assert.Equal(2 * pitch, boot.Location.Y - ph.Location.Y, 6);
+        Assert.Equal(3 * pitch, ph.Location.Y - P(r, "5").Location.Y, 6);
+        Assert.Equal(SymbolSide.Right, P(r, "5").Side);
     }
 
     [Fact]
@@ -59,8 +62,9 @@ public class SymbolGeneratorTests
         double pitch = new StyleProfile().Symbol.GridMils * new StyleProfile().Symbol.PinPitchGrids;
         string[] right = [.. r.Symbol.AllPins.Where(p => p.Side == SymbolSide.Right && p.Name is "SW1" or "SW2" or "BOOT1" or "BOOT2").OrderByDescending(p => p.Location.Y).Select(p => p.Name)];
         Assert.Equal(["BOOT1", "SW1", "BOOT2", "SW2"], right);
-        Assert.Equal(pitch, P(r, "6").Location.Y - P(r, "3").Location.Y, 6);
-        Assert.Equal(pitch, P(r, "5").Location.Y - P(r, "4").Location.Y, 6);
+        Assert.Equal(2 * pitch, P(r, "6").Location.Y - P(r, "3").Location.Y, 6);
+        Assert.Equal(3 * pitch, P(r, "3").Location.Y - P(r, "5").Location.Y, 6);
+        Assert.Equal(2 * pitch, P(r, "5").Location.Y - P(r, "4").Location.Y, 6);
     }
 
     [Fact]

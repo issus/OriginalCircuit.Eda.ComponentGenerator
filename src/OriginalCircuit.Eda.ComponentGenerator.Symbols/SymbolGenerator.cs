@@ -360,17 +360,31 @@ public static class SymbolGenerator
     }
 
     /// <summary>A side's slots from the top: pins, with null for a gap. Returns the top block and the bottom (lower zone) block.</summary>
-    internal static (List<PlacedPin?> Top, List<PlacedPin?> Bottom) Column(IEnumerable<PlacedPin> pins, int gap)
+    internal static (List<PlacedPin?> Top, List<PlacedPin?> Bottom) Column(IEnumerable<PlacedPin> pins, int gap, int bootGap = 0, int switchGap = 0)
     {
+        // A bootstrap pin and its switch node are drawn apart (bootGap) so the bootstrap capacitor
+        // fits across them, and the switch node clears the next pin (switchGap) for the inductor
+        // and the parts that join there.
+        int Gap(PlacedPin previous, PlacedPin p)
+        {
+            int between = previous.Zone != p.Zone || previous.GroupKey != p.GroupKey ? gap : 0;
+            if (previous.Role.Id == BootRole && p.Role.Id == SwitchRole && Channel(previous) == Channel(p))
+            {
+                return bootGap;
+            }
+
+            return previous.Role.Id == SwitchRole && p.Role.Id != SwitchRole ? Math.Max(between, switchGap) : between;
+        }
+
         List<PlacedPin?> Block(IEnumerable<PlacedPin> ps)
         {
             var slots = new List<PlacedPin?>();
             PlacedPin? previous = null;
             foreach (PlacedPin p in ps)
             {
-                if (previous is not null && (previous.Zone != p.Zone || previous.GroupKey != p.GroupKey))
+                if (previous is not null)
                 {
-                    slots.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
+                    slots.AddRange(Enumerable.Repeat<PlacedPin?>(null, Gap(previous, p)));
                 }
 
                 slots.Add(p);
@@ -464,8 +478,8 @@ public static class SymbolGenerator
             ? ChannelColumns(pins, style.GroupGapSlots)
             : new Dictionary<SymbolSide, (List<PlacedPin?> Top, List<PlacedPin?> Bottom)>
             {
-                [SymbolSide.Left] = Column(pins.Where(p => p.Side == SymbolSide.Left), style.GroupGapSlots),
-                [SymbolSide.Right] = Column(pins.Where(p => p.Side == SymbolSide.Right), style.GroupGapSlots),
+                [SymbolSide.Left] = Column(pins.Where(p => p.Side == SymbolSide.Left), style.GroupGapSlots, style.BootSwitchGapSlots, style.SwitchGapSlots),
+                [SymbolSide.Right] = Column(pins.Where(p => p.Side == SymbolSide.Right), style.GroupGapSlots, style.BootSwitchGapSlots, style.SwitchGapSlots),
             };
         int Height((List<PlacedPin?> Top, List<PlacedPin?> Bottom) c) => c.Top.Count + c.Bottom.Count + (c.Top.Count > 0 && c.Bottom.Count > 0 ? style.GroupGapSlots : 0);
         int rows = Math.Max(1, columns.Values.Max(Height));
