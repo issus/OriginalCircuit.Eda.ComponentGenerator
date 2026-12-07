@@ -21,6 +21,9 @@ public static class PcbLibWriter
     /// <summary>Altium's top overlay (silkscreen) layer id.</summary>
     public const int TopOverlay = 33;
 
+    /// <summary>Altium's keep-out layer, which a board cutout region is stored on.</summary>
+    public const int KeepOutLayer = 56;
+
     /// <summary>Altium's top paste layer id.</summary>
     public const int TopPaste = 35;
 
@@ -81,6 +84,7 @@ public static class PcbLibWriter
             FootprintLayer.TopBody3D => PcbMechanicalLayer.LayerIdOf(style.Body3D[0]),
             FootprintLayer.TopComponentCenter => PcbMechanicalLayer.LayerIdOf(style.ComponentCenter[0]),
             FootprintLayer.TopComponentOutline => PcbMechanicalLayer.LayerIdOf(style.ComponentOutline[0]),
+            FootprintLayer.BoardCutout => KeepOutLayer,
             _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, null),
         };
     }
@@ -128,6 +132,12 @@ public static class PcbLibWriter
                     });
                     break;
                 case FootprintPolygon polygon:
+                    if (polygon.Layer == FootprintLayer.BoardCutout)
+                    {
+                        component.AddRegion(BoardCutout(polygon));
+                        break;
+                    }
+
                     var region = new PcbRegion { Layer = layer };
                     region.SetOutline(polygon.Points.Select(P));
                     component.AddRegion(region);
@@ -144,6 +154,28 @@ public static class PcbLibWriter
         }
 
         return component;
+    }
+
+    /// <summary>
+    /// A board cutout region. Altium keeps one in a footprint as a region flagged ISBOARDCUTOUT on
+    /// the keep-out layer (layer byte 56) with V7_LAYER MULTILAYER, LAYER KEEPOUT, KEEPOUT TRUE and
+    /// KIND 0, as read from LiteOn reverse-mount LED footprints (LTST-C230KFKT, LTST-C21KRKT) and a
+    /// Soberton speaker footprint in the v2 library.
+    /// </summary>
+    private static PcbRegion BoardCutout(FootprintPolygon polygon)
+    {
+        var region = new PcbRegion
+        {
+            Layer = KeepOutLayer,
+            V7LayerName = "MULTILAYER",
+            Name = " ",
+            BoardRegionLayer = "KEEPOUT",
+            BoardRegionKeepout = true,
+            IsBoardCutout = true,
+            Kind = 0,
+        };
+        region.SetOutline(polygon.Points.Select(P));
+        return region;
     }
 
     private static PcbPad BuildPad(Pad pad, DeterministicIds ids, string label)

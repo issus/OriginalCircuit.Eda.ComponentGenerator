@@ -114,6 +114,7 @@
             "axial",
             "to-220",
             "pin-header",
+            "chip-led",
             "custom"
           ]
         },
@@ -260,7 +261,7 @@
           }
         },
         "terminals": {
-          "description": "Terminals placed one by one, for a dfn whose terminals differ in size or pitch along a side (large power terminals beside small signal ones, a switch-node strip out to one end). In place of pinsPerSide, e, b and L. Each terminal's outer end is at the body edge of its side.",
+          "description": "Terminals placed one by one: for a dfn whose terminals differ in size or pitch along a side (large power terminals beside small signal ones, a switch-node strip out to one end), in place of pinsPerSide, e, b and L; for a chip-led, its terminations (3 or 4 for a multi-colour part), on the left and right ends. Each terminal's outer end is at the body edge of its side.",
           "type": [
             "array",
             "null"
@@ -292,8 +293,17 @@
                 "description": "Its width along the edge (b), with tolerances.",
                 "$ref": "#/$defs/dimension"
               },
+              "castellation": {
+                "description": "A chip LED termination's castellation, for the 3D body: middle (a half round in the middle of its width, the default), corner (a quarter round at the substrate's corner, for a termination flush with a side) or none.",
+                "enum": [
+                  "none",
+                  "middle",
+                  "corner",
+                  null
+                ]
+              },
               "length": {
-                "description": "Its length in from the edge (L), with tolerances.",
+                "description": "Its length in from the edge (L), with tolerances. A chip-led's terminations all run T along the underside: leave it out.",
                 "$ref": "#/$defs/dimension"
               },
               "corners": {
@@ -309,6 +319,41 @@
             },
             "additionalProperties": false
           }
+        },
+        "boardHole": {
+          "description": "The hole in the board a reverse-mount chip LED's lens shines through, as the land pattern drawing shows it from the top of the board (params.rotation turns it with the part): drawn as a board cutout.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "shape": {
+              "description": "Its shape: rectangle (the default), round (a circle, or an ellipse inside width × height) or slot (a rectangle with round ends).",
+              "enum": [
+                "rectangle",
+                "round",
+                "slot",
+                null
+              ]
+            },
+            "width": {
+              "description": "Its size along X.",
+              "type": "number"
+            },
+            "height": {
+              "description": "Its size along Y.",
+              "type": "number"
+            },
+            "x": {
+              "description": "Its centre's X offset from the body centre.",
+              "type": "number"
+            },
+            "y": {
+              "description": "Its centre's Y offset from the body centre.",
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
         },
         "body": {
           "description": "The 3D body's appearance overrides.",
@@ -2926,6 +2971,146 @@
             "required": [
               "params"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "chip-led"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Chip LED: a substrate with terminations at its ends under a moulded lens, mounted top-emitting, reverse-mount (through a hole in the board) or right-angle (side view). Drawn as built flat, the terminations at the left and right ends: by default two as wide as the part, pin 1 the cathode on the left (anodeFirst numbers the anode 1). A multi-colour part lists its terminations in package.terminals, in pin order, with params.pinFunctions.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Length over the terminations (X)"
+                  },
+                  "W": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width (Y)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height built flat: the substrate and the lens"
+                  },
+                  "T": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Termination length along the underside, from each end"
+                  },
+                  "T2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Termination length along the top (the lens face), from each end: a reverse-mount part solders by these (default T)"
+                  },
+                  "S": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Substrate thickness (the drawing's PC board; for the 3D body and a reverse-mount part's height; default min(0.5, 0.4 A))"
+                  },
+                  "d": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Castellation diameter (for the 3D body; 0 for plain ends)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Plating thickness (for the 3D body)"
+                  },
+                  "L1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lens length along X where it meets the substrate (for the 3D body)"
+                  },
+                  "L2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Block lens length along X at its top (for the 3D body)"
+                  },
+                  "W1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lens width along Y (for the 3D body; default W)"
+                  },
+                  "R": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Radius rounding a block lens's top edges (for the 3D body; 0 for sharp)"
+                  },
+                  "M": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Bottom mark size: the bar's width, the triangle's length or the tab's side (for the 3D body)"
+                  }
+                },
+                "required": [
+                  "L",
+                  "W",
+                  "A",
+                  "T"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "mounting": {
+                    "type": "string",
+                    "description": "How it sits on the board: top (top-emitting, the default), reverse (the lens through a hole in the board) or right-angle (standing on an edge, the lens facing -Y)",
+                    "enum": [
+                      "top",
+                      "reverse",
+                      "right-angle"
+                    ]
+                  },
+                  "anodeFirst": {
+                    "type": "boolean",
+                    "description": "Whether pin 1 is the anode (on the left), as some makers number them; default false (pin 1 the cathode). For the default two terminations only"
+                  },
+                  "pinFunctions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "What each pin is, in pin order (default K, A; A, K with anodeFirst), such as [\"A\", \"R\", \"G\", \"B\"]: the pads take them as designators when they are distinct, 1 to 6 letters or digits"
+                  },
+                  "wrapRound": {
+                    "type": "boolean",
+                    "description": "Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only"
+                  },
+                  "lens": {
+                    "type": "string",
+                    "description": "The lens's shape, for the 3D body: block (the default) or dome",
+                    "enum": [
+                      "block",
+                      "dome"
+                    ]
+                  },
+                  "fill": {
+                    "type": "string",
+                    "description": "What the lens is, for the 3D body: clear (the default), diffused or phosphor",
+                    "enum": [
+                      "clear",
+                      "diffused",
+                      "phosphor"
+                    ]
+                  },
+                  "bottomMark": {
+                    "type": "string",
+                    "description": "The polarity mark on the underside, for the 3D body: bar (the default), triangle, tab or none",
+                    "enum": [
+                      "none",
+                      "bar",
+                      "triangle",
+                      "tab"
+                    ]
+                  },
+                  "rotation": {
+                    "type": "integer",
+                    "description": "Degrees counter-clockwise (0, 90, 180 or 270) that turn a multi-colour part, as its drawing shows it, into IPC zero orientation with pin 1 at the top left"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
           }
         },
         {

@@ -35,4 +35,7 @@ public enum FootprintLayer
 
     /// <summary>Top component outline: the body's outline seen from above.</summary>
     TopComponentOutline,
+
+    /// <summary>A hole cut through the board (a board cutout region), such as a reverse-mount LED's lens hole.</summary>
+    BoardCutout,
 }

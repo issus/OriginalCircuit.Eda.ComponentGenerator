@@ -301,6 +301,13 @@ public sealed class ComponentGenerator
             return null;
         }
 
+        // A family may name the pads when the definition doesn't (an LED's K and A); the
+        // definition's own pinout always wins. Set before naming, so the names carry it.
+        if (package.Pinout is not { Count: > 0 } && family.DefaultPinout(package) is { Count: > 0 } named)
+        {
+            package.Pinout = named;
+        }
+
         string? baseName = Names.FootprintBase(definition, family, _profile.Naming);
         if (string.IsNullOrWhiteSpace(baseName))
         {

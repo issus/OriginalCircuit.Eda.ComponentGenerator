@@ -198,6 +198,19 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>Whether the body is a cylinder standing on the board, seen from above as a circle of diameter <see cref="BodyLength"/> (radial parts).</summary>
     public bool Round { get; init; }
 
+    /// <summary>Holes cut through the board under the part (a reverse-mount LED's lens hole), each a closed outline.</summary>
+    public IReadOnlyList<IReadOnlyList<Vec2>> BoardHoles { get; init; } = [];
+
+    /// <summary>
+    /// The lead position whose end a polarised two-terminal part's polarity mark goes at: its
+    /// cathode. Null for pin 1 (the cathode of a diode numbered as IPC-7351 numbers it); an LED
+    /// numbered anode first marks pin 2's end.
+    /// </summary>
+    public string? PolarityDesignator { get; init; }
+
+    /// <summary>Notes for every IPC footprint's report, such as what the lands are derived from where the standard has no rule of its own.</summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
+
     /// <summary>The body's nominal rectangle.</summary>
     public Rect2 BodyRect => Rect2.Centred(Vec2.Zero, BodyLength.Nominal, BodyWidth.Nominal);
 

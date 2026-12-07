@@ -78,6 +78,16 @@ public abstract class PackageFamily
     /// <summary>Whether the family takes terminals placed one by one (the package's terminals list).</summary>
     public virtual bool TakesPlacedTerminals => false;
 
+    /// <summary>Whether the family takes a hole cut through the board (package.boardHole).</summary>
+    public virtual bool TakesBoardHole => false;
+
+    /// <summary>
+    /// The pinout the family gives a package that names none (an LED's K and A), or null to keep
+    /// the pads numbered. Applied before the footprints are named, so the name carries it.
+    /// </summary>
+    /// <param name="package">The package.</param>
+    public virtual Dictionary<string, string>? DefaultPinout(PackageDefinition package) => null;
+
     /// <summary>
     /// Reads the package and builds its geometry. Problems are reported to the reader's issue
     /// list; the result is null when an error makes the geometry impossible.
@@ -96,7 +106,12 @@ public abstract class PackageFamily
 
         if (package.Terminals is { Count: > 0 } && !TakesPlacedTerminals)
         {
-            issues.Error($"{path}.terminals", $"The {Id} family doesn't take terminals placed one by one: only dfn does.");
+            issues.Error($"{path}.terminals", $"The {Id} family doesn't take terminals placed one by one: only dfn and chip-led do.");
+        }
+
+        if (package.BoardHole is not null && !TakesBoardHole)
+        {
+            issues.Error($"{path}.boardHole", $"The {Id} family takes no board hole: only a reverse-mount chip-led does.");
         }
 
         PackageGeometry? geometry = Build(reader);

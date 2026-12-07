@@ -1,0 +1,83 @@
+using System.Text.Json;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
+using OriginalCircuit.Mech.STEP.Components;
+using StepDim = OriginalCircuit.Mech.STEP.Components.Dim;
+using StepMounting = OriginalCircuit.Mech.STEP.Components.ChipLedMounting;
+using StepSide = OriginalCircuit.Mech.STEP.Components.PackageSide;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
+
+/// <summary>Chip LEDs: the STEP library's <see cref="ChipLed"/> template, mounted as the definition says.</summary>
+internal static class LedBodies
+{
+    /// <summary>
+    /// The template from the definition, which uses its names: L, W, A and T, and the optional
+    /// T2 (TopTerminalLength), S (SubstrateThickness), d (NotchDiameter), c (CoatThickness), L1
+    /// and L2 (the lens's base and top lengths), W1 (its width), R (its rounding) and M (the
+    /// bottom mark's size). The terminations are in the drawing's top view, as the template wants;
+    /// params.rotation turns the whole part, as it turns the footprint's geometry.
+    /// </summary>
+    public static PackageTemplate ChipLed(PackageDefinition p, string name, Palette palette) => new ChipLed
+    {
+        Name = name,
+        Mounting = ChipLedFamily.Mounting(p) switch
+        {
+            Packages.Families.ChipLedMounting.Reverse => StepMounting.Reverse,
+            Packages.Families.ChipLedMounting.RightAngle => StepMounting.RightAngle,
+            _ => StepMounting.Top,
+        },
+        L = D(p, "L"), W = D(p, "W"), A = D(p, "A"),
+        SubstrateThickness = Opt(p, "S"),
+        Terminals = p.Terminals is { Count: > 0 } list
+            ? [.. list.Select(t => new ChipLedTerminal(t.Side == TerminalSide.Left ? StepSide.Left : StepSide.Right, t.Offset, t.Width.Nominal)
+            {
+                Castellation = t.Castellation switch
+                {
+                    Definitions.Castellation.None => ChipLedCastellation.None,
+                    Definitions.Castellation.Corner => ChipLedCastellation.Corner,
+                    _ => ChipLedCastellation.Middle,
+                },
+            })]
+            : null,
+        WrapRound = Flag(p, "wrapRound") ?? true,
+        TerminalLength = D(p, "T"),
+        TopTerminalLength = Opt(p, "T2"),
+        NotchDiameter = Opt(p, "d"),
+        CoatThickness = Opt(p, "c"),
+        Lens = Text(p, "lens") == "dome" ? ChipLedLens.Dome : ChipLedLens.Block,
+        LensLength = Opt(p, "L1"),
+        LensTopLength = Opt(p, "L2"),
+        LensWidth = Opt(p, "W1"),
+        LensRound = Opt(p, "R"),
+        Fill = Text(p, "fill") switch
+        {
+            "diffused" => LedFill.Diffused,
+            "phosphor" => LedFill.Phosphor,
+            _ => LedFill.Clear,
+        },
+        BottomMark = Text(p, "bottomMark") switch
+        {
+            "none" => ChipLedBottomMark.None,
+            "triangle" => ChipLedBottomMark.Triangle,
+            "tab" => ChipLedBottomMark.Tab,
+            _ => ChipLedBottomMark.Bar,
+        },
+        BottomMarkSize = Opt(p, "M"),
+        AnodeFirst = Flag(p, "anodeFirst") ?? false,
+        PinFunctions = p.Params is not null && p.Params.TryGetValue("pinFunctions", out JsonElement f) && f.ValueKind == JsonValueKind.Array
+            ? [.. f.EnumerateArray().Select(x => x.GetString() ?? "")]
+            : null,
+        Rotation = p.Params is not null && p.Params.TryGetValue("rotation", out JsonElement r) && r.TryGetInt32(out int degrees) ? degrees : 0,
+    };
+
+    private static StepDim D(PackageDefinition p, string key) => BodyGenerator.ToDim(p.Dims[key]);
+
+    private static StepDim? Opt(PackageDefinition p, string key) => p.Dims.TryGetValue(key, out Dimension d) ? BodyGenerator.ToDim(d) : null;
+
+    private static string? Text(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+
+    private static bool? Flag(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind is JsonValueKind.True or JsonValueKind.False ? e.GetBoolean() : null;
+}

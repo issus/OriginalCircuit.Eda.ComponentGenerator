@@ -41,6 +41,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`axial`](#axial) | Axial leaded (through-hole) |
 | [`to-220`](#to-220) | TO-220 / TO-247 (vertical through-hole) |
 | [`pin-header`](#pin-header) | Pin header (through-hole) |
+| [`chip-led`](#chip-led) | Chip LED |
 | [`custom`](#custom) | Custom outline (manufacturer land pattern) |
 
 ### chip-resistor
@@ -719,6 +720,39 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `pins` | integer | yes | Pins in each row |
 | `rows` | integer | no | Rows (default 1) |
 | `numbering` | string | no | How pins are numbered across rows: zigzag (1 and 2 side by side, the usual for headers), rows (row 1 top to bottom, then row 2) or dip (down row 1, back up the last row) One of: `zigzag`, `rows`, `dip`. |
+
+### chip-led
+
+Chip LED. Chip LED: a substrate with terminations at its ends under a moulded lens, mounted top-emitting, reverse-mount (through a hole in the board) or right-angle (side view). Drawn as built flat, the terminations at the left and right ends: by default two as wide as the part, pin 1 the cathode on the left (anodeFirst numbers the anode 1). A multi-colour part lists its terminations in package.terminals, in pin order, with params.pinFunctions.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Length over the terminations (X) |
+| `W` | yes | Width (Y) |
+| `A` | yes | Height built flat: the substrate and the lens |
+| `T` | yes | Termination length along the underside, from each end |
+| `T2` | no | Termination length along the top (the lens face), from each end: a reverse-mount part solders by these (default T) |
+| `S` | no | Substrate thickness (the drawing's PC board; for the 3D body and a reverse-mount part's height; default min(0.5, 0.4 A)) |
+| `d` | no | Castellation diameter (for the 3D body; 0 for plain ends) |
+| `c` | no | Plating thickness (for the 3D body) |
+| `L1` | no | Lens length along X where it meets the substrate (for the 3D body) |
+| `L2` | no | Block lens length along X at its top (for the 3D body) |
+| `W1` | no | Lens width along Y (for the 3D body; default W) |
+| `R` | no | Radius rounding a block lens's top edges (for the 3D body; 0 for sharp) |
+| `M` | no | Bottom mark size: the bar's width, the triangle's length or the tab's side (for the 3D body) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `mounting` | string | no | How it sits on the board: top (top-emitting, the default), reverse (the lens through a hole in the board) or right-angle (standing on an edge, the lens facing -Y) One of: `top`, `reverse`, `right-angle`. |
+| `anodeFirst` | boolean | no | Whether pin 1 is the anode (on the left), as some makers number them; default false (pin 1 the cathode). For the default two terminations only |
+| `pinFunctions` | string list | no | What each pin is, in pin order (default K, A; A, K with anodeFirst), such as ["A", "R", "G", "B"]: the pads take them as designators when they are distinct, 1 to 6 letters or digits |
+| `wrapRound` | boolean | no | Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only |
+| `lens` | string | no | The lens's shape, for the 3D body: block (the default) or dome One of: `block`, `dome`. |
+| `fill` | string | no | What the lens is, for the 3D body: clear (the default), diffused or phosphor One of: `clear`, `diffused`, `phosphor`. |
+| `bottomMark` | string | no | The polarity mark on the underside, for the 3D body: bar (the default), triangle, tab or none One of: `none`, `bar`, `triangle`, `tab`. |
+| `rotation` | integer | no | Degrees counter-clockwise (0, 90, 180 or 270) that turn a multi-colour part, as its drawing shows it, into IPC zero orientation with pin 1 at the top left |
 
 ### custom
 

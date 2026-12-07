@@ -501,6 +501,11 @@ public sealed class NoLeadFamily : PackageFamily
             }
 
             ok &= QuadReading.Corners(reader, path, t.Corners, Math.Min(t.Width.Min, t.Length.Min), Math.Min(t.Width.Min, t.Length.Min));
+            if (t.Castellation is not null)
+            {
+                reader.Issues.Error($"{path}.castellation", "Castellations are for chip LED terminations: a dfn terminal takes none.");
+                ok = false;
+            }
 
             if (ok && t.Length.Max >= across - 1e-9)
             {

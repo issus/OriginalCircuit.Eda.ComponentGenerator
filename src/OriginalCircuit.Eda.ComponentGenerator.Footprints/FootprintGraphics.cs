@@ -32,6 +32,14 @@ public static class FootprintGraphics
             ? [Circle(FootprintLayer.TopComponentOutline, package.BodyRect.Width / 2, style.ComponentOutlineLineWidth)]
             : Closed(FootprintLayer.TopComponentOutline, BodyOutline(package), style.ComponentOutlineLineWidth));
         graphics.AddRange(Centroid(package, style));
+        foreach (IReadOnlyList<Vec2> hole in package.BoardHoles)
+        {
+            // The hole is cut through the board, and outlined on the assembly layer so it shows on
+            // assembly drawings.
+            graphics.Add(new FootprintPolygon(FootprintLayer.BoardCutout, hole));
+            graphics.AddRange(Closed(FootprintLayer.TopAssembly, hole, style.AssemblyLineWidth));
+        }
+
         return graphics;
     }
 
@@ -52,7 +60,8 @@ public static class FootprintGraphics
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(pads);
         ArgumentNullException.ThrowIfNull(style);
-        Rect2 extent = pads.Aggregate(package.BodyMaxRect, (r, p) => r.Union(p.Bounds)).Inflate(excess);
+        Rect2 extent = pads.Aggregate(package.BodyMaxRect, (r, p) => r.Union(p.Bounds));
+        extent = package.BoardHoles.Aggregate(extent, (r, h) => r.Union(Rect2.Bounding(h))).Inflate(excess);
         return snap ? extent.SnapOutward(style.CourtyardGrid) : extent;
     }
 
@@ -77,6 +86,11 @@ public static class FootprintGraphics
             [
                 new Vec2(body.Min.X, body.Max.Y - c), body.Min, new Vec2(body.Max.X, body.Min.Y), body.Max, new Vec2(body.Min.X + c, body.Max.Y),
             ];
+            if (MarkOnRight(package))
+            {
+                // The cathode of an LED numbered anode first is at the right: chamfer that end.
+                outline = [.. outline.Select(v => new Vec2(-v.X, v.Y)).Reverse()];
+            }
         }
 
         if (package.Round)
@@ -108,14 +122,20 @@ public static class FootprintGraphics
     {
         double w = style.SilkscreenLineWidth;
         double clear = style.SilkscreenToPadClearance + (w / 2);
-        List<Rect2> keepouts = pads.Select(p => p.Bounds.Inflate(clear)).ToList();
+        List<Rect2> keepouts = [.. pads.Select(p => p.Bounds.Inflate(clear)), .. package.BoardHoles.Select(h => Rect2.Bounding(h).Inflate(clear))];
         Rect2 body = package.BodyRect;
 
         if (TwoEnded(package))
         {
-            foreach (FootprintGraphic g in TwoEndedSilkscreen(package, pads, keepouts, style))
+            // The polarity bar goes at the cathode's end: pin 1's, unless the part is numbered
+            // anode first. It is drawn at the left, then mirrored for a mark at the right.
+            bool right = MarkOnRight(package);
+            Vec2 Flip(Vec2 v) => right ? new Vec2(-v.X, v.Y) : v;
+            IReadOnlyList<Pad> drawn = right ? [.. pads.Select(p => p with { Centre = Flip(p.Centre), Rotation = -p.Rotation })] : pads;
+            List<Rect2> flipped = right ? [.. keepouts.Select(k => Rect2.Bounding([Flip(k.Min), Flip(k.Max)]))] : keepouts;
+            foreach (FootprintGraphic g in TwoEndedSilkscreen(package, drawn, flipped, style, package.PolarityDesignator ?? "1"))
             {
-                yield return g;
+                yield return g is FootprintLine line ? line with { Start = Flip(line.Start), End = Flip(line.End) } : g;
             }
 
             yield break;
@@ -166,7 +186,7 @@ public static class FootprintGraphics
     /// body's length; the body's ends where they are clear; and on a polarised part a bold bar across
     /// the pin-1 (left) end, on the body's end or, where pad 1 covers that, beyond pad 1.
     /// </summary>
-    private static IEnumerable<FootprintGraphic> TwoEndedSilkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, List<Rect2> keepouts, FootprintStyle style)
+    private static IEnumerable<FootprintGraphic> TwoEndedSilkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, List<Rect2> keepouts, FootprintStyle style, string mark)
     {
         double w = style.SilkscreenLineWidth, min = style.SilkscreenMinSegment;
         Rect2 body = package.BodyRect;
@@ -188,7 +208,7 @@ public static class FootprintGraphics
             List<Rect2> boldKeepouts = pads.Select(p => p.Bounds.Inflate(style.SilkscreenToPadClearance + (bold / 2))).ToList();
             if (Length(Clip(new Vec2(left, bottom), new Vec2(left, top), boldKeepouts, min)) < (top - bottom) - 1e-9)
             {
-                Pad pin1 = pads.Where(p => p.Designator == "1").DefaultIfEmpty(pads.OrderBy(p => p.Centre.X).First()).First();
+                Pad pin1 = pads.Where(p => p.Designator == mark).DefaultIfEmpty(pads.OrderBy(p => p.Centre.X).First()).First();
                 left = Math.Min(left, pin1.Bounds.Min.X - style.SilkscreenToPadClearance - (bold / 2));
             }
 
@@ -406,6 +426,12 @@ public static class FootprintGraphics
     /// Whether the package is a two-terminal part with its terminals at the left and right ends (lead
     /// rows, or two pins on the X axis such as an axial part).
     /// </summary>
+    /// <summary>Whether a polarised part's polarity mark goes at the right-hand end (an LED numbered anode first).</summary>
+    private static bool MarkOnRight(PackageGeometry package) =>
+        package.PolarityDesignator is string mark
+        && (package.AllLeads.Any(x => x.Lead.Designator == mark && x.Row.Side == PackageSide.Right)
+            || package.Points.Any(p => p.Designator == mark && p.Centre.X > 0));
+
     private static bool TwoEnded(PackageGeometry package) =>
         (package.Rows.Count == 2 && package.Rows.All(r => r.Leads.Count == 1) && package.ExposedPads.Count == 0
             && package.Rows.Select(r => r.Side).Order().SequenceEqual([PackageSide.Left, PackageSide.Right]))

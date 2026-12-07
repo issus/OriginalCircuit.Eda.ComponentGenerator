@@ -40,6 +40,43 @@ public static class LandPatterns
         };
     }
 
+    /// <summary>
+    /// How far any board hole reaches toward a row of lands, from the body centre along the row's
+    /// outward direction, within the band across the row its lands cover; null if none reaches into
+    /// that band. The holes are convex, so the furthest point is a corner inside the band or where an
+    /// edge crosses one of its sides.
+    /// </summary>
+    private static double? HoleReach(PackageGeometry package, RowLand land)
+    {
+        Vec2 outward = land.Row.Side.Outward(), along = land.Row.Side.Along();
+        double lo = land.Row.Leads.Min(l => l.Offset - (land.Widths[l.Designator] / 2));
+        double hi = land.Row.Leads.Max(l => l.Offset + (land.Widths[l.Designator] / 2));
+        double? reach = null;
+        foreach (IReadOnlyList<Vec2> hole in package.BoardHoles)
+        {
+            for (int i = 0; i < hole.Count; i++)
+            {
+                Vec2 a = hole[i], b = hole[(i + 1) % hole.Count];
+                double sa = Vec2.Dot(a, along), sb = Vec2.Dot(b, along);
+                if (sa >= lo - 1e-9 && sa <= hi + 1e-9)
+                {
+                    reach = Math.Max(reach ?? double.MinValue, Vec2.Dot(a, outward));
+                }
+
+                foreach (double edge in new[] { lo, hi })
+                {
+                    if ((sa - edge) * (sb - edge) < 0)
+                    {
+                        Vec2 cross = a + ((b - a) * ((edge - sa) / (sb - sa)));
+                        reach = Math.Max(reach ?? double.MinValue, Vec2.Dot(cross, outward));
+                    }
+                }
+            }
+        }
+
+        return reach;
+    }
+
     /// <summary>The pads of an IPC density level's land pattern, including exposed pads.</summary>
     public static LandPattern FromIpc(PackageGeometry package, IpcLandPattern pattern, FootprintStyle style, IssueList? issues = null)
     {
@@ -54,6 +91,7 @@ public static class LandPatterns
 
         var pads = new List<Pad>();
         var trims = new List<string>();
+        var holeTrims = new List<string>();
         Dictionary<RowLand, double> corner = CornerInners(pattern, style);
         foreach (RowLand land in pattern.Rows)
         {
@@ -73,6 +111,26 @@ public static class LandPatterns
                 }
             }
 
+            if (HoleReach(package, land) is double reach && reach > inner + 1e-9)
+            {
+                // A hole through the board under the part (a reverse-mount LED's lens hole): the
+                // copper stops at its edge, as the makers' patterns draw it.
+                holeTrims.Add(FormattableString.Invariant($"{land.Row.Side.ToString().ToLowerInvariant()} {Snap.Clean(Snap.Up(reach, 0.01) - inner)} mm"));
+                inner = Snap.Up(reach, 0.01);
+                if (inner >= land.Outer - 0.05)
+                {
+                    issues?.Error("package.boardHole", FormattableString.Invariant($"{pattern.Variant.Id()}: the board hole reaches under the whole of the {land.Row.Side.ToString().ToLowerInvariant()} lands."));
+                }
+
+                // The hole may leave too little land under the terminal to hold the joint.
+                double tip = land.Row.TipDistance.Nominal, terminal = land.Row.TerminalLength.Nominal;
+                double covered = Math.Min(land.Outer, tip) - Math.Max(inner, tip - terminal);
+                if (terminal > 0 && covered < (terminal * MinTrimmedCoverage) - 1e-9)
+                {
+                    issues?.Warning("package.boardHole", FormattableString.Invariant($"{pattern.Variant.Id()}: the {land.Row.Side.ToString().ToLowerInvariant()} lands, trimmed at the heel to stop at the board hole, cover only {Snap.Clean(Math.Max(covered, 0))} mm of the {Snap.Clean(terminal)} mm terminals: check the hole and the land pattern."));
+                }
+            }
+
             double length = Snap.Clean(land.Outer - inner), mid = (land.Outer + inner) / 2;
             foreach (Lead lead in land.Row.Leads)
             {
@@ -87,6 +145,11 @@ public static class LandPatterns
         if (trims.Count > 0)
         {
             issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: lands trimmed at the heel to keep {style.MinPadSpacing} mm from the lands of neighbouring rows ({string.Join(", ", trims)})."));
+        }
+
+        if (holeTrims.Count > 0)
+        {
+            issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: lands trimmed at the heel to stop at the board hole ({string.Join(", ", holeTrims)})."));
         }
 
         var paste = new List<FootprintGraphic>();

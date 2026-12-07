@@ -25,6 +25,9 @@ public readonly record struct Vec2(double X, double Y)
     /// <summary>The vector's length.</summary>
     public double Length => Math.Sqrt((X * X) + (Y * Y));
 
+    /// <summary>The dot product.</summary>
+    public static double Dot(Vec2 a, Vec2 b) => (a.X * b.X) + (a.Y * b.Y);
+
     /// <summary>The named form of <c>+</c>.</summary>
     public static Vec2 Add(Vec2 a, Vec2 b) => a + b;
 

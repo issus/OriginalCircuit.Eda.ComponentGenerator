@@ -64,6 +64,7 @@ public static class FootprintGenerator
             }
 
             CheckClearances(results, style, issues);
+            CheckHoles(package, results, rotation, issues);
             return results;
         }
 
@@ -72,6 +73,7 @@ public static class FootprintGenerator
             IpcLandPattern pattern = IpcCalculator.Calculate(package, variant, style, data, issues);
             LandPattern lands = LandPatterns.FromIpc(package, pattern, style, issues);
             var notes = pattern.Rows.Select(r => $"{variant.Id()} {r.Row.Side.ToString().ToLowerInvariant()}: {r.Explanation}").ToList();
+            notes.AddRange(package.Notes.Select(n => $"{variant.Id()} {n}"));
             if (pattern.Grid is GridLand grid)
             {
                 notes.Add($"{variant.Id()} balls: {grid.Explanation}; courtyard excess {pattern.CourtyardExcess} (area arrays: profile value, IPC-7351 gives none)");
@@ -80,7 +82,51 @@ public static class FootprintGenerator
         }
 
         CheckClearances(results, style, issues);
+        CheckHoles(package, results, rotation, issues);
         return results;
+    }
+
+    /// <summary>
+    /// Copper over a hole through the board can't be made: an error for any land that reaches into
+    /// a board hole (the IPC lands are trimmed clear of it; a manufacturer's pattern is checked).
+    /// Touching its edge is allowed, as the makers draw it.
+    /// </summary>
+    private static void CheckHoles(PackageGeometry package, IReadOnlyList<FootprintResult> results, Rotation rotation, IssueList issues)
+    {
+        var holes = package.BoardHoles.Select(h => (IReadOnlyList<Vec2>)[.. h.Select(rotation.Apply)]).ToList();
+        foreach (Footprint fp in results.Select(r => r.Footprint))
+        {
+            foreach (Pad pad in fp.Pads.Where(p => holes.Any(h => Overlap(p.Bounds.Corners, h) > 1e-6)))
+            {
+                issues.Error("package.boardHole", $"{fp.Name}: pad {pad.Designator} reaches into the board hole.");
+            }
+        }
+    }
+
+    /// <summary>How far two convex polygons overlap (the least penetration over their edge normals; 0 or less if apart).</summary>
+    private static double Overlap(IReadOnlyList<Vec2> a, IReadOnlyList<Vec2> b)
+    {
+        double least = double.MaxValue;
+        foreach (IReadOnlyList<Vec2> shape in new[] { a, b })
+        {
+            for (int i = 0; i < shape.Count; i++)
+            {
+                Vec2 edge = shape[(i + 1) % shape.Count] - shape[i];
+                var normal = new Vec2(-edge.Y, edge.X);
+                double length = normal.Length;
+                if (length < 1e-12)
+                {
+                    continue;
+                }
+
+                normal *= 1 / length;
+                double aMin = a.Min(v => Vec2.Dot(v, normal)), aMax = a.Max(v => Vec2.Dot(v, normal));
+                double bMin = b.Min(v => Vec2.Dot(v, normal)), bMax = b.Max(v => Vec2.Dot(v, normal));
+                least = Math.Min(least, Math.Min(aMax, bMax) - Math.Max(aMin, bMin));
+            }
+        }
+
+        return least;
     }
 
     private static FootprintResult Assemble(PackageGeometry package, string baseName, FootprintVariant variant, LandPattern lands, double courtyardExcess, Rotation rotation, StyleProfile profile, FootprintBody? body, IReadOnlyList<string> notes)

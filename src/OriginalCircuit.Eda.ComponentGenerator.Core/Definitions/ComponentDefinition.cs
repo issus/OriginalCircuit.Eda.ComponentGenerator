@@ -143,10 +143,14 @@ public sealed class PackageDefinition
     /// <summary>
     /// Terminals placed one by one, for a dfn whose terminals differ in size or pitch along a side
     /// (a buck converter's large power terminals beside small signal ones, a switch-node strip out
-    /// to one end). In place of pinsPerSide, e, b and L.
+    /// to one end), in place of pinsPerSide, e, b and L; or a multi-colour chip LED's terminations.
     /// </summary>
-    [Description("Terminals placed one by one, for a dfn whose terminals differ in size or pitch along a side (large power terminals beside small signal ones, a switch-node strip out to one end). In place of pinsPerSide, e, b and L. Each terminal's outer end is at the body edge of its side.")]
+    [Description("Terminals placed one by one: for a dfn whose terminals differ in size or pitch along a side (large power terminals beside small signal ones, a switch-node strip out to one end), in place of pinsPerSide, e, b and L; for a chip-led, its terminations (3 or 4 for a multi-colour part), on the left and right ends. Each terminal's outer end is at the body edge of its side.")]
     public List<TerminalDefinition>? Terminals { get; set; }
+
+    /// <summary>The hole in the board a reverse-mount chip LED's lens shines through, from its drawing.</summary>
+    [Description("The hole in the board a reverse-mount chip LED's lens shines through, as the land pattern drawing shows it from the top of the board (params.rotation turns it with the part): drawn as a board cutout.")]
+    public BoardHoleDefinition? BoardHole { get; set; }
 
     /// <summary>The 3D body's appearance overrides.</summary>
     [Description("The 3D body's appearance overrides.")]
@@ -216,8 +220,12 @@ public sealed class TerminalDefinition
     [Description("Its width along the edge (b), with tolerances.")]
     public Dimension Width { get; set; }
 
+    /// <summary>A chip LED termination's castellation, for the 3D body.</summary>
+    [Description("A chip LED termination's castellation, for the 3D body: middle (a half round in the middle of its width, the default), corner (a quarter round at the substrate's corner, for a termination flush with a side) or none.")]
+    public Castellation? Castellation { get; set; }
+
     /// <summary>Its length in from the edge (L), with tolerances.</summary>
-    [Description("Its length in from the edge (L), with tolerances.")]
+    [Description("Its length in from the edge (L), with tolerances. A chip-led's terminations all run T along the underside: leave it out.")]
     public Dimension Length { get; set; }
 
     /// <summary>Shaped corners (a pin-1 notch, rounded corners), for the 3D body: the lands stay rectangular.</summary>
@@ -245,6 +253,64 @@ public enum TerminalSide
     /// <summary>The bottom edge.</summary>
     [JsonStringEnumMemberName("bottom")]
     Bottom,
+}
+
+/// <summary>Where a chip LED termination's castellation is.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<Castellation>))]
+public enum Castellation
+{
+    /// <summary>None: the end is plain.</summary>
+    [JsonStringEnumMemberName("none")]
+    None,
+
+    /// <summary>A half round in the middle of the termination's width.</summary>
+    [JsonStringEnumMemberName("middle")]
+    Middle,
+
+    /// <summary>A quarter round at the substrate's corner, for a termination flush with a side.</summary>
+    [JsonStringEnumMemberName("corner")]
+    Corner,
+}
+
+/// <summary>A hole cut through the board, as the land pattern drawing shows it from the top of the board. The part's rotation turns it with the part.</summary>
+public sealed class BoardHoleDefinition
+{
+    /// <summary>Its shape.</summary>
+    [Description("Its shape: rectangle (the default), round (a circle, or an ellipse inside width × height) or slot (a rectangle with round ends).")]
+    public BoardHoleShape? Shape { get; set; }
+
+    /// <summary>Its size along X.</summary>
+    [Description("Its size along X.")]
+    public double Width { get; set; }
+
+    /// <summary>Its size along Y.</summary>
+    [Description("Its size along Y.")]
+    public double Height { get; set; }
+
+    /// <summary>Its centre's X offset from the body centre.</summary>
+    [Description("Its centre's X offset from the body centre.")]
+    public double X { get; set; }
+
+    /// <summary>Its centre's Y offset from the body centre.</summary>
+    [Description("Its centre's Y offset from the body centre.")]
+    public double Y { get; set; }
+}
+
+/// <summary>The shape of a hole cut through the board.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<BoardHoleShape>))]
+public enum BoardHoleShape
+{
+    /// <summary>A rectangle.</summary>
+    [JsonStringEnumMemberName("rectangle")]
+    Rectangle,
+
+    /// <summary>A circle, or an ellipse inside the width and height.</summary>
+    [JsonStringEnumMemberName("round")]
+    Round,
+
+    /// <summary>A rectangle with round ends across its shorter side.</summary>
+    [JsonStringEnumMemberName("slot")]
+    Slot,
 }
 
 /// <summary>A shaped corner of a no-lead terminal or exposed pad, as seen from above.</summary>

@@ -464,6 +464,79 @@ and 14-5. The nominal level uses the nominal land. The least and most levels use
 least and maximum material condition. IPC-7351 gives no courtyard for area arrays, so the
 profile supplies one (0.25 mm at the nominal level).
 
+### Chip LEDs
+
+A `chip-led` is a chip LED: a substrate with terminations at its ends, under a moulded lens.
+Read the drawing's top view with the lens up. `L` is the length (X), `W` the width (Y), `A` the
+overall height and `T` the length of the terminations underneath. The optional dimensions shape
+the 3D body: `S` is the substrate thickness, `T2` the termination length on the lens face, `d`
+the end notch diameter, `c` the coat over the lens, `L1` and `L2` the lens's base and top
+lengths, `W1` its width, `R` its rounding and `M` the bottom mark's size.
+
+`params.mounting` says how it sits on the board:
+
+| Mounting | Lands | Notes |
+|---|---|---|
+| `top` (default) | IPC-7351 chip lands (Table 3-5, or Table 3-6 under 1.6 mm long), or Table 3-8 for pads underneath only (`wrapRound: false`). | The lens faces up. |
+| `reverse` | IPC-7351 has no rule for these. The chip rule is applied to `T2`, the terminations on the lens face, which solder like a chip's do when it is turned over. The report says so. | The lens hangs through a hole in the board: `boardHole` is required and `wrapRound` must be true. |
+| `right-angle` | Only the manufacturer's land (`landPatterns.manufacturer`), with a note in the report. IPC-7351 has no rule for parts that solder by the edges of their terminations. | The part stands on its edge, with the lens facing −Y. Only the terminations that reach the board edge get pads. The courtyard covers L × A. |
+
+By default pin 1 is the cathode, on the left, and the pads are named `K` and `A`.
+`anodeFirst: true` numbers the anode first (pads `A`, `K`). The cathode's end is marked on the
+silkscreen and the assembly drawing whichever side it is on.
+
+A multi-colour part lists its terminations in `package.terminals`, as drawn. Each one gives:
+
+| Field | Meaning |
+|---|---|
+| `side` | `left` or `right`: the end it is on. |
+| `offset` | Its centre's position along that end (Y). |
+| `width` | Its width along the end. |
+| `castellation` | `middle` (default), `corner` or `none`: the half-hole in the end the termination is plated into. |
+| `number` | Its pad number (default: its place in the list, from 1). |
+
+The terminations take their length from `T` (and `T2`), so they don't give a `length`.
+`params.pinFunctions` names each one in pin order (`["A", "R", "G", "B"]`). Distinct short
+names become the pad names; otherwise the pads stay numbered and the report says why. Where
+the drawing puts pin 1 elsewhere, `params.rotation` (0, 90, 180 or 270, counter-clockwise)
+turns the part so pin 1 sits at the top left, as IPC-7351 places it.
+
+```json
+"package": {
+  "family": "chip-led",
+  "dims": {
+    "L": { "min": 0.90, "nom": 1.00, "max": 1.10 }, "W": { "min": 0.90, "nom": 1.00, "max": 1.10 },
+    "A": 0.65, "T": { "nom": 0.29, "tol": 0.03 }, "S": 0.30, "d": 0.20
+  },
+  "terminals": [
+    { "side": "right", "offset": 0.355, "width": 0.29, "castellation": "corner" },
+    { "side": "right", "offset": -0.355, "width": 0.29, "castellation": "corner" },
+    { "side": "left", "offset": -0.355, "width": 0.29, "castellation": "corner" },
+    { "side": "left", "offset": 0.355, "width": 0.29, "castellation": "corner" }
+  ],
+  "params": { "pinFunctions": ["A", "R", "G", "B"], "fill": "diffused", "rotation": 90 }
+}
+```
+
+A reverse-mount part's `boardHole` is the hole the lens hangs through, given as the land pattern
+drawing shows it from the top of the board. It is turned with the part.
+
+| Field | Meaning |
+|---|---|
+| `shape` | `rectangle` (default), `round` or `slot`. |
+| `width`, `height` | Its size along X and Y. |
+| `x`, `y` | Its centre's offset from the body centre (default 0). |
+
+The hole is cut through the board as an Altium board cutout region, and outlined on the assembly
+layer. The courtyard takes it in. The IPC lands are trimmed at the heel so the copper stops at
+its edge, as the makers' patterns draw it, and the report says by how much. A manufacturer's
+land that reaches into the hole is an error. The 3D body stands with its lens below the board,
+at a negative standoff.
+
+Footprint names follow IPC-7351's `LEDC{L}{W}X{A}` pattern, such as `LEDC1608X80`, with `-RV`
+for reverse-mount and `-RA` for right-angle parts, and `-3` or `-4` for more than two
+terminations.
+
 ### Through-hole parts and connectors
 
 IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
