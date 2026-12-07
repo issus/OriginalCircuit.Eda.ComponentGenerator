@@ -190,6 +190,12 @@ remaining leads are numbered in sequence, skipping the empty places.
 gives `TI SOT-23-5 DBV0005A`, plus ` - IPC L`, ` - IPC N` and ` - IPC M` for the three density
 levels. The manufacturer pattern has no suffix. `footprintName` overrides the template.
 
+On a small quad no-lead package, the IPC lands of two perpendicular rows can meet at the
+corners. The generator trims the heels of one pair of rows, whichever needs less trimming, until
+the corner lands are 0.2 mm apart. The other pair keeps its full IPC lands. A square package has
+both pairs trimmed, so its pattern stays symmetric. If a trimmed land is left covering less than
+half its terminal, the generator warns: check that pattern, or give the manufacturer's.
+
 The silkscreen follows the body outline, broken where it would come near a pad. On a small
 part whose pads cover almost all of an edge, such as a 2 × 2 mm WSON, that edge moves out just
 clear of the pads, by up to 0.3 mm, so the body is still outlined. An edge under a row of leads

@@ -16,6 +16,12 @@ public sealed record LandPattern(IReadOnlyList<Pad> Pads, IReadOnlyList<Footprin
 /// <summary>Builds pads in the package's IPC zero orientation.</summary>
 public static class LandPatterns
 {
+    /// <summary>The least share of its terminal's nominal length a heel-trimmed land must still cover before it is warned about.</summary>
+    private const double MinTrimmedCoverage = 0.5;
+
+    /// <summary>Lands compared by identity: one entry per row of a pattern.</summary>
+    private static readonly IEqualityComparer<RowLand> SameLand = ReferenceEqualityComparer.Instance;
+
     /// <summary>A pad in the profile's shape.</summary>
     public static Pad StyledPad(string designator, Vec2 centre, double width, double height, FootprintStyle style, PadShape? shape = null, double? cornerRatio = null)
     {
@@ -48,13 +54,23 @@ public static class LandPatterns
 
         var pads = new List<Pad>();
         var trims = new List<string>();
+        Dictionary<RowLand, double> corner = CornerInners(pattern, style);
         foreach (RowLand land in pattern.Rows)
         {
             bool alongY = land.Row.Side is PackageSide.Left or PackageSide.Right;
-            double inner = land.Row.IsTab ? TabInner(land, pattern, style) : CornerInner(land, pattern, style);
+            double inner = land.Row.IsTab ? TabInner(land, pattern, style) : corner[land];
             if (inner > land.Inner + 1e-9)
             {
-                trims.Add(FormattableString.Invariant($"{land.Row.Side.ToString().ToLowerInvariant()} {Snap.Clean(inner - land.Inner)} mm"));
+                string side = land.Row.Side.ToString().ToLowerInvariant();
+                trims.Add(FormattableString.Invariant($"{side} {Snap.Clean(inner - land.Inner)} mm"));
+
+                // A land trimmed until it barely covers its terminal will not hold the joint.
+                double tip = land.Row.TipDistance.Nominal, terminal = land.Row.TerminalLength.Nominal;
+                double covered = Math.Min(land.Outer, tip) - Math.Max(inner, tip - terminal);
+                if (!land.Row.IsTab && terminal > 0 && covered < (terminal * MinTrimmedCoverage) - 1e-9)
+                {
+                    issues?.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: the {side} lands, trimmed at the heel to clear the corner lands, cover only {Snap.Clean(Math.Max(covered, 0))} mm of the {Snap.Clean(terminal)} mm terminals: check the land pattern, or give the manufacturer's."));
+                }
             }
 
             double length = Snap.Clean(land.Outer - inner), mid = (land.Outer + inner) / 2;
@@ -112,34 +128,46 @@ public static class LandPatterns
     }
 
     /// <summary>
-    /// The inner extent for a row's lands that keeps the minimum copper gap to the corner lands of
-    /// the perpendicular rows (quad packages): the heel is trimmed back past their widest reach.
+    /// The inner extents that keep the minimum copper gap between the corner lands of perpendicular
+    /// rows (quad packages). A left or right row's lands and a top or bottom row's lands only meet
+    /// at a corner when each reaches in past the other's lateral reach plus the gap; trimming the
+    /// heels of either row back past the other's reach clears it. Only one pair of rows is trimmed:
+    /// the pair needing the least trimmed in all, so the other keeps its full IPC land (on a small
+    /// body, trimming both shortens the far rows' lands until they barely cover their terminals).
+    /// On a tie (a square package) both pairs are trimmed, so the pattern stays symmetric.
     /// </summary>
-    private static double CornerInner(RowLand land, IpcLandPattern pattern, FootprintStyle style)
+    private static Dictionary<RowLand, double> CornerInners(IpcLandPattern pattern, FootprintStyle style)
     {
-        bool horizontal = land.Row.Side is PackageSide.Left or PackageSide.Right;
-        double inner = land.Inner;
-        double reach = land.Row.Leads.Count == 0 ? 0 : land.Row.Leads.Max(l => Math.Abs(l.Offset) + (land.Widths[l.Designator] / 2));
-        foreach (RowLand other in pattern.Rows)
+        var inners = pattern.Rows.ToDictionary(r => r, r => r.Inner, SameLand);
+        RowLand[] quad = [.. pattern.Rows.Where(r => !r.Row.IsTab && r.Row.Leads.Count > 0)];
+        RowLand[] across = [.. quad.Where(r => r.Row.Side is PackageSide.Left or PackageSide.Right)];
+        RowLand[] upDown = [.. quad.Where(r => r.Row.Side is PackageSide.Top or PackageSide.Bottom)];
+        var conflicts = (from a in across from b in upDown
+                         where a.Inner < Reach(b) + style.MinPadSpacing - 1e-9 && b.Inner < Reach(a) + style.MinPadSpacing - 1e-9
+                         select (A: a, B: b)).ToList();
+        if (conflicts.Count == 0)
         {
-            bool otherHorizontal = other.Row.Side is PackageSide.Left or PackageSide.Right;
-            if (otherHorizontal == horizontal || other.Row.IsTab || land.Row.IsTab || other.Row.Leads.Count == 0)
-            {
-                continue;
-            }
-
-            // The other row's lands only matter if they reach out alongside ours.
-            if (other.Outer < reach - 1e-9)
-            {
-                continue;
-            }
-
-            double otherReach = other.Row.Leads.Max(l => Math.Abs(l.Offset) + (other.Widths[l.Designator] / 2));
-            inner = Math.Max(inner, Snap.Up(otherReach + style.MinPadSpacing, 0.01));
+            return inners;
         }
 
-        return inner;
+        Dictionary<RowLand, double> Trim(Func<(RowLand A, RowLand B), RowLand> trimmed, Func<(RowLand A, RowLand B), RowLand> other) =>
+            conflicts.GroupBy(trimmed, SameLand)
+                .ToDictionary(g => g.Key, g => Math.Max(g.Key.Inner, g.Max(c => Snap.Up(Reach(other(c)) + style.MinPadSpacing, 0.01))), SameLand);
+        static double Cost(Dictionary<RowLand, double> trims) => trims.Sum(t => t.Value - t.Key.Inner);
+
+        Dictionary<RowLand, double> trimAcross = Trim(c => c.A, c => c.B), trimUpDown = Trim(c => c.B, c => c.A);
+        double acrossCost = Cost(trimAcross), upDownCost = Cost(trimUpDown);
+        bool tie = Math.Abs(acrossCost - upDownCost) < 1e-9;
+        foreach ((RowLand row, double inner) in (tie || acrossCost < upDownCost ? trimAcross : []).Concat(tie || upDownCost < acrossCost ? trimUpDown : []))
+        {
+            inners[row] = inner;
+        }
+
+        return inners;
     }
+
+    /// <summary>How far a row's lands reach along the row from the body centre line.</summary>
+    private static double Reach(RowLand land) => land.Row.Leads.Max(l => Math.Abs(l.Offset) + (land.Widths[l.Designator] / 2));
 
     /// <summary>
     /// The land for an exposed pad: its nominal size, reduced where needed to keep the minimum
