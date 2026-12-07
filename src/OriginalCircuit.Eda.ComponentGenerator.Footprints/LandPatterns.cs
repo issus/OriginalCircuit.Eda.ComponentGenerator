@@ -179,7 +179,7 @@ public static class LandPatterns
         ArgumentNullException.ThrowIfNull(ep);
         ArgumentNullException.ThrowIfNull(leadPads);
         ArgumentNullException.ThrowIfNull(style);
-        Rect2 r = Rect2.Centred(ep.Centre, ep.Width.Nominal, ep.Height.Nominal);
+        Rect2 nominal = Rect2.Centred(ep.Centre, ep.Width.Nominal, ep.Height.Nominal), r = nominal;
         foreach (Pad p in leadPads)
         {
             Rect2 keep = p.Bounds.Inflate(style.MinExposedPadSpacing);
@@ -188,8 +188,29 @@ public static class LandPatterns
                 continue;
             }
 
-            // Pull the nearest edge of the exposed land back from the lead land.
+            // Pull back the edge facing the lead land: a land beside the pad (its centre past the
+            // pad's left or right edge, within its height) moves only the left or right edge, so a
+            // row of lands along one side never shortens the pad along the row. A land off a
+            // corner moves the edge its lead points at (the land is longest along its lead), as
+            // the rest of its row does. A square land off a corner, or a land over the pad, moves
+            // whichever edge needs least.
             double left = keep.Max.X - r.Min.X, right = r.Max.X - keep.Min.X, bottom = keep.Max.Y - r.Min.Y, top = r.Max.Y - keep.Min.Y;
+            bool besideX = Math.Abs(p.Centre.X - nominal.Centre.X) > nominal.Width / 2, besideY = Math.Abs(p.Centre.Y - nominal.Centre.Y) > nominal.Height / 2;
+            if (besideX && besideY && Math.Abs(p.Width - p.Height) > 1e-9)
+            {
+                (besideX, besideY) = p.Width > p.Height ? (true, false) : (false, true);
+            }
+
+            double inf = double.PositiveInfinity;
+            if (besideX && !besideY)
+            {
+                bottom = top = inf;
+            }
+            else if (besideY && !besideX)
+            {
+                left = right = inf;
+            }
+
             double min = new[] { left, right, bottom, top }.Min();
             r = min == left ? r with { Min = r.Min with { X = keep.Max.X } }
                 : min == right ? r with { Max = r.Max with { X = keep.Min.X } }
