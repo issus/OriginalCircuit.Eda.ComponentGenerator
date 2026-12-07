@@ -801,6 +801,7 @@ settle is an error asking for the role.
 | `power.out` | right | upper | Supply output (VOUT, OUT) |
 | `power.switch` | right | upper | Switch node (SW, LX, PH) |
 | `power.boot` | right | upper | Bootstrap capacitor (BOOT, BST, CB); placed above its switch node, one empty row between |
+| `power.discharge` | right | upper | Quick output discharge (QOD): connects, directly or through a resistor, to the output it discharges; placed directly below that output |
 | `feedback` | right | upper | Feedback or output sense (FB, VSENSE, VOS) |
 | `signal.out` | right | middle | Digital output |
 | `analog.out` | right | middle | Analog output (AOUT, DAC) |
@@ -808,7 +809,7 @@ settle is an error asking for the role.
 | `rf` | right | middle | RF port or output (ANT, RFOUT, RFIO) |
 | `io.port` | right | middle | General-purpose I/O port pin (PA0, P1_3, GPIO5) |
 | `clock.out` | right | middle | Clock output (CLKOUT, MCO) |
-| `bus.spi` | right | middle | SPI (SCK, MOSI/SDI, MISO/SDO, CS) |
+| `bus.spi` | right | middle | SPI, stacked CS, SCLK, MOSI, MISO: name the signal as bus.spi.cs, .sck, .mosi (or .sdi), .miso (or .sdo); a plain bus.spi pin takes it from its name (CS, nCS, SS, NSS, FS and SYNC are the select). Each port (CS_AUX, SDO_AUX) stays together |
 | `bus.qspi` | right | middle | Quad SPI (CLK, IO0–IO3, CS) |
 | `bus.i2c` | right | middle | I²C / SMBus (SCL, SDA) |
 | `bus.uart` | right | middle | UART (TX, RX, RTS, CTS) |

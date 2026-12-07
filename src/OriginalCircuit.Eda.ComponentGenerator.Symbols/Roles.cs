@@ -54,6 +54,7 @@ public static class Roles
         new("power.out", "Supply output (VOUT, OUT)", SymbolSide.Right, SymbolZone.Upper, 10, PinElectrical.Power),
         new("power.switch", "Switch node (SW, LX, PH)", SymbolSide.Right, SymbolZone.Upper, 11, PinElectrical.Output),
         new("power.boot", "Bootstrap capacitor (BOOT, BST, CB); placed above its switch node, one empty row between", SymbolSide.Right, SymbolZone.Upper, 12, PinElectrical.Passive),
+        new("power.discharge", "Quick output discharge (QOD): connects, directly or through a resistor, to the output it discharges; placed directly below that output", SymbolSide.Right, SymbolZone.Upper, 13, PinElectrical.Passive),
         new("feedback", "Feedback or output sense (FB, VSENSE, VOS)", SymbolSide.Right, SymbolZone.Upper, 15, PinElectrical.Input),
 
         // Right, middle: outputs, I/O, host interfaces and debug, status. v2 draws digital interfaces on
@@ -64,7 +65,7 @@ public static class Roles
         new("rf", "RF port or output (ANT, RFOUT, RFIO)", SymbolSide.Right, SymbolZone.Middle, 34, PinElectrical.Passive),
         new("io.port", "General-purpose I/O port pin (PA0, P1_3, GPIO5)", SymbolSide.Right, SymbolZone.Middle, 35, PinElectrical.Bidirectional, System: false),
         new("clock.out", "Clock output (CLKOUT, MCO)", SymbolSide.Right, SymbolZone.Middle, 40, PinElectrical.Output),
-        new("bus.spi", "SPI (SCK, MOSI/SDI, MISO/SDO, CS)", SymbolSide.Right, SymbolZone.Middle, 50, PinElectrical.Bidirectional),
+        new("bus.spi", "SPI, stacked CS, SCLK, MOSI, MISO: name the signal as bus.spi.cs, .sck, .mosi (or .sdi), .miso (or .sdo); a plain bus.spi pin takes it from its name (CS, nCS, SS, NSS, FS and SYNC are the select). Each port (CS_AUX, SDO_AUX) stays together", SymbolSide.Right, SymbolZone.Middle, 50, PinElectrical.Bidirectional),
         new("bus.qspi", "Quad SPI (CLK, IO0–IO3, CS)", SymbolSide.Right, SymbolZone.Middle, 51, PinElectrical.Bidirectional),
         new("bus.i2c", "I²C / SMBus (SCL, SDA)", SymbolSide.Right, SymbolZone.Middle, 52, PinElectrical.Bidirectional),
         new("bus.uart", "UART (TX, RX, RTS, CTS)", SymbolSide.Right, SymbolZone.Middle, 53, PinElectrical.Bidirectional),
@@ -83,12 +84,12 @@ public static class Roles
     private static readonly Dictionary<string, PinRole> s_byId = s_roles.ToDictionary(r => r.Id, StringComparer.Ordinal);
 
     /// <summary>
-    /// The canonical order of a bus's signals (SPI: clock, data out of the host, data into the
-    /// host, select). A bus role may name the signal ("bus.spi.sck"); signals not listed follow.
+    /// The canonical order of a bus's signals (SPI: select, clock, data out of the host, data into
+    /// the host, the library owner's stacking: CS, SCLK, MOSI, MISO). A bus role may name the signal ("bus.spi.sck"); signals not listed follow.
     /// </summary>
     private static readonly Dictionary<string, string[]> s_busOrder = new(StringComparer.Ordinal)
     {
-        ["spi"] = ["sck", "mosi", "sdi", "miso", "sdo", "cs"],
+        ["spi"] = ["cs", "sck", "mosi", "sdi", "miso", "sdo"],
         ["qspi"] = ["clk", "io0", "io1", "io2", "io3", "cs"],
         ["i2c"] = ["scl", "sda", "alert"],
         ["uart"] = ["tx", "rx", "rts", "cts", "dtr", "dsr", "dcd", "ri"],

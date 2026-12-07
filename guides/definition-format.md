@@ -97,7 +97,16 @@ or a current-sense input) is an error that asks for the role.
 The house style places power inputs top left, grounds at the bottom left with configuration
 straps above them, controls, inputs, clocks and buses on the left, and outputs, I/O ports and
 status signals on the right. Pins are grouped by role, port and bus with a gap between groups.
-Bus signals follow a canonical order (SPI: SCK, MOSI, MISO, CS).
+Bus signals follow a canonical order. SPI stacks CS, SCLK, MOSI, MISO from the top; a part
+without some of them keeps that order (CS, SCLK, MISO on a read-only converter). Name the signal
+in the role (`bus.spi.cs`). A plain `bus.spi` pin takes it from its name, and a select may be
+named CS, CSB, nCS, CS_N, SS, NSS, or FS or SYNC where a frame sync serves as the select. A
+second SPI port, told apart by the rest of its names (`OCS_Aux`, `SDO_Aux`), sits after the
+first, in the same order.
+
+A quick-output-discharge pin (`power.discharge`, QOD) sits directly below the output it
+discharges, so the resistor between them is a short connection, as a bootstrap pin sits above
+its switch node.
 
 A port pin on the ports' side stays with its port in bit order, whatever its role there. With
 `PA19/SWDIO` and `PA20/SWCLK` given the role `debug`, the right side reads PA0, PA19, PA20, PA24,

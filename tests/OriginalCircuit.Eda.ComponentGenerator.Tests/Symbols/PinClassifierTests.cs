@@ -91,8 +91,10 @@ public class PinClassifierTests
     [Fact]
     public void Bus_signals_have_a_canonical_order()
     {
+        // The library owner's SPI stacking: CS, SCLK, MOSI, MISO.
+        Assert.True(Roles.BusOrder("bus.spi.cs") < Roles.BusOrder("bus.spi.sck"));
         Assert.True(Roles.BusOrder("bus.spi.sck") < Roles.BusOrder("bus.spi.mosi"));
-        Assert.True(Roles.BusOrder("bus.spi.miso") < Roles.BusOrder("bus.spi.cs"));
+        Assert.True(Roles.BusOrder("bus.spi.mosi") < Roles.BusOrder("bus.spi.miso"));
         Assert.Equal(0, Roles.BusOrder("bus.spi"));
         Assert.Null(Roles.Find("bus.nonsense.x"));
     }

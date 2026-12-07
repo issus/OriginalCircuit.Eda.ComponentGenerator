@@ -50,6 +50,7 @@ public static partial class PinClassifier
         // Power outputs and switch nodes.
         R(@"VOUT\d*|VO\d*|VREG|LDO_?OUT\d*|VOUT_?\w+|V_OUT|VOUT[+-]", "power.out", 0.9),
         R(@"OUT\d*", "power.out", 0.5),
+        R(@"QOD\d*|QOD_?\w+", "power.discharge", 0.9),
         R(@"SW\d*|LX\d*|PH|SW_?[A-Z]|LX_?[A-Z]|VSW|VLX\w*|LX_\w+", "power.switch", 0.85),
         R(@"BST\d*|CB|BOOTSTRAP|VBST|CBOOT|VBOOT|BOOT_?SW", "power.boot", 0.8),
         R(@"FB\d*|VFB\d*|FB[+-]|VSENSE|VOS|VSNS|FBK", "feedback", 0.85),
@@ -225,4 +226,62 @@ public static partial class PinClassifier
             _ => null,
         };
     }
+
+    /// <summary>
+    /// An SPI pin's signal and port, read from its name (without its active-low marker): the
+    /// signal is that of the first name part, of a dual-function name's alternatives (SDO/SA0),
+    /// that names one; the port is what else the alternative says, less "SPI" and an active-low
+    /// suffix (N, B, L, BAR) (OCS_Aux and SDO_Aux
+    /// are port "AUX", CS and SCLK port ""), so a second port stays together. A select may be
+    /// named CS, CSB, nCS, CS_N, OCS (ST's auxiliary select), SS, NSS, SEN, or the frame sync that
+    /// serves as one on converters (FS, SYNC). Returns a null signal when no part names one.
+    /// </summary>
+    public static (string? Signal, string Port) SpiSignal(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        foreach (string alternative in PinNames.WithoutMarker(name).ToUpperInvariant().Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] tokens = alternative.Split(['_', ' ', '-'], StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                string? signal = SpiToken(tokens[i]);
+                if (signal is not null)
+                {
+                    string port = string.Join("_", tokens.Where((t, j) => j != i && t is not ("SPI" or "N" or "B" or "L" or "BAR")));
+                    return (signal, port);
+                }
+            }
+        }
+
+        return (null, "");
+    }
+
+    private static string? SpiToken(string t) => t switch
+    {
+        _ when SpiSelect().IsMatch(t) => "cs",
+        _ when SpiClock().IsMatch(t) => "sck",
+        _ when SpiMosi().IsMatch(t) => "mosi",
+        _ when SpiSdi().IsMatch(t) => "sdi",
+        _ when SpiMiso().IsMatch(t) => "miso",
+        _ when SpiSdo().IsMatch(t) => "sdo",
+        _ => null,
+    };
+
+    [GeneratedRegex(@"^(?:N|O)?CS(?:B|N)?\d*$|^N?SS\d*$|^NSS\d*$|^SEN$|^F?SYNC(?:N)?$|^FS$", RegexOptions.CultureInvariant)]
+    private static partial Regex SpiSelect();
+
+    [GeneratedRegex(@"^(?:SCK|SCLK|SPC|CLK)\d*$", RegexOptions.CultureInvariant)]
+    private static partial Regex SpiClock();
+
+    [GeneratedRegex(@"^(?:MOSI|COPI|SIMO)\d*$", RegexOptions.CultureInvariant)]
+    private static partial Regex SpiMosi();
+
+    [GeneratedRegex(@"^(?:SDI|DIN|SI)\d*$", RegexOptions.CultureInvariant)]
+    private static partial Regex SpiSdi();
+
+    [GeneratedRegex(@"^(?:MISO|CIPO|SOMI)\d*$", RegexOptions.CultureInvariant)]
+    private static partial Regex SpiMiso();
+
+    [GeneratedRegex(@"^(?:SDO|DOUT|SO)\d*$", RegexOptions.CultureInvariant)]
+    private static partial Regex SpiSdo();
 }

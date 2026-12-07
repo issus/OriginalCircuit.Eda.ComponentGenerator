@@ -25,9 +25,12 @@ public static class SymbolGenerator
     {
         /// <summary>
         /// Pins in one group sit together; a gap separates groups. A bootstrap pin sits with the
-        /// switch node it charges from, so no gap parts them.
+        /// switch node it charges from, and a discharge pin with its output, so no gap parts them.
         /// </summary>
-        public string GroupKey => Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : Role.Id == BootRole ? $"role:{SwitchRole}" : $"role:{Role.Id}";
+        public string GroupKey => Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : Role.Id == BootRole ? $"role:{SwitchRole}" : Role.Id == DischargeRole ? $"role:{OutputRole}" : $"role:{Role.Id}";
+
+        /// <summary>An SPI pin's port, from its name (OCS_Aux and SDO_Aux are port "AUX"), so each port stays together; "" for others.</summary>
+        public string BusPort => RoleId.StartsWith(SpiRole, StringComparison.Ordinal) ? PinClassifier.SpiSignal(PinNames.Plain(Pin.Name)).Port : "";
 
         /// <summary>
         /// Whether the pin sorts as a port pin, with its port's other bits: a port pin (PA19, or
@@ -146,6 +149,13 @@ public static class SymbolGenerator
                 notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {pin.Number} {pin.Name} classified as {c.Role} ({c.Confidence:0.00}: {c.Reason})"));
             }
 
+            if (roleId == SpiRole && PinClassifier.SpiSignal(PinNames.Plain(pin.Name)).Signal is string signal)
+            {
+                // A plain SPI pin sorts by the signal its name gives (CS, FS, SYNC as the select).
+                roleId = $"{SpiRole}.{signal}";
+                notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {pin.Number} {pin.Name} sorted as SPI {signal} (from its name)"));
+            }
+
             PinRole role = Roles.Find(roleId)!;
             SymbolSide side = pin.Placement?.Side ?? role.Side;
             SymbolZone zone = pin.Placement?.Zone ?? (pin.Placement is null ? role.Zone : SymbolZone.Middle);
@@ -260,18 +270,44 @@ public static class SymbolGenerator
     /// order, bit and number. Port pins with another role sort with their port (<see cref="PlacedPin.JoinsPort"/>),
     /// so a port reads in bit order down its side: PA0, PA19 (SWDIO), PA20 (SWCLK), PA24.
     /// </summary>
-    internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins) => BootAboveSwitch(Pairs(pins
+    internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins) => DischargeBesideOutput(BootAboveSwitch(Pairs(pins
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
         .ThenBy(p => p.SortRole.Rank)
         .ThenBy(p => p.Port is null ? "" : p.Port.Value.Group, NaturalComparer.Instance)
         .ThenBy(p => p.Port is null ? p.Pin.Group ?? "" : "", NaturalComparer.Instance)
+        .ThenBy(p => p.JoinsPort ? "" : p.BusPort, NaturalComparer.Instance)
         .ThenBy(p => p.JoinsPort ? 0 : Roles.BusOrder(p.RoleId))
         .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? 0)
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
-        .ToList()));
+        .ToList())));
 
-    private const string BootRole = "power.boot", SwitchRole = "power.switch";
+    private const string BootRole = "power.boot", SwitchRole = "power.switch", DischargeRole = "power.discharge", OutputRole = "power.out", SpiRole = "bus.spi";
+
+    /// <summary>
+    /// Puts each quick-output-discharge pin (QOD) directly below the output of its channel that it
+    /// discharges (after the last pin of that output), so the resistor between them is a short
+    /// connection, as the library owner draws a load switch. A pin placed or ordered by hand stays
+    /// where it was put.
+    /// </summary>
+    internal static List<PlacedPin> DischargeBesideOutput(List<PlacedPin> ordered)
+    {
+        static bool Free(PlacedPin p) => p.Pin.Placement is null && p.Order is null;
+        var result = new List<PlacedPin>(ordered);
+        foreach (PlacedPin qod in ordered.Where(p => p.Role.Id == DischargeRole && Free(p)))
+        {
+            PlacedPin? output = result.LastOrDefault(o => o.Role.Id == OutputRole && o.Side == qod.Side && o.Zone == qod.Zone && o.Part == qod.Part && Channel(o) == Channel(qod));
+            if (output is null)
+            {
+                continue;
+            }
+
+            result.Remove(qod);
+            result.Insert(result.IndexOf(output) + 1, qod);
+        }
+
+        return result;
+    }
 
     /// <summary>
     /// Puts each bootstrap pin (BOOT, BST, VBST) directly above the switch node of its channel
