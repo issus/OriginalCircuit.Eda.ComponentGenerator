@@ -78,6 +78,11 @@ public static class BodyGenerator
             var notes = new List<string>();
             notes.AddRange(model.Report.Assumptions.Select(a => $"assumed {a.Name} = {a.Used.ToString("0.####", CultureInfo.InvariantCulture)} mm{(a.Value.Note is string why ? $" ({why})" : "")}"));
             notes.AddRange(model.Report.Degradations.Select(d => $"simplified: {d}"));
+            if (LeadedBodies.Missing(package) is string missing)
+            {
+                notes.Add($"simplified: {missing}");
+            }
+
             foreach (string w in model.Report.Warnings)
             {
                 issues.Warning("package", $"3D body: {w}");

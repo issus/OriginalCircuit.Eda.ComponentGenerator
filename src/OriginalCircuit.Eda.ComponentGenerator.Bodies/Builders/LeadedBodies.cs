@@ -152,6 +152,15 @@ internal static class LeadedBodies
             ? "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"
             : null;
 
+    /// <summary>
+    /// What the template body leaves out that the footprint has, or null: the STEP library's soic and
+    /// sop templates have no exposed pad yet, so the body of a PowerPAD part shows a plain underside.
+    /// </summary>
+    public static string? Missing(PackageDefinition p) =>
+        p.Family is "soic" or "sop" && p.Dims.ContainsKey("D2")
+            ? "the body has no exposed pad on its underside: the STEP library's soic and sop templates don't model one yet (the footprints have it)"
+            : null;
+
     private static DualRowPackage Dual(DualRowPackage t, PackageDefinition p, string name, double c) => Common(t with
     {
         Pitch = D(p, "e"),

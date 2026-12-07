@@ -84,9 +84,9 @@ public sealed class DefinitionDraftTests
         d.SetDimension("D2", new DimensionText("", "1.5", ""));
         d.SetDimension("e", new DimensionText("", "0.5", ""));
         d.SetParameter("nd", ParameterType.Integer, "4");
-        d.SetFamily("soic");
+        d.SetFamily("sot-23");
         JsonNode package = Json(d)["package"]!;
-        Assert.Equal("soic", (string?)package["family"]);
+        Assert.Equal("sot-23", (string?)package["family"]);
         Assert.Null(package["dims"]!["D2"]);
         Assert.Equal(0.5, (double)package["dims"]!["e"]!);
         Assert.Null(package["params"]!["nd"]);

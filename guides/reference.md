@@ -84,7 +84,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
 ### soic
 
-SOIC. Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances.
+SOIC. Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances. A thermal pad (PowerPAD, EPAD, HSOIC, HTSSOP) takes D2 and E2, and exposedPadNumber if it is not numbered after the leads.
 
 orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
@@ -99,15 +99,18 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Lead width |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+| `D2` | no | Exposed (thermal) pad length along Y, the rows |
+| `E2` | no | Exposed (thermal) pad width along X, across the rows |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 
 ### sop
 
-SOP / SSOP / TSSOP / MSOP / TSOP-II. Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances.
+SOP / SSOP / TSSOP / MSOP / TSOP-II. Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances. A thermal pad (PowerPAD, EPAD, HSOIC, HTSSOP) takes D2 and E2, and exposedPadNumber if it is not numbered after the leads.
 
 orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
@@ -122,11 +125,14 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Lead width |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+| `D2` | no | Exposed (thermal) pad length along Y, the rows |
+| `E2` | no | Exposed (thermal) pad width along X, across the rows |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOP`, `SSOP`, `TSSOP`, `MSOP`, `TSOP`. |
 
 ### sot-23

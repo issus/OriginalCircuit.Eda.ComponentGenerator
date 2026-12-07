@@ -57,10 +57,13 @@ public sealed class DualRowFamily : PackageFamily
     public override string Description =>
         "Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. " +
         "pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). " +
-        "Take D, E1, E, A, e, b and L from the package drawing with their tolerances.";
+        "Take D, E1, E, A, e, b and L from the package drawing with their tolerances." +
+        (Kind is DualRowKind.Soic or DualRowKind.Sop ? " A thermal pad (PowerPAD, EPAD, HSOIC, HTSSOP) takes D2 and E2, and exposedPadNumber if it is not numbered after the leads." : "");
 
     /// <inheritdoc/>
-    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    public override IReadOnlyList<DimensionSpec> Dimensions => Kind is DualRowKind.Soic or DualRowKind.Sop ? [.. s_dimensions, .. s_padDimensions] : s_dimensions;
+
+    private static readonly DimensionSpec[] s_dimensions =
     [
         new("D", "Body length along the rows"),
         new("E1", "Body width across the rows (without leads)"),
@@ -73,13 +76,19 @@ public sealed class DualRowFamily : PackageFamily
         new("L", "Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board"),
     ];
 
+    private static readonly DimensionSpec[] s_padDimensions =
+    [
+        new("D2", "Exposed (thermal) pad length along Y, the rows", Required: false),
+        new("E2", "Exposed (thermal) pad width along X, across the rows", Required: false),
+    ];
+
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind switch
     {
-        DualRowKind.Sop => [PinsPerSide, Omit, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sopKinds)],
+        DualRowKind.Sop => [PinsPerSide, Omit, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sopKinds)],
         DualRowKind.Sot23 => [PinsPerSide, Omit, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sotKinds)],
         DualRowKind.SotFlat => [PinsPerSide, Omit, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_flatKinds)],
-        _ => [PinsPerSide, Omit],
+        _ => [PinsPerSide, Omit, QuadReading.ExposedPadNumber],
     };
 
     private static ParameterSpec PinsPerSide { get; } = new("pinsPerSide", ParameterType.Integer, "Lead places on each side, including empty places", Required: true);
@@ -137,6 +146,10 @@ public sealed class DualRowFamily : PackageFamily
         LeadType type = Kind == DualRowKind.SotFlat ? LeadType.FlatLug : LeadType.GullWing;
         Dimension tip = e.Scale(0.5);
         var leadRows = rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, type, tip, l, b, r.Value)).ToList();
-        return new PackageGeometry(Id, e1, d, a.Max, leadRows) { Standoff = a1.Nominal };
+        IReadOnlyList<ExposedPad> pads = Kind is DualRowKind.Soic or DualRowKind.Sop
+            ? QuadReading.ExposedPads(reader, leadRows.Sum(r => r.Leads.Count), e1.Nominal, d.Nominal)
+            : [];
+
+        return new PackageGeometry(Id, e1, d, a.Max, leadRows) { Standoff = a1.Nominal, ExposedPads = pads };
     }
 }

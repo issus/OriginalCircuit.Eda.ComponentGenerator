@@ -349,7 +349,7 @@
             ]
           },
           "then": {
-            "description": "Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances.",
+            "description": "Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances. A thermal pad (PowerPAD, EPAD, HSOIC, HTSSOP) takes D2 and E2, and exposedPadNumber if it is not numbered after the leads.",
             "properties": {
               "dims": {
                 "properties": {
@@ -388,6 +388,14 @@
                   "L": {
                     "$ref": "#/$defs/dimension",
                     "description": "Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board"
+                  },
+                  "D2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Exposed (thermal) pad length along Y, the rows"
+                  },
+                  "E2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Exposed (thermal) pad width along X, across the rows"
                   }
                 },
                 "required": [
@@ -413,6 +421,10 @@
                       "type": "integer"
                     },
                     "description": "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right)"
+                  },
+                  "exposedPadNumber": {
+                    "type": "string",
+                    "description": "The exposed pad's pin number (default: one more than the last lead)"
                   }
                 },
                 "additionalProperties": false,
@@ -438,7 +450,7 @@
             ]
           },
           "then": {
-            "description": "Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances.",
+            "description": "Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances. A thermal pad (PowerPAD, EPAD, HSOIC, HTSSOP) takes D2 and E2, and exposedPadNumber if it is not numbered after the leads.",
             "properties": {
               "dims": {
                 "properties": {
@@ -477,6 +489,14 @@
                   "L": {
                     "$ref": "#/$defs/dimension",
                     "description": "Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board"
+                  },
+                  "D2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Exposed (thermal) pad length along Y, the rows"
+                  },
+                  "E2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Exposed (thermal) pad width along X, across the rows"
                   }
                 },
                 "required": [
@@ -502,6 +522,10 @@
                       "type": "integer"
                     },
                     "description": "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right)"
+                  },
+                  "exposedPadNumber": {
+                    "type": "string",
+                    "description": "The exposed pad's pin number (default: one more than the last lead)"
                   },
                   "kind": {
                     "type": "string",

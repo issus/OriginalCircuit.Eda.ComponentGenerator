@@ -229,6 +229,21 @@ end instead.
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. `body.model` replaces it
 with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 
+### Exposed pads
+
+`qfn`, `dfn`, `qfp`, `lga`, `soic` and `sop` take an exposed (thermal) pad, centred under the
+body: `D2` is its length along Y and `E2` its width along X. It is numbered one past the last lead
+unless `exposedPadNumber` says otherwise. Thermal-pad small outlines (TI PowerPAD HSOIC and
+HTSSOP, EPAD SO-8, PSOP-8) are `soic` or `sop` with `D2` and `E2`.
+
+Every land pattern gets the pad at its nominal size, cut back where needed to stay 0.2 mm from
+the lead lands. Only the edges that face a row of lands move: a pad between two rows gets
+narrower across the rows but keeps its full length along them. A pad with a side over 1.2 mm gets a
+windowpane stencil covering half its area.
+
+The `soic` and `sop` 3D bodies don't show the pad yet (the STEP templates don't model one), and
+the report says so.
+
 ### Pads named by letters
 
 Discretes can name their pads by letter: G, D and S on a MOSFET, B, C and E on a transistor, A
