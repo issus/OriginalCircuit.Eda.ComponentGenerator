@@ -56,7 +56,7 @@ public sealed class ChipLedFamily : PackageFamily
     public override string Description =>
         "Chip LED: a substrate with terminations at its ends under a moulded lens, mounted top-emitting, reverse-mount (through a hole in the board) or right-angle (side view). " +
         "Drawn as built flat, the terminations at the left and right ends: by default two as wide as the part, pin 1 the cathode on the left (anodeFirst numbers the anode 1). " +
-        "A multi-colour part lists its terminations in package.terminals, in pin order, with params.pinFunctions.";
+        "A multi-colour part lists its terminations in package.terminals, in pin order, with params.pinFunctions; with three or four, orientation.pin1 is a corner.";
 
     /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
@@ -94,6 +94,9 @@ public sealed class ChipLedFamily : PackageFamily
 
     /// <inheritdoc/>
     public override bool IsTwoTerminal => true;
+
+    /// <summary>Two-terminal unless the package lists three or four terminations, whose pin 1 is at a corner.</summary>
+    public override bool HasTwoTerminals(PackageDefinition package) => package.Terminals is not { Count: > 2 };
 
     /// <inheritdoc/>
     public override bool TakesPlacedTerminals => true;

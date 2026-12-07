@@ -723,7 +723,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
 ### chip-led
 
-Chip LED. Chip LED: a substrate with terminations at its ends under a moulded lens, mounted top-emitting, reverse-mount (through a hole in the board) or right-angle (side view). Drawn as built flat, the terminations at the left and right ends: by default two as wide as the part, pin 1 the cathode on the left (anodeFirst numbers the anode 1). A multi-colour part lists its terminations in package.terminals, in pin order, with params.pinFunctions.
+Chip LED. Chip LED: a substrate with terminations at its ends under a moulded lens, mounted top-emitting, reverse-mount (through a hole in the board) or right-angle (side view). Drawn as built flat, the terminations at the left and right ends: by default two as wide as the part, pin 1 the cathode on the left (anodeFirst numbers the anode 1). A multi-colour part lists its terminations in package.terminals, in pin order, with params.pinFunctions; with three or four, orientation.pin1 is a corner.
 
 Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 

@@ -67,6 +67,13 @@ public abstract class PackageFamily
     public virtual bool IsTwoTerminal => false;
 
     /// <summary>
+    /// Whether this package has exactly two terminals. Most families have one answer for all their
+    /// packages (<see cref="IsTwoTerminal"/>); a family whose packages may list more terminals, such
+    /// as a multi-colour chip LED, answers per package.
+    /// </summary>
+    public virtual bool HasTwoTerminals(PackageDefinition package) => IsTwoTerminal;
+
+    /// <summary>
     /// Why IPC-7351 gives the family no land pattern (through-hole parts, connectors), so its only
     /// footprint is the manufacturer's; null for families with IPC density levels.
     /// </summary>

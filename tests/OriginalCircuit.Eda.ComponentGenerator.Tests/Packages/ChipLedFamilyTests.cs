@@ -88,7 +88,7 @@ public class ChipLedFamilyTests
             ["outputs"] = new JsonArray("pcblib", "step"),
             ["part"] = new JsonObject { ["manufacturer"] = "Test", ["partNumber"] = "LED1" },
             ["package"] = JsonNode.Parse(package),
-            ["orientation"] = new JsonObject { ["pin1"] = "left" },
+            ["orientation"] = new JsonObject { ["pin1"] = package.Contains("\"terminals\"", StringComparison.Ordinal) ? "top-left" : "left" },
         };
         if (lands is not null)
         {
