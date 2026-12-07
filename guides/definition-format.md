@@ -197,6 +197,13 @@ refused at `package.name` (or `package.footprintName`), with the room the base n
 Shorten the package name or code to fit. Keep the pin count in the name, because one package
 code can cover footprints with different pin counts.
 
+A gull-wing lead (SOIC, SOP, TSSOP, QFP, SOT-23 and the like) leaves the body at its side, so
+its heel is never under the body. Where the IPC-7351 heel goal would put a land's inner edge
+inside the body (a wide foot-length tolerance does), the generator clips the land at the body's
+smallest width (E1 min, or D1 min across a QFP's top and bottom rows) and keeps the toe. The
+report gives the IPC gap, the clipped gap and the land length before and after. J-leads, tabs,
+exposed pads and no-lead parts keep their lands under the body.
+
 On a small quad no-lead package, the IPC lands of two perpendicular rows can meet at the
 corners. The generator trims the heels of one pair of rows, whichever needs less trimming, until
 the corner lands are 0.2 mm apart. The other pair keeps its full IPC lands. A square package has

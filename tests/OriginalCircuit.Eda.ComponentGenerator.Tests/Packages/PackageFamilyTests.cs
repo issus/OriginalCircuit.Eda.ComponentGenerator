@@ -103,7 +103,12 @@ public class PackageFamilyTests
         foreach (RowLand row in p.Rows)
         {
             Assert.Equal(3.5, row.Outer, 9);
-            Assert.Equal(1.2, row.Inner, 9);
+
+            // IPC-7351 puts the heel at G = 2.4, under the body; the land is clipped at the body's
+            // smallest width, E1 min 3.8, since a gull-wing lead leaves the body at its side.
+            Assert.Matches(@"G=[0-9.]+→2\.4; heel clipped", row.Explanation);
+            Assert.Contains("heel clipped at the body edge (body 3.8 min): G 2.4→3.8", row.Explanation, StringComparison.Ordinal);
+            Assert.Equal(1.9, row.Inner, 9);
             Assert.All(row.Widths.Values, w => Assert.Equal(0.6, w, 9));
             Assert.DoesNotContain("heel under body", row.Explanation, StringComparison.Ordinal);
         }
@@ -120,7 +125,10 @@ public class PackageFamilyTests
         foreach (RowLand row in p.Rows)
         {
             Assert.Equal(1.9, row.Outer, 9);
-            Assert.Equal(0.5, row.Inner, 9);
+            Assert.Contains("G=1.089→1", row.Explanation, StringComparison.Ordinal);
+
+            // Clipped at the body edge (E1 min 1.45).
+            Assert.Equal(0.725, row.Inner, 9);
             Assert.All(row.Widths.Values, w => Assert.Equal(0.6, w, 9));
             Assert.Contains("heel under body", row.Explanation, StringComparison.Ordinal);
         }

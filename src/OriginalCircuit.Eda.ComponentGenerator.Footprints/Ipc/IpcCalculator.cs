@@ -121,6 +121,25 @@ public static class IpcCalculator
             gr = Snap.Up(style.MinPadSpacing, 0.01);
         }
 
+        // A gull-wing lead leaves the body at its side, so its heel is never inside the body
+        // outline. The IPC heel goal, set from Smin = Lmin − 2·Tmax, can put the land's inner edge
+        // under the body when the foot length tolerance is wide; that copper only collects paste
+        // that balls under the part. Clip the inner edge at the body's smallest width (E1 min, or
+        // D1 min across the top and bottom rows), keeping the toe. A departure from the plain
+        // IPC-7351 calculation, so the explanation says so. Not for J-leads, tabs or bottom
+        // terminations, whose lands are under the body by design.
+        double ipcGap = gr;
+        string clipped = "";
+        if (row.LeadType == LeadType.GullWing && !row.IsTab)
+        {
+            double edge = row.Side is PackageSide.Left or PackageSide.Right ? package.BodyLength.Min : package.BodyWidth.Min;
+            if (gr < edge - 1e-9 && edge < zr - 1e-9)
+            {
+                clipped = $"; heel clipped at the body edge (body {Fmt(edge)} min): G {Fmt(gr)}→{Fmt(edge)}, land {Fmt((zr - gr) / 2)}→{Fmt((zr - edge) / 2)} long";
+                gr = edge;
+            }
+        }
+
         double pitch = row.Pitch ?? double.PositiveInfinity;
         var widths = new Dictionary<string, double>(StringComparer.Ordinal);
         foreach (Lead lead in row.Leads)
@@ -140,7 +159,7 @@ public static class IpcCalculator
         string explanation =
             $"Table {goals.Table}: JT={Fmt(jt)} JH={Fmt(jh)}{(underBody ? " (heel under body)" : "")} JS={Fmt(js)}; " +
             $"L={Fmt(l.Min)}..{Fmt(l.Max)} T={Fmt(t.Min)}..{Fmt(t.Max)} Smin={Fmt(sMin)} Stol(RMS)={Fmt(sTolRms)}; " +
-            $"Z={Fmt(z)}→{Fmt(zr)} G={Fmt(g)}→{Fmt(gr)}{raised}";
+            $"Z={Fmt(z)}→{Fmt(zr)} G={Fmt(g)}→{Fmt(ipcGap)}{raised}{clipped}";
         return new RowLand(row, Snap.Clean(gr / 2), Snap.Clean(zr / 2), widths, goals, explanation);
     }
 

@@ -22,7 +22,7 @@ public class FamilyGenerationTests
         return data;
     }
 
-    private static readonly Dictionary<string, Func<PackageDefinition>> Samples = new(StringComparer.Ordinal)
+    internal static readonly Dictionary<string, Func<PackageDefinition>> Samples = new(StringComparer.Ordinal)
     {
         ["soic"] = PackageFamilyTests.So14,
         ["sot-23"] = () => PackageFamilyTests.Sot23_6(),
