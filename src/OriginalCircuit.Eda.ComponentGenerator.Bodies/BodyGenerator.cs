@@ -55,9 +55,9 @@ public static class BodyGenerator
             return null;
         }
 
-        if (LeadedBodies.Unsupported(package) is string reason)
+        if (LeadedBodies.Unsupported(package) is (string path, string reason))
         {
-            issues.Warning("package.params.omit", $"No 3D body: {reason}.");
+            issues.Warning(path, $"No 3D body: {reason}.");
             return null;
         }
 

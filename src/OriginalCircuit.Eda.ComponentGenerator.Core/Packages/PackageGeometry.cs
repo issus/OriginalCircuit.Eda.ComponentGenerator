@@ -110,6 +110,13 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
     /// </summary>
     public bool IsTab { get; init; }
 
+    /// <summary>
+    /// Whether the row's terminals were placed one by one (a dfn's terminals list): their lands
+    /// are kept apart from their neighbours along the side, in any row, by splitting the gap
+    /// between the terminals, rather than by the row's pitch.
+    /// </summary>
+    public bool Placed { get; init; }
+
     /// <summary>The smallest centre-to-centre spacing between neighbouring leads, or null for a single lead.</summary>
     public double? Pitch
     {

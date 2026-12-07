@@ -140,6 +140,14 @@ public sealed class PackageDefinition
     [Description("The exposed pads, for a package with more than one or one off the body centre (power MOSFET DFNs: an off-centre drain pad and a smaller source pad). Use in place of D2 and E2, in the families that take an exposed pad. Each pad is placed in IPC zero orientation from the body centre.")]
     public List<ExposedPadDefinition>? ExposedPads { get; set; }
 
+    /// <summary>
+    /// Terminals placed one by one, for a dfn whose terminals differ in size or pitch along a side
+    /// (a buck converter's large power terminals beside small signal ones, a switch-node strip out
+    /// to one end). In place of pinsPerSide, e, b and L.
+    /// </summary>
+    [Description("Terminals placed one by one, for a dfn whose terminals differ in size or pitch along a side (large power terminals beside small signal ones, a switch-node strip out to one end). In place of pinsPerSide, e, b and L. Each terminal's outer end is at the body edge of its side.")]
+    public List<TerminalDefinition>? Terminals { get; set; }
+
     /// <summary>The 3D body's appearance overrides.</summary>
     [Description("The 3D body's appearance overrides.")]
     public BodyOptions? Body { get; set; }
@@ -182,6 +190,51 @@ public sealed class ExposedPadDefinition
     /// </summary>
     [Description("The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. They must end up with the pad's designator (through package.pinout).")]
     public List<string>? Joins { get; set; }
+}
+
+/// <summary>One terminal of a no-lead package, placed by hand: it runs in from the body edge of its side.</summary>
+public sealed class TerminalDefinition
+{
+    /// <summary>Its pad number (default: its place in the list, from 1).</summary>
+    [Description("Its pad number (default: its place in the list, from 1).")]
+    public string? Number { get; set; }
+
+    /// <summary>The body edge it runs in from.</summary>
+    [Description("The body edge it runs in from: left, right, top or bottom.")]
+    public TerminalSide Side { get; set; }
+
+    /// <summary>Its centre's position along that edge: Y for the left and right edges, X for the top and bottom, from the body centre.</summary>
+    [Description("Its centre's position along that edge: Y for the left and right edges, X for the top and bottom, from the body centre.")]
+    public double Offset { get; set; }
+
+    /// <summary>Its width along the edge (b), with tolerances.</summary>
+    [Description("Its width along the edge (b), with tolerances.")]
+    public Dimension Width { get; set; }
+
+    /// <summary>Its length in from the edge (L), with tolerances.</summary>
+    [Description("Its length in from the edge (L), with tolerances.")]
+    public Dimension Length { get; set; }
+}
+
+/// <summary>A side of a package in IPC zero orientation.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TerminalSide>))]
+public enum TerminalSide
+{
+    /// <summary>The left edge.</summary>
+    [JsonStringEnumMemberName("left")]
+    Left,
+
+    /// <summary>The right edge.</summary>
+    [JsonStringEnumMemberName("right")]
+    Right,
+
+    /// <summary>The top edge.</summary>
+    [JsonStringEnumMemberName("top")]
+    Top,
+
+    /// <summary>The bottom edge.</summary>
+    [JsonStringEnumMemberName("bottom")]
+    Bottom,
 }
 
 /// <summary>A corner of a pad in IPC zero orientation.</summary>

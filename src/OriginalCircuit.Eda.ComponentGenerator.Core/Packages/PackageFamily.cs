@@ -75,6 +75,9 @@ public abstract class PackageFamily
     /// <summary>Whether the family takes exposed pads (D2 and E2, or the package's exposedPads list).</summary>
     public virtual bool TakesExposedPads => false;
 
+    /// <summary>Whether the family takes terminals placed one by one (the package's terminals list).</summary>
+    public virtual bool TakesPlacedTerminals => false;
+
     /// <summary>
     /// Reads the package and builds its geometry. Problems are reported to the reader's issue
     /// list; the result is null when an error makes the geometry impossible.
@@ -89,6 +92,11 @@ public abstract class PackageFamily
         if (package.ExposedPads is { Count: > 0 } && !TakesExposedPads)
         {
             issues.Error($"{path}.exposedPads", $"The {Id} family has no exposed pads.");
+        }
+
+        if (package.Terminals is { Count: > 0 } && !TakesPlacedTerminals)
+        {
+            issues.Error($"{path}.terminals", $"The {Id} family doesn't take terminals placed one by one: only dfn does.");
         }
 
         PackageGeometry? geometry = Build(reader);

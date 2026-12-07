@@ -274,6 +274,38 @@ The 3D body draws a single centred pad from the list, chamfer included, as it dr
 `E2`. It can't draw off-centre, joined or several pads yet, so the body leaves them out and the
 report says so.
 
+### Terminals placed one by one
+
+Many buck converter DFNs mix terminal sizes and pitches on one side, and run a switch-node strip
+out to one end. A `dfn` can list its terminals in `package.terminals` instead of `pinsPerSide`,
+`e`, `b` and `L`. Each terminal runs in from the body edge of its `side` (`left`, `right`, `top`
+or `bottom`) and gives:
+
+| Field | Meaning |
+|---|---|
+| `offset` | Its centre's position along the edge: Y for the left and right edges, X for the top and bottom. |
+| `width` | Its width along the edge (b), with tolerances. |
+| `length` | Its length in from the edge (L), with tolerances. |
+| `number` | Its pad number (default: its place in the list, from 1). |
+
+```json
+"terminals": [
+  { "side": "left", "offset": 0.675, "width": { "nom": 1.525, "tol": 0.05 }, "length": { "nom": 0.60, "tol": 0.05 } },
+  { "side": "left", "offset": -0.375, "width": { "nom": 0.20, "tol": 0.05 }, "length": { "nom": 0.40, "tol": 0.05 } },
+  { "side": "top", "offset": 0, "width": { "nom": 0.20, "tol": 0.05 }, "length": { "nom": 1.50, "tol": 0.05 } }
+]
+```
+
+Each terminal gets its IPC-7351 land the usual way (Table 3-14), from the body size across its
+edge and its own length and width. Where neighbours on an edge are different sizes, each land
+widens into the gap between them only up to the gap's midpoint, less half the 0.2 mm copper
+gap. Terminals of one size at one pitch give the same lands as `pinsPerSide`. A strip may run
+past the body centre, but not to the opposite edge. The lands are rectangular, so a notch in a
+terminal (pin 1's R0.15) isn't drawn. Exposed pads (`D2` and `E2`, or `exposedPads`) still apply.
+
+The STEP template places terminals at one size and pitch, so these parts get no template body.
+Ask for `pcblib` without `step`, or give `body.model`.
+
 ### Pads named by letters
 
 Discretes can name their pads by letter: G, D and S on a MOSFET, B, C and E on a transistor, A

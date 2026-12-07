@@ -225,6 +225,47 @@
             "additionalProperties": false
           }
         },
+        "terminals": {
+          "description": "Terminals placed one by one, for a dfn whose terminals differ in size or pitch along a side (large power terminals beside small signal ones, a switch-node strip out to one end). In place of pinsPerSide, e, b and L. Each terminal's outer end is at the body edge of its side.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "description": "Its pad number (default: its place in the list, from 1).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "side": {
+                "description": "The body edge it runs in from: left, right, top or bottom.",
+                "enum": [
+                  "left",
+                  "right",
+                  "top",
+                  "bottom"
+                ]
+              },
+              "offset": {
+                "description": "Its centre's position along that edge: Y for the left and right edges, X for the top and bottom, from the body centre.",
+                "type": "number"
+              },
+              "width": {
+                "description": "Its width along the edge (b), with tolerances.",
+                "$ref": "#/$defs/dimension"
+              },
+              "length": {
+                "description": "Its length in from the edge (L), with tolerances.",
+                "$ref": "#/$defs/dimension"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "body": {
           "description": "The 3D body's appearance overrides.",
           "type": [
@@ -1257,15 +1298,15 @@
                   },
                   "e": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Terminal pitch"
+                    "description": "Terminal pitch (required unless package.terminals is given)"
                   },
                   "b": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Terminal width"
+                    "description": "Terminal width (required unless package.terminals is given)"
                   },
                   "L": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Terminal length, in from the body edge"
+                    "description": "Terminal length, in from the body edge (required unless package.terminals is given)"
                   },
                   "D2": {
                     "$ref": "#/$defs/dimension",
@@ -1279,10 +1320,7 @@
                 "required": [
                   "D",
                   "E",
-                  "A",
-                  "e",
-                  "b",
-                  "L"
+                  "A"
                 ],
                 "additionalProperties": false
               },
@@ -1290,7 +1328,7 @@
                 "properties": {
                   "pinsPerSide": {
                     "type": "integer",
-                    "description": "Terminal places on each side, including empty places"
+                    "description": "Terminal places on each side, including empty places (required unless package.terminals is given)"
                   },
                   "omit": {
                     "type": "array",
@@ -1317,15 +1355,9 @@
                     ]
                   }
                 },
-                "additionalProperties": false,
-                "required": [
-                  "pinsPerSide"
-                ]
+                "additionalProperties": false
               }
-            },
-            "required": [
-              "params"
-            ]
+            }
           }
         },
         {

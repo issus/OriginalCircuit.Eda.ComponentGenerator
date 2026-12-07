@@ -146,7 +146,7 @@ public static class IpcCalculator
         {
             Dimension w = lead.Width ?? row.TerminalWidth;
             double x = Snap.Up(w.Min + (2 * js) + Rss(w.Spread, f, p), goals.Round.Side);
-            double limit = pitch - style.MinPadSpacing;
+            double limit = row.Placed ? 2 * PlacedHalfWidthLimit(package, row, lead, style.MinPadSpacing) : pitch - style.MinPadSpacing;
             if (x > limit)
             {
                 // The goal would leave less than the minimum copper gap between neighbours.
@@ -189,6 +189,30 @@ public static class IpcCalculator
         }
 
         return new GridLand(sized, $"{Fmt(ball)} mm ball not in Tables 14-3/14-5: {Fmt(row.Reduction * 100)}% reduction (as {Fmt(row.Ball)} mm) = {Fmt(nominal)}, {levels[level]} land {Fmt(sized)} (0.1 mm MMC-LMC allowance, §14.4.1)");
+    }
+
+    /// <summary>
+    /// How far a placed terminal's land may reach either side of its centre along its edge: up to
+    /// the middle of the gap to each neighbouring terminal on the same edge (in any placed row),
+    /// less half the minimum copper gap. Terminals of one width at one pitch give the uniform rule,
+    /// (pitch − gap) / 2; a small terminal beside a large one gets its share of the gap between
+    /// their edges rather than of the distance between their centres.
+    /// </summary>
+    private static double PlacedHalfWidthLimit(PackageGeometry package, LeadRow row, Lead lead, double spacing)
+    {
+        double half = double.PositiveInfinity;
+        double o = lead.Offset, w = (lead.Width ?? row.TerminalWidth).Nominal;
+        foreach (LeadRow other in package.Rows.Where(r => r.Side == row.Side && r.Placed))
+        {
+            foreach (Lead n in other.Leads.Where(n => !ReferenceEquals(n, lead)))
+            {
+                double nw = (n.Width ?? other.TerminalWidth).Nominal;
+                double gap = Math.Abs(n.Offset - o) - (w / 2) - (nw / 2);
+                half = Math.Min(half, (w / 2) + (gap / 2) - (spacing / 2));
+            }
+        }
+
+        return half;
     }
 
     private static double Rss(double c, double f, double p) => Math.Sqrt((c * c) + (f * f) + (p * p));

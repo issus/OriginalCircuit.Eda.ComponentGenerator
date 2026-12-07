@@ -265,6 +265,9 @@ public sealed class NoLeadFamily : PackageFamily
     /// <inheritdoc/>
     public override bool TakesExposedPads => true;
 
+    /// <inheritdoc/>
+    public override bool TakesPlacedTerminals => Kind == NoLeadKind.Dfn;
+
     private static readonly string[] s_qfnKinds = ["QFN", "VQFN", "WQFN", "UQFN", "TQFN", "MLF"];
     private static readonly string[] s_dfnKinds = ["DFN", "SON", "VSON", "WSON", "USON", "TDFN", "UDFN"];
 
@@ -286,7 +289,9 @@ public sealed class NoLeadFamily : PackageFamily
         : "Terminals on the left and right of a no-lead body. Draw it with the rows vertical, pin 1 at the top of the left row, numbered down the left and up the right. E is the body across the rows (X), D along them (Y); D2 and E2 the exposed pad.";
 
     /// <inheritdoc/>
-    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    public override IReadOnlyList<DimensionSpec> Dimensions => Kind == NoLeadKind.Qfn ? s_qfnDimensions : s_dfnDimensions;
+
+    private static readonly DimensionSpec[] s_qfnDimensions =
     [
         new("D", "Body length along Y"),
         new("E", "Body width along X"),
@@ -300,16 +305,41 @@ public sealed class NoLeadFamily : PackageFamily
         new("E2", "Exposed pad width along X", Required: false),
     ];
 
+    // A dfn's e, b and L (and pinsPerSide) are required unless package.terminals places the terminals one by one.
+    private static readonly DimensionSpec[] s_dfnDimensions =
+    [
+        .. s_qfnDimensions.Select(d => d.Name is "e" or "b" or "L" ? d with { Description = d.Description + " (required unless package.terminals is given)", Required = false } : d),
+    ];
+
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind == NoLeadKind.Qfn
         ? [QuadReading.Nd, QuadReading.Ne, QuadReading.Omit, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
-        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places", Required: true), QuadReading.Omit, QuadReading.ExposedPadNumber,
+        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber,
            new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds)];
 
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+        if (Kind == NoLeadKind.Dfn)
+        {
+            if (reader.Package.Terminals is { Count: > 0 } placed)
+            {
+                return Placed(reader, placed, d, e, a);
+            }
+
+            foreach (string name in new[] { "e", "b", "L" }.Where(n => !reader.Package.Dims.ContainsKey(n)))
+            {
+                reader.Issues.Error(reader.DimPath(name), $"Missing required dimension {name}: {Dimensions.First(s => s.Name == name).Description}.");
+            }
+
+            if (reader.Package.Params is null || !reader.Package.Params.ContainsKey("pinsPerSide"))
+            {
+                reader.Issues.Error(reader.ParamPath("pinsPerSide"), "Missing required parameter pinsPerSide: terminal places on each side (or give package.terminals).");
+                return null;
+            }
+        }
+
         Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), l = reader.Positive("L");
         foreach (string name in new[] { "D", "E", "b", "L" })
         {
@@ -356,6 +386,128 @@ public sealed class NoLeadFamily : PackageFamily
         return new PackageGeometry(Id, e, d, a.Max, leadRows)
         {
             ExposedPads = QuadReading.ExposedPads(reader, leadRows, e.Nominal, d.Nominal),
+        };
+    }
+
+    /// <summary>The most terminals a dfn may place one by one.</summary>
+    public const int MaxPlacedTerminals = 256;
+
+    /// <summary>
+    /// A dfn whose terminals are placed one by one (package.terminals). Each runs in from the body
+    /// edge of its side, so its tip is at half the body (E across the left and right edges, D across
+    /// the top and bottom) with the body's tolerance, as a uniform row's are. Terminals of one side
+    /// and length share a row; each keeps its own width. The rows are marked placed, so the IPC lands
+    /// keep apart from their neighbours along the side by the gap between the terminals, not a pitch.
+    /// </summary>
+    private PackageGeometry? Placed(PackageReader reader, List<TerminalDefinition> list, Dimension d, Dimension e, Dimension a)
+    {
+        string root = $"{reader.Path}.terminals";
+        foreach (string name in new[] { "e", "b", "L" }.Where(reader.Package.Dims.ContainsKey))
+        {
+            reader.Issues.Error(reader.DimPath(name), $"package.terminals places the terminals: leave out {name} (give each terminal's width and length).");
+        }
+
+        foreach (string name in new[] { "pinsPerSide", "omit" }.Where(n => reader.Package.Params?.ContainsKey(n) == true))
+        {
+            reader.Issues.Error(reader.ParamPath(name), $"package.terminals places the terminals: leave out {name}.");
+        }
+
+        if (list.Count > MaxPlacedTerminals)
+        {
+            reader.Issues.Error(root, $"At most {MaxPlacedTerminals} terminals are supported.");
+            return null;
+        }
+
+        foreach (string name in new[] { "D", "E" })
+        {
+            reader.WantTolerance(name);
+        }
+
+        var numbers = new HashSet<string>(StringComparer.Ordinal);
+        var good = new List<(TerminalDefinition T, string Number, PackageSide Side)>();
+        for (int i = 0; i < list.Count; i++)
+        {
+            TerminalDefinition t = list[i];
+            string path = $"{root}[{i}]";
+            string number = t.Number ?? (i + 1).ToString(CultureInfo.InvariantCulture);
+            PackageSide side = t.Side switch
+            {
+                TerminalSide.Left => PackageSide.Left,
+                TerminalSide.Right => PackageSide.Right,
+                TerminalSide.Top => PackageSide.Top,
+                _ => PackageSide.Bottom,
+            };
+            bool ok = true;
+            foreach ((string name, Dimension size) in new[] { ("width", t.Width), ("length", t.Length) })
+            {
+                if (!(size.Min > 0) || size.Min > size.Nominal + 1e-9 || size.Nominal > size.Max + 1e-9 || size.Max > 1000)
+                {
+                    reader.Issues.Error($"{path}.{name}", $"The terminal's {name} must be greater than zero, with min ≤ nom ≤ max (got {size}).");
+                    ok = false;
+                }
+
+                if (size.GivenMin is null && size.GivenMax is null)
+                {
+                    reader.Issues.Warning($"{path}.{name}", $"The terminal's {name} has no tolerance; the IPC calculation treats it as exact. Give min and max from the drawing where it shows them.");
+                }
+            }
+
+            double along = side is PackageSide.Left or PackageSide.Right ? d.Nominal : e.Nominal;
+            double across = side is PackageSide.Left or PackageSide.Right ? e.Nominal : d.Nominal;
+            if (!double.IsFinite(t.Offset) || Math.Abs(t.Offset) > 1000)
+            {
+                reader.Issues.Error($"{path}.offset", "The terminal's offset must be a finite distance from the body centre.");
+                ok = false;
+            }
+            else if (ok && Math.Abs(t.Offset) + (t.Width.Max / 2) > (along / 2) + 1e-9)
+            {
+                reader.Issues.Error(path, FormattableString.Invariant($"The terminal ({t.Width.Max} wide at {t.Offset}) runs past the end of the {side.ToString().ToLowerInvariant()} edge ({along} long)."));
+                ok = false;
+            }
+
+            if (ok && t.Length.Max >= across - 1e-9)
+            {
+                reader.Issues.Error($"{path}.length", FormattableString.Invariant($"The terminal ({t.Length.Max} long) reaches the opposite edge of the {across} body."));
+                ok = false;
+            }
+
+            if (string.IsNullOrWhiteSpace(number) || !numbers.Add(number))
+            {
+                reader.Issues.Error($"{path}.number", $"Terminal number '{number}' is empty or already used.");
+                ok = false;
+            }
+
+            if (ok)
+            {
+                good.Add((t, number, side));
+            }
+        }
+
+        // Terminals on one edge may not overlap along it.
+        foreach (var edge in good.GroupBy(g => g.Side))
+        {
+            var sorted = edge.OrderBy(g => g.T.Offset).ToList();
+            for (int i = 1; i < sorted.Count; i++)
+            {
+                if (sorted[i].T.Offset - (sorted[i].T.Width.Nominal / 2) < sorted[i - 1].T.Offset + (sorted[i - 1].T.Width.Nominal / 2) - 1e-9)
+                {
+                    reader.Issues.Error(root, $"Terminals {sorted[i - 1].Number} and {sorted[i].Number} overlap along the {edge.Key.ToString().ToLowerInvariant()} edge.");
+                }
+            }
+        }
+
+        if (reader.Failed)
+        {
+            return null;
+        }
+
+        var rows = good.GroupBy(g => (g.Side, g.T.Length))
+            .Select(g => new LeadRow(g.Key.Side, LeadType.SmallOutlineNoLead, (g.Key.Side is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), g.Key.Length,
+                g.First().T.Width, [.. g.Select(x => new Lead(x.Number, x.T.Offset, x.T.Width))]) { Placed = true })
+            .ToList();
+        return new PackageGeometry(Id, e, d, a.Max, rows)
+        {
+            ExposedPads = QuadReading.ExposedPads(reader, rows, e.Nominal, d.Nominal),
         };
     }
 }

@@ -295,15 +295,15 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `A` | yes | Height (maximum) |
 | `A1` | no | Terminal standoff |
 | `A3` | no | Lead frame thickness (for the 3D body) |
-| `e` | yes | Terminal pitch |
-| `b` | yes | Terminal width |
-| `L` | yes | Terminal length, in from the body edge |
+| `e` | no | Terminal pitch (required unless package.terminals is given) |
+| `b` | no | Terminal width (required unless package.terminals is given) |
+| `L` | no | Terminal length, in from the body edge (required unless package.terminals is given) |
 | `D2` | no | Exposed pad length along Y |
 | `E2` | no | Exposed pad width along X |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
-| `pinsPerSide` | integer | yes | Terminal places on each side, including empty places |
+| `pinsPerSide` | integer | no | Terminal places on each side, including empty places (required unless package.terminals is given) |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `kind` | string | no | The package family name, for the 3D model One of: `DFN`, `SON`, `VSON`, `WSON`, `USON`, `TDFN`, `UDFN`. |

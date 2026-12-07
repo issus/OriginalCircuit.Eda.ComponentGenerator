@@ -147,10 +147,12 @@ internal static class LeadedBodies
     }
 
     /// <summary>Whether the template can model the definition (the quad templates have no omitted places).</summary>
-    public static string? Unsupported(PackageDefinition p) =>
-        p.Family is "qfp" or "qfn" or "dfn" or "lga" && IntList(p, "omit").Count > 0
-            ? "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"
-            : null;
+    public static (string Path, string Reason)? Unsupported(PackageDefinition p) => p switch
+    {
+        { Family: "dfn", Terminals.Count: > 0 } => ("package.terminals", "the STEP template places terminals at one size and pitch, not one by one, so the footprints have no 3D body (give body.model for one)"),
+        { Family: "qfp" or "qfn" or "dfn" or "lga" } when IntList(p, "omit").Count > 0 => ("package.params.omit", "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"),
+        _ => null,
+    };
 
     /// <summary>
     /// What the template body leaves out that the footprint has, or null: the STEP library's soic and
