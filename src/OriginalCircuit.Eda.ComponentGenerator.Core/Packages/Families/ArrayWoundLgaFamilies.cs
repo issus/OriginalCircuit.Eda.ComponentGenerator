@@ -217,6 +217,9 @@ public sealed class WoundInductorFamily : PackageFamily
 public sealed class LgaFamily : PackageFamily
 {
     /// <inheritdoc/>
+    public override bool TakesExposedPads => true;
+
+    /// <inheritdoc/>
     public override string Id => "lga";
 
     /// <inheritdoc/>
@@ -296,11 +299,10 @@ public sealed class LgaFamily : PackageFamily
         // IPC-7351 (2005) has no LGA table; lands wholly under the body are Table 3-8 (bottom only).
         var leadRows = rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, LeadType.BottomOnly,
             DimensionMath.Difference((r.Key is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), inset), l, b, r.Value)).ToList();
-        int count = leadRows.Sum(r => r.Leads.Count);
         return new PackageGeometry(Id, e, d, a.Max, leadRows)
         {
             Standoff = 0,
-            ExposedPads = QuadReading.ExposedPads(reader, count, e.Nominal, d.Nominal),
+            ExposedPads = QuadReading.ExposedPads(reader, leadRows, e.Nominal, d.Nominal),
         };
     }
 }

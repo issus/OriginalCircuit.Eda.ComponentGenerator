@@ -162,6 +162,69 @@
             "null"
           ]
         },
+        "exposedPads": {
+          "description": "The exposed pads, for a package with more than one or one off the body centre (power MOSFET DFNs: an off-centre drain pad and a smaller source pad). Use in place of D2 and E2, in the families that take an exposed pad. Each pad is placed in IPC zero orientation from the body centre.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "description": "Its pad number (default: numbered on from the last lead, in list order). A letter designator (D, S) is given through package.pinout, keyed by this number.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "width": {
+                "description": "Its size along X (E2), with tolerances.",
+                "$ref": "#/$defs/dimension"
+              },
+              "height": {
+                "description": "Its size along Y (D2), with tolerances.",
+                "$ref": "#/$defs/dimension"
+              },
+              "x": {
+                "description": "Its centre's X offset from the body centre.",
+                "type": "number"
+              },
+              "y": {
+                "description": "Its centre's Y offset from the body centre.",
+                "type": "number"
+              },
+              "chamfer": {
+                "description": "The size of a 45° chamfer on one corner (a pin-1 index on the pad), for the 3D body; the lands stay rectangular.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "chamferCorner": {
+                "description": "The chamfered corner (default top-left, pin 1's).",
+                "enum": [
+                  "top-left",
+                  "top-right",
+                  "bottom-left",
+                  "bottom-right",
+                  null
+                ]
+              },
+              "joins": {
+                "description": "The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. They must end up with the pad's designator (through package.pinout).",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "body": {
           "description": "The 3D body's appearance overrides.",
           "type": [

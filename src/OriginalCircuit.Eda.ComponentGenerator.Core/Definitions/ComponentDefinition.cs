@@ -132,9 +132,77 @@ public sealed class PackageDefinition
     [Description("Family parameters that are not dimensions (pin counts, lead form, kind, omitted pins).")]
     public Dictionary<string, JsonElement>? Params { get; set; }
 
+    /// <summary>
+    /// The exposed pads, for a package with more than one, or one off the body centre (power
+    /// MOSFET DFNs: an off-centre drain pad and a smaller source pad). In place of D2 and E2, for
+    /// the families that take an exposed pad.
+    /// </summary>
+    [Description("The exposed pads, for a package with more than one or one off the body centre (power MOSFET DFNs: an off-centre drain pad and a smaller source pad). Use in place of D2 and E2, in the families that take an exposed pad. Each pad is placed in IPC zero orientation from the body centre.")]
+    public List<ExposedPadDefinition>? ExposedPads { get; set; }
+
     /// <summary>The 3D body's appearance overrides.</summary>
     [Description("The 3D body's appearance overrides.")]
     public BodyOptions? Body { get; set; }
+}
+
+/// <summary>One exposed pad of a package, in IPC zero orientation from the body centre.</summary>
+public sealed class ExposedPadDefinition
+{
+    /// <summary>Its pad number (default: numbered on from the last lead, in list order).</summary>
+    [Description("Its pad number (default: numbered on from the last lead, in list order). A letter designator (D, S) is given through package.pinout, keyed by this number.")]
+    public string? Number { get; set; }
+
+    /// <summary>Its size along X (E2), with tolerances.</summary>
+    [Description("Its size along X (E2), with tolerances.")]
+    public Dimension Width { get; set; }
+
+    /// <summary>Its size along Y (D2), with tolerances.</summary>
+    [Description("Its size along Y (D2), with tolerances.")]
+    public Dimension Height { get; set; }
+
+    /// <summary>Its centre's X offset from the body centre.</summary>
+    [Description("Its centre's X offset from the body centre.")]
+    public double X { get; set; }
+
+    /// <summary>Its centre's Y offset from the body centre.</summary>
+    [Description("Its centre's Y offset from the body centre.")]
+    public double Y { get; set; }
+
+    /// <summary>The size of a 45° chamfer on one corner (a pin-1 index on the pad), for the 3D body.</summary>
+    [Description("The size of a 45° chamfer on one corner (a pin-1 index on the pad), for the 3D body; the lands stay rectangular.")]
+    public double? Chamfer { get; set; }
+
+    /// <summary>The chamfered corner (default top-left, pin 1's).</summary>
+    [Description("The chamfered corner (default top-left, pin 1's).")]
+    public PadCorner? ChamferCorner { get; set; }
+
+    /// <summary>
+    /// The lead positions the pad is one piece with (a drain paddle that runs out to leads 5–8):
+    /// their lands are run in to meet the pad's land instead of keeping clear of it.
+    /// </summary>
+    [Description("The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. They must end up with the pad's designator (through package.pinout).")]
+    public List<string>? Joins { get; set; }
+}
+
+/// <summary>A corner of a pad in IPC zero orientation.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PadCorner>))]
+public enum PadCorner
+{
+    /// <summary>Top left (pin 1's corner).</summary>
+    [JsonStringEnumMemberName("top-left")]
+    TopLeft,
+
+    /// <summary>Top right.</summary>
+    [JsonStringEnumMemberName("top-right")]
+    TopRight,
+
+    /// <summary>Bottom left.</summary>
+    [JsonStringEnumMemberName("bottom-left")]
+    BottomLeft,
+
+    /// <summary>Bottom right.</summary>
+    [JsonStringEnumMemberName("bottom-right")]
+    BottomRight,
 }
 
 /// <summary>Overrides for how the 3D body looks.</summary>

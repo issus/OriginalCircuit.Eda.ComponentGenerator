@@ -72,6 +72,9 @@ public abstract class PackageFamily
     /// </summary>
     public virtual string? ManufacturerOnly => null;
 
+    /// <summary>Whether the family takes exposed pads (D2 and E2, or the package's exposedPads list).</summary>
+    public virtual bool TakesExposedPads => false;
+
     /// <summary>
     /// Reads the package and builds its geometry. Problems are reported to the reader's issue
     /// list; the result is null when an error makes the geometry impossible.
@@ -83,6 +86,11 @@ public abstract class PackageFamily
         var reader = new PackageReader(this, package, issues, path);
         int before = issues.All.Count(i => i.Severity == IssueSeverity.Error);
         reader.CheckUnknownKeys();
+        if (package.ExposedPads is { Count: > 0 } && !TakesExposedPads)
+        {
+            issues.Error($"{path}.exposedPads", $"The {Id} family has no exposed pads.");
+        }
+
         PackageGeometry? geometry = Build(reader);
         if (geometry is not null && ManufacturerOnly is string reason)
         {

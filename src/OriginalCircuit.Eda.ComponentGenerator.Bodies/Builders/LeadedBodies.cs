@@ -36,7 +36,7 @@ internal static class LeadedBodies
         Kind = Str(p, "kind") ?? "QFP",
         D = D(p, "D"), D1 = D(p, "D1"), E = D(p, "E"), E1 = D(p, "E1"), A = D(p, "A"), A1 = Opt(p, "A1"),
         Pitch = D(p, "e"), LeadWidth = D(p, "b"), LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.15, "typical QFP lead frame"), L = D(p, "L"),
-        ND = Int(p, "nd"), NE = Int(p, "ne"), D2 = Opt(p, "D2"), E2 = Opt(p, "E2"),
+        ND = Int(p, "nd"), NE = Int(p, "ne"), D2 = PadD2(p), E2 = PadE2(p),
     };
 
     public static PackageTemplate NoLead(PackageDefinition p, string name, Palette palette)
@@ -49,7 +49,7 @@ internal static class LeadedBodies
             D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"), A3 = Opt(p, "A3"),
             Pitch = D(p, "e"), LeadWidth = D(p, "b"), L = D(p, "L"),
             ND = qfn ? Int(p, "nd") : Int(p, "pinsPerSide"), NE = qfn ? Int(p, "ne") : 0,
-            D2 = Opt(p, "D2"), E2 = Opt(p, "E2"),
+            D2 = PadD2(p), E2 = PadE2(p), PadChamfer = PadChamfer(p),
         };
     }
 
@@ -128,7 +128,7 @@ internal static class LeadedBodies
         Name = name,
         D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), Pitch = D(p, "e"),
         ND = Int(p, "nd"), NE = Int(p, "ne"), LeadWidth = D(p, "b"), L = D(p, "L"), EdgeInset = Opt(p, "L1"),
-        D2 = Opt(p, "D2"), E2 = Opt(p, "E2"),
+        D2 = PadD2(p), E2 = PadE2(p),
     };
 
     /// <summary>A ceramic crystal or oscillator: the template takes the drawing's top view and builds it in IPC zero orientation, as the family describes it.</summary>
@@ -156,10 +156,29 @@ internal static class LeadedBodies
     /// What the template body leaves out that the footprint has, or null: the STEP library's soic and
     /// sop templates have no exposed pad yet, so the body of a PowerPAD part shows a plain underside.
     /// </summary>
-    public static string? Missing(PackageDefinition p) =>
-        p.Family is "soic" or "sop" && p.Dims.ContainsKey("D2")
-            ? "the body has no exposed pad on its underside: the STEP library's soic and sop templates don't model one yet (the footprints have it)"
-            : null;
+    public static string? Missing(PackageDefinition p) => p switch
+    {
+        { Family: "soic" or "sop" } when p.Dims.ContainsKey("D2") || p.ExposedPads is { Count: > 0 } =>
+            "the body has no exposed pad on its underside: the STEP library's soic and sop templates don't model one yet (the footprints have it)",
+        { ExposedPads.Count: > 0 } when Centred(p) is null =>
+            "the body has no exposed pads on its underside: the STEP template draws one centred pad (D2 × E2), not off-centre, joined or several pads (the footprints have them)",
+        _ => null,
+    };
+
+    /// <summary>
+    /// The one exposed pad of a package's exposedPads list when the templates can draw it as D2 × E2:
+    /// centred and joined to no leads. Null if there is no list, or it has pads they can't draw.
+    /// </summary>
+    internal static ExposedPadDefinition? Centred(PackageDefinition p) =>
+        p.ExposedPads is [ExposedPadDefinition only] && only.X == 0 && only.Y == 0 && only.Joins is null or { Count: 0 } ? only : null;
+
+    private static StepDim? PadD2(PackageDefinition p) => Opt(p, "D2") ?? (Centred(p) is { } c ? BodyGenerator.ToDim(c.Height) : null);
+
+    private static StepDim? PadE2(PackageDefinition p) => Opt(p, "E2") ?? (Centred(p) is { } c ? BodyGenerator.ToDim(c.Width) : null);
+
+    /// <summary>The template's pad chamfer: it chamfers pin 1's corner only.</summary>
+    private static StepDim? PadChamfer(PackageDefinition p) =>
+        Centred(p) is { Chamfer: double c, ChamferCorner: null or PadCorner.TopLeft } ? new StepDim(c) : null;
 
     private static DualRowPackage Dual(DualRowPackage t, PackageDefinition p, string name, double c) => Common(t with
     {

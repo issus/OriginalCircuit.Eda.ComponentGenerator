@@ -90,19 +90,89 @@ public static class LandPatterns
         }
 
         var paste = new List<FootprintGraphic>();
+        var exposed = new List<Pad>();
         foreach (ExposedPad ep in package.ExposedPads)
         {
-            (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, pads, style);
+            // An exposed pad keeps clear of the lead lands and of the exposed pads before it, but
+            // not of the leads it is one piece with.
+            var joined = ep.Joins.ToHashSet(StringComparer.Ordinal);
+            (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, [.. pads.Where(p => !joined.Contains(p.Designator)), .. exposed], style);
             if (issues is not null && (Math.Abs(pad.Width - ep.Width.Nominal) > 1e-6 || Math.Abs(pad.Height - ep.Height.Nominal) > 1e-6))
             {
-                issues.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad land reduced from {ep.Width.Nominal} x {ep.Height.Nominal} to {pad.Width} x {pad.Height} to keep {style.MinExposedPadSpacing} mm from the lead lands."));
+                issues.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator} land reduced from {ep.Width.Nominal} x {ep.Height.Nominal} to {pad.Width} x {pad.Height} to keep {style.MinExposedPadSpacing} mm from the other lands."));
             }
 
-            pads.Add(pad);
+            var met = new List<string>();
+            for (int i = 0; i < pads.Count; i++)
+            {
+                if (!joined.Contains(pads[i].Designator))
+                {
+                    continue;
+                }
+
+                if (JoinedLand(pads[i], pad) is Pad run)
+                {
+                    pads[i] = run;
+                    met.Add(run.Designator);
+                }
+                else
+                {
+                    issues?.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: lead {pads[i].Designator}'s land does not face exposed pad {ep.Designator}'s land, so it is not joined to it: check the pad's position and joins."));
+                }
+            }
+
+            if (met.Count > 0)
+            {
+                issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: the lands of leads {string.Join(", ", met)} run in to join exposed pad {ep.Designator}."));
+            }
+
+            exposed.Add(pad);
             paste.AddRange(apertures);
         }
 
+        pads.AddRange(exposed);
         return new LandPattern(pads, paste);
+    }
+
+    /// <summary>How far a joined lead land runs into its exposed pad's land, so the two are one piece of copper.</summary>
+    private const double JoinOverlap = 0.05;
+
+    /// <summary>
+    /// A lead land run in, along its lead, until it overlaps the exposed pad's land it is one piece
+    /// with; null if the land does not face the pad (they don't overlap across the lead).
+    /// </summary>
+    private static Pad? JoinedLand(Pad lead, Pad exposed)
+    {
+        Rect2 l = lead.Bounds, e = exposed.Bounds;
+        bool alongX = Math.Abs(lead.Centre.X - e.Centre.X) > e.Width / 2 && lead.Width >= lead.Height;
+        bool alongY = !alongX && Math.Abs(lead.Centre.Y - e.Centre.Y) > e.Height / 2;
+        Rect2 run;
+        if (alongX && l.Max.Y > e.Min.Y + 1e-9 && l.Min.Y < e.Max.Y - 1e-9)
+        {
+            double overlap = Math.Min(JoinOverlap, e.Width / 2);
+            run = lead.Centre.X < e.Centre.X
+                ? l with { Max = l.Max with { X = Math.Max(l.Max.X, e.Min.X + overlap) } }
+                : l with { Min = l.Min with { X = Math.Min(l.Min.X, e.Max.X - overlap) } };
+        }
+        else if (alongY && l.Max.X > e.Min.X + 1e-9 && l.Min.X < e.Max.X - 1e-9)
+        {
+            double overlap = Math.Min(JoinOverlap, e.Height / 2);
+            run = lead.Centre.Y < e.Centre.Y
+                ? l with { Max = l.Max with { Y = Math.Max(l.Max.Y, e.Min.Y + overlap) } }
+                : l with { Min = l.Min with { Y = Math.Min(l.Min.Y, e.Max.Y - overlap) } };
+        }
+        else
+        {
+            return null;
+        }
+
+        return lead with
+        {
+            Centre = new Vec2(Snap.Clean(run.Centre.X), Snap.Clean(run.Centre.Y)),
+            Width = Snap.Clean(run.Width),
+            Height = Snap.Clean(run.Height),
+            Rotation = 0,
+        };
     }
 
     /// <summary>

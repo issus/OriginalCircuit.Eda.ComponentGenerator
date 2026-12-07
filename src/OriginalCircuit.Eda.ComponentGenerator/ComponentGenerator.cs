@@ -387,6 +387,24 @@ public sealed class ComponentGenerator
             report.AddRange(r.Notes);
         }
 
+        // A lead joined to an exposed pad is one piece of copper with it, so it must carry the
+        // pad's designator: different designators would be a short in Altium.
+        int joinErrors = issues.All.Count(i => i.Severity == IssueSeverity.Error);
+        for (int i = 0; i < geometry.ExposedPads.Count; i++)
+        {
+            ExposedPad ep = geometry.ExposedPads[i];
+            string Named(string position) => package.Pinout?.GetValueOrDefault(position)?.Trim() ?? position;
+            foreach (string lead in ep.Joins.Where(l => Named(l) != Named(ep.Designator)))
+            {
+                issues.Error($"package.exposedPads[{i}].joins", $"Lead {lead} ({Named(lead)}) is joined to exposed pad {ep.Designator} ({Named(ep.Designator)}): name them alike through package.pinout (e.g. both D), or they short.");
+            }
+        }
+
+        if (issues.All.Count(i => i.Severity == IssueSeverity.Error) > joinErrors)
+        {
+            return null;
+        }
+
         if (package.Pinout is { Count: > 0 } pinout)
         {
             if (!ApplyPinout(pinout, footprints, issues))

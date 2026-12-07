@@ -99,7 +99,7 @@ public static class BodyGenerator
 
     /// <summary>The exposed pad number the definition gives, which may differ from the template's (one more than the last lead).</summary>
     private static string? ExposedPadNumber(PackageDefinition package) =>
-        package.Params is not null && package.Params.TryGetValue("exposedPadNumber", out System.Text.Json.JsonElement e) && e.ValueKind == System.Text.Json.JsonValueKind.String ? e.GetString() : null;
+        (package.Params is not null && package.Params.TryGetValue("exposedPadNumber", out System.Text.Json.JsonElement e) && e.ValueKind == System.Text.Json.JsonValueKind.String ? e.GetString() : null) ?? LeadedBodies.Centred(package)?.Number;
 
     /// <summary>Converts a definition dimension to a STEP template dimension.</summary>
     public static StepDim ToDim(Dimension d) =>

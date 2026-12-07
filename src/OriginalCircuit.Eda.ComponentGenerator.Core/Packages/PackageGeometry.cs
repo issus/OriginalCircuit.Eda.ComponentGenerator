@@ -129,7 +129,17 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
 /// <param name="Centre">Its centre.</param>
 /// <param name="Width">Its X size (E2).</param>
 /// <param name="Height">Its Y size (D2).</param>
-public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width, Dimension Height);
+public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width, Dimension Height)
+{
+    /// <summary>The lead designators the pad is one piece with: their lands run in to meet its land.</summary>
+    public IReadOnlyList<string> Joins { get; init; } = [];
+
+    /// <summary>The size of a 45° chamfer on one corner (0 for none), for the 3D body.</summary>
+    public double Chamfer { get; init; }
+
+    /// <summary>The chamfered corner.</summary>
+    public PadCorner ChamferCorner { get; init; }
+}
 
 /// <summary>A terminal placed at a point rather than in a lead row: a ball, a through-hole pin or a connector contact.</summary>
 /// <param name="Designator">Its pin number or name ("1", "A1", "AB12").</param>

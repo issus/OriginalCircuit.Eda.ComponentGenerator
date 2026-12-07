@@ -39,10 +39,34 @@ internal static class QuadReading
         return omit;
     }
 
-    /// <summary>The exposed pad, if D2 and E2 are given; an error if only one is.</summary>
-    public static IReadOnlyList<ExposedPad> ExposedPads(PackageReader reader, int leadCount, double bodyX, double bodyY)
+    /// <summary>The most exposed pads a package may list.</summary>
+    public const int MaxExposedPads = 64;
+
+    /// <summary>
+    /// The exposed pads: the <c>exposedPads</c> list if the package gives one, or the centred pad
+    /// D2 × E2 (an error if only one of them is given), numbered after the leads.
+    /// </summary>
+    public static IReadOnlyList<ExposedPad> ExposedPads(PackageReader reader, IReadOnlyList<LeadRow> rows, double bodyX, double bodyY)
     {
         Dimension? d2 = reader.OptionalDim("D2"), e2 = reader.OptionalDim("E2");
+        var leads = rows.SelectMany(r => r.Leads.Select(l => l.Designator)).ToList();
+        if (reader.Package.ExposedPads is { Count: > 0 } list)
+        {
+            if (d2 is not null || e2 is not null)
+            {
+                reader.Issues.Error(reader.DimPath(d2 is not null ? "D2" : "E2"), "Give the exposed pads either as D2 and E2 or as exposedPads, not both.");
+                return [];
+            }
+
+            if (reader.String("exposedPadNumber") is not null)
+            {
+                reader.Issues.Error(reader.ParamPath("exposedPadNumber"), "exposedPadNumber numbers the D2 × E2 pad: give each pad's number in exposedPads.");
+                return [];
+            }
+
+            return Listed(reader, list, leads, bodyX, bodyY);
+        }
+
         if (d2 is null && e2 is null)
         {
             return [];
@@ -60,8 +84,82 @@ internal static class QuadReading
             return [];
         }
 
-        string number = reader.String("exposedPadNumber") ?? (leadCount + 1).ToString(CultureInfo.InvariantCulture);
+        string number = reader.String("exposedPadNumber") ?? (leads.Count + 1).ToString(CultureInfo.InvariantCulture);
         return [new ExposedPad(number, Vec2.Zero, e2.Value, d2.Value)];
+    }
+
+    /// <summary>The pads of an <c>exposedPads</c> list, each checked to lie within the body.</summary>
+    private static List<ExposedPad> Listed(PackageReader reader, List<ExposedPadDefinition> list, List<string> leads, double bodyX, double bodyY)
+    {
+        var pads = new List<ExposedPad>();
+        string root = $"{reader.Path}.exposedPads";
+        if (list.Count > MaxExposedPads)
+        {
+            reader.Issues.Error(root, $"At most {MaxExposedPads} exposed pads are supported.");
+            return pads;
+        }
+
+        var taken = leads.ToHashSet(StringComparer.Ordinal);
+        for (int i = 0; i < list.Count; i++)
+        {
+            ExposedPadDefinition p = list[i];
+            string path = $"{root}[{i}]";
+            string number = p.Number ?? (leads.Count + 1 + i).ToString(CultureInfo.InvariantCulture);
+            bool ok = true;
+            foreach ((string name, Dimension size) in new[] { ("width", p.Width), ("height", p.Height) })
+            {
+                if (!(size.Min > 0) || size.Min > size.Nominal + 1e-9 || size.Nominal > size.Max + 1e-9 || size.Max > 1000)
+                {
+                    reader.Issues.Error($"{path}.{name}", $"The pad's {name} must be greater than zero, with min ≤ nom ≤ max (got {size}).");
+                    ok = false;
+                }
+            }
+
+            if (!double.IsFinite(p.X) || !double.IsFinite(p.Y) || Math.Abs(p.X) > 1000 || Math.Abs(p.Y) > 1000)
+            {
+                reader.Issues.Error(path, "The pad's centre (x, y) must be a finite offset from the body centre.");
+                ok = false;
+            }
+            else if (ok && (Math.Abs(p.X) + (p.Width.Max / 2) > (bodyX / 2) + 1e-9 || Math.Abs(p.Y) + (p.Height.Max / 2) > (bodyY / 2) + 1e-9))
+            {
+                reader.Issues.Error(path, FormattableString.Invariant($"The pad ({p.Width.Max} x {p.Height.Max} at {p.X}, {p.Y}) must lie within the {bodyX} x {bodyY} body."));
+                ok = false;
+            }
+
+            if (string.IsNullOrWhiteSpace(number) || !taken.Add(number))
+            {
+                reader.Issues.Error($"{path}.number", $"Pad number '{number}' is empty or already used by a lead or another exposed pad.");
+                ok = false;
+            }
+
+            if (p.Chamfer is double c && (!double.IsFinite(c) || c <= 0 || (ok && c >= Math.Min(p.Width.Min, p.Height.Min) / 2)))
+            {
+                reader.Issues.Error($"{path}.chamfer", "The chamfer must be greater than zero and less than half the pad's smaller side.");
+                ok = false;
+            }
+
+            var joins = p.Joins ?? [];
+            for (int j = 0; j < joins.Count; j++)
+            {
+                if (!leads.Contains(joins[j], StringComparer.Ordinal))
+                {
+                    reader.Issues.Error($"{path}.joins[{j}]", $"The package has no lead '{joins[j]}' for the pad to join.");
+                    ok = false;
+                }
+            }
+
+            if (ok)
+            {
+                pads.Add(new ExposedPad(number, new Vec2(p.X, p.Y), p.Width, p.Height)
+                {
+                    Joins = [.. joins.Distinct(StringComparer.Ordinal)],
+                    Chamfer = p.Chamfer ?? 0,
+                    ChamferCorner = p.ChamferCorner ?? PadCorner.TopLeft,
+                });
+            }
+        }
+
+        return pads;
     }
 }
 
@@ -72,6 +170,9 @@ internal static class QuadReading
 /// </summary>
 public sealed class QfpFamily : PackageFamily
 {
+    /// <inheritdoc/>
+    public override bool TakesExposedPads => true;
+
     private static readonly string[] s_kinds = ["QFP", "LQFP", "TQFP", "MQFP", "VQFP", "HTQFP"];
 
     /// <inheritdoc/>
@@ -136,11 +237,10 @@ public sealed class QfpFamily : PackageFamily
         var leadRows = rows.OrderBy(r => r.Key).Select(r => r.Key is PackageSide.Left or PackageSide.Right
             ? new LeadRow(r.Key, LeadType.GullWing, e.Scale(0.5), l, b, r.Value)
             : new LeadRow(r.Key, LeadType.GullWing, d.Scale(0.5), l, b, r.Value)).ToList();
-        int count = leadRows.Sum(r => r.Leads.Count);
         return new PackageGeometry(Id, e1, d1, a.Max, leadRows)
         {
             Standoff = a1.Nominal,
-            ExposedPads = QuadReading.ExposedPads(reader, count, e1.Nominal, d1.Nominal),
+            ExposedPads = QuadReading.ExposedPads(reader, leadRows, e1.Nominal, d1.Nominal),
         };
     }
 }
@@ -162,6 +262,9 @@ public enum NoLeadKind
 /// </summary>
 public sealed class NoLeadFamily : PackageFamily
 {
+    /// <inheritdoc/>
+    public override bool TakesExposedPads => true;
+
     private static readonly string[] s_qfnKinds = ["QFN", "VQFN", "WQFN", "UQFN", "TQFN", "MLF"];
     private static readonly string[] s_dfnKinds = ["DFN", "SON", "VSON", "WSON", "USON", "TDFN", "UDFN"];
 
@@ -250,10 +353,9 @@ public sealed class NoLeadFamily : PackageFamily
         LeadType type = Kind == NoLeadKind.Qfn ? LeadType.FlatNoLead : LeadType.SmallOutlineNoLead;
         var leadRows = rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, type,
             (r.Key is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), l, b, r.Value)).ToList();
-        int count = leadRows.Sum(r => r.Leads.Count);
         return new PackageGeometry(Id, e, d, a.Max, leadRows)
         {
-            ExposedPads = QuadReading.ExposedPads(reader, count, e.Nominal, d.Nominal),
+            ExposedPads = QuadReading.ExposedPads(reader, leadRows, e.Nominal, d.Nominal),
         };
     }
 }

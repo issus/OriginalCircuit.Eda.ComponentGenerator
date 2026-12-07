@@ -25,6 +25,9 @@ public enum DualRowKind
 /// </summary>
 public sealed class DualRowFamily : PackageFamily
 {
+    /// <inheritdoc/>
+    public override bool TakesExposedPads => Kind is DualRowKind.Soic or DualRowKind.Sop;
+
     private static readonly string[] s_sopKinds = ["SOP", "SSOP", "TSSOP", "MSOP", "TSOP"];
     private static readonly string[] s_sotKinds = ["SOT-23", "SC-70", "SC-88", "SOT-26", "SOT-363", "TSOT-23"];
     private static readonly string[] s_flatKinds = ["SOT-563", "SOT-666", "SOT-723", "SOT-23F", "SC-89", "SOT-FL"];
@@ -147,7 +150,7 @@ public sealed class DualRowFamily : PackageFamily
         Dimension tip = e.Scale(0.5);
         var leadRows = rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, type, tip, l, b, r.Value)).ToList();
         IReadOnlyList<ExposedPad> pads = Kind is DualRowKind.Soic or DualRowKind.Sop
-            ? QuadReading.ExposedPads(reader, leadRows.Sum(r => r.Leads.Count), e1.Nominal, d.Nominal)
+            ? QuadReading.ExposedPads(reader, leadRows, e1.Nominal, d.Nominal)
             : [];
 
         return new PackageGeometry(Id, e1, d, a.Max, leadRows) { Standoff = a1.Nominal, ExposedPads = pads };

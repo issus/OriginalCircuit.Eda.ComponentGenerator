@@ -244,6 +244,36 @@ windowpane stencil covering half its area.
 The `soic` and `sop` 3D bodies don't show the pad yet (the STEP templates don't model one), and
 the report says so.
 
+A package with several exposed pads, or one off the body centre, lists them in `exposedPads`
+instead of `D2` and `E2`. Power MOSFET DFNs are the usual case: an off-centre drain pad, often
+with a pin-1 chamfer, and a smaller source pad. Each entry gives:
+
+| Field | Meaning |
+|---|---|
+| `width`, `height` | The pad's size along X (E2) and Y (D2), as dimensions with tolerances. |
+| `x`, `y` | Its centre's offset from the body centre (default 0). |
+| `number` | Its pad number (default: numbered on from the last lead, in list order). Name it by letter through `pinout`. |
+| `chamfer`, `chamferCorner` | A 45° chamfer on one corner (default `top-left`), for the 3D body. The lands stay rectangular. |
+| `joins` | Lead positions the pad is one piece with, such as a drain paddle that runs out to leads 5–8. |
+
+```json
+"pinout": { "1": "D", "2": "D", "3": "G", "4": "S", "5": "D", "6": "D", "7": "D", "8": "S" },
+"exposedPads": [
+  { "width": { "nom": 1.20, "tol": 0.05 }, "height": { "nom": 1.00, "tol": 0.05 }, "y": 0.28, "chamfer": 0.15 },
+  { "width": { "nom": 0.785, "tol": 0.05 }, "height": { "nom": 0.23, "tol": 0.05 }, "y": -0.735 }
+]
+```
+
+Each pad's land stays 0.2 mm from the lead lands and from the exposed pads listed before it, so a
+later pad gives way to an earlier one. A joined lead's land isn't kept clear: it runs in along
+its lead until it overlaps the pad's land by 0.05 mm, so they are one piece of copper. A joined
+lead must have the pad's designator, usually a letter given to both through `pinout`.
+Otherwise the two are refused, because they would short.
+
+The 3D body draws a single centred pad from the list, chamfer included, as it draws `D2` and
+`E2`. It can't draw off-centre, joined or several pads yet, so the body leaves them out and the
+report says so.
+
 ### Pads named by letters
 
 Discretes can name their pads by letter: G, D and S on a MOSFET, B, C and E on a transistor, A
