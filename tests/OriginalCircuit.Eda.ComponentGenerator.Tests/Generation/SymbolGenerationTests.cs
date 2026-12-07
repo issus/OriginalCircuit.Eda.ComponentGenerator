@@ -59,10 +59,10 @@ public class SymbolGenerationTests
         byte[] library = await FootprintLibraryAsync();
         var generator = new ComponentGenerator();
 
-        GenerationResult ok = await generator.GenerateAsync(SymbolOnly(5, "TI SOT-23-5 DBV0005A - IPC N"), new GenerationInputs { FootprintLibrary = library });
+        GenerationResult ok = await generator.GenerateAsync(SymbolOnly(5, "TI SOT-23-5 DBV0005A-N"), new GenerationInputs { FootprintLibrary = library });
         Assert.True(ok.Success, string.Join("\n", ok.Issues));
 
-        GenerationResult extraPin = await generator.GenerateAsync(SymbolOnly(6, "TI SOT-23-5 DBV0005A - IPC N"), new GenerationInputs { FootprintLibrary = library });
+        GenerationResult extraPin = await generator.GenerateAsync(SymbolOnly(6, "TI SOT-23-5 DBV0005A-N"), new GenerationInputs { FootprintLibrary = library });
         Assert.Contains(extraPin.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "pins" && i.Message.Contains("no pad for pin 6", StringComparison.Ordinal));
 
         GenerationResult missing = await generator.GenerateAsync(SymbolOnly(5, "NOPE"), new GenerationInputs { FootprintLibrary = library });

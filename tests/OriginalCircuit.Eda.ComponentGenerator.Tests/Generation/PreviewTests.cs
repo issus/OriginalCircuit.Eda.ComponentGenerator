@@ -17,7 +17,7 @@ public class PreviewTests
     {
         IReadOnlyList<PreviewImage> images = await PreviewAsync("ti-tlv75533p-dbv.json");
         Assert.Single(images, i => i.Kind == PreviewKind.Symbol);
-        Assert.Equal(["TI SOT-23-5 DBV0005A - IPC L", "TI SOT-23-5 DBV0005A - IPC N", "TI SOT-23-5 DBV0005A - IPC M"], images.Where(i => i.Kind == PreviewKind.Footprint).Select(i => i.Name));
+        Assert.Equal(["TI SOT-23-5 DBV0005A-L", "TI SOT-23-5 DBV0005A-N", "TI SOT-23-5 DBV0005A-M"], images.Where(i => i.Kind == PreviewKind.Footprint).Select(i => i.Name));
         foreach (PreviewImage svg in images.Where(i => i.MediaType == "image/svg+xml"))
         {
             using var stream = new MemoryStream(svg.Content);

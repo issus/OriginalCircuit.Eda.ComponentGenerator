@@ -9,6 +9,6 @@ component AllPinCount=5 AreaColor=11599871 Color=128 Comment="=Part Number" Comp
   rectangle Color=128 Corner1=(-10.16,-12.7) Corner2=(10.16,2.54) FillColor=11599871 IsFilled=True IsNotAccessible=True LineWidth=Smallest OwnerPartId=1
   parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 IsReadOnly=True IsVisible=True Justification=BottomLeft Location=(-10.16,3.81) Name=Designator NameIsReadOnly=True OwnerPartId=-1 ReadOnlyState=Name Value=IC?
   parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 Justification=BottomLeft Location=(-10.16,-16.51) Name=Comment OwnerPartId=-1 ReadOnlyState=None Value="=Part Number"
-  implementation IndexInSheet=-1 ModelName="TI SOT-23-5 DBV0005A - IPC L" ModelType=PCBLIB OwnerIndex=9
-  implementation IndexInSheet=-1 IsCurrent=True ModelName="TI SOT-23-5 DBV0005A - IPC N" ModelType=PCBLIB OwnerIndex=9
-  implementation IndexInSheet=-1 ModelName="TI SOT-23-5 DBV0005A - IPC M" ModelType=PCBLIB OwnerIndex=9
+  implementation IndexInSheet=-1 ModelName="TI SOT-23-5 DBV0005A-L" ModelType=PCBLIB OwnerIndex=9
+  implementation IndexInSheet=-1 IsCurrent=True ModelName="TI SOT-23-5 DBV0005A-N" ModelType=PCBLIB OwnerIndex=9
+  implementation IndexInSheet=-1 ModelName="TI SOT-23-5 DBV0005A-M" ModelType=PCBLIB OwnerIndex=9

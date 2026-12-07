@@ -7,6 +7,12 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Profile;
 /// <summary>Builds library item and file names from a definition and the profile's naming templates.</summary>
 public static class Names
 {
+    /// <summary>
+    /// The longest footprint name Altium keeps: each footprint is stored under its name, and a
+    /// compound file storage name holds at most 31 characters.
+    /// </summary>
+    public const int MaxFootprintNameLength = 31;
+
     /// <summary>The manufacturer as names write it ("Texas Instruments" → "TI"; others upper-cased).</summary>
     public static string? Manufacturer(string? manufacturer, NamingStyle naming)
     {

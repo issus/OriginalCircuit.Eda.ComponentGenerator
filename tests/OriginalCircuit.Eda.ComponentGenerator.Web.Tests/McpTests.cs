@@ -77,7 +77,7 @@ public sealed class McpTests : IClassFixture<WebFactory>
         await using McpClient client = await ConnectAsync();
         CallToolResult result = await client.CallToolAsync("preview_component", Definition("ti-tlv75533p-dbv.json"));
         Assert.NotEqual(true, result.IsError);
-        Assert.Contains("Footprint TI SOT-23-5 DBV0005A - IPC N", Text(result), StringComparison.Ordinal);
+        Assert.Contains("Footprint TI SOT-23-5 DBV0005A-N", Text(result), StringComparison.Ordinal);
         Assert.Contains("<svg", Text(result), StringComparison.Ordinal);
         ImageContentBlock image = Assert.Single(result.Content.OfType<ImageContentBlock>());
         Assert.Equal("image/png", image.MimeType);
@@ -113,7 +113,7 @@ public sealed class McpTests : IClassFixture<WebFactory>
         await using McpClient client = await ConnectAsync();
         CallToolResult bad = await client.CallToolAsync("generate_component", new Dictionary<string, object?>
         {
-            ["definition"] = JsonDocument.Parse(Repo.SymbolOnly("TI SOT-23-5 DBV0005A - IPC N", extraPin: true)).RootElement,
+            ["definition"] = JsonDocument.Parse(Repo.SymbolOnly("TI SOT-23-5 DBV0005A-N", extraPin: true)).RootElement,
             ["footprintLibraryBase64"] = library,
         });
         Assert.True(bad.IsError);

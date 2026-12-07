@@ -100,7 +100,7 @@ public sealed class ComponentGenerator
                         _ => new ManifestBody("template"),
                     },
                 };
-                if (definition.Wants(OutputKind.PcbLib) && package.Footprints.Count > 0 && CheckStorageNames(package.Footprints, issues))
+                if (definition.Wants(OutputKind.PcbLib) && package.Footprints.Count > 0 && CheckFootprintNames(definition.Package!, package.BaseName, package.Footprints, issues))
                 {
                     var library = PcbLibWriter.Build(package.Footprints, _profile.Altium, ids);
                     byte[] bytes = await PcbLibWriter.ToBytesAsync(library, cancellationToken).ConfigureAwait(false);
@@ -186,23 +186,31 @@ public sealed class ComponentGenerator
     }
 
     /// <summary>
-    /// AltiumSharp stores each footprint under its name cut to 31 characters (the compound file
-    /// limit) and does not yet make those storage names unique, so footprints whose names agree in
-    /// their first 31 characters cannot be written to one PcbLib. Report that instead of failing.
+    /// Altium keeps a footprint's name in at most 31 characters (each footprint is stored under its
+    /// name, and a compound file storage name is limited to 31). Longer names, and names that would
+    /// then agree, cannot be stored, so report them with the room the base name has.
     /// </summary>
-    private static bool CheckStorageNames(IReadOnlyList<Footprint> footprints, IssueList issues)
+    private static bool CheckFootprintNames(PackageDefinition package, string baseName, IReadOnlyList<Footprint> footprints, IssueList issues)
     {
-        var clashes = footprints
-            .GroupBy(f => f.Name[..Math.Min(f.Name.Length, 31)].Replace('/', '_'), StringComparer.OrdinalIgnoreCase)
-            .Where(g => g.Count() > 1)
-            .ToList();
-        foreach (var g in clashes)
+        string at = string.IsNullOrWhiteSpace(package.FootprintName) ? "package.name" : "package.footprintName";
+        bool ok = true;
+        Footprint[] tooLong = [.. footprints.Where(f => f.Name.Length > Names.MaxFootprintNameLength)];
+        if (tooLong.Length > 0)
         {
-            issues.Error("package.name", $"The footprint names {string.Join(", ", g.Select(f => $"'{f.Name}'"))} agree in their first 31 characters, which the PcbLib writer cannot yet store side by side; shorten package.name, package.code or package.footprintName.");
+            int suffix = footprints.Max(f => f.Name.Length - baseName.Length);
+            issues.Error(at, $"The footprint names {string.Join(", ", tooLong.Select(f => $"'{f.Name}' ({f.Name.Length})"))} are longer than the {Names.MaxFootprintNameLength} characters Altium keeps: the base name '{baseName}' is {baseName.Length} characters and may be at most {Names.MaxFootprintNameLength - suffix}. Shorten package.name, package.code or package.footprintName (keep the pin count).");
+            ok = false;
         }
 
-        return clashes.Count == 0;
+        foreach (var same in footprints.GroupBy(f => f.Name.Replace('/', '_'), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            issues.Error(at, $"The footprint names {string.Join(", ", same.Select(f => $"'{f.Name}'"))} are the same to Altium (which ignores case and stores '/' as '_').");
+            ok = false;
+        }
+
+        return ok;
     }
+
 
     private static void Check(ComponentDefinition definition, IssueList issues) => DefinitionValidator.Validate(definition, issues);
 

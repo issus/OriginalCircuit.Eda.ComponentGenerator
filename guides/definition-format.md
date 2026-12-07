@@ -187,8 +187,15 @@ IPC-7351 calculation uses the extremes. Lead places are numbered as if every pla
 remaining leads are numbered in sequence, skipping the empty places.
 
 `name` and `code` make the footprint name: `{manufacturer} {name} {code}`, so the example above
-gives `TI SOT-23-5 DBV0005A`, plus ` - IPC L`, ` - IPC N` and ` - IPC M` for the three density
-levels. The manufacturer pattern has no suffix. `footprintName` overrides the template.
+gives `TI SOT-23-5 DBV0005A`. The three IPC density levels add the IPC-7351 density letter:
+`TI SOT-23-5 DBV0005A-L`, `-N` and `-M` (least, nominal, most). The manufacturer pattern has no
+suffix. `footprintName` overrides the template.
+
+Altium keeps at most 31 characters of a footprint name, so every name must fit: the base name may
+be at most 29 characters, or 31 if only the manufacturer pattern is generated. A longer name is
+refused at `package.name` (or `package.footprintName`), with the room the base name has.
+Shorten the package name or code to fit. Keep the pin count in the name, because one package
+code can cover footprints with different pin counts.
 
 On a small quad no-lead package, the IPC lands of two perpendicular rows can meet at the
 corners. The generator trims the heels of one pair of rows, whichever needs less trimming, until

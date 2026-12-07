@@ -175,9 +175,9 @@ public sealed class ApiTests : IClassFixture<WebFactory>
             return await client.PostAsync("/api/v1/validate", form);
         }
 
-        Assert.Equal(HttpStatusCode.OK, (await Post(Repo.SymbolOnly("TI SOT-23-5 DBV0005A - IPC N"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post(Repo.SymbolOnly("TI SOT-23-5 DBV0005A-N"))).StatusCode);
 
-        HttpResponseMessage extra = await Post(Repo.SymbolOnly("TI SOT-23-5 DBV0005A - IPC N", extraPin: true));
+        HttpResponseMessage extra = await Post(Repo.SymbolOnly("TI SOT-23-5 DBV0005A-N", extraPin: true));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, extra.StatusCode);
         Assert.Contains("\"path\":\"pins\"", await extra.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }

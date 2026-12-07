@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "5";
+    public string Version { get; set; } = "6";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -242,13 +242,17 @@ public sealed class NamingStyle
     /// <summary>The symbol name template: {mfr}, {partNumber}, {name}, {code}.</summary>
     public string SymbolTemplate { get; set; } = "{mfr} {partNumber} {name}";
 
-    /// <summary>The suffix appended to the footprint base name for each variant.</summary>
+    /// <summary>
+    /// The suffix appended to the footprint base name for each variant: the IPC-7351 naming
+    /// convention's density letter (L least, N nominal, M most) after a hyphen, short so the name
+    /// fits the 31 characters Altium keeps. The manufacturer pattern has none.
+    /// </summary>
     public Dictionary<string, string> VariantSuffixes { get; set; } = new(StringComparer.Ordinal)
     {
         ["mfr"] = "",
-        ["ipc-l"] = " - IPC L",
-        ["ipc-n"] = " - IPC N",
-        ["ipc-m"] = " - IPC M",
+        ["ipc-l"] = "-L",
+        ["ipc-n"] = "-N",
+        ["ipc-m"] = "-M",
     };
 
     /// <summary>The PcbLib file name template: {category}, {footprint}.</summary>

@@ -54,7 +54,7 @@ public class ChipResistorEndToEndTests
         GenerationResult result = await GenerateExampleAsync();
         PcbLibrary library = await ReadBackAsync(result.File(GeneratedFileKind.PcbLib)!);
         Assert.Empty(library.Diagnostics);
-        Assert.Equal(["RES 0603_1608", "RES 0603_1608 - IPC L", "RES 0603_1608 - IPC N", "RES 0603_1608 - IPC M"], library.Components.Select(c => c.Name));
+        Assert.Equal(["RES 0603_1608", "RES 0603_1608-L", "RES 0603_1608-N", "RES 0603_1608-M"], library.Components.Select(c => c.Name));
         Assert.Single(library.Models);
         Assert.All(library.Components.Cast<PcbComponent>(), c => Assert.Single(c.ComponentBodies));
         Assert.Equal(PcbMechanicalLayer.LayerIdOf(13), library.MechanicalLayers.GetComponentLayerPair(PcbComponentLayerType.Assembly)!.Value.TopLayer);

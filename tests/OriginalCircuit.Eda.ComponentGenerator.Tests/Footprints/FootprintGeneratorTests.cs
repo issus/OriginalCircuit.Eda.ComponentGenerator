@@ -26,7 +26,7 @@ public class FootprintGeneratorTests
     public void Generates_three_ipc_variants_with_suffixes()
     {
         var results = Generate(Rotation.None);
-        Assert.Equal(["RES 0603_1608 - IPC L", "RES 0603_1608 - IPC N", "RES 0603_1608 - IPC M"], results.Select(r => r.Footprint.Name));
+        Assert.Equal(["RES 0603_1608-L", "RES 0603_1608-N", "RES 0603_1608-M"], results.Select(r => r.Footprint.Name));
     }
 
     [Fact]
