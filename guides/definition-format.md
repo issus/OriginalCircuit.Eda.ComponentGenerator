@@ -222,6 +222,40 @@ end instead.
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. `body.model` replaces it
 with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 
+### Pads named by letters
+
+Discretes can name their pads by letter: G, D and S on a MOSFET, B, C and E on a transistor, A
+and K on a diode. The symbol is then generic, and the footprint carries the pinout. Give
+`package.pinout`: each pad's designator by its position, using the numbers the family gives the
+pads (each lead position, and each exposed pad's or tab's number).
+
+```json
+"package": {
+  "family": "sot-23",
+  "name": "SOT-23-3",
+  "code": "PO-00001",
+  "pinout": { "1": "G", "2": "S", "3": "D" },
+  ...
+}
+```
+
+- **Shared designators.** Several pads may share a designator, and Altium joins them to one
+  symbol pin. On a TSOT-23-6 MOSFET, `{ "1": "D", "2": "D", "3": "G", "4": "S", "5": "D", "6": "D" }`
+  gives four D pads for the symbol's one D pin. A symbol pin must find at least one pad with its
+  designator. A pad designator with no symbol pin is reported as a warning.
+- **Designator form.** A designator is 1 to 6 letters or digits (`G`, `D1`, `K`). A position the
+  package doesn't have is an error at `package.pinout.<position>`. A pad left out of the pinout
+  keeps its number, with a warning.
+- **Pin-1 marks.** They stay on position 1, whatever its letter: the dot, the chamfer, and a
+  diode's bar across the cathode end.
+- **Names.** The pinout, the designators in position order, goes into the footprint and PcbLib
+  names, so two pinouts of one package can sit side by side: `AOS SOT-23-3 PO-00001 GSD`,
+  `AOS SOT-23-3 PO-00001 GSD-L`, and `PCB - MOSFET - AOS SOT-23-3 PO-00001 GSD.PcbLib`. Every name
+  must still fit in 31 characters.
+- **The 3D body.** It doesn't depend on the pinout, so it keeps the name without it
+  (`AOS SOT-23-3 PO-00001.step`), and every pinout of the package shares it.
+- **`footprintName`.** If you give one, it replaces the whole base name, pinout included.
+
 ### Externally modelled bodies
 
 Where a family's template body is too plain (the `custom` family's box, for example) or there is

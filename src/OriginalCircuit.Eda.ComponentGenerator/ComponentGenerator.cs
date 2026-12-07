@@ -126,7 +126,9 @@ public sealed class ComponentGenerator
                     }
                     else
                     {
-                        string name = Names.File(_profile.Naming.StepFileTemplate, category, new Dictionary<string, string?> { ["footprint"] = package.BaseName });
+                        // The body does not depend on the pads' names: footprints of one package with different
+                        // pinouts share it, so it is named without the pinout.
+                        string name = Names.File(_profile.Naming.StepFileTemplate, category, new Dictionary<string, string?> { ["footprint"] = package.Body.ModelName });
                         files.Add(new GeneratedFile(GeneratedFileKind.Step, name, Encoding.UTF8.GetBytes(package.Body.StepText)));
                     }
                 }
@@ -306,6 +308,9 @@ public sealed class ComponentGenerator
             return null;
         }
 
+        // The 3D body is the same whatever the pads are called, so its name leaves the pinout out.
+        string modelName = Names.FootprintBase(definition, family, _profile.Naming, withPinout: false) ?? baseName;
+
         if (inputs?.BodyModel is not null && package.Body?.Model is not { Length: > 0 })
         {
             issues.Warning("package.body.model", "A body model was supplied but the definition names none in package.body.model: it is ignored.");
@@ -321,7 +326,7 @@ public sealed class ComponentGenerator
                 return null;
             }
 
-            body = ExternalBody.Load(model, modelPath.Trim(), baseName, geometry, issues);
+            body = ExternalBody.Load(model, modelPath.Trim(), modelName, geometry, issues);
             if (body is null)
             {
                 return null;
@@ -335,7 +340,7 @@ public sealed class ComponentGenerator
             IReadOnlyList<Pad>? pads = definition.LandPatterns?.Manufacturer is ManufacturerLandPattern mfr
                 ? LandPatterns.FromManufacturer(geometry, mfr, _profile.Footprint, new IssueList()).Pads
                 : null;
-            body = BodyGenerator.Generate(package, baseName, issues, pads);
+            body = BodyGenerator.Generate(package, modelName, issues, pads);
             report.AddRange(body?.Notes.Select(n => $"body: {n}") ?? []);
         }
         else
@@ -382,8 +387,55 @@ public sealed class ComponentGenerator
             report.AddRange(r.Notes);
         }
 
+        if (package.Pinout is { Count: > 0 } pinout)
+        {
+            if (!ApplyPinout(pinout, footprints, issues))
+            {
+                return null;
+            }
+
+            report.Add($"pinout: {string.Join(", ", pinout.Select(p => $"{p.Key} = {p.Value.Trim()}"))}");
+        }
+
         report.Add(string.Create(CultureInfo.InvariantCulture, $"orientation: pin 1 rotated {rotation.Value.Degrees:0.#}° from IPC zero orientation"));
         return new PackageOutputs(baseName, body, footprints);
+    }
+
+    /// <summary>
+    /// Renames each footprint's pads by lead position (package.pinout). This comes last, once the
+    /// pin-1 marks are drawn and the body's terminals checked by position, so those stay on
+    /// position 1 whatever its letter. A position no footprint has is an error; a pad left
+    /// unnamed keeps its number and is reported.
+    /// </summary>
+    private static bool ApplyPinout(Dictionary<string, string> pinout, List<Footprint> footprints, IssueList issues)
+    {
+        var positions = footprints.SelectMany(f => f.Pads).Select(p => p.Designator).ToHashSet(StringComparer.Ordinal);
+        var unknown = pinout.Keys.Where(k => !positions.Contains(k)).ToList();
+        foreach (string key in unknown)
+        {
+            issues.Error($"package.pinout.{key}", $"The package has no pad '{key}': its pads are {string.Join(", ", positions.Order(StringComparer.Ordinal))}.");
+        }
+
+        if (unknown.Count > 0)
+        {
+            return false;
+        }
+
+        var unnamed = positions.Where(p => !pinout.ContainsKey(p)).ToList();
+        if (unnamed.Count > 0)
+        {
+            issues.Warning("package.pinout", $"Pad{(unnamed.Count > 1 ? "s" : "")} {string.Join(", ", unnamed)} {(unnamed.Count > 1 ? "are" : "is")} not in the pinout and keep{(unnamed.Count > 1 ? "" : "s")} {(unnamed.Count > 1 ? "their numbers" : "its number")}.");
+        }
+
+        for (int i = 0; i < footprints.Count; i++)
+        {
+            footprints[i] = footprints[i] with
+            {
+                Pads = [.. footprints[i].Pads.Select(p => pinout.TryGetValue(p.Designator, out string? d) ? p with { Designator = d.Trim() } : p)],
+            };
+        }
+
+        return true;
     }
 
     /// <summary>Warns when a body terminal's board contact is not on the pad of the same number.</summary>

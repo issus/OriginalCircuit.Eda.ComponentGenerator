@@ -114,6 +114,16 @@ public sealed class PackageDefinition
     [Description("An explicit footprint base name, overriding the profile's naming template.")]
     public string? FootprintName { get; set; }
 
+    /// <summary>
+    /// The pads' designators by lead position, for parts whose pads are named by letters
+    /// (G/D/S, B/C/E, A/K): {"1": "G", "2": "S", "3": "D"}. The keys are the pad numbers the
+    /// family gives (each lead position, and each exposed pad's number). Several pads may share a
+    /// designator, which Altium joins to one symbol pin. The pin-1 marks stay on position 1, and
+    /// the pinout goes into the footprint name, since the footprint now carries it.
+    /// </summary>
+    [Description("Pad designators by lead position, for pads named by letters: {\"1\": \"G\", \"2\": \"S\", \"3\": \"D\"}. Keys are the pad numbers the family gives (each lead position and each exposed pad's number); several pads may share a designator, which Altium joins to one symbol pin. Pin 1's marks stay on position 1, and the pinout (\"GSD\") is added to the footprint and PcbLib names.")]
+    public Dictionary<string, string>? Pinout { get; set; }
+
     /// <summary>The dimensions, by their JEDEC/datasheet letter (D, E, E1, e, b, L, A, …), in mm.</summary>
     [Description("The dimensions, by their JEDEC/datasheet letter (D, E, E1, e, b, L, A, …), in mm.")]
     public Dictionary<string, Dimension> Dims { get; set; } = new(StringComparer.Ordinal);

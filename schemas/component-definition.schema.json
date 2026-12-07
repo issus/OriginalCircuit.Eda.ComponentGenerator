@@ -138,6 +138,16 @@
             "null"
           ]
         },
+        "pinout": {
+          "description": "Pad designators by lead position, for pads named by letters: {\"1\": \"G\", \"2\": \"S\", \"3\": \"D\"}. Keys are the pad numbers the family gives (each lead position and each exposed pad's number); several pads may share a designator, which Altium joins to one symbol pin. Pin 1's marks stay on position 1, and the pinout (\"GSD\") is added to the footprint and PcbLib names.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
         "dims": {
           "description": "The package dimensions, by the symbols of the family's drawing (see the family rules below).",
           "type": "object",

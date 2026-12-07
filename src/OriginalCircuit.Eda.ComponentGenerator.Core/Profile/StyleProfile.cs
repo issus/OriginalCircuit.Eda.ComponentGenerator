@@ -236,8 +236,8 @@ public sealed class SymbolStyle
 /// <summary>Naming.</summary>
 public sealed class NamingStyle
 {
-    /// <summary>The footprint base name template: {mfr}, {name}, {code}, {partNumber}.</summary>
-    public string FootprintTemplate { get; set; } = "{mfr} {name} {code}";
+    /// <summary>The footprint base name template: {mfr}, {name}, {code}, {partNumber}, {pinout} (the pads' designators in position order, when the package names them).</summary>
+    public string FootprintTemplate { get; set; } = "{mfr} {name} {code} {pinout}";
 
     /// <summary>The symbol name template: {mfr}, {partNumber}, {name}, {code}.</summary>
     public string SymbolTemplate { get; set; } = "{mfr} {partNumber} {name}";

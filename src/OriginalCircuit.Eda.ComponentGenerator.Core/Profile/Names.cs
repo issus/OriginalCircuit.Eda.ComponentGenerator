@@ -27,10 +27,12 @@ public static class Names
 
     /// <summary>
     /// The footprint base name, before the variant suffix: the definition's explicit name; else the
-    /// profile template filled with the manufacturer, package name and code when the package has a
-    /// name; else the family's own name for generic parts ("RES 0603_1608"). Null if there is none.
+    /// profile template filled with the manufacturer, package name, code and pinout when the package
+    /// has a name; else the family's own name for generic parts ("RES 0603_1608"), followed by the
+    /// pinout. Null if there is none. Without <paramref name="withPinout"/> the pinout is left out:
+    /// the 3D body's name, which is the same whatever the pads are called.
     /// </summary>
-    public static string? FootprintBase(ComponentDefinition definition, PackageFamily family, NamingStyle naming)
+    public static string? FootprintBase(ComponentDefinition definition, PackageFamily family, NamingStyle naming, bool withPinout = true)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(family);
@@ -41,9 +43,10 @@ public static class Names
             return package.FootprintName.Trim();
         }
 
+        string? pinout = withPinout ? Pinout(package) : null;
         if (string.IsNullOrWhiteSpace(package.Name))
         {
-            return family.DefaultPackageName(package);
+            return family.DefaultPackageName(package) is string generic ? Fill("{name} {pinout}", new Dictionary<string, string?> { ["name"] = generic, ["pinout"] = pinout }) : null;
         }
 
         return Fill(naming.FootprintTemplate, new Dictionary<string, string?>
@@ -52,8 +55,39 @@ public static class Names
             ["name"] = package.Name,
             ["code"] = package.Code,
             ["partNumber"] = definition.Part.PartNumber,
+            ["pinout"] = pinout,
         });
     }
+
+    /// <summary>
+    /// The pinout as names write it: each pad's designator in lead position order ("GSD" for
+    /// 1 = G, 2 = S, 3 = D), so footprints of one package with different pinouts are told apart.
+    /// Null when the package names no pinout.
+    /// </summary>
+    public static string? Pinout(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        if (package.Pinout is not { Count: > 0 } pinout)
+        {
+            return null;
+        }
+
+        return string.Concat(pinout.OrderBy(p => p.Key, PositionOrder.Instance).Select(p => p.Value.Trim()));
+    }
+
+    /// <summary>Pad positions in order: numbers by value ("2" before "10"), then any others ("A1", "EP").</summary>
+    private sealed class PositionOrder : IComparer<string>
+    {
+        public static readonly PositionOrder Instance = new();
+
+        public int Compare(string? x, string? y)
+        {
+            bool xn = int.TryParse(x, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int xi);
+            bool yn = int.TryParse(y, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int yi);
+            return xn && yn ? xi.CompareTo(yi) : xn != yn ? (xn ? -1 : 1) : string.CompareOrdinal(x, y);
+        }
+    }
+
 
     /// <summary>The symbol name: the explicit name, else the template; null if neither gives one.</summary>
     public static string? Symbol(ComponentDefinition definition, NamingStyle naming)

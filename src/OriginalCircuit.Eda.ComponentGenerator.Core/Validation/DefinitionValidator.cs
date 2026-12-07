@@ -60,6 +60,42 @@ public static class DefinitionValidator
         }
     }
 
+    /// <summary>The longest pad designator a pinout may give.</summary>
+    public const int MaxPadDesignatorLength = 6;
+
+    /// <summary>
+    /// A pinout names pads by lead position: keys are pad numbers, values short designators of
+    /// letters and digits (they also go into the footprint name). Whether each key is a pad of
+    /// the package is checked once the footprints are built.
+    /// </summary>
+    private static void CheckPinout(Dictionary<string, string>? pinout, IssueList issues)
+    {
+        if (pinout is null)
+        {
+            return;
+        }
+
+        if (pinout.Count == 0 || pinout.Count > MaxPins)
+        {
+            issues.Error("package.pinout", pinout.Count == 0 ? "Give each pad's designator by its position, or leave pinout out." : $"At most {MaxPins} pads are supported.");
+            return;
+        }
+
+        foreach ((string position, string designator) in pinout)
+        {
+            string path = $"package.pinout.{position}";
+            CheckText(position, path, issues);
+            if (string.IsNullOrWhiteSpace(position) || position.Length > MaxPadDesignatorLength * 2)
+            {
+                issues.Error("package.pinout", $"'{position}' is not a pad position: give the pad numbers the family uses (\"1\", \"2\", …).");
+            }
+            else if (designator is null || designator.Length is 0 or > MaxPadDesignatorLength || !designator.All(char.IsAsciiLetterOrDigit))
+            {
+                issues.Error(path, $"A pad designator is 1 to {MaxPadDesignatorLength} letters or digits (\"G\", \"D1\", \"K\").");
+            }
+        }
+    }
+
     private static void ValidatePackage(ComponentDefinition definition, bool footprint, IssueList issues)
     {
         if (definition.Package is not PackageDefinition package)
@@ -71,6 +107,7 @@ public static class DefinitionValidator
         CheckText(package.Name, "package.name", issues);
         CheckText(package.Code, "package.code", issues);
         CheckText(package.FootprintName, "package.footprintName", issues);
+        CheckPinout(package.Pinout, issues);
         if (package.Body?.Model is string model)
         {
             CheckText(model, "package.body.model", issues);
