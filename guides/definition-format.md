@@ -1,5 +1,3 @@
-| `corners` | Shaped corners for the 3D body, such as pin 1's notch (as for exposed pads). |
-| `corners` | Other shaped corners, for the 3D body (see below). |
 # The component definition format
 
 A component definition is one JSON document describing one part: what to generate, the part's
@@ -256,6 +254,7 @@ with a pin-1 chamfer, and a smaller source pad. Each entry gives:
 | `number` | Its pad number (default: numbered on from the last lead, in list order). Name it by letter through `pinout`. |
 | `chamfer`, `chamferCorner` | A 45° chamfer on one corner (default `top-left`), for the 3D body. The lands stay rectangular. |
 | `joins` | Lead positions the pad is one piece with, such as a drain paddle that runs out to leads 5–8. |
+| `corners` | Other shaped corners, for the 3D body (see below). |
 
 ```json
 "pinout": { "1": "D", "2": "D", "3": "G", "4": "S", "5": "D", "6": "D", "7": "D", "8": "S" },
@@ -303,6 +302,7 @@ or `bottom`) and gives:
 | `width` | Its width along the edge (b), with tolerances. |
 | `length` | Its length in from the edge (L), with tolerances. |
 | `number` | Its pad number (default: its place in the list, from 1). |
+| `corners` | Shaped corners for the 3D body, such as pin 1's notch (as for exposed pads). |
 
 ```json
 "terminals": [
