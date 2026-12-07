@@ -210,7 +210,6 @@ public sealed class ManufacturerLandPattern
     [Description("Separate paste apertures (for exposed pads drawn with a windowpane stencil).")]
     public List<PasteApertureDefinition>? PasteApertures { get; set; }
 
-    /// <summary>A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.</summary>
     /// <summary>The plated hole diameter of the uniform pads, for through-hole parts.</summary>
     [Description("The plated hole diameter of the uniform pads, for through-hole parts.")]
     public double? Drill { get; set; }
@@ -227,6 +226,11 @@ public sealed class ManufacturerLandPattern
     [Description("Added to every explicit pad's and paste aperture's Y.")]
     public double? OffsetY { get; set; }
 
+    /// <summary>Thermal vias: plated holes in an exposed pad, each a through-hole pad that takes the exposed pad's number.</summary>
+    [Description("Thermal vias: plated holes in an exposed pad, each a through-hole pad that takes the number of the exposed pad it sits in (or its own number).")]
+    public List<ViaDefinition>? Vias { get; set; }
+
+    /// <summary>A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.</summary>
     [Description("A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.")]
     public double? Rotation { get; set; }
 }
@@ -306,6 +310,41 @@ public sealed class ManufacturerPad
     /// <summary>A solder mask expansion override.</summary>
     [Description("A solder mask expansion override.")]
     public double? MaskExpansion { get; set; }
+
+    /// <summary>
+    /// The solder mask opening's X size, for a solder-mask-defined pad whose copper is larger than
+    /// its opening (TI's PowerPAD thermal land). Give it with <see cref="MaskHeight"/>.
+    /// </summary>
+    [Description("The solder mask opening's X size, for a solder-mask-defined pad whose copper is larger than its opening (TI's PowerPAD thermal land); give it with maskHeight. The opening is centred on the pad, and the paste covers it unless paste is false (pasteExpansion then applies to the opening).")]
+    public double? MaskWidth { get; set; }
+
+    /// <summary>The solder mask opening's Y size (with <see cref="MaskWidth"/>).</summary>
+    [Description("The solder mask opening's Y size (with maskWidth).")]
+    public double? MaskHeight { get; set; }
+}
+
+/// <summary>A thermal via: a plated hole in an exposed pad.</summary>
+public sealed class ViaDefinition
+{
+    /// <summary>The centre X.</summary>
+    [Description("The centre X.")]
+    public double X { get; set; }
+
+    /// <summary>The centre Y.</summary>
+    [Description("The centre Y.")]
+    public double Y { get; set; }
+
+    /// <summary>The finished hole diameter.</summary>
+    [Description("The finished hole diameter.")]
+    public double Drill { get; set; }
+
+    /// <summary>The copper diameter round the hole (default the drill plus 0.3 mm).</summary>
+    [Description("The copper diameter round the hole (default the drill plus 0.3 mm).")]
+    public double? Diameter { get; set; }
+
+    /// <summary>The pad number (default the number of the exposed pad the via sits in).</summary>
+    [Description("The pad number (default the number of the exposed pad the via sits in).")]
+    public string? Number { get; set; }
 }
 
 /// <summary>A separate paste (stencil) aperture.</summary>

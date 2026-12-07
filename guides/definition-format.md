@@ -471,6 +471,30 @@ replace uniform pads of the same number, or describe the whole pattern: give eac
 exposed pad. [`examples/ti-vson-10-drc0010k.json`](../examples/ti-vson-10-drc0010k.json) and
 [`examples/diodes-sot-89.json`](../examples/diodes-sot-89.json) show both.
 
+Some thermal lands are solder-mask-defined: the copper is larger than the mask opening over it.
+TI's PowerPAD lands are drawn this way. Give the pad's copper as `width` and `height`, and the
+opening as `maskWidth` and `maskHeight`, centred on the pad. Altium gives a pad one mask
+expansion for all four edges, so the generator closes the pad's own opening and draws the
+opening on the top solder mask layer instead. The paste covers the opening, not the copper.
+`pasteExpansion` grows or shrinks it, and `"paste": false` leaves it out.
+
+`vias` adds thermal vias: give each one's centre (`x`, `y`) and `drill`, and optionally its
+`diameter` (default the drill plus 0.3 mm). Each via is a plated through-hole pad with the number
+of the exposed pad it sits in, so Altium connects it to that pad's net. Give `number` for a via
+outside every exposed pad.
+
+```json
+"pads": [
+  { "number": "9", "x": 0, "y": 0, "width": 2.94, "height": 4.89, "exposedPad": true,
+    "maskWidth": 2.13, "maskHeight": 3.0 }
+],
+"vias": [
+  { "x": -0.6, "y": 1.0, "drill": 0.3 }, { "x": 0.6, "y": 1.0, "drill": 0.3 },
+  { "x": -0.6, "y": 0, "drill": 0.3 }, { "x": 0.6, "y": 0, "drill": 0.3 },
+  { "x": -0.6, "y": -1.0, "drill": 0.3 }, { "x": 0.6, "y": -1.0, "drill": 0.3 }
+]
+```
+
 ## orientation
 
 ```json

@@ -8,10 +8,10 @@ using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Footprints;
 
-/// <summary>The copper of a land pattern: its pads and any separate paste apertures.</summary>
+/// <summary>The copper of a land pattern: its pads and any openings drawn apart from them.</summary>
 /// <param name="Pads">The pads.</param>
-/// <param name="PasteApertures">Paste openings drawn separately from the pads (exposed pad windowpanes).</param>
-public sealed record LandPattern(IReadOnlyList<Pad> Pads, IReadOnlyList<FootprintGraphic> PasteApertures);
+/// <param name="Openings">Paste and solder mask openings drawn separately from the pads (exposed pad windowpanes, the openings of solder-mask-defined pads).</param>
+public sealed record LandPattern(IReadOnlyList<Pad> Pads, IReadOnlyList<FootprintGraphic> Openings);
 
 /// <summary>Builds pads in the package's IPC zero orientation.</summary>
 public static class LandPatterns
@@ -304,6 +304,7 @@ public static class LandPatterns
 
         // Explicit pads and apertures are drawn from the datasheet's origin; the offset moves it to the body centre.
         var offset = new Vec2(mfr.OffsetX ?? 0, mfr.OffsetY ?? 0);
+        var paste = new List<FootprintGraphic>();
         var explicitPads = mfr.Pads ?? [];
         for (int i = 0; i < explicitPads.Count; i++)
         {
@@ -331,6 +332,11 @@ public static class LandPatterns
                 SolderMaskExpansion = mp.MaskExpansion,
                 Drill = mp.Drill is double d && d > 0 ? new PadDrill(d) : null,
             };
+            if (mp.MaskWidth is double mw && mp.MaskHeight is double mh)
+            {
+                (pad, IReadOnlyList<FootprintGraphic> openings) = MaskDefined(pad, mw, mh, mp.Paste ?? true, mp.PasteExpansion ?? 0);
+                paste.AddRange(openings);
+            }
             int existing = pads.FindIndex(x => x.Designator == mp.Number);
             if (existing >= 0 && uniform)
             {
@@ -347,11 +353,12 @@ public static class LandPatterns
             issues.Error(path, "The manufacturer land pattern needs either padLength, padWidth and rowSpacing, or explicit pads.");
         }
 
-        var paste = new List<FootprintGraphic>();
         foreach (PasteApertureDefinition a in mfr.PasteApertures ?? [])
         {
             paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, Rect2.Centred(new Vec2(a.X + offset.X, a.Y + offset.Y), a.Width, a.Height).Corners));
         }
+
+        pads.AddRange(Vias(mfr, pads, offset, issues, path));
 
         if (mfr.Rotation is double rot && rot != 0)
         {
@@ -368,6 +375,63 @@ public static class LandPatterns
         }
 
         return new LandPattern(pads, paste);
+    }
+
+    /// <summary>
+    /// A solder-mask-defined pad (TI's PowerPAD thermal land: copper larger than its mask opening).
+    /// Altium gives a pad one mask expansion for all its edges, so the pad's own opening is closed
+    /// (a manual expansion of minus half its larger side, as for a pad without paste) and the
+    /// opening is drawn on the top solder mask layer, centred on the pad. The paste covers the
+    /// opening, grown or shrunk by the paste expansion, rather than the copper.
+    /// </summary>
+    private static (Pad Pad, IReadOnlyList<FootprintGraphic> Openings) MaskDefined(Pad pad, double maskWidth, double maskHeight, bool paste, double pasteExpansion)
+    {
+        double close = -Math.Ceiling(Math.Max(pad.Width, pad.Height) * 50) / 100;
+        var turn = Rotation.FromDegrees(pad.Rotation);
+        FootprintPolygon Opening(FootprintLayer layer, double w, double h) =>
+            new(layer, [.. Rect2.Centred(Vec2.Zero, w, h).Corners.Select(c => pad.Centre + turn.Apply(c))]);
+
+        var openings = new List<FootprintGraphic> { Opening(FootprintLayer.TopSolderMask, maskWidth, maskHeight) };
+        double pw = maskWidth + (2 * pasteExpansion), ph = maskHeight + (2 * pasteExpansion);
+        if (paste && pw > 0 && ph > 0)
+        {
+            openings.Add(Opening(FootprintLayer.TopPaste, pw, ph));
+        }
+
+        return (pad with { SolderMaskExpansion = close, PasteEnabled = false, PasteExpansion = null }, openings);
+    }
+
+    /// <summary>
+    /// Thermal vias: a plated through-hole pad at each, numbered as the exposed pad it sits in (or
+    /// as the via says), with no paste of its own.
+    /// </summary>
+    private static IEnumerable<Pad> Vias(ManufacturerLandPattern mfr, IReadOnlyList<Pad> pads, Vec2 offset, IssueList issues, string path)
+    {
+        var vias = mfr.Vias ?? [];
+        for (int i = 0; i < vias.Count; i++)
+        {
+            ViaDefinition v = vias[i];
+            if (v.Drill <= 0)
+            {
+                continue;
+            }
+
+            var centre = new Vec2(v.X + offset.X, v.Y + offset.Y);
+            string? number = v.Number ?? pads.FirstOrDefault(p => p.Role == PadRole.ExposedPad && p.Bounds.Contains(centre))?.Designator;
+            if (number is null)
+            {
+                issues.Error($"{path}.vias[{i}]", FormattableString.Invariant($"The via at ({v.X}, {v.Y}) is not in an exposed pad: give its number."));
+                continue;
+            }
+
+            double diameter = v.Diameter ?? (v.Drill + 0.3);
+            yield return new Pad(number, new Vec2(Snap.Clean(centre.X), Snap.Clean(centre.Y)), Snap.Clean(diameter), Snap.Clean(diameter), PadShape.Circle)
+            {
+                Drill = new PadDrill(v.Drill),
+                Role = PadRole.ExposedPad,
+                PasteEnabled = false,
+            };
+        }
     }
 
     /// <summary>A uniform pad: pin 1 in its own shape if one is given, with the uniform hole if there is one.</summary>

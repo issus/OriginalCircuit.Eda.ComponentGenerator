@@ -2996,6 +2996,20 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "maskWidth": {
+                    "description": "The solder mask opening's X size, for a solder-mask-defined pad whose copper is larger than its opening (TI's PowerPAD thermal land); give it with maskHeight. The opening is centred on the pad, and the paste covers it unless paste is false (pasteExpansion then applies to the opening).",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "maskHeight": {
+                    "description": "The solder mask opening's Y size (with maskWidth).",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -3060,6 +3074,45 @@
                 "number",
                 "null"
               ]
+            },
+            "vias": {
+              "description": "Thermal vias: plated holes in an exposed pad, each a through-hole pad that takes the number of the exposed pad it sits in (or its own number).",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "description": "The centre X.",
+                    "type": "number"
+                  },
+                  "y": {
+                    "description": "The centre Y.",
+                    "type": "number"
+                  },
+                  "drill": {
+                    "description": "The finished hole diameter.",
+                    "type": "number"
+                  },
+                  "diameter": {
+                    "description": "The copper diameter round the hole (default the drill plus 0.3 mm).",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "number": {
+                    "description": "The pad number (default the number of the exposed pad the via sits in).",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
             },
             "rotation": {
               "description": "A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.",

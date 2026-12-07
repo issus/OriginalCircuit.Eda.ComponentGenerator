@@ -85,7 +85,7 @@ public static class FootprintGenerator
 
     private static FootprintResult Assemble(PackageGeometry package, string baseName, FootprintVariant variant, LandPattern lands, double courtyardExcess, Rotation rotation, StyleProfile profile, FootprintBody? body, IReadOnlyList<string> notes)
     {
-        var graphics = FootprintGraphics.Draw(package, lands.Pads, courtyardExcess, profile.Footprint, snapCourtyard: variant != FootprintVariant.Manufacturer).Concat(lands.PasteApertures).ToList();
+        var graphics = FootprintGraphics.Draw(package, lands.Pads, courtyardExcess, profile.Footprint, snapCourtyard: variant != FootprintVariant.Manufacturer).Concat(lands.Openings).ToList();
         string suffix = profile.Naming.VariantSuffixes.GetValueOrDefault(variant.Id(), "");
         var footprint = new Footprint(baseName + suffix, variant)
         {

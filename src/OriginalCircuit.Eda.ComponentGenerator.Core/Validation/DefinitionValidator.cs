@@ -172,17 +172,55 @@ public static class DefinitionValidator
         const string path = "landPatterns.manufacturer";
         CheckNumbers(issues, path, ("padLength", mfr.PadLength), ("padWidth", mfr.PadWidth), ("rowSpacing", mfr.RowSpacing), ("rowSpacingY", mfr.RowSpacingY),
             ("cornerRatio", mfr.CornerRatio), ("rotation", mfr.Rotation), ("drill", mfr.Drill), ("offsetX", mfr.OffsetX), ("offsetY", mfr.OffsetY));
-        if (mfr.Pads is { Count: > MaxPins } || mfr.PasteApertures is { Count: > MaxPins })
+        if (mfr.Pads is { Count: > MaxPins } || mfr.PasteApertures is { Count: > MaxPins } || mfr.Vias is { Count: > MaxPins })
         {
-            issues.Error(path, $"At most {MaxPins} pads and {MaxPins} paste apertures are supported.");
+            issues.Error(path, $"At most {MaxPins} pads, {MaxPins} paste apertures and {MaxPins} vias are supported.");
             return;
         }
 
         for (int i = 0; i < (mfr.Pads?.Count ?? 0); i++)
         {
             ManufacturerPad p = mfr.Pads![i];
-            CheckNumbers(issues, $"{path}.pads[{i}]", ("x", p.X), ("y", p.Y), ("width", p.Width), ("height", p.Height), ("cornerRatio", p.CornerRatio),
-                ("rotation", p.Rotation), ("drill", p.Drill), ("pasteExpansion", p.PasteExpansion), ("maskExpansion", p.MaskExpansion));
+            string pp = $"{path}.pads[{i}]";
+            CheckNumbers(issues, pp, ("x", p.X), ("y", p.Y), ("width", p.Width), ("height", p.Height), ("cornerRatio", p.CornerRatio),
+                ("rotation", p.Rotation), ("drill", p.Drill), ("pasteExpansion", p.PasteExpansion), ("maskExpansion", p.MaskExpansion),
+                ("maskWidth", p.MaskWidth), ("maskHeight", p.MaskHeight));
+            if (p.MaskWidth is null != p.MaskHeight is null)
+            {
+                issues.Error($"{pp}.{(p.MaskWidth is null ? "maskWidth" : "maskHeight")}", "Give both maskWidth and maskHeight for a solder-mask-defined pad.");
+            }
+            else if (p.MaskWidth is double mw && p.MaskHeight is double mh)
+            {
+                if (mw <= 0 || mh <= 0 || mw > p.Width + 1e-9 || mh > p.Height + 1e-9)
+                {
+                    issues.Error($"{pp}.maskWidth", $"The solder mask opening ({mw} x {mh}) must be greater than zero and no larger than the pad ({p.Width} x {p.Height}); a larger opening is a maskExpansion.");
+                }
+
+                if (p.MaskExpansion is not null)
+                {
+                    issues.Error($"{pp}.maskExpansion", "Give either maskExpansion or the opening's size (maskWidth, maskHeight), not both.");
+                }
+
+                if (p.Drill is not null)
+                {
+                    issues.Error($"{pp}.drill", "A solder-mask-defined pad is a surface pad: it can't have a hole.");
+                }
+            }
+        }
+
+        for (int i = 0; i < (mfr.Vias?.Count ?? 0); i++)
+        {
+            ViaDefinition v = mfr.Vias![i];
+            string vp = $"{path}.vias[{i}]";
+            CheckNumbers(issues, vp, ("x", v.X), ("y", v.Y), ("drill", v.Drill), ("diameter", v.Diameter));
+            if (v.Drill <= 0)
+            {
+                issues.Error($"{vp}.drill", "A via needs a drill greater than zero.");
+            }
+            else if (v.Diameter is double dia && dia <= v.Drill)
+            {
+                issues.Error($"{vp}.diameter", $"The via's diameter ({dia}) must be larger than its drill ({v.Drill}).");
+            }
         }
 
         for (int i = 0; i < (mfr.PasteApertures?.Count ?? 0); i++)
