@@ -204,11 +204,18 @@ smallest width (E1 min, or D1 min across a QFP's top and bottom rows) and keeps 
 report gives the IPC gap, the clipped gap and the land length before and after. J-leads, tabs,
 exposed pads and no-lead parts keep their lands under the body.
 
-On a small quad no-lead package, the IPC lands of two perpendicular rows can meet at the
-corners. The generator trims the heels of one pair of rows, whichever needs less trimming, until
-the corner lands are 0.2 mm apart. The other pair keeps its full IPC lands. A square package has
-both pairs trimmed, so its pattern stays symmetric. If a trimmed land is left covering less than
-half its terminal, the generator warns: check that pattern, or give the manufacturer's.
+On a small quad no-lead or LGA package, the IPC lands of two perpendicular rows can meet at
+the corners. The generator trims only the heels of the lands that come within 0.2 mm of each
+other. Every other land keeps its full IPC length. For each pair that is too close:
+
+- If one land needs clearly less trimmed than the other, only that land is trimmed.
+- If they need about the same, as at a square package's corners, both are trimmed a little,
+  until their inner corners are 0.2 mm apart diagonally. The pattern stays symmetric, and each
+  land keeps more of its terminal.
+
+Gaps are measured between the nearest points of the copper, so diagonal neighbours and rounded
+corners are measured corner to corner. If a trimmed land is left covering less than half its
+terminal, the generator warns: check that pattern, or give the manufacturer's.
 
 The silkscreen follows the body outline, broken where it would come near a pad. On a small
 part whose pads cover almost all of an edge, such as a 2 × 2 mm WSON, that edge moves out just

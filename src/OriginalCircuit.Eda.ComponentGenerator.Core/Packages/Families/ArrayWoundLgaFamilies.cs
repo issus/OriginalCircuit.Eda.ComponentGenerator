@@ -228,7 +228,7 @@ public sealed class LgaFamily : PackageFamily
     /// <inheritdoc/>
     public override string Description =>
         "Lands on the underside along the edges, stopping short of them. Draw it with pin 1 at the top of the left side, numbered counter-clockwise; nd lands on each of the left and right sides, ne on the top and bottom (0 for two rows). " +
-        "L1 is how far the lands stop short of the edge.";
+        "L1 is how far the lands stop short of the edge. At the corners the rows may interleave, the side lands reaching past the end lands' inner ends, as long as they are apart across (the 14-land 2.5 × 3 mm IMUs).";
 
     /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
@@ -277,14 +277,22 @@ public sealed class LgaFamily : PackageFamily
             return null;
         }
 
-        // The rows must fit between the corners: each row's outer lands stay clear of the
-        // perpendicular rows' lands (or of the edge, with no perpendicular row).
+        // Each row must lie within its edge, and the corner lands of neighbouring rows must not
+        // overlap. Two lands are apart when they are clear of each other on either axis: the side
+        // rows may stop short of the top and bottom rows in Y, or the rows may interleave at the
+        // corners, kept apart in X (the 14-land 2.5 × 3 mm IMUs: ST LGA-14L, DS12140 Rev 3 p.142,
+        // whose side lands reach |y| = 0.875 past the top lands' inner ends at 0.675 but start at
+        // |x| = 0.925, outside the top row's 0.625).
         double reach = inset.Nominal + l.Nominal;
-        bool fitsLeft = ((nd - 1) * pitch.Nominal / 2) + (b.Nominal / 2) < (d.Nominal / 2) - (ne > 0 ? reach : inset.Nominal);
-        bool fitsTop = ne == 0 || ((ne - 1) * pitch.Nominal / 2) + (b.Nominal / 2) < (e.Nominal / 2) - reach;
-        if (!fitsLeft || !fitsTop)
+        double sideSpan = ((nd - 1) * pitch.Nominal / 2) + (b.Nominal / 2);
+        double topSpan = ne == 0 ? 0 : ((ne - 1) * pitch.Nominal / 2) + (b.Nominal / 2);
+        bool sideInside = sideSpan < (d.Nominal / 2) - inset.Nominal;
+        bool topInside = ne == 0 || topSpan < (e.Nominal / 2) - inset.Nominal;
+        bool clearInY = sideSpan < (d.Nominal / 2) - reach;
+        bool clearInX = topSpan < (e.Nominal / 2) - reach;
+        if (!sideInside || !topInside || (ne > 0 && !clearInY && !clearInX))
         {
-            reader.Issues.Error(reader.ParamPath(fitsLeft ? "ne" : "nd"), $"{nd} x {ne} lands at {PackageReader.F(pitch.Nominal)} pitch do not fit the body.");
+            reader.Issues.Error(reader.ParamPath(!sideInside || topInside ? "nd" : "ne"), $"{nd} x {ne} lands at {PackageReader.F(pitch.Nominal)} pitch do not fit the body: the corner lands of neighbouring rows overlap, or a row runs past its edge.");
             return null;
         }
 

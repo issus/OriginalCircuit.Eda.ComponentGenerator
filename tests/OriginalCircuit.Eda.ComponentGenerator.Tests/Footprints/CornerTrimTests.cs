@@ -79,8 +79,9 @@ public class CornerTrimTests
     [Fact]
     public void A_square_body_trims_both_pairs_and_warns_when_the_lands_barely_cover_their_terminals()
     {
-        // 2 × 2 mm with 0.6–0.8 terminals: either pair would have to be trimmed back to 0.9 from the
-        // centre, leaving 0.1 mm of a 0.7 mm terminal under its land.
+        // 2 × 2 mm with 0.6–0.8 terminals: either pair alone would have to be trimmed back to 0.9
+        // from the centre, leaving 0.1 mm of a 0.7 mm terminal under its land. Trimming both corner
+        // lands so they clear diagonally stops at 0.85, leaving 0.15 mm: still too little, so warned.
         PackageGeometry g = Qfn(2, 2, Range(0.6, 0.8));
         (IReadOnlyList<Footprint> ipc, IssueList issues) = Generate(g);
         foreach (Footprint f in ipc)
@@ -89,7 +90,7 @@ public class CornerTrimTests
             Assert.Equal(a.Select(InnerReach).Min(), b.Select(InnerReach).Min(), 6);
         }
 
-        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package" && i.Message.Contains("cover only 0.1 mm of the 0.7 mm terminals", StringComparison.Ordinal));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package" && i.Message.Contains("cover only 0.15 mm of the 0.7 mm terminals", StringComparison.Ordinal));
     }
 
     [Fact]

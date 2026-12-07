@@ -494,7 +494,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
 ### lga
 
-LGA (perimeter lands). Lands on the underside along the edges, stopping short of them. Draw it with pin 1 at the top of the left side, numbered counter-clockwise; nd lands on each of the left and right sides, ne on the top and bottom (0 for two rows). L1 is how far the lands stop short of the edge.
+LGA (perimeter lands). Lands on the underside along the edges, stopping short of them. Draw it with pin 1 at the top of the left side, numbered counter-clockwise; nd lands on each of the left and right sides, ne on the top and bottom (0 for two rows). L1 is how far the lands stop short of the edge. At the corners the rows may interleave, the side lands reaching past the end lands' inner ends, as long as they are apart across (the 14-land 2.5 × 3 mm IMUs).
 
 orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 

@@ -92,50 +92,65 @@ public static class LandPatterns
         var pads = new List<Pad>();
         var trims = new List<string>();
         var holeTrims = new List<string>();
-        Dictionary<RowLand, double> corner = CornerInners(pattern, style);
-        foreach (RowLand land in pattern.Rows)
+        Dictionary<(int Row, string Lead), double> corner = CornerInners(pattern, style);
+        for (int row = 0; row < pattern.Rows.Count; row++)
         {
+            RowLand land = pattern.Rows[row];
             bool alongY = land.Row.Side is PackageSide.Left or PackageSide.Right;
-            double inner = land.Row.IsTab ? TabInner(land, pattern, style) : corner[land];
-            if (inner > land.Inner + 1e-9)
+            string side = land.Row.Side.ToString().ToLowerInvariant();
+            double tip = land.Row.TipDistance.Nominal, terminal = land.Row.TerminalLength.Nominal;
+            double Covered(double inner) => Math.Min(land.Outer, tip) - Math.Max(inner, tip - terminal);
+
+            // Each lead's inner extent: a tab's from its own rule, a lead's from the corner trim.
+            var inners = land.Row.Leads.ToDictionary(
+                l => l.Designator,
+                l => land.Row.IsTab ? TabInner(land, pattern, style) : corner[(row, l.Designator)],
+                StringComparer.Ordinal);
+            var trimmed = inners.Where(i => i.Value > land.Inner + 1e-9).ToList();
+            if (trimmed.Count > 0)
             {
-                string side = land.Row.Side.ToString().ToLowerInvariant();
-                trims.Add(FormattableString.Invariant($"{side} {Snap.Clean(inner - land.Inner)} mm"));
+                double most = trimmed.Max(i => i.Value);
+                string which = trimmed.Count == inners.Count ? "" : FormattableString.Invariant($", {trimmed.Count} of {inners.Count} lands");
+                trims.Add(FormattableString.Invariant($"{side} {Snap.Clean(most - land.Inner)} mm{which}"));
 
                 // A land trimmed until it barely covers its terminal will not hold the joint.
-                double tip = land.Row.TipDistance.Nominal, terminal = land.Row.TerminalLength.Nominal;
-                double covered = Math.Min(land.Outer, tip) - Math.Max(inner, tip - terminal);
+                double covered = Covered(most);
                 if (!land.Row.IsTab && terminal > 0 && covered < (terminal * MinTrimmedCoverage) - 1e-9)
                 {
-                    issues?.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: the {side} lands, trimmed at the heel to clear the corner lands, cover only {Snap.Clean(Math.Max(covered, 0))} mm of the {Snap.Clean(terminal)} mm terminals: check the land pattern, or give the manufacturer's."));
+                    string lands = trimmed.Count == inners.Count ? $"the {side} lands" : $"{side} lands {string.Join(", ", trimmed.Select(i => i.Key))}";
+                    issues?.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: {lands}, trimmed at the heel to clear the lands of neighbouring rows, cover only {Snap.Clean(Math.Max(covered, 0))} mm of the {Snap.Clean(terminal)} mm terminals: check the land pattern, or give the manufacturer's."));
                 }
             }
 
-            if (HoleReach(package, land) is double reach && reach > inner + 1e-9)
+            if (HoleReach(package, land) is double reach && reach > inners.Values.Min() + 1e-9)
             {
                 // A hole through the board under the part (a reverse-mount LED's lens hole): the
                 // copper stops at its edge, as the makers' patterns draw it.
-                holeTrims.Add(FormattableString.Invariant($"{land.Row.Side.ToString().ToLowerInvariant()} {Snap.Clean(Snap.Up(reach, 0.01) - inner)} mm"));
-                inner = Snap.Up(reach, 0.01);
-                if (inner >= land.Outer - 0.05)
+                double edge = Snap.Up(reach, 0.01);
+                holeTrims.Add(FormattableString.Invariant($"{side} {Snap.Clean(edge - inners.Values.Min())} mm"));
+                foreach (string designator in inners.Keys.ToList())
                 {
-                    issues?.Error("package.boardHole", FormattableString.Invariant($"{pattern.Variant.Id()}: the board hole reaches under the whole of the {land.Row.Side.ToString().ToLowerInvariant()} lands."));
+                    inners[designator] = Math.Max(inners[designator], edge);
+                }
+
+                if (edge >= land.Outer - 0.05)
+                {
+                    issues?.Error("package.boardHole", FormattableString.Invariant($"{pattern.Variant.Id()}: the board hole reaches under the whole of the {side} lands."));
                 }
 
                 // The hole may leave too little land under the terminal to hold the joint.
-                double tip = land.Row.TipDistance.Nominal, terminal = land.Row.TerminalLength.Nominal;
-                double covered = Math.Min(land.Outer, tip) - Math.Max(inner, tip - terminal);
+                double covered = Covered(edge);
                 if (terminal > 0 && covered < (terminal * MinTrimmedCoverage) - 1e-9)
                 {
-                    issues?.Warning("package.boardHole", FormattableString.Invariant($"{pattern.Variant.Id()}: the {land.Row.Side.ToString().ToLowerInvariant()} lands, trimmed at the heel to stop at the board hole, cover only {Snap.Clean(Math.Max(covered, 0))} mm of the {Snap.Clean(terminal)} mm terminals: check the hole and the land pattern."));
+                    issues?.Warning("package.boardHole", FormattableString.Invariant($"{pattern.Variant.Id()}: the {side} lands, trimmed at the heel to stop at the board hole, cover only {Snap.Clean(Math.Max(covered, 0))} mm of the {Snap.Clean(terminal)} mm terminals: check the hole and the land pattern."));
                 }
             }
 
-            double length = Snap.Clean(land.Outer - inner), mid = (land.Outer + inner) / 2;
             foreach (Lead lead in land.Row.Leads)
             {
-                double width = land.Widths[lead.Designator];
-                Vec2 centre = land.Row.TipCentre(lead, mid);
+                double inner = inners[lead.Designator];
+                double length = Snap.Clean(land.Outer - inner), width = land.Widths[lead.Designator];
+                Vec2 centre = land.Row.TipCentre(lead, (land.Outer + inner) / 2);
                 pads.Add(alongY
                     ? StyledPad(lead.Designator, centre, length, width, style)
                     : StyledPad(lead.Designator, centre, width, length, style));
@@ -261,46 +276,115 @@ public static class LandPatterns
     }
 
     /// <summary>
-    /// The inner extents that keep the minimum copper gap between the corner lands of perpendicular
-    /// rows (quad packages). A left or right row's lands and a top or bottom row's lands only meet
-    /// at a corner when each reaches in past the other's lateral reach plus the gap; trimming the
-    /// heels of either row back past the other's reach clears it. Only one pair of rows is trimmed:
-    /// the pair needing the least trimmed in all, so the other keeps its full IPC land (on a small
-    /// body, trimming both shortens the far rows' lands until they barely cover their terminals).
-    /// On a tie (a square package) both pairs are trimmed, so the pattern stays symmetric.
+    /// The inner extent of each lead's land (by designator) that keeps the minimum copper gap
+    /// between the lands of perpendicular rows (quad packages). Two lands conflict only when they
+    /// come closer than the gap. Each conflicting pair is cleared by trimming heels, the cheaper
+    /// way: the land needing clearly less trimmed loses it alone; where the two need about the
+    /// same (a square package's corner), both are trimmed by the least amount that puts their
+    /// inner corners the gap apart diagonally, which keeps the pattern symmetric and leaves each
+    /// more of its terminal. Lands in no conflict keep their full IPC length: on the usual quad
+    /// only the corner lands are trimmed; on a fine-pitch or interleaved package (the 14-land
+    /// 2.5 × 3 mm IMUs) a few more may be. A land in several conflicts takes the deepest trim.
     /// </summary>
-    private static Dictionary<RowLand, double> CornerInners(IpcLandPattern pattern, FootprintStyle style)
+    private static Dictionary<(int Row, string Lead), double> CornerInners(IpcLandPattern pattern, FootprintStyle style)
     {
-        var inners = pattern.Rows.ToDictionary(r => r, r => r.Inner, SameLand);
-        RowLand[] quad = [.. pattern.Rows.Where(r => !r.Row.IsTab && r.Row.Leads.Count > 0)];
-        RowLand[] across = [.. quad.Where(r => r.Row.Side is PackageSide.Left or PackageSide.Right)];
-        RowLand[] upDown = [.. quad.Where(r => r.Row.Side is PackageSide.Top or PackageSide.Bottom)];
-        var conflicts = (from a in across from b in upDown
-                         where a.Inner < Reach(b) + style.MinPadSpacing - 1e-9 && b.Inner < Reach(a) + style.MinPadSpacing - 1e-9
-                         select (A: a, B: b)).ToList();
-        if (conflicts.Count == 0)
+        // Keyed by row and designator: a lead and its tab (SOT-89) share a designator in two rows.
+        var inners = new Dictionary<(int Row, string Lead), double>();
+        for (int row = 0; row < pattern.Rows.Count; row++)
         {
-            return inners;
+            foreach (Lead lead in pattern.Rows[row].Row.Leads)
+            {
+                inners[(row, lead.Designator)] = pattern.Rows[row].Inner;
+            }
         }
 
-        Dictionary<RowLand, double> Trim(Func<(RowLand A, RowLand B), RowLand> trimmed, Func<(RowLand A, RowLand B), RowLand> other) =>
-            conflicts.GroupBy(trimmed, SameLand)
-                .ToDictionary(g => g.Key, g => Math.Max(g.Key.Inner, g.Max(c => Snap.Up(Reach(other(c)) + style.MinPadSpacing, 0.01))), SameLand);
-        static double Cost(Dictionary<RowLand, double> trims) => trims.Sum(t => t.Value - t.Key.Inner);
-
-        Dictionary<RowLand, double> trimAcross = Trim(c => c.A, c => c.B), trimUpDown = Trim(c => c.B, c => c.A);
-        double acrossCost = Cost(trimAcross), upDownCost = Cost(trimUpDown);
-        bool tie = Math.Abs(acrossCost - upDownCost) < 1e-9;
-        foreach ((RowLand row, double inner) in (tie || acrossCost < upDownCost ? trimAcross : []).Concat(tie || upDownCost < acrossCost ? trimUpDown : []))
+        var quad = pattern.Rows.Select((r, i) => (Land: r, Index: i)).Where(r => !r.Land.Row.IsTab && r.Land.Row.Leads.Count > 0).ToList();
+        var across = quad.Where(r => r.Land.Row.Side is PackageSide.Left or PackageSide.Right).SelectMany(r => r.Land.Row.Leads.Select(l => (r.Land, Lead: l, Key: (r.Index, l.Designator)))).ToList();
+        var upDown = quad.Where(r => r.Land.Row.Side is PackageSide.Top or PackageSide.Bottom).SelectMany(r => r.Land.Row.Leads.Select(l => (r.Land, Lead: l, Key: (r.Index, l.Designator)))).ToList();
+        double gap = style.MinPadSpacing;
+        foreach (var a in across)
         {
-            inners[row] = inner;
+            Rect2 ra = LandRect(a.Land, a.Lead, a.Land.Inner);
+            foreach (var b in upDown)
+            {
+                Rect2 rb = LandRect(b.Land, b.Lead, b.Land.Inner);
+                if (Gap(ra, rb) >= gap - 1e-9)
+                {
+                    continue;
+                }
+
+                // How far each heel must come back to clear the other land along its own length.
+                double needA = Reach(rb, a.Land) + gap - a.Land.Inner, needB = Reach(ra, b.Land) + gap - b.Land.Inner;
+                double trimA, trimB;
+                if (Math.Abs(needA - needB) < 0.01)
+                {
+                    // Trim both by t: their axis gaps grow from (gap - need) by t; find the least t
+                    // that leaves them the gap apart.
+                    double lo = 0, hi = Math.Max(needA, needB);
+                    for (int i = 0; i < 50; i++)
+                    {
+                        double t = (lo + hi) / 2;
+                        double dx = Math.Max(gap - needA + t, 0), dy = Math.Max(gap - needB + t, 0);
+                        (lo, hi) = Math.Sqrt((dx * dx) + (dy * dy)) >= gap ? (lo, t) : (t, hi);
+                    }
+
+                    (trimA, trimB) = (hi, hi);
+                }
+                else
+                {
+                    (trimA, trimB) = needA < needB ? (needA, 0.0) : (0.0, needB);
+                }
+
+                inners[a.Key] = Math.Max(inners[a.Key], Snap.Up(a.Land.Inner + trimA, 0.01));
+                inners[b.Key] = Math.Max(inners[b.Key], Snap.Up(b.Land.Inner + trimB, 0.01));
+            }
+        }
+
+        // Each pair was cleared on its own, so a land may be trimmed for a neighbour that another
+        // pair has since trimmed further. Such a land gets its full length back when it is clear of
+        // the perpendicular lands as they now stand (each step keeps every gap, so the result holds;
+        // only whole trims are given back, so a symmetric pattern stays symmetric).
+        foreach (var (x, others) in across.Select(a => (a, upDown)).Concat(upDown.Select(b => (b, across))))
+        {
+            double current = inners[x.Key];
+            if (current <= x.Land.Inner + 1e-9)
+            {
+                continue;
+            }
+
+            bool Clear(double inner) => others.All(o =>
+                Gap(LandRect(x.Land, x.Lead, inner), LandRect(o.Land, o.Lead, inners[o.Key])) >= gap - 1e-9);
+            if (Clear(x.Land.Inner))
+            {
+                inners[x.Key] = x.Land.Inner;
+            }
         }
 
         return inners;
     }
 
-    /// <summary>How far a row's lands reach along the row from the body centre line.</summary>
-    private static double Reach(RowLand land) => land.Row.Leads.Max(l => Math.Abs(l.Offset) + (land.Widths[l.Designator] / 2));
+    /// <summary>How far a rectangle reaches in a land's outward direction from the body centre.</summary>
+    private static double Reach(Rect2 other, RowLand land) => other.Corners.Max(c => Vec2.Dot(c, land.Row.Side.Outward()));
+
+    /// <summary>
+    /// The copper gap between two rectangles: the true distance between their nearest points, so
+    /// diagonal neighbours are measured corner to corner. Negative when they overlap.
+    /// </summary>
+    public static double Gap(Rect2 a, Rect2 b)
+    {
+        double dx = Math.Max(b.Min.X - a.Max.X, a.Min.X - b.Max.X), dy = Math.Max(b.Min.Y - a.Max.Y, a.Min.Y - b.Max.Y);
+        return dx > 0 && dy > 0 ? Math.Sqrt((dx * dx) + (dy * dy)) : Math.Max(dx, dy);
+    }
+
+    /// <summary>A lead's land as a rectangle, from the given inner extent to the row's outer one.</summary>
+    private static Rect2 LandRect(RowLand land, Lead lead, double inner)
+    {
+        double length = land.Outer - inner, width = land.Widths[lead.Designator];
+        Vec2 centre = land.Row.TipCentre(lead, (land.Outer + inner) / 2);
+        return land.Row.Side is PackageSide.Left or PackageSide.Right
+            ? Rect2.Centred(centre, length, width)
+            : Rect2.Centred(centre, width, length);
+    }
 
     /// <summary>
     /// The land for an exposed pad: its nominal size, reduced where needed to keep the minimum

@@ -198,7 +198,7 @@ public class PackageFamilyTests
         LandPattern lands = LandPatterns.FromIpc(g, p, style, issues);
         Assert.Contains(issues.All, i => i.Message.Contains("trimmed at the heel", StringComparison.Ordinal));
         Pad pin1 = lands.Pads.Single(x => x.Designator == "1"), pin20 = lands.Pads.Single(x => x.Designator == "20");
-        double gap = Math.Max(pin20.Bounds.Min.X - pin1.Bounds.Max.X, pin20.Bounds.Min.Y - pin1.Bounds.Max.Y);
+        double gap = LandPatterns.Gap(pin1.Bounds, pin20.Bounds);
         Assert.True(gap >= style.MinPadSpacing - 1e-9, $"corner gap {gap}");
     }
 

@@ -143,7 +143,37 @@ public static class FootprintGenerator
         return new FootprintResult(footprint.Rotated(rotation), notes);
     }
 
-    private static bool IsRound(Pad p) => p.Shape == PadShape.Circle && Math.Abs(p.Width - p.Height) < 1e-9;
+    /// <summary>
+    /// The copper gap between two pads, measured truly: a pad with rounded corners (a rounded
+    /// rectangle, stadium or circle) is its corners' inner rectangle grown by their radius in every
+    /// direction, so the gap is that between the inner rectangles less both radii. Diagonal
+    /// neighbours (area-array balls, rounded corner lands) are then not flagged by their bounding
+    /// boxes. A pad turned off the axes is measured by its bounding box.
+    /// </summary>
+    /// <param name="a">One pad.</param>
+    /// <param name="b">The other pad.</param>
+    /// <returns>The gap in mm; negative when they overlap.</returns>
+    public static double PadGap(Pad a, Pad b)
+    {
+        double ra = CornerRadius(a), rb = CornerRadius(b);
+        return LandPatterns.Gap(a.Bounds.Inflate(-ra), b.Bounds.Inflate(-rb)) - ra - rb;
+    }
+
+    private static double CornerRadius(Pad p)
+    {
+        if (Math.Abs(Math.IEEERemainder(p.Rotation, 90)) > 1e-6)
+        {
+            return 0;
+        }
+
+        double shorter = Math.Min(p.Width, p.Height);
+        return p.Shape switch
+        {
+            PadShape.RoundedRectangle => Math.Clamp(p.CornerRatio, 0, 0.5) * shorter,
+            PadShape.Obround or PadShape.Circle => shorter / 2,
+            _ => 0,
+        };
+    }
 
     private static void CheckClearances(IReadOnlyList<FootprintResult> results, FootprintStyle style, IssueList issues)
     {
@@ -164,13 +194,7 @@ public static class FootprintGenerator
                         continue;
                     }
 
-                    Rect2 a = first.Bounds, b = second.Bounds;
-                    double gap = Math.Max(Math.Max(b.Min.X - a.Max.X, a.Min.X - b.Max.X), Math.Max(b.Min.Y - a.Max.Y, a.Min.Y - b.Max.Y));
-                    if (IsRound(first) && IsRound(second))
-                    {
-                        // Round lands (area arrays): the true gap, so diagonal neighbours are not flagged by their bounding boxes.
-                        gap = (second.Centre - first.Centre).Length - ((first.Width + second.Width) / 2);
-                    }
+                    double gap = PadGap(first, second);
                     if (gap < style.MinPadSpacing - 1e-6)
                     {
                         close++;
