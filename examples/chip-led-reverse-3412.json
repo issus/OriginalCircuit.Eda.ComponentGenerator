@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "description": "Reverse-mount chip LED, 3.4 × 1.25 mm, lens through a 2.1 × 2.3 mm board hole",
+    "category": "LED - Chip"
+  },
+  "package": {
+    "family": "chip-led",
+    "dims": {
+      "L": { "min": 3.30, "nom": 3.40, "max": 3.50 },
+      "W": { "min": 1.15, "nom": 1.25, "max": 1.35 },
+      "A": { "min": 1.00, "nom": 1.10, "max": 1.20 },
+      "T": { "min": 0.35, "nom": 0.50, "max": 0.65 },
+      "T2": { "min": 0.35, "nom": 0.50, "max": 0.65 },
+      "S": 0.30, "d": 0, "L1": 1.20, "L2": 1.10, "R": 0.05, "M": 0.20
+    },
+    "params": { "mounting": "reverse" },
+    "boardHole": { "width": 2.1, "height": 2.3 }
+  },
+  "orientation": { "pin1": "left" }
+}

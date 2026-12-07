@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "description": "RGB chip LED, 1.0 × 1.0 mm, common anode, corner castellations",
+    "category": "LED - Chip"
+  },
+  "package": {
+    "family": "chip-led",
+    "dims": {
+      "L": { "min": 0.90, "nom": 1.00, "max": 1.10 },
+      "W": { "min": 0.90, "nom": 1.00, "max": 1.10 },
+      "A": 0.65,
+      "T": { "nom": 0.29, "tol": 0.03 },
+      "S": 0.30, "d": 0.20, "c": 0.03, "L1": 1.00, "L2": 1.00, "W1": 1.00, "R": 0
+    },
+    "terminals": [
+      { "side": "right", "offset": 0.355, "width": 0.29, "castellation": "corner" },
+      { "side": "right", "offset": -0.355, "width": 0.29, "castellation": "corner" },
+      { "side": "left", "offset": -0.355, "width": 0.29, "castellation": "corner" },
+      { "side": "left", "offset": 0.355, "width": 0.29, "castellation": "corner" }
+    ],
+    "params": { "pinFunctions": ["A", "R", "G", "B"], "fill": "diffused", "bottomMark": "none", "rotation": 90 }
+  },
+  "orientation": { "pin1": "top-left" }
+}

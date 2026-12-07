@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "description": "Top-emitting chip LED, 0603 (1608 metric)",
+    "category": "LED - Chip"
+  },
+  "package": {
+    "family": "chip-led",
+    "dims": {
+      "L": { "min": 1.50, "nom": 1.60, "max": 1.70 },
+      "W": { "min": 0.70, "nom": 0.80, "max": 0.90 },
+      "A": { "min": 0.70, "nom": 0.80, "max": 0.90 },
+      "T": { "min": 0.30, "nom": 0.40, "max": 0.50 },
+      "S": 0.28, "d": 0.30, "L1": 1.10, "L2": 0.95, "R": 0.10, "M": 0.25
+    },
+    "params": { "bottomMark": "tab" }
+  },
+  "orientation": { "pin1": "left" }
+}

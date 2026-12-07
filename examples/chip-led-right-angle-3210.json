@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "description": "Right-angle (side-view) chip LED, 3.2 × 1.0 mm, 1.5 mm high",
+    "category": "LED - Chip"
+  },
+  "package": {
+    "family": "chip-led",
+    "dims": {
+      "L": { "min": 3.10, "nom": 3.20, "max": 3.30 },
+      "W": { "min": 0.90, "nom": 1.00, "max": 1.10 },
+      "A": { "min": 1.40, "nom": 1.50, "max": 1.60 },
+      "T": 0.30, "T2": 0.30, "S": 0.50, "d": 0, "L1": 2.60, "W1": 1.00, "M": 0.15
+    },
+    "params": { "mounting": "right-angle", "lens": "dome" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Illustrative land for this example: take a real part's from its datasheet",
+      "pads": [
+        { "number": "1", "x": -1.35, "y": 0.4, "width": 0.9, "height": 1.0 },
+        { "number": "2", "x": 1.35, "y": 0.4, "width": 0.9, "height": 1.0 }
+      ]
+    }
+  },
+  "orientation": { "pin1": "left" }
+}

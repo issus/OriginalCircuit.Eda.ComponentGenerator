@@ -3,6 +3,7 @@ using OriginalCircuit.Altium.Models.Pcb;
 using OriginalCircuit.Altium.Models.Sch;
 using OriginalCircuit.Eda.ComponentGenerator.Altium;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 using OriginalCircuit.Mech.STEP.Core;
 
@@ -98,10 +99,15 @@ public class ExampleTests
             return;
         }
 
+        // Pin 1 may be named by a letter, through the definition's pinout or its family's (an LED's K).
+        PackageDefinition package = definition.Package!;
+        string? named = package.Pinout?.GetValueOrDefault("1") ?? PackageFamilies.Find(package.Family)?.DefaultPinout(package)?.GetValueOrDefault("1");
         PcbLibrary library = await ReadPcbLibAsync(result);
+        // A side means pin 1 is off to that side, not necessarily on the centre line (a right-angle
+        // LED's lands sit under the edge it stands on).
         foreach (PcbComponent c in library.Components.Cast<PcbComponent>())
         {
-            var pad = (PcbPad)c.Pads.Single(p => p.Designator is "1" or "A1");
+            var pad = (PcbPad)c.Pads.Single(p => p.Designator == named || (named is null && p.Designator is "1" or "A1"));
             double x = pad.Location.X.ToMm(), y = pad.Location.Y.ToMm();
             switch (pin1)
             {
@@ -109,10 +115,10 @@ public class ExampleTests
                 case Pin1Position.TopRight: Assert.True(x > 0 && y > 0, $"{c.Name}: pin 1 at ({x}, {y})"); break;
                 case Pin1Position.BottomLeft: Assert.True(x < 0 && y < 0, $"{c.Name}: pin 1 at ({x}, {y})"); break;
                 case Pin1Position.BottomRight: Assert.True(x > 0 && y < 0, $"{c.Name}: pin 1 at ({x}, {y})"); break;
-                case Pin1Position.Left: Assert.True(x < 0 && Math.Abs(y) < 1e-6, $"{c.Name}: pin 1 at ({x}, {y})"); break;
-                case Pin1Position.Right: Assert.True(x > 0 && Math.Abs(y) < 1e-6, $"{c.Name}: pin 1 at ({x}, {y})"); break;
-                case Pin1Position.Top: Assert.True(y > 0 && Math.Abs(x) < 1e-6, $"{c.Name}: pin 1 at ({x}, {y})"); break;
-                case Pin1Position.Bottom: Assert.True(y < 0 && Math.Abs(x) < 1e-6, $"{c.Name}: pin 1 at ({x}, {y})"); break;
+                case Pin1Position.Left: Assert.True(x < 0 && Math.Abs(y) < Math.Abs(x), $"{c.Name}: pin 1 at ({x}, {y})"); break;
+                case Pin1Position.Right: Assert.True(x > 0 && Math.Abs(y) < Math.Abs(x), $"{c.Name}: pin 1 at ({x}, {y})"); break;
+                case Pin1Position.Top: Assert.True(y > 0 && Math.Abs(x) < Math.Abs(y), $"{c.Name}: pin 1 at ({x}, {y})"); break;
+                case Pin1Position.Bottom: Assert.True(y < 0 && Math.Abs(x) < Math.Abs(y), $"{c.Name}: pin 1 at ({x}, {y})"); break;
             }
         }
     }

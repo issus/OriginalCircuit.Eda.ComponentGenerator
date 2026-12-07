@@ -537,6 +537,12 @@ Footprint names follow IPC-7351's `LEDC{L}{W}X{A}` pattern, such as `LEDC1608X80
 for reverse-mount and `-RA` for right-angle parts, and `-3` or `-4` for more than two
 terminations.
 
+The examples show each mounting:
+[`chip-led-0603.json`](../examples/chip-led-0603.json),
+[`chip-led-reverse-3412.json`](../examples/chip-led-reverse-3412.json),
+[`chip-led-right-angle-3210.json`](../examples/chip-led-right-angle-3210.json) and
+[`chip-led-rgb-1010.json`](../examples/chip-led-rgb-1010.json).
+
 ### Through-hole parts and connectors
 
 IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
