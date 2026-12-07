@@ -1,3 +1,4 @@
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
 using OriginalCircuit.Eda.ComponentGenerator.Geometry;
@@ -12,11 +13,13 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Footprints;
 /// <summary>The heel trim that keeps the corner lands of a quad no-lead package apart.</summary>
 public class CornerTrimTests
 {
-    private static PackageGeometry Qfn(double d, double e, Dimension l) => PackageFamilyTests.Describe(PackageFamilyTests.Package("qfn", new()
+    private static PackageDefinition QfnPackage(double d, double e, Dimension l) => PackageFamilyTests.Package("qfn", new()
     {
         ["D"] = Dimension.Tolerance(d, 0.1), ["E"] = Dimension.Tolerance(e, 0.1), ["A"] = Dimension.Range(0.7, 0.8), ["A1"] = Dimension.Range(0, 0.05),
         ["e"] = 0.4, ["b"] = Dimension.Range(0.15, 0.25), ["L"] = l,
-    }, """{ "nd": 4, "ne": 4 }"""));
+    }, """{ "nd": 4, "ne": 4 }""");
+
+    private static PackageGeometry Qfn(double d, double e, Dimension l) => PackageFamilyTests.Describe(QfnPackage(d, e, l));
 
     private static (IReadOnlyList<Footprint> Ipc, IssueList Issues) Generate(PackageGeometry g)
     {
@@ -87,6 +90,18 @@ public class CornerTrimTests
         }
 
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package" && i.Message.Contains("cover only 0.1 mm of the 0.7 mm terminals", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_body_template_models_a_small_oblong_body_whose_corner_terminals_clear()
+    {
+        // RTR0016A: the left terminals pass the top ones' inner ends, but the top ones stop 0.2 mm
+        // short of the left ones', so the corners clear (Mech.STEP e6e21f1).
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(QfnPackage(3, 2, Range(0.5, 0.7)), "WQFN", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Null(body.External);
+        Assert.Equal(16, body.Terminals.Count);
     }
 
     /// <summary>How close to the body centre a lead land reaches, across its row.</summary>
