@@ -1,3 +1,5 @@
+| `corners` | Shaped corners for the 3D body, such as pin 1's notch (as for exposed pads). |
+| `corners` | Other shaped corners, for the 3D body (see below). |
 # The component definition format
 
 A component definition is one JSON document describing one part: what to generate, the part's
@@ -241,8 +243,7 @@ the lead lands. Only the edges that face a row of lands move: a pad between two 
 narrower across the rows but keeps its full length along them. A pad with a side over 1.2 mm gets a
 windowpane stencil covering half its area.
 
-The `soic` and `sop` 3D bodies don't show the pad yet (the STEP templates don't model one), and
-the report says so.
+The `soic` and `sop` 3D bodies show the pad flush with the underside of the moulding.
 
 A package with several exposed pads, or one off the body centre, lists them in `exposedPads`
 instead of `D2` and `E2`. Power MOSFET DFNs are the usual case: an off-centre drain pad, often
@@ -270,9 +271,24 @@ its lead until it overlaps the pad's land by 0.05 mm, so they are one piece of c
 lead must have the pad's designator, usually a letter given to both through `pinout`.
 Otherwise the two are refused, because they would short.
 
-The 3D body draws a single centred pad from the list, chamfer included, as it draws `D2` and
-`E2`. It can't draw off-centre, joined or several pads yet, so the body leaves them out and the
-report says so.
+In `qfn` and `dfn` bodies every listed pad is drawn where it is, with its chamfer and corners, and
+a joined pad meets its terminals. The template is stricter than the footprint here. A joined pad
+must reach each terminal it joins, and any other pad mustn't touch a terminal. Where it refuses
+the list, the body is drawn without the pads, with a warning at `package.exposedPads` that says
+why. The `soic`, `sop`, `qfp` and `lga` bodies draw one centred pad from the list (as they draw `D2`
+and `E2`) without its chamfer or corners. Off-centre or several pads are left off those bodies,
+and the report says so.
+
+Each `corners` entry shapes one corner of a pad or terminal as seen from above, for the 3D body
+only (the lands stay rectangular):
+
+| Field | Meaning |
+|---|---|
+| `corner` | `top-left`, `top-right`, `bottom-left` or `bottom-right`. |
+| `shape` | `chamfer` (cut straight across), `round` (rounded to a radius) or `notch` (a quarter circle centred on the corner, cut out). |
+| `size` | The chamfer along each side, or the radius: less than half the shorter side. |
+
+A corner may be shaped once: a pad's `chamfer` already shapes its `chamferCorner`.
 
 ### Terminals placed one by one
 
@@ -300,11 +316,10 @@ Each terminal gets its IPC-7351 land the usual way (Table 3-14), from the body s
 edge and its own length and width. Where neighbours on an edge are different sizes, each land
 widens into the gap between them only up to the gap's midpoint, less half the 0.2 mm copper
 gap. Terminals of one size at one pitch give the same lands as `pinsPerSide`. A strip may run
-past the body centre, but not to the opposite edge. The lands are rectangular, so a notch in a
-terminal (pin 1's R0.15) isn't drawn. Exposed pads (`D2` and `E2`, or `exposedPads`) still apply.
+past the body centre, but not to the opposite edge. The lands are rectangular: a notch in a
+terminal (pin 1's R0.15) is drawn on the 3D body only, through `corners`. Exposed pads (`D2` and `E2`, or `exposedPads`) still apply.
 
-The STEP template places terminals at one size and pitch, so these parts get no template body.
-Ask for `pcblib` without `step`, or give `body.model`.
+The 3D body places each terminal where the list puts it, flush with its edge.
 
 ### Pads named by letters
 

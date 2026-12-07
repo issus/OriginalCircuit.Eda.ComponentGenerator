@@ -68,11 +68,24 @@ public static class BodyGenerator
                 BuildVariant.Nominal,
                 package.Body?.Simplified == true ? DetailLevel.Simplified : DetailLevel.Full,
                 palette);
-            ComponentModel model = factory is not null ? factory(package, modelName, palette).Build(options) : custom!(package, modelName, options, pads ?? []);
+            ComponentModel model;
+            try
+            {
+                model = factory is not null ? factory(package, modelName, palette).Build(options) : custom!(package, modelName, options, pads ?? []);
+            }
+            catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && package.ExposedPads is { Count: > 0 })
+            {
+                // The template checks a pad list against the terminals more strictly than the
+                // footprint needs (a joined pad must reach its terminals; others mustn't touch).
+                // Rather than lose the body, draw it without the pads and say why.
+                model = LeadedBodies.NoLead(package, modelName, withPads: false).Build(options);
+                issues.Warning("package.exposedPads", $"The 3D body is drawn without its exposed pads: {ex.Message}");
+            }
+
             string step = model.ToStep().ToText();
-            string? padNumber = ExposedPadNumber(package);
+            Dictionary<string, string> names = TerminalNames(package, model);
             var terminals = model.Terminals.Select(t => new BodyTerminal(
-                t.Function == "pad" && padNumber is not null ? padNumber : t.Name,
+                names.GetValueOrDefault(t.Name, t.Name),
                 Math.Round(t.Position.X, 6),
                 Math.Round(t.Position.Y, 6))).ToList();
             var notes = new List<string>();
@@ -97,9 +110,30 @@ public static class BodyGenerator
         }
     }
 
-    /// <summary>The exposed pad number the definition gives, which may differ from the template's (one more than the last lead).</summary>
-    private static string? ExposedPadNumber(PackageDefinition package) =>
-        (package.Params is not null && package.Params.TryGetValue("exposedPadNumber", out System.Text.Json.JsonElement e) && e.ValueKind == System.Text.Json.JsonValueKind.String ? e.GetString() : null) ?? LeadedBodies.Centred(package)?.Number;
+    /// <summary>
+    /// The package's designators for the template's terminals, where they differ. The template
+    /// numbers placed terminals in list order and exposed pads on from the last terminal; the
+    /// package numbers them as the definition says (package.terminals[i].number, exposedPadNumber,
+    /// package.exposedPads[i].number), which is what the footprint's pads carry.
+    /// </summary>
+    private static Dictionary<string, string> TerminalNames(PackageDefinition package, ComponentModel model)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (int i = 0; i < (package.Terminals?.Count ?? 0); i++)
+        {
+            string own = (i + 1).ToString(CultureInfo.InvariantCulture);
+            names[own] = package.Terminals![i].Number ?? own;
+        }
+
+        IReadOnlyList<ExposedPad> exposed = PackageFamilies.Find(package.Family)?.Describe(package, new IssueList())?.ExposedPads ?? [];
+        var padTerminals = model.Terminals.Where(t => t.Function == "pad").ToList();
+        for (int k = 0; k < padTerminals.Count && k < exposed.Count; k++)
+        {
+            names[padTerminals[k].Name] = exposed[k].Designator;
+        }
+
+        return names;
+    }
 
     /// <summary>Converts a definition dimension to a STEP template dimension.</summary>
     public static StepDim ToDim(Dimension d) =>

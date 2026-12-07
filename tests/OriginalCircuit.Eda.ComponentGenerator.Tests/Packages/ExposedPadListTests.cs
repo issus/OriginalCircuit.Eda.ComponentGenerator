@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints.Ipc;
@@ -194,11 +195,67 @@ public class ExposedPadListTests
     }
 
     [Fact]
-    public async Task An_off_centre_pad_s_body_is_reported_as_lacking_it()
+    public async Task Off_centre_pads_are_drawn_on_the_body_where_the_footprint_has_them()
     {
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(Pqfn(Drain(), Source()), "PQFN", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(body.Notes, n => n.Contains("exposed pad", StringComparison.Ordinal));
+        // Pads are numbered on from the six terminals, in list order; the drain's chamfer moves its centroid a little.
+        Assert.Equal(0.28, body.Terminals.Single(t => t.Name == "7").Y, 0.03);
+        Assert.Equal(-0.735, body.Terminals.Single(t => t.Name == "8").Y, 0.001);
+
+        // End to end, every body terminal's contact is on the footprint pad of its number.
         GenerationResult result = await GenerateAsync(Pqfn(Drain(), Source()));
         Assert.True(result.Success, string.Join("\n", result.Issues));
-        Assert.Contains("the body has no exposed pads on its underside", System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content), StringComparison.Ordinal);
+        Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
+    }
+
+    [Fact]
+    public void The_body_s_pads_carry_the_definition_s_numbers()
+    {
+        ExposedPadDefinition drain = Drain(), source = Source();
+        drain.Number = "10";
+        source.Number = "20";
+        BodyResult body = BodyGenerator.Generate(Pqfn(drain, source), "PQFN", new IssueList())!;
+        Assert.Equal(["1", "10", "2", "20", "3", "4", "5", "6"], body.Terminals.Select(t => t.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_pad_joined_to_its_leads_is_drawn_one_piece_with_them()
+    {
+        // Diodes U-DFN2020-6 Type E (DMN2011UFDE): a drain band reaching out to leads 1, 2, 5 and 6.
+        ExposedPadDefinition band = new() { Width = Dimension.Tolerance(1.50, 0.05), Height = Dimension.Tolerance(0.95, 0.05), Y = 0.325, Joins = ["1", "2", "5", "6"] };
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(Pqfn(band), "UDFN", issues)!;
+        Assert.DoesNotContain(issues.All, i => i.Severity != IssueSeverity.Info);
+        Assert.Equal(0.325, body.Terminals.Single(t => t.Name == "7").Y, 0.001);
+    }
+
+    [Fact]
+    public void A_pad_corner_may_be_shaped_once()
+    {
+        ExposedPadDefinition drain = Drain();
+        drain.Corners = [new CornerDefinition { Corner = PadCorner.TopLeft, Shape = CornerShape.Round, Size = 0.1 }];
+        var issues = new IssueList();
+        PackageFamilies.Find("dfn")!.Describe(Pqfn(drain), issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.exposedPads[0].corners[0].corner");
+
+        drain.Corners[0].Corner = PadCorner.BottomRight;
+        BodyResult body = BodyGenerator.Generate(Pqfn(drain), "PQFN", issues = new IssueList())!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains(body.Terminals, t => t.Name == "7");
+    }
+
+    [Fact]
+    public void A_pad_the_template_refuses_is_left_off_the_body_with_a_warning()
+    {
+        // The PowerPAK paddle stops 0.01 short of leads 5-8, which it joins: the template wants it to reach them.
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(PowerPak(), "PPAK", issues)!;
+        Assert.NotNull(body);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.exposedPads" && i.Message.Contains("without its exposed pads", StringComparison.Ordinal));
+        Assert.Equal(8, body.Terminals.Count);
     }
 
     private static async Task<GenerationResult> GenerateAsync(PackageDefinition package)

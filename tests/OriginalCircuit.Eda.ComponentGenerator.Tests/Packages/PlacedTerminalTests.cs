@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints.Ipc;
@@ -150,20 +151,52 @@ public class PlacedTerminalTests
     }
 
     [Fact]
-    public async Task The_footprints_are_made_and_the_template_body_is_refused_with_a_pointer_to_body_model()
+    public async Task The_body_places_each_terminal_on_its_land()
     {
+        PackageDefinition p = VDfn3020();
+        p.Terminals![0].Corners = [new CornerDefinition { Corner = PadCorner.TopRight, Shape = CornerShape.Notch, Size = 0.15 }];
+        p.Terminals[8].Number = "SW";
         var definition = new JsonObject
         {
             ["schemaVersion"] = "1.0",
-            ["outputs"] = new JsonArray("pcblib"),
+            ["outputs"] = new JsonArray("pcblib", "step"),
             ["part"] = new JsonObject { ["manufacturer"] = "Diodes Inc", ["partNumber"] = "AP63357QZV-7" },
-            ["package"] = JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(VDfn3020(), DefinitionJson.Options)),
+            ["package"] = JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(p, DefinitionJson.Options)),
             ["orientation"] = new JsonObject { ["pin1"] = "top-left" },
         };
         definition["package"]!["name"] = "V-DFN3020-13";
         GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         Assert.Equal(3, result.Manifest!.Footprints.Count);
-        Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Warning && i.Path == "package.terminals" && i.Message.Contains("body.model", StringComparison.Ordinal));
+        Assert.NotNull(result.File(GeneratedFileKind.Step));
+
+        // Every terminal's contact is on the footprint pad of its number (else a warning), the strip's included.
+        Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
+        BodyResult body = BodyGenerator.Generate(p, "VDFN", new IssueList())!;
+        Assert.Equal(["1", "2", "3", "4", "5", "6", "7", "8", "SW"], body.Terminals.Select(t => t.Name).Order(StringComparer.Ordinal));
+        BodyTerminal strip = body.Terminals.Single(t => t.Name == "SW");
+        Assert.Equal(0, strip.X, 0.001);
+        Assert.Equal(0.75, strip.Y, 0.001);
+    }
+
+    [Theory]
+    [InlineData(0.05, null)]
+    [InlineData(0.0, "package.terminals[1].corners[0].size")]
+    [InlineData(0.10, "package.terminals[1].corners[0].size")]
+    public void Terminal_corners_are_checked(double size, string? path)
+    {
+        // Terminal 2 is 0.20 wide: a corner may be at most just under 0.10.
+        PackageDefinition p = VDfn3020();
+        p.Terminals![1].Corners = [new CornerDefinition { Corner = PadCorner.TopRight, Shape = CornerShape.Round, Size = size }];
+        var issues = new IssueList();
+        PackageFamilies.Find("dfn")!.Describe(p, issues);
+        if (path is null)
+        {
+            Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        }
+        else
+        {
+            Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+        }
     }
 }

@@ -190,6 +190,11 @@ public sealed class ExposedPadDefinition
     /// </summary>
     [Description("The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. They must end up with the pad's designator (through package.pinout).")]
     public List<string>? Joins { get; set; }
+
+    /// <summary>Shaped corners (a pin-1 notch, rounded corners), for the 3D body: the lands stay rectangular.</summary>
+    [Description("Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.")]
+    public List<CornerDefinition>? Corners { get; set; }
+
 }
 
 /// <summary>One terminal of a no-lead package, placed by hand: it runs in from the body edge of its side.</summary>
@@ -214,6 +219,11 @@ public sealed class TerminalDefinition
     /// <summary>Its length in from the edge (L), with tolerances.</summary>
     [Description("Its length in from the edge (L), with tolerances.")]
     public Dimension Length { get; set; }
+
+    /// <summary>Shaped corners (a pin-1 notch, rounded corners), for the 3D body: the lands stay rectangular.</summary>
+    [Description("Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.")]
+    public List<CornerDefinition>? Corners { get; set; }
+
 }
 
 /// <summary>A side of a package in IPC zero orientation.</summary>
@@ -235,6 +245,39 @@ public enum TerminalSide
     /// <summary>The bottom edge.</summary>
     [JsonStringEnumMemberName("bottom")]
     Bottom,
+}
+
+/// <summary>A shaped corner of a no-lead terminal or exposed pad, as seen from above.</summary>
+public sealed class CornerDefinition
+{
+    /// <summary>Which corner.</summary>
+    [Description("Which corner: top-left (toward pin 1's corner of the body), top-right, bottom-left or bottom-right.")]
+    public PadCorner Corner { get; set; }
+
+    /// <summary>How it is shaped.</summary>
+    [Description("How it is shaped: chamfer (cut straight across), round (rounded to a radius) or notch (a quarter circle centred on the corner, cut out).")]
+    public CornerShape Shape { get; set; }
+
+    /// <summary>The chamfer along each side, or the radius.</summary>
+    [Description("The chamfer along each side, or the radius.")]
+    public double Size { get; set; }
+}
+
+/// <summary>How a corner of a terminal or exposed pad is shaped.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<CornerShape>))]
+public enum CornerShape
+{
+    /// <summary>Cut straight across, the size along each side.</summary>
+    [JsonStringEnumMemberName("chamfer")]
+    Chamfer,
+
+    /// <summary>Rounded to a radius of the size.</summary>
+    [JsonStringEnumMemberName("round")]
+    Round,
+
+    /// <summary>A quarter circle of radius the size, centred on the corner, cut out.</summary>
+    [JsonStringEnumMemberName("notch")]
+    Notch,
 }
 
 /// <summary>A corner of a pad in IPC zero orientation.</summary>

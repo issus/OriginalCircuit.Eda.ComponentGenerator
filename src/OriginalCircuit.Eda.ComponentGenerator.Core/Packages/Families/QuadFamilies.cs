@@ -138,6 +138,8 @@ internal static class QuadReading
                 ok = false;
             }
 
+            ok &= Corners(reader, path, p.Corners, p.Width.Min, p.Height.Min, p.Chamfer is null ? null : p.ChamferCorner ?? PadCorner.TopLeft);
+
             var joins = p.Joins ?? [];
             for (int j = 0; j < joins.Count; j++)
             {
@@ -160,6 +162,39 @@ internal static class QuadReading
         }
 
         return pads;
+    }
+
+    /// <summary>
+    /// Checks a terminal's or pad's shaped corners (body only): each corner once, its size greater
+    /// than zero and less than half the smaller side. <paramref name="chamfered"/> is the corner a
+    /// pad's chamfer already shapes.
+    /// </summary>
+    public static bool Corners(PackageReader reader, string path, List<CornerDefinition>? corners, double width, double height, PadCorner? chamfered = null)
+    {
+        bool ok = true;
+        var seen = new HashSet<PadCorner>();
+        if (chamfered is PadCorner taken)
+        {
+            seen.Add(taken);
+        }
+
+        for (int i = 0; i < (corners?.Count ?? 0); i++)
+        {
+            CornerDefinition c = corners![i];
+            if (!double.IsFinite(c.Size) || c.Size <= 0 || c.Size >= Math.Min(width, height) / 2)
+            {
+                reader.Issues.Error($"{path}.corners[{i}].size", "The corner's size must be greater than zero and less than half the smaller side.");
+                ok = false;
+            }
+
+            if (!seen.Add(c.Corner))
+            {
+                reader.Issues.Error($"{path}.corners[{i}].corner", "That corner is already shaped (by chamfer or an earlier entry).");
+                ok = false;
+            }
+        }
+
+        return ok;
     }
 }
 
@@ -464,6 +499,8 @@ public sealed class NoLeadFamily : PackageFamily
                 reader.Issues.Error(path, FormattableString.Invariant($"The terminal ({t.Width.Max} wide at {t.Offset}) runs past the end of the {side.ToString().ToLowerInvariant()} edge ({along} long)."));
                 ok = false;
             }
+
+            ok &= QuadReading.Corners(reader, path, t.Corners, Math.Min(t.Width.Min, t.Length.Min), Math.Min(t.Width.Min, t.Length.Min));
 
             if (ok && t.Length.Max >= across - 1e-9)
             {

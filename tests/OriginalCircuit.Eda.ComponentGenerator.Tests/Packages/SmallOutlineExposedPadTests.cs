@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Packages;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
@@ -18,6 +19,34 @@ public class SmallOutlineExposedPadTests
         ["c"] = Dimension.Range(0.10, 0.25), ["L"] = Dimension.Range(0.40, 1.27),
         ["D2"] = Dimension.Range(2.5, 3.1), ["E2"] = Dimension.Range(2.0, 2.6),
     };
+
+    [Theory]
+    [InlineData("soic", """{ "pinsPerSide": 4 }""")]
+    [InlineData("sop", """{ "pinsPerSide": 4, "kind": "SOP" }""")]
+    public void The_body_has_the_pad_under_its_centre_numbered_as_the_footprint_s(string family, string parameters)
+    {
+        PackageDefinition p = PackageFamilyTests.Package(family, Dda0008J(), parameters.Replace(" }", ", \"exposedPadNumber\": \"EP\" }", StringComparison.Ordinal));
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(p, "HSOIC", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        BodyTerminal pad = body.Terminals.Single(t => t.Name == "EP");
+        Assert.Equal(0, pad.X, 0.001);
+        Assert.Equal(0, pad.Y, 0.001);
+        Assert.DoesNotContain(body.Notes, n => n.Contains("exposed pad", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_off_centre_soic_pad_is_left_off_the_body_and_the_report_says_so()
+    {
+        Dictionary<string, Dimension> dims = Dda0008J();
+        dims.Remove("D2");
+        dims.Remove("E2");
+        PackageDefinition p = PackageFamilyTests.Package("soic", dims, """{ "pinsPerSide": 4 }""");
+        p.ExposedPads = [new ExposedPadDefinition { Width = Dimension.Range(2.0, 2.6), Height = Dimension.Range(2.5, 3.1), Y = 0.5 }];
+        BodyResult body = BodyGenerator.Generate(p, "HSOIC", new IssueList())!;
+        Assert.DoesNotContain(body.Terminals, t => t.Name == "9");
+        Assert.Contains(body.Notes, n => n.Contains("the STEP soic template draws one centred pad", StringComparison.Ordinal));
+    }
 
     [Theory]
     [InlineData("soic", """{ "pinsPerSide": 4 }""")]
@@ -54,7 +83,7 @@ public class SmallOutlineExposedPadTests
     }
 
     [Fact]
-    public async Task Every_footprint_of_a_PowerPAD_SOIC_has_the_pad_and_the_body_says_it_lacks_one()
+    public async Task Every_footprint_of_a_PowerPAD_SOIC_has_the_pad_and_so_does_the_body()
     {
         var dims = new JsonObject();
         foreach ((string k, Dimension v) in Dda0008J())
@@ -88,6 +117,9 @@ public class SmallOutlineExposedPadTests
             Assert.Equal(["1", "2", "3", "4", "5", "6", "7", "8", "9"], footprint.Pads.Select(p => p.Designator).Order(StringComparer.Ordinal));
         }
 
-        Assert.Contains("no exposed pad on its underside", System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content), StringComparison.Ordinal);
+        // The template draws the pad (terminal 9, function "pad") and it sits on pad 9 of every footprint.
+        Assert.DoesNotContain("exposed pad", System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content), StringComparison.Ordinal);
+        Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
+        Assert.Contains("pad", System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Step)!.Content), StringComparison.Ordinal);
     }
 }

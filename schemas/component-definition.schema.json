@@ -220,6 +220,40 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "corners": {
+                "description": "Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "corner": {
+                      "description": "Which corner: top-left (toward pin 1's corner of the body), top-right, bottom-left or bottom-right.",
+                      "enum": [
+                        "top-left",
+                        "top-right",
+                        "bottom-left",
+                        "bottom-right"
+                      ]
+                    },
+                    "shape": {
+                      "description": "How it is shaped: chamfer (cut straight across), round (rounded to a radius) or notch (a quarter circle centred on the corner, cut out).",
+                      "enum": [
+                        "chamfer",
+                        "round",
+                        "notch"
+                      ]
+                    },
+                    "size": {
+                      "description": "The chamfer along each side, or the radius.",
+                      "type": "number"
+                    }
+                  },
+                  "additionalProperties": false
+                }
               }
             },
             "additionalProperties": false
@@ -261,6 +295,16 @@
               "length": {
                 "description": "Its length in from the edge (L), with tolerances.",
                 "$ref": "#/$defs/dimension"
+              },
+              "corners": {
+                "description": "Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/properties/package/properties/exposedPads/items/properties/corners/items"
+                }
               }
             },
             "additionalProperties": false

@@ -39,19 +39,88 @@ internal static class LeadedBodies
         ND = Int(p, "nd"), NE = Int(p, "ne"), D2 = PadD2(p), E2 = PadE2(p),
     };
 
-    public static PackageTemplate NoLead(PackageDefinition p, string name, Palette palette)
+    public static PackageTemplate NoLead(PackageDefinition p, string name, Palette palette) => NoLead(p, name, withPads: true);
+
+    /// <summary>
+    /// A qfn or dfn body. Terminals placed one by one (package.terminals) and a list of exposed pads
+    /// (package.exposedPads, with their offsets, corners and joined leads) map onto the template's
+    /// own lists, in top view as the definition gives them; otherwise the uniform rows and D2 × E2.
+    /// Without <paramref name="withPads"/> the listed pads are left off (when the template refuses them).
+    /// </summary>
+    public static FlatNoLead NoLead(PackageDefinition p, string name, bool withPads)
     {
         bool qfn = p.Family == "qfn";
-        return new FlatNoLead
+        var t = new FlatNoLead
         {
             Name = name,
             Kind = Str(p, "kind") ?? (qfn ? "QFN" : "DFN"),
             D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"), A3 = Opt(p, "A3"),
-            Pitch = D(p, "e"), LeadWidth = D(p, "b"), L = D(p, "L"),
-            ND = qfn ? Int(p, "nd") : Int(p, "pinsPerSide"), NE = qfn ? Int(p, "ne") : 0,
-            D2 = PadD2(p), E2 = PadE2(p), PadChamfer = PadChamfer(p),
         };
+        t = p.Terminals is { Count: > 0 } placed
+            ? t with { Terminals = [.. placed.Select(x => Terminal(x, p.Dims["E"].Nominal, p.Dims["D"].Nominal))] }
+            : t with
+            {
+                Pitch = D(p, "e"), LeadWidth = D(p, "b"), L = D(p, "L"),
+                ND = qfn ? Int(p, "nd") : Int(p, "pinsPerSide"), NE = qfn ? Int(p, "ne") : 0,
+            };
+        return p.ExposedPads is { Count: > 0 } list
+            ? (withPads ? t with { Pads = [.. list.Select(x => Pad(x, p))] } : t)
+            : t with { D2 = Opt(p, "D2"), E2 = Opt(p, "E2") };
     }
+
+    /// <summary>A placed terminal as the template takes it: a rectangle in top view, its exit end on the body edge.</summary>
+    private static FlatNoLeadTerminal Terminal(TerminalDefinition t, double e, double d)
+    {
+        double l = t.Length.Nominal, b = t.Width.Nominal;
+        FlatNoLeadTerminal x = t.Side switch
+        {
+            TerminalSide.Left => new(PackageSide.Left, (-e / 2) + (l / 2), t.Offset, l, b),
+            TerminalSide.Right => new(PackageSide.Right, (e / 2) - (l / 2), t.Offset, l, b),
+            TerminalSide.Top => new(PackageSide.Top, t.Offset, (d / 2) - (l / 2), b, l),
+            _ => new(PackageSide.Bottom, t.Offset, (-d / 2) + (l / 2), b, l),
+        };
+        return x with { Corners = Corners(t.Corners, null, 0) };
+    }
+
+    /// <summary>A listed exposed pad as the template takes it, its joined leads given as the template's terminal numbers.</summary>
+    private static FlatNoLeadPad Pad(ExposedPadDefinition x, PackageDefinition p) => new(x.X, x.Y, x.Width.Nominal, x.Height.Nominal)
+    {
+        Corners = Corners(x.Corners, x.Chamfer is null ? null : x.ChamferCorner ?? PadCorner.TopLeft, x.Chamfer ?? 0),
+        Joins = x.Joins is { Count: > 0 } joins ? [.. joins.Select(j => TerminalIndex(p, j))] : null,
+    };
+
+    /// <summary>
+    /// The template's number for a lead position: the template numbers placed terminals in list
+    /// order, and uniform rows by position as the footprint does.
+    /// </summary>
+    private static int TerminalIndex(PackageDefinition p, string designator) => p.Terminals is { Count: > 0 } placed
+        ? Enumerable.Range(0, placed.Count).First(k => (placed[k].Number ?? (k + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)) == designator) + 1
+        : int.Parse(designator, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static List<LandCorner>? Corners(List<CornerDefinition>? corners, PadCorner? chamfered, double chamfer)
+    {
+        var list = new List<LandCorner>();
+        if (chamfered is PadCorner c)
+        {
+            list.Add(new LandCorner(Corner(c), LandCornerShape.Chamfer, chamfer));
+        }
+
+        list.AddRange((corners ?? []).Select(x => new LandCorner(Corner(x.Corner), x.Shape switch
+        {
+            CornerShape.Round => LandCornerShape.Round,
+            CornerShape.Notch => LandCornerShape.Notch,
+            _ => LandCornerShape.Chamfer,
+        }, x.Size)));
+        return list.Count > 0 ? list : null;
+    }
+
+    private static PackageCorner Corner(PadCorner c) => c switch
+    {
+        PadCorner.TopLeft => PackageCorner.TopLeft,
+        PadCorner.TopRight => PackageCorner.TopRight,
+        PadCorner.BottomLeft => PackageCorner.BottomLeft,
+        _ => PackageCorner.BottomRight,
+    };
 
     public static PackageTemplate Sod(PackageDefinition p, string name, Palette palette)
     {
@@ -149,21 +218,21 @@ internal static class LeadedBodies
     /// <summary>Whether the template can model the definition (the quad templates have no omitted places).</summary>
     public static (string Path, string Reason)? Unsupported(PackageDefinition p) => p switch
     {
-        { Family: "dfn", Terminals.Count: > 0 } => ("package.terminals", "the STEP template places terminals at one size and pitch, not one by one, so the footprints have no 3D body (give body.model for one)"),
         { Family: "qfp" or "qfn" or "dfn" or "lga" } when IntList(p, "omit").Count > 0 => ("package.params.omit", "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"),
         _ => null,
     };
 
     /// <summary>
-    /// What the template body leaves out that the footprint has, or null: the STEP library's soic and
-    /// sop templates have no exposed pad yet, so the body of a PowerPAD part shows a plain underside.
+    /// What the template body leaves out that the footprint has, or null. The no-lead template draws
+    /// every listed pad; the others (soic, sop, qfp, lga) draw one centred pad, without corner shapes.
     /// </summary>
     public static string? Missing(PackageDefinition p) => p switch
     {
-        { Family: "soic" or "sop" } when p.Dims.ContainsKey("D2") || p.ExposedPads is { Count: > 0 } =>
-            "the body has no exposed pad on its underside: the STEP library's soic and sop templates don't model one yet (the footprints have it)",
+        { Family: "qfn" or "dfn" } => null,
         { ExposedPads.Count: > 0 } when Centred(p) is null =>
-            "the body has no exposed pads on its underside: the STEP template draws one centred pad (D2 × E2), not off-centre, joined or several pads (the footprints have them)",
+            $"the body has no exposed pads on its underside: the STEP {p.Family} template draws one centred pad (D2 × E2), not off-centre, joined or several pads (the footprints have them)",
+        { ExposedPads: [{ Chamfer: not null } or { Corners.Count: > 0 }] } =>
+            $"the exposed pad's chamfer and corners aren't drawn: the STEP {p.Family} template's pad is a plain rectangle",
         _ => null,
     };
 
@@ -178,15 +247,12 @@ internal static class LeadedBodies
 
     private static StepDim? PadE2(PackageDefinition p) => Opt(p, "E2") ?? (Centred(p) is { } c ? BodyGenerator.ToDim(c.Width) : null);
 
-    /// <summary>The template's pad chamfer: it chamfers pin 1's corner only.</summary>
-    private static StepDim? PadChamfer(PackageDefinition p) =>
-        Centred(p) is { Chamfer: double c, ChamferCorner: null or PadCorner.TopLeft } ? new StepDim(c) : null;
-
     private static DualRowPackage Dual(DualRowPackage t, PackageDefinition p, string name, double c) => Common(t with
     {
         Pitch = D(p, "e"),
         PinsPerSide = Int(p, "pinsPerSide"),
         Omit = IntList(p, "omit") is { Count: > 0 } omit ? omit : null,
+        D2 = PadD2(p), E2 = PadE2(p),
     }, p, name, c);
 
     private static DualRowPackage Common(DualRowPackage t, PackageDefinition p, string name, double c) => t with
