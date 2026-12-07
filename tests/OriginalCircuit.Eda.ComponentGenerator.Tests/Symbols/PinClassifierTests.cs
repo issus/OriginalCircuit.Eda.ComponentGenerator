@@ -59,6 +59,10 @@ public class PinClassifierTests
         Assert.Equal("config.strap", PinClassifier.Classify("SS", ["SS", "VIN", "SW", "FB"]).Role);
         Assert.Equal("power.boot", PinClassifier.Classify("BOOT", ["BOOT", "SW", "FB", "VIN"]).Role);
         Assert.Equal("config.mode", PinClassifier.Classify("BOOT", ["BOOT", "PA0", "VDD"]).Role);
+
+        // A numbered BOOT is a channel's bootstrap on a regulator, a boot-mode strap on a microcontroller.
+        Assert.Equal("power.boot", PinClassifier.Classify("BOOT2", ["BOOT1", "BOOT2", "SW1", "SW2", "VIN"]).Role);
+        Assert.Equal("config.mode", PinClassifier.Classify("BOOT0", ["BOOT0", "PA0", "VDD", "NRST"]).Role);
         Assert.Equal("power.in", PinClassifier.Classify("IN", ["IN", "OUT", "GND"]).Role);
         Assert.Equal("power.out", PinClassifier.Classify("OUT", ["IN", "OUT", "GND"]).Role);
         Assert.Equal("bus.can.tx", PinClassifier.Classify("TXD", ["TXD", "RXD", "CANH", "CANL"]).Role);

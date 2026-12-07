@@ -192,11 +192,14 @@ public static partial class PinClassifier
     [GeneratedRegex(@"^[1-8]?(?:OE|G)[1-8]?$", RegexOptions.CultureInvariant)]
     private static partial Regex LogicEnable();
 
+    [GeneratedRegex(@"^BOOT\d+$", RegexOptions.CultureInvariant)]
+    private static partial Regex NumberedBoot();
+
     /// <summary>Names whose meaning depends on the part's other pins.</summary>
     private static Classification? Context(string n, HashSet<string> names)
     {
         bool spi = names.Overlaps(["SCK", "SCLK", "MOSI", "MISO", "SDI", "SDO", "COPI", "CIPO"]);
-        bool regulator = names.Overlaps(["SW", "LX", "SW1", "LX1", "PH", "FB", "VFB", "PGND"]);
+        bool regulator = names.Overlaps(["SW", "LX", "SW1", "LX1", "SW2", "LX2", "PH", "FB", "FB1", "VFB", "PGND"]);
         bool can = names.Overlaps(["CANH", "CANL"]);
         bool ldo = names.Contains("IN") && names.Contains("OUT") && !names.Overlaps(["VIN", "VOUT", "VDD", "VCC"]);
         bool i2s = names.Overlaps(["LRCLK", "LRCK", "BCLK", "BCK", "WCLK"]);
@@ -215,6 +218,7 @@ public static partial class PinClassifier
             "IN" => new("signal.in", 0.6, "IN as a plain input"),
             "OUT" => new("signal.out", 0.6, "OUT as a plain output"),
             "BOOT" or "BS" or "CB" when regulator => new("power.boot", 0.9, "the bootstrap pin of a switching regulator"),
+            _ when regulator && NumberedBoot().IsMatch(n) => new("power.boot", 0.9, "a numbered bootstrap pin (BOOT1) of a multi-channel switching regulator, not a boot-mode strap"),
             "BOOT" when names.Any(n => PinNames.Port(n) is not null) => new("config.mode", 0.75, "BOOT on a part with I/O ports is a boot-mode strap"),
             "BOOT" => new("power.boot", 0.8, "BOOT on a part without I/O ports is a bootstrap capacitor pin (as all 220 in v2)"),
             "SENSE" when regulator => new("feedback", 0.85, "SENSE on a regulator is the output sense"),

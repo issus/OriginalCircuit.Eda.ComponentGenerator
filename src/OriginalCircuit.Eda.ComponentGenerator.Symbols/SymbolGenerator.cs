@@ -23,8 +23,11 @@ public static class SymbolGenerator
     /// <summary>A pin with everything placement needs.</summary>
     internal sealed record PlacedPin(int Index, PinDefinition Pin, PinRole Role, string RoleId, string DrawnName, SymbolSide Side, SymbolZone Zone, int? Part, int? Order, PortBit? Port)
     {
-        /// <summary>Pins in one group sit together; a gap separates groups.</summary>
-        public string GroupKey => Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : $"role:{Role.Id}";
+        /// <summary>
+        /// Pins in one group sit together; a gap separates groups. A bootstrap pin sits with the
+        /// switch node it charges from, so no gap parts them.
+        /// </summary>
+        public string GroupKey => Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : Role.Id == BootRole ? $"role:{SwitchRole}" : $"role:{Role.Id}";
 
         /// <summary>
         /// Whether the pin sorts as a port pin, with its port's other bits: a port pin (PA19, or
@@ -257,7 +260,7 @@ public static class SymbolGenerator
     /// order, bit and number. Port pins with another role sort with their port (<see cref="PlacedPin.JoinsPort"/>),
     /// so a port reads in bit order down its side: PA0, PA19 (SWDIO), PA20 (SWCLK), PA24.
     /// </summary>
-    internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins) => Pairs(pins
+    internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins) => BootAboveSwitch(Pairs(pins
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
         .ThenBy(p => p.SortRole.Rank)
@@ -266,7 +269,35 @@ public static class SymbolGenerator
         .ThenBy(p => p.JoinsPort ? 0 : Roles.BusOrder(p.RoleId))
         .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? 0)
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
-        .ToList());
+        .ToList()));
+
+    private const string BootRole = "power.boot", SwitchRole = "power.switch";
+
+    /// <summary>
+    /// Puts each bootstrap pin (BOOT, BST, VBST) directly above the switch node of its channel
+    /// (SW, LX, PH; BOOT1 above SW1), so the bootstrap capacitor sits straight across the two pins,
+    /// as a buck regulator is drawn. A pin placed or ordered by hand stays where it was put.
+    /// </summary>
+    internal static List<PlacedPin> BootAboveSwitch(List<PlacedPin> ordered)
+    {
+        static bool Free(PlacedPin p) => p.Pin.Placement is null && p.Order is null;
+        var result = new List<PlacedPin>(ordered);
+        var boots = ordered.Where(p => p.Role.Id == BootRole && Free(p)).ToList();
+        foreach (PlacedPin sw in ordered.Where(p => p.Role.Id == SwitchRole && Free(p)))
+        {
+            PlacedPin? boot = boots.FirstOrDefault(b => b.Side == sw.Side && b.Zone == sw.Zone && b.Part == sw.Part && Channel(b) == Channel(sw));
+            if (boot is null)
+            {
+                continue;
+            }
+
+            boots.Remove(boot);
+            result.Remove(boot);
+            result.Insert(result.IndexOf(sw), boot);
+        }
+
+        return result;
+    }
 
     /// <summary>The suffixes that mark the two halves of a differential pair, positive first.</summary>
     private static readonly (string Positive, string Negative)[] s_pairSuffixes = [("_P", "_N"), ("+", "-"), ("DP", "DM"), ("P", "N")];

@@ -760,7 +760,7 @@ settle is an error asking for the role.
 | `thermal` | left | lower | Exposed or thermal pad (EP, PAD) |
 | `power.out` | right | upper | Supply output (VOUT, OUT) |
 | `power.switch` | right | upper | Switch node (SW, LX, PH) |
-| `power.boot` | right | upper | Bootstrap capacitor (BOOT, BST, CB) |
+| `power.boot` | right | upper | Bootstrap capacitor (BOOT, BST, CB); placed directly above its switch node |
 | `feedback` | right | upper | Feedback or output sense (FB, VSENSE, VOS) |
 | `signal.out` | right | middle | Digital output |
 | `analog.out` | right | middle | Analog output (AOUT, DAC) |

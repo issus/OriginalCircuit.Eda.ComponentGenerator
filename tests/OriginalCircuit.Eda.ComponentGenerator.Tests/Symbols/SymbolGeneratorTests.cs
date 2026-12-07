@@ -37,6 +37,33 @@ public class SymbolGeneratorTests
     private static SymbolPin P(SymbolResult r, string number) => r.Symbol.AllPins.Single(p => p.Number == number);
 
     [Fact]
+    public void A_bootstrap_pin_sits_directly_above_its_switch_node()
+    {
+        // TI TPS54331: BOOT charges from PH, so the capacitor goes straight across the two pins.
+        var (r, issues) = Generate(Definition([Pin("1", "BOOT"), Pin("2", "VIN"), Pin("3", "EN"), Pin("4", "SS"), Pin("5", "VSENSE"), Pin("6", "COMP"), Pin("7", "GND"), Pin("8", "PH")]));
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        double pitch = new StyleProfile().Symbol.GridMils * new StyleProfile().Symbol.PinPitchGrids;
+        SymbolPin boot = P(r, "1"), ph = P(r, "8");
+        Assert.Equal(SymbolSide.Right, boot.Side);
+        Assert.Equal(SymbolSide.Right, ph.Side);
+        Assert.Equal(r.Symbol.AllPins.Where(p => p.Side == SymbolSide.Right).Max(p => p.Location.Y), boot.Location.Y);
+        Assert.Equal(pitch, boot.Location.Y - ph.Location.Y, 6);
+    }
+
+    [Fact]
+    public void Each_channel_s_bootstrap_pin_sits_above_its_own_switch_node()
+    {
+        var (r, issues) = Generate(Definition([
+            Pin("1", "VIN"), Pin("2", "GND"), Pin("3", "SW1"), Pin("4", "SW2"), Pin("5", "BOOT2"), Pin("6", "BOOT1"), Pin("7", "FB1"), Pin("8", "FB2")]));
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        double pitch = new StyleProfile().Symbol.GridMils * new StyleProfile().Symbol.PinPitchGrids;
+        string[] right = [.. r.Symbol.AllPins.Where(p => p.Side == SymbolSide.Right && p.Name is "SW1" or "SW2" or "BOOT1" or "BOOT2").OrderByDescending(p => p.Location.Y).Select(p => p.Name)];
+        Assert.Equal(["BOOT1", "SW1", "BOOT2", "SW2"], right);
+        Assert.Equal(pitch, P(r, "6").Location.Y - P(r, "3").Location.Y, 6);
+        Assert.Equal(pitch, P(r, "5").Location.Y - P(r, "4").Location.Y, 6);
+    }
+
+    [Fact]
     public void Regulator_power_top_left_ground_bottom_left_output_right()
     {
         var (r, issues) = Generate(Definition([Pin("1", "IN"), Pin("2", "GND"), Pin("3", "EN"), Pin("4", "NC"), Pin("5", "OUT")]));
