@@ -1,4 +1,5 @@
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
 using OriginalCircuit.Eda.ComponentGenerator.Packages;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Validation;
@@ -12,6 +13,9 @@ public static class DefinitionValidator
 {
     /// <summary>The most pins a definition may have.</summary>
     public const int MaxPins = 4096;
+
+    /// <summary>The most corners a polygon pad's outline may have.</summary>
+    public const int MaxOutlinePoints = 256;
 
     /// <summary>The longest text value accepted (names, descriptions).</summary>
     public const int MaxTextLength = 512;
@@ -206,6 +210,21 @@ public static class DefinitionValidator
                     issues.Error($"{pp}.drill", "A solder-mask-defined pad is a surface pad: it can't have a hole.");
                 }
             }
+
+            ValidatePolygonPad(p, pp, issues);
+        }
+
+        if (mfr.Pads?.Sum(p => p.Outline?.Count ?? 0) > MaxOutlinePoints * 16)
+        {
+            issues.Error($"{path}.pads", $"At most {MaxOutlinePoints * 16} outline corners are supported across all pads.");
+        }
+
+        foreach ((string name, PadShapeName? shape) in new[] { ("shape", mfr.Shape), ("pin1Shape", mfr.Pin1Shape) })
+        {
+            if (shape == PadShapeName.Polygon)
+            {
+                issues.Error($"{path}.{name}", "A polygon is the shape of one pad with its own outline: give it as pads[i].shape with pads[i].outline.");
+            }
         }
 
         for (int i = 0; i < (mfr.Vias?.Count ?? 0); i++)
@@ -227,6 +246,79 @@ public static class DefinitionValidator
         {
             PasteApertureDefinition a = mfr.PasteApertures![i];
             CheckNumbers(issues, $"{path}.pasteApertures[{i}]", ("x", a.X), ("y", a.Y), ("width", a.Width), ("height", a.Height));
+        }
+    }
+
+    /// <summary>
+    /// A polygon pad's outline: at least three corners, each an [x, y] pair, forming a simple
+    /// polygon with area, around the pad's anchor. Altium keeps a custom pad as a 1 mil pad at the
+    /// anchor with the outline as a linked copper region, so the anchor must lie inside the copper.
+    /// </summary>
+    private static void ValidatePolygonPad(ManufacturerPad p, string pp, IssueList issues)
+    {
+        if (p.Shape != PadShapeName.Polygon)
+        {
+            if (p.Outline is not null)
+            {
+                issues.Error($"{pp}.outline", "An outline is only for a pad whose shape is \"polygon\".");
+            }
+
+            return;
+        }
+
+        if (p.Outline is not { Count: >= 3 } outline)
+        {
+            issues.Error($"{pp}.outline", "A polygon pad needs its outline: at least three corners, each [x, y], relative to the pad's x and y.");
+            return;
+        }
+
+        if (outline.Count > MaxOutlinePoints)
+        {
+            issues.Error($"{pp}.outline", $"At most {MaxOutlinePoints} corners are supported in an outline.");
+            return;
+        }
+
+        bool ok = true;
+        for (int k = 0; k < outline.Count; k++)
+        {
+            if (outline[k] is not { Length: 2 } xy)
+            {
+                issues.Error($"{pp}.outline[{k}]", "Each corner is a pair of numbers, [x, y].");
+                ok = false;
+                continue;
+            }
+
+            int before = issues.All.Count;
+            CheckNumbers(issues, $"{pp}.outline[{k}]", ("x", xy[0]), ("y", xy[1]));
+            ok &= issues.All.Count == before;
+        }
+
+        if (p.Width != 0 || p.Height != 0)
+        {
+            issues.Error($"{pp}.width", "A polygon pad's size comes from its outline: leave out width and height.");
+        }
+
+        foreach ((string name, bool given) in new[] { ("drill", p.Drill is not null), ("maskWidth", p.MaskWidth is not null || p.MaskHeight is not null), ("cornerRatio", p.CornerRatio is not null) })
+        {
+            if (given)
+            {
+                issues.Error($"{pp}.{name}", $"A polygon pad is a surface pad whose copper is its outline: it takes no {name}.");
+            }
+        }
+
+        if (!ok)
+        {
+            return;
+        }
+
+        Vec2[] points = [.. outline.Select(xy => new Vec2(xy[0], xy[1]))];
+        if (!Polygon2.IsSimple(points) || Math.Abs(Polygon2.SignedArea(points)) < 1e-6)
+        {
+            issues.Error($"{pp}.outline", "The outline must be a simple polygon with area: its edges may not cross, touch or double back.");
+        }
+        else if (!Polygon2.ContainsStrictly(points, Vec2.Zero))
+        {
+            issues.Error($"{pp}.outline", "The pad's x and y must lie inside its outline (Altium anchors a custom pad there): give the outline relative to a point inside the copper.");
         }
     }
 

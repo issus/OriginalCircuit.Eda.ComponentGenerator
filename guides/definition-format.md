@@ -667,6 +667,25 @@ outside every exposed pad.
 ]
 ```
 
+A land that is not a rectangle, such as an L with an arm and a stub, is a `polygon` pad. Give its
+`outline`: its corners in order, each `[x, y]`, relative to the pad's `x` and `y`. That point is
+the pad's anchor and must lie inside the outline. Leave out `width` and `height`, because the
+size comes from the outline. A polygon pad is a surface pad: it takes no `drill`, `maskWidth` or
+`cornerRatio`. The outline must be a simple polygon, with no edges crossing or doubling back, and
+at most 256 corners. `rotation` turns it about the anchor.
+
+Altium keeps such a land as a custom-shape pad: a 1 mil pad at the anchor, with a copper region
+of the outline linked to it. The footprint keeps one pad per pin. Altium makes the pad's solder
+mask and paste from the outline, using the pad's own `maskExpansion` and `pasteExpansion`.
+`"paste": false` with `pasteApertures` gives a stencil that opens only part of the land.
+[`examples/microchip-ftdfn-4-l-pads.json`](../examples/microchip-ftdfn-4-l-pads.json) shows a
+Microchip FTDFN-4, whose four L-shaped lands get their paste from the arm only:
+
+```json
+{ "number": "1", "x": -0.31, "y": 0.205, "shape": "polygon", "paste": false,
+  "outline": [[-0.22, -0.115], [0.22, -0.115], [0.22, 0.325], [-0.01, 0.325], [-0.01, 0.115], [-0.22, 0.115]] }
+```
+
 ## orientation
 
 ```json

@@ -484,6 +484,10 @@ public enum PadShapeName
     /// <summary>A circle.</summary>
     [JsonStringEnumMemberName("circle")]
     Circle,
+
+    /// <summary>A custom outline, for one pad of a manufacturer land pattern (an L-shaped land): give its <c>outline</c>.</summary>
+    [JsonStringEnumMemberName("polygon")]
+    Polygon,
 }
 
 /// <summary>One pad of a manufacturer land pattern.</summary>
@@ -512,6 +516,10 @@ public sealed class ManufacturerPad
     /// <summary>The shape (default the profile's pad shape).</summary>
     [Description("The shape (default the profile's pad shape).")]
     public PadShapeName? Shape { get; set; }
+
+    /// <summary>For a <c>polygon</c> pad: the copper outline, its corners in order as [x, y] relative to the pad's x and y, which must lie inside it.</summary>
+    [Description("For a polygon pad: the copper outline, its corners in order as [x, y] relative to the pad's x and y (the pad's anchor, which must lie inside the outline). The pad's width and height come from the outline; leave them out.")]
+    public List<double[]>? Outline { get; set; }
 
     /// <summary>The corner ratio for rounded rectangles.</summary>
     [Description("The corner ratio for rounded rectangles.")]

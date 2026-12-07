@@ -533,16 +533,20 @@ public static class LandPatterns
                 continue;
             }
 
-            if (mp.Width <= 0 || mp.Height <= 0)
+            bool polygon = mp.Shape == PadShapeName.Polygon;
+            if (polygon ? mp.Outline is not { Count: >= 3 } : mp.Width <= 0 || mp.Height <= 0)
             {
-                issues.Error(p, "A pad needs a width and height greater than zero.");
+                issues.Error(p, polygon ? "A polygon pad needs its outline." : "A pad needs a width and height greater than zero.");
                 continue;
             }
 
+            var anchor = new Vec2(mp.X + offset.X, mp.Y + offset.Y);
             PadShape padShape = mp.Shape is PadShapeName ps ? ToShape(ps) : mp.ExposedPad ? PadShape.Rectangle : shape ?? style.PadShape;
-            Pad pad = StyledPad(mp.Number, new Vec2(mp.X + offset.X, mp.Y + offset.Y), mp.Width, mp.Height, style, padShape, mp.CornerRatio ?? mfr.CornerRatio) with
+            Pad pad = (polygon
+                ? Pad.Polygon(mp.Number, anchor, [.. mp.Outline!.Select(xy => new Vec2(xy[0], xy[1]))]).Rotated(Rotation.FromDegrees(mp.Rotation ?? 0)) with { Centre = anchor }
+                : StyledPad(mp.Number, anchor, mp.Width, mp.Height, style, padShape, mp.CornerRatio ?? mfr.CornerRatio)) with
             {
-                Rotation = mp.Rotation ?? 0,
+                Rotation = polygon ? 0 : mp.Rotation ?? 0,
                 Role = mp.ExposedPad ? PadRole.ExposedPad : PadRole.Terminal,
                 PasteEnabled = mp.Paste ?? true,
                 PasteExpansion = mp.PasteExpansion,
@@ -667,6 +671,7 @@ public static class LandPatterns
         PadShapeName.Rect => PadShape.Rectangle,
         PadShapeName.RoundRect => PadShape.RoundedRectangle,
         PadShapeName.Obround => PadShape.Obround,
+        PadShapeName.Polygon => PadShape.Polygon,
         _ => PadShape.Circle,
     };
 }

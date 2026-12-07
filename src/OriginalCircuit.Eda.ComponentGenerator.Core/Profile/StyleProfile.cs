@@ -45,8 +45,17 @@ public sealed class StyleProfile
     };
 
     /// <summary>Reads a profile file; settings it omits keep their defaults.</summary>
-    public static StyleProfile Parse(string json) =>
-        JsonSerializer.Deserialize<StyleProfile>(json, JsonOptions) ?? new StyleProfile();
+    /// <exception cref="JsonException">The text is not a valid profile.</exception>
+    public static StyleProfile Parse(string json)
+    {
+        StyleProfile profile = JsonSerializer.Deserialize<StyleProfile>(json, JsonOptions) ?? new StyleProfile();
+        if (profile.Footprint?.PadShape == PadShape.Polygon)
+        {
+            throw new JsonException("footprint.padShape: polygon is the shape of one manufacturer pad with its own outline, not a default for generated pads.");
+        }
+
+        return profile;
+    }
 
     /// <summary>Writes the profile as JSON.</summary>
     public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);

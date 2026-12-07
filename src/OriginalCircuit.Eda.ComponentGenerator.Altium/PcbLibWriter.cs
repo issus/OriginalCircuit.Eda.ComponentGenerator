@@ -107,9 +107,28 @@ public static class PcbLibWriter
         };
 
         int index = 0;
+        var customPads = new List<(PcbPad Pad, IReadOnlyList<Vec2> Outline)>();
         foreach (Pad pad in fp.Pads)
         {
-            component.AddPad(BuildPad(pad, ids, $"{fp.Name}/pad/{index++}/{pad.Designator}"));
+            PcbPad built = BuildPad(pad, ids, $"{fp.Name}/pad/{index++}/{pad.Designator}");
+            component.AddPad(built);
+            if (pad.PlacedOutline is { } outline)
+            {
+                customPads.Add((built, outline));
+            }
+        }
+
+        // A polygon pad is an Altium custom-shape pad: a 1 x 1 mil round pad at the anchor with a
+        // shape-based copper region linked to it by PADINDEX (its 1-based position among all the
+        // footprint's primitives), as in the v2 library's TI VSON, ADI DFN-14 and Molex MMCX
+        // footprints. Altium makes the pad's mask and paste from the region with the pad's own
+        // expansions. AltiumSharp's AddCustomPad sets the pad's size and writes the link; the
+        // regions follow the pads.
+        foreach ((PcbPad pad, IReadOnlyList<Vec2> outline) in customPads)
+        {
+            var shape = new PcbRegion { Layer = TopLayer };
+            shape.SetOutline(outline.Select(P));
+            component.AddCustomPad(pad, shape);
         }
 
         foreach (FootprintGraphic g in fp.Graphics)

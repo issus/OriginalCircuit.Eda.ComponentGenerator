@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Microchip",
+    "description": "FTDFN-4 thin dual flat no-lead package, 0.85 x 0.85 mm, with L-shaped manufacturer lands",
+    "category": "No Lead - DFN"
+  },
+  "package": {
+    "family": "dfn",
+    "name": "FTDFN-4",
+    "code": "FT",
+    "dims": {
+      "D": { "nom": 0.85, "tol": 0.05 },
+      "E": { "nom": 0.85, "tol": 0.05 },
+      "A": { "min": 0.50, "max": 0.60 },
+      "A1": { "min": 0.0, "max": 0.05 },
+      "A3": 0.152
+    },
+    "terminals": [
+      { "side": "left", "offset": 0.2, "number": "1", "width": { "nom": 0.20, "tol": 0.05 }, "length": { "nom": 0.325, "tol": 0.05 },
+        "corners": [ { "corner": "bottom-right", "shape": "chamfer", "size": 0.07 } ] },
+      { "side": "left", "offset": -0.2, "number": "2", "width": { "nom": 0.20, "tol": 0.05 }, "length": { "nom": 0.325, "tol": 0.05 } },
+      { "side": "right", "offset": -0.2, "number": "3", "width": { "nom": 0.20, "tol": 0.05 }, "length": { "nom": 0.325, "tol": 0.05 } },
+      { "side": "right", "offset": 0.2, "number": "4", "width": { "nom": 0.20, "tol": 0.05 }, "length": { "nom": 0.325, "tol": 0.05 } }
+    ],
+    "params": { "kind": "TDFN" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Microchip DS20006118A p.21, land pattern drawing FTDFN085085-4LD-PL-1: each land an L of an arm and a stub, the stencil opening the arm only",
+      "pads": [
+        { "number": "1", "x": -0.31, "y": 0.205, "shape": "polygon", "paste": false,
+          "outline": [[-0.22, -0.115], [0.22, -0.115], [0.22, 0.325], [-0.01, 0.325], [-0.01, 0.115], [-0.22, 0.115]] },
+        { "number": "2", "x": -0.31, "y": -0.205, "shape": "polygon", "paste": false,
+          "outline": [[-0.22, 0.115], [0.22, 0.115], [0.22, -0.325], [-0.01, -0.325], [-0.01, -0.115], [-0.22, -0.115]] },
+        { "number": "3", "x": 0.31, "y": -0.205, "shape": "polygon", "paste": false,
+          "outline": [[0.22, 0.115], [-0.22, 0.115], [-0.22, -0.325], [0.01, -0.325], [0.01, -0.115], [0.22, -0.115]] },
+        { "number": "4", "x": 0.31, "y": 0.205, "shape": "polygon", "paste": false,
+          "outline": [[0.22, -0.115], [-0.22, -0.115], [-0.22, 0.325], [0.01, 0.325], [0.01, 0.115], [0.22, 0.115]] }
+      ],
+      "pasteApertures": [
+        { "x": -0.29, "y": 0.205, "width": 0.40, "height": 0.23 },
+        { "x": -0.29, "y": -0.205, "width": 0.40, "height": 0.23 },
+        { "x": 0.29, "y": -0.205, "width": 0.40, "height": 0.23 },
+        { "x": 0.29, "y": 0.205, "width": 0.40, "height": 0.23 }
+      ]
+    }
+  },
+  "orientation": { "pin1": "top-left" }
+}

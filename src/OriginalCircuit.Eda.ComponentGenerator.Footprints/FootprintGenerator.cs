@@ -148,13 +148,19 @@ public static class FootprintGenerator
     /// rectangle, stadium or circle) is its corners' inner rectangle grown by their radius in every
     /// direction, so the gap is that between the inner rectangles less both radii. Diagonal
     /// neighbours (area-array balls, rounded corner lands) are then not flagged by their bounding
-    /// boxes. A pad turned off the axes is measured by its bounding box.
+    /// boxes. A pad turned off the axes is measured by its bounding box. A polygon pad is measured by
+    /// its outline, against the other pad's outline or its rectangle (corners not rounded off).
     /// </summary>
     /// <param name="a">One pad.</param>
     /// <param name="b">The other pad.</param>
     /// <returns>The gap in mm; negative when they overlap.</returns>
     public static double PadGap(Pad a, Pad b)
     {
+        if (a.PlacedOutline is not null || b.PlacedOutline is not null)
+        {
+            return Polygon2.Distance(a.PlacedOutline ?? a.Bounds.Corners, b.PlacedOutline ?? b.Bounds.Corners);
+        }
+
         double ra = CornerRadius(a), rb = CornerRadius(b);
         return LandPatterns.Gap(a.Bounds.Inflate(-ra), b.Bounds.Inflate(-rb)) - ra - rb;
     }

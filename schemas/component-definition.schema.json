@@ -3226,6 +3226,7 @@
                 "roundrect",
                 "obround",
                 "circle",
+                "polygon",
                 null
               ]
             },
@@ -3272,8 +3273,22 @@
                       "roundrect",
                       "obround",
                       "circle",
+                      "polygon",
                       null
                     ]
+                  },
+                  "outline": {
+                    "description": "For a polygon pad: the copper outline, its corners in order as [x, y] relative to the pad's x and y (the pad's anchor, which must lie inside the outline). The pad's width and height come from the outline; leave them out.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
                   },
                   "cornerRatio": {
                     "description": "The corner ratio for rounded rectangles.",
@@ -3382,6 +3397,7 @@
                 "roundrect",
                 "obround",
                 "circle",
+                "polygon",
                 null
               ]
             },

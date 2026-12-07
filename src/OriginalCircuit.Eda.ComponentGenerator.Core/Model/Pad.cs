@@ -16,6 +16,12 @@ public enum PadShape
 
     /// <summary>A circle of diameter <see cref="Pad.Width"/>.</summary>
     Circle,
+
+    /// <summary>
+    /// A custom outline (<see cref="Pad.Outline"/>), written as an Altium custom-shape pad: a 1 mil
+    /// pad at <see cref="Pad.Centre"/> with a copper region linked to it.
+    /// </summary>
+    Polygon,
 }
 
 /// <summary>What a pad is for.</summary>
@@ -69,11 +75,36 @@ public sealed record Pad(string Designator, Vec2 Centre, double Width, double He
     /// <summary>Whether the pad's own paste aperture is used (false when separate apertures replace it).</summary>
     public bool PasteEnabled { get; init; } = true;
 
+    /// <summary>
+    /// For <see cref="PadShape.Polygon"/>: the copper outline's vertices relative to <see cref="Centre"/>,
+    /// before <see cref="Rotation"/>. <see cref="Width"/> and <see cref="Height"/> are its extent.
+    /// </summary>
+    public IReadOnlyList<Vec2>? Outline { get; init; }
+
+    /// <summary>For <see cref="PadShape.Polygon"/>: the outline placed in the footprint (turned and moved to the centre); null for other shapes.</summary>
+    public IReadOnlyList<Vec2>? PlacedOutline => Outline is null ? null : [.. Outline.Select(p => Geometry.Rotation.FromDegrees(Rotation).Apply(p) + Centre)];
+
+    /// <summary>A custom-outline pad: its extent becomes the width and height.</summary>
+    /// <param name="designator">The pad number.</param>
+    /// <param name="anchor">The pad's location, inside the outline.</param>
+    /// <param name="outline">The outline's vertices relative to <paramref name="anchor"/>.</param>
+    public static Pad Polygon(string designator, Vec2 anchor, IReadOnlyList<Vec2> outline)
+    {
+        ArgumentNullException.ThrowIfNull(outline);
+        Rect2 extent = Rect2.Bounding(outline);
+        return new Pad(designator, anchor, extent.Width, extent.Height, PadShape.Polygon) { Outline = [.. outline] };
+    }
+
     /// <summary>The pad's bounding rectangle, allowing for its rotation.</summary>
     public Rect2 Bounds
     {
         get
         {
+            if (PlacedOutline is { } placed)
+            {
+                return Rect2.Bounding(placed);
+            }
+
             var r = Geometry.Rotation.FromDegrees(Rotation);
             if (r.IsQuarterTurn)
             {
@@ -89,6 +120,15 @@ public sealed record Pad(string Designator, Vec2 Centre, double Width, double He
     public Pad Rotated(Rotation rotation)
     {
         Vec2 centre = rotation.Apply(Centre);
+        if (Outline is not null)
+        {
+            // Turn the outline itself, so a custom pad stays unrotated.
+            var turn = Geometry.Rotation.FromDegrees(Rotation + rotation.Degrees);
+            Vec2[] turned = [.. Outline.Select(turn.Apply)];
+            Rect2 extent = Rect2.Bounding(turned);
+            return this with { Centre = centre, Outline = turned, Width = extent.Width, Height = extent.Height, Rotation = 0 };
+        }
+
         var total = Geometry.Rotation.FromDegrees(Rotation + rotation.Degrees);
         if (total.IsQuarterTurn && Shape != PadShape.Circle)
         {

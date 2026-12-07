@@ -131,7 +131,7 @@ public static class FootprintGraphics
             // anode first. It is drawn at the left, then mirrored for a mark at the right.
             bool right = MarkOnRight(package);
             Vec2 Flip(Vec2 v) => right ? new Vec2(-v.X, v.Y) : v;
-            IReadOnlyList<Pad> drawn = right ? [.. pads.Select(p => p with { Centre = Flip(p.Centre), Rotation = -p.Rotation })] : pads;
+            IReadOnlyList<Pad> drawn = right ? [.. pads.Select(p => p with { Centre = Flip(p.Centre), Rotation = -p.Rotation, Outline = p.Outline?.Select(v => new Vec2(-v.X, v.Y)).ToArray() })] : pads;
             List<Rect2> flipped = right ? [.. keepouts.Select(k => Rect2.Bounding([Flip(k.Min), Flip(k.Max)]))] : keepouts;
             foreach (FootprintGraphic g in TwoEndedSilkscreen(package, drawn, flipped, style, package.PolarityDesignator ?? "1"))
             {
