@@ -182,6 +182,8 @@ internal static class LeadedBodies
         Dielectric = Str(p, "dielectric") switch { "polymer" => CapacitorDielectric.Polymer, "niobium" => CapacitorDielectric.Niobium, _ => CapacitorDielectric.Tantalum },
         CaseCode = Str(p, "caseCode"),
         L = D(p, "L"), W = D(p, "W"), H = D(p, "H"), F = D(p, "F"), S = D(p, "S"),
+        Terminations = Str(p, "terminations") == "bottom-only" ? CapacitorTerminations.BottomOnly : CapacitorTerminations.Wraparound,
+        TerminationThickness = Opt(p, "c"),
     };
 
     public static PackageTemplate Sot89(PackageDefinition p, string name, Palette palette) => new Sot89

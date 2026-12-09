@@ -369,12 +369,14 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `H` | yes | Height (maximum) |
 | `F` | yes | Termination width |
 | `S` | yes | Termination contact length under the body, from the end |
+| `c` | no | Termination thickness, for the 3D body (default 0.10; undertab plates are often thinner) |
 | `G` | no | The space between the two terminations under the body, when the drawing states it (AVX's "S min"): it replaces the L − 2 × S tolerance stack in the IPC calculation |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `dielectric` | string | no | Sets the 3D body's colours: tantalum (default), polymer or niobium One of: `tantalum`, `polymer`, `niobium`. |
 | `caseCode` | string | no | The EIA case code ("3528-21") |
+| `terminations` | string | no | wraparound (default): terminations run down the ends and fold under the body (IPC-7351 Table 3-11). bottom-only: undertab plates under the body only, flush with its ends (KYOCERA AVX TCT, KEMET T597, Vishay MicroTan; Table 3-8) One of: `wraparound`, `bottom-only`. |
 
 ### melf
 

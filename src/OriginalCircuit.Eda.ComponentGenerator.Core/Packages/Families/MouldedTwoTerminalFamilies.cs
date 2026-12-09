@@ -125,6 +125,7 @@ public sealed class MouldedDiodeFamily : PackageFamily
 public sealed class MouldedCapacitorFamily : PackageFamily
 {
     private static readonly string[] s_dielectrics = ["tantalum", "polymer", "niobium"];
+    private static readonly string[] s_terminations = ["wraparound", "bottom-only"];
 
     /// <inheritdoc/>
     public override string Id => "moulded-capacitor";
@@ -145,6 +146,7 @@ public sealed class MouldedCapacitorFamily : PackageFamily
         new("H", "Height (maximum)"),
         new("F", "Termination width"),
         new("S", "Termination contact length under the body, from the end"),
+        new("c", "Termination thickness, for the 3D body (default 0.10; undertab plates are often thinner)", Required: false),
         new("G", "The space between the two terminations under the body, when the drawing states it (AVX's \"S min\"): it replaces the L − 2 × S tolerance stack in the IPC calculation", Required: false),
     ];
 
@@ -153,6 +155,7 @@ public sealed class MouldedCapacitorFamily : PackageFamily
     [
         new("dielectric", ParameterType.String, "Sets the 3D body's colours: tantalum (default), polymer or niobium", Allowed: s_dielectrics),
         new("caseCode", ParameterType.String, "The EIA case code (\"3528-21\")"),
+        new("terminations", ParameterType.String, "wraparound (default): terminations run down the ends and fold under the body (IPC-7351 Table 3-11). bottom-only: undertab plates under the body only, flush with its ends (KYOCERA AVX TCT, KEMET T597, Vishay MicroTan; Table 3-8)", Allowed: s_terminations),
     ];
 
     /// <inheritdoc/>
@@ -208,13 +211,21 @@ public sealed class MouldedCapacitorFamily : PackageFamily
             reader.Issues.Info(reader.DimPath("G"), FormattableString.Invariant($"G min {stated.Min} is no more than L min − 2 × S max ({Math.Round(l.Min - (2 * s.Max), 3)}): the lands are calculated from L and S as usual."));
         }
 
-        IReadOnlyList<LeadRow> rows = TwoTerminal.Rows(LeadType.InwardL, l.Scale(0.5), s, f);
+        // IPC-7351 (2005) Table 3-11 for wraparound terminations (inward flat ribbon L); Table 3-8 for
+        // undertab plates, which leave no fillet up the ends.
+        LeadType type = reader.String("terminations", "wraparound") == "bottom-only" ? LeadType.BottomOnly : LeadType.InwardL;
+        if (reader.OptionalDim("c") is { } plate && plate.Max >= h.Max / 2)
+        {
+            reader.Issues.Error(reader.DimPath("c"), "The termination thickness c must be under half the height H.");
+            return null;
+        }
+
+        IReadOnlyList<LeadRow> rows = TwoTerminal.Rows(type, l.Scale(0.5), s, f);
         if (gap is not null)
         {
             rows = [.. rows.Select(r => r with { InnerGap = gap })];
         }
 
-        // IPC-7351 (2005) Table 3-11: inward flat ribbon L leads (tantalum capacitors).
         return new PackageGeometry(Id, l, w, h.Max, rows) { Standoff = 0 };
     }
 }
