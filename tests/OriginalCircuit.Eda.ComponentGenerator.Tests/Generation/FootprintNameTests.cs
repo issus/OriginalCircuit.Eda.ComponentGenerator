@@ -63,6 +63,10 @@ public class FootprintNameTests
     [InlineData("Toshiba Semiconductor and Storage", "TOSHIBA SOT-23-5 DBV0005A-N")]
     [InlineData("IXYS Integrated Circuits Division", "IXYS SOT-23-5 DBV0005A-N")]
     [InlineData("MaxLinear", "MAXLINEAR SOT-23-5 DBV0005A-N")]
+    [InlineData("Nisshinbo Micro Devices Inc.", "NISSHINBO SOT-23-5 DBV0005A-N")]
+    [InlineData("Torex Semiconductor Ltd", "TOREX SOT-23-5 DBV0005A-N")]
+    [InlineData("KOA Speer Electronics, Inc.", "KOA SOT-23-5 DBV0005A-N")]
+    [InlineData("KYOCERA AVX", "KYOCERA AVX SOT-23-5 DBV0005A-N")]
     [InlineData("Vishay", "VISHAY SOT-23-5 DBV0005A-N")]
     public async Task Manufacturers_are_named_by_their_short_form(string manufacturer, string footprint)
     {

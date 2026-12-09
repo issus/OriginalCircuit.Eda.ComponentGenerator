@@ -323,6 +323,16 @@ public sealed class NamingStyle
         ["Toshiba"] = "TOSHIBA",
         ["IXYS Integrated Circuits Division"] = "IXYS",
         ["IXYS"] = "IXYS",
+        ["Nisshinbo Micro Devices Inc."] = "NISSHINBO",
+        ["Nisshinbo Micro Devices"] = "NISSHINBO",
+        ["Nisshinbo"] = "NISSHINBO",
+        ["Torex Semiconductor Ltd"] = "TOREX",
+        ["Torex Semiconductor"] = "TOREX",
+        ["Torex"] = "TOREX",
+        ["KOA Speer Electronics, Inc."] = "KOA",
+        ["KOA Speer Electronics"] = "KOA",
+        ["KOA"] = "KOA",
+        ["KYOCERA AVX"] = "KYOCERA AVX",
     };
 }
 
