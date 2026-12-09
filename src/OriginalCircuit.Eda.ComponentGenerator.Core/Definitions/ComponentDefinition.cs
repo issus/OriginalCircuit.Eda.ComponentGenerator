@@ -199,6 +199,17 @@ public sealed class ExposedPadDefinition
     [Description("Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.")]
     public List<CornerDefinition>? Corners { get; set; }
 
+    /// <summary>Turns the pad counter-clockwise about its centre by this many degrees (45 for a diamond). Its land keeps the pad's size; the lead lands are cut back to keep clear of it.</summary>
+    [Description("Turns the pad counter-clockwise about its centre by this many degrees (45 for a diamond). Its land keeps the pad's size; the lead lands are cut back to keep clear of it.")]
+    public double? Rotation { get; set; }
+
+    /// <summary>Whether the rotation turns the pad off the body's axes (not a multiple of 90°).</summary>
+    public bool IsTurned() => Rotation is double r && Math.Abs(Math.IEEERemainder(r, 90)) > 1e-9;
+
+    /// <summary>The pad's size along X and Y once a rotation by a multiple of 90° is applied (an odd one swaps them).</summary>
+    public (Dimension X, Dimension Y) SquareSize() =>
+        Rotation is double r && !IsTurned() && Math.Abs(Math.IEEERemainder(r, 180)) > 1e-9 ? (Height, Width) : (Width, Height);
+
 }
 
 /// <summary>One terminal of a no-lead package, placed by hand: it runs in from the body edge of its side.</summary>

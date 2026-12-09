@@ -146,6 +146,23 @@ public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width,
 
     /// <summary>The chamfered corner.</summary>
     public PadCorner ChamferCorner { get; init; }
+
+    /// <summary>Degrees the pad is turned counter-clockwise about its centre (0 for a pad square to the body).</summary>
+    public double Rotation { get; init; }
+
+    /// <summary>Whether the pad is turned off the body's axes.</summary>
+    public bool Turned => Math.Abs(Math.IEEERemainder(Rotation, 90)) > 1e-9;
+
+    /// <summary>The pad's nominal outline, turned and placed, counter-clockwise.</summary>
+    public IReadOnlyList<Vec2> Outline
+    {
+        get
+        {
+            double a = Rotation * Math.PI / 180, cos = Math.Cos(a), sin = Math.Sin(a);
+            return [.. Rect2.Centred(Vec2.Zero, Width.Nominal, Height.Nominal).Corners
+                .Select(p => new Vec2(Centre.X + (p.X * cos) - (p.Y * sin), Centre.Y + (p.X * sin) + (p.Y * cos)))];
+        }
+    }
 }
 
 /// <summary>A terminal placed at a point rather than in a lead row: a ball, a through-hole pin or a connector contact.</summary>

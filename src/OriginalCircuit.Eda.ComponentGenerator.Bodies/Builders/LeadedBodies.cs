@@ -51,6 +51,8 @@ internal static class LeadedBodies
     /// </summary>
     public static FlatNoLead NoLead(PackageDefinition p, string name, bool withPads)
     {
+        // The template's pads are square to the body: a turned pad is left off (see Missing).
+        withPads &= !Turned(p);
         bool qfn = p.Family == "qfn";
         var t = new FlatNoLead
         {
@@ -115,7 +117,7 @@ internal static class LeadedBodies
     }
 
     /// <summary>A listed exposed pad as the template takes it, its joined leads given as the template's terminal numbers.</summary>
-    private static FlatNoLeadPad Pad(ExposedPadDefinition x, PackageDefinition p) => new(x.X, x.Y, x.Width.Nominal, x.Height.Nominal)
+    private static FlatNoLeadPad Pad(ExposedPadDefinition x, PackageDefinition p) => new(x.X, x.Y, x.SquareSize().X.Nominal, x.SquareSize().Y.Nominal)
     {
         Corners = Corners(x.Corners, x.Chamfer is null ? null : x.ChamferCorner ?? PadCorner.TopLeft, x.Chamfer ?? 0),
         Joins = x.Joins is { Count: > 0 } joins ? [.. joins.Select(j => TerminalIndex(p, j))] : null,
@@ -272,6 +274,8 @@ internal static class LeadedBodies
     /// </summary>
     public static string? Missing(PackageDefinition p) => p switch
     {
+        { ExposedPads.Count: > 0 } when Turned(p) =>
+            "the body has no exposed pads on its underside: the STEP template's pads are square to the body, and this one is turned (the footprints have it)",
         { Family: "qfn" or "dfn" } => null,
         { ExposedPads.Count: > 0 } when Centred(p) is null =>
             $"the body has no exposed pads on its underside: the STEP {p.Family} template draws one centred pad (D2 × E2), not off-centre, joined or several pads (the footprints have them)",
@@ -285,11 +289,14 @@ internal static class LeadedBodies
     /// centred and joined to no leads. Null if there is no list, or it has pads they can't draw.
     /// </summary>
     internal static ExposedPadDefinition? Centred(PackageDefinition p) =>
-        p.ExposedPads is [ExposedPadDefinition only] && only.X == 0 && only.Y == 0 && only.Joins is null or { Count: 0 } ? only : null;
+        p.ExposedPads is [ExposedPadDefinition only] && only.X == 0 && only.Y == 0 && only.Joins is null or { Count: 0 } && !Turned(p) ? only : null;
 
-    private static StepDim? PadD2(PackageDefinition p) => Opt(p, "D2") ?? (Centred(p) is { } c ? BodyGenerator.ToDim(c.Height) : null);
+    /// <summary>Whether any listed exposed pad is turned off the body's axes.</summary>
+    private static bool Turned(PackageDefinition p) => p.ExposedPads?.Any(x => x.IsTurned()) == true;
 
-    private static StepDim? PadE2(PackageDefinition p) => Opt(p, "E2") ?? (Centred(p) is { } c ? BodyGenerator.ToDim(c.Width) : null);
+    private static StepDim? PadD2(PackageDefinition p) => Opt(p, "D2") ?? (Centred(p) is { } c ? BodyGenerator.ToDim(c.SquareSize().Y) : null);
+
+    private static StepDim? PadE2(PackageDefinition p) => Opt(p, "E2") ?? (Centred(p) is { } c ? BodyGenerator.ToDim(c.SquareSize().X) : null);
 
     private static DualRowPackage Dual(DualRowPackage t, PackageDefinition p, string name, double c) => Common(t with
     {

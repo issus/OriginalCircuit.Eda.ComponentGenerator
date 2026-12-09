@@ -281,6 +281,7 @@ with a pin-1 chamfer, and a smaller source pad. Each entry gives:
 | `chamfer`, `chamferCorner` | A 45° chamfer on one corner (default `top-left`), for the 3D body. The lands stay rectangular. |
 | `joins` | Lead positions the pad is one piece with, such as a drain paddle that runs out to leads 5–8. |
 | `corners` | Other shaped corners, for the 3D body (see below). |
+| `rotation` | Turns the pad counter-clockwise about its centre, in degrees (45 for a diamond). A multiple of 90 only swaps its sides. |
 
 ```json
 "pinout": { "1": "D", "2": "D", "3": "G", "4": "S", "5": "D", "6": "D", "7": "D", "8": "S" },
@@ -295,6 +296,13 @@ later pad gives way to an earlier one. A joined lead's land isn't kept clear: it
 its lead until it overlaps the pad's land by 0.05 mm, so they are one piece of copper. A joined
 lead must have the pad's designator, usually a letter given to both through `pinout`.
 Otherwise the two are refused, because they would short.
+
+A turned pad (`rotation` not a multiple of 90, such as the 45° diamond under TI's X2SON-4
+DQN0004A) keeps its full size and outline: its land is a polygon pad. The lead lands give way
+instead. Each lead land that comes within 0.2 mm of the pad is cut back along the pad's nearest
+edge, so a diamond leaves 45° corners on the lands facing it, as the makers draw them. A cut land
+becomes a polygon pad. A turned pad can't join leads, and the 3D body leaves it off (the STEP
+template's pads are square to the body); the report says so.
 
 In `qfn` and `dfn` bodies every listed pad is drawn where it is, with its chamfer and corners, and
 a joined pad meets its terminals. The template is stricter than the footprint here. A joined pad

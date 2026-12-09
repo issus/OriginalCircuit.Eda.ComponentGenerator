@@ -159,5 +159,58 @@ public static class Polygon2
         return inside;
     }
 
+    /// <summary>
+    /// The part of a convex polygon where <c>normal · p ≥ offset</c> (one Sutherland–Hodgman
+    /// step against a half-plane), in the same winding; empty if none of it is there.
+    /// </summary>
+    /// <param name="points">The vertices.</param>
+    /// <param name="normal">The half-plane's inward normal.</param>
+    /// <param name="offset">Its boundary's distance along the normal (for a unit normal).</param>
+    public static IReadOnlyList<Vec2> ClipHalfPlane(IReadOnlyList<Vec2> points, Vec2 normal, double offset)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        var result = new List<Vec2>(points.Count + 1);
+        for (int i = 0; i < points.Count; i++)
+        {
+            Vec2 a = points[i], b = points[(i + 1) % points.Count];
+            double da = Vec2.Dot(normal, a) - offset, db = Vec2.Dot(normal, b) - offset;
+            if (da >= 0)
+            {
+                result.Add(a);
+            }
+
+            if ((da >= 0) != (db >= 0) && Math.Abs(da - db) > 1e-15)
+            {
+                // The edge crosses the boundary where the signed distances interpolate to zero.
+                result.Add(a + ((b - a) * (da / (da - db))));
+            }
+        }
+
+        return result.Count >= 3 ? result : [];
+    }
+
+    /// <summary>The centroid of the polygon's area (the vertex mean if it has none).</summary>
+    /// <param name="points">The vertices.</param>
+    public static Vec2 Centroid(IReadOnlyList<Vec2> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        double area = SignedArea(points);
+        if (Math.Abs(area) < 1e-15)
+        {
+            return new Vec2(points.Average(p => p.X), points.Average(p => p.Y));
+        }
+
+        double cx = 0, cy = 0;
+        for (int i = 0; i < points.Count; i++)
+        {
+            Vec2 a = points[i], b = points[(i + 1) % points.Count];
+            double cross = Cross(a, b);
+            cx += (a.X + b.X) * cross;
+            cy += (a.Y + b.Y) * cross;
+        }
+
+        return new Vec2(cx / (6 * area), cy / (6 * area));
+    }
+
     private static double Cross(Vec2 a, Vec2 b) => (a.X * b.Y) - (a.Y * b.X);
 }

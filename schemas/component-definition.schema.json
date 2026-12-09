@@ -256,6 +256,13 @@
                   },
                   "additionalProperties": false
                 }
+              },
+              "rotation": {
+                "description": "Turns the pad counter-clockwise about its centre by this many degrees (45 for a diamond). Its land keeps the pad's size; the lead lands are cut back to keep clear of it.",
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "additionalProperties": false

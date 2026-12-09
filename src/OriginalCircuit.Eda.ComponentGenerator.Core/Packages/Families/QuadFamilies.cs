@@ -120,7 +120,12 @@ internal static class QuadReading
                 reader.Issues.Error(path, "The pad's centre (x, y) must be a finite offset from the body centre.");
                 ok = false;
             }
-            else if (ok && (Math.Abs(p.X) + (p.Width.Max / 2) > (bodyX / 2) + 1e-9 || Math.Abs(p.Y) + (p.Height.Max / 2) > (bodyY / 2) + 1e-9))
+            else if (p.Rotation is double turn && (!double.IsFinite(turn) || Math.Abs(turn) > 360))
+            {
+                reader.Issues.Error($"{path}.rotation", "The rotation must be a finite angle in degrees, between -360 and 360.");
+                ok = false;
+            }
+            else if (ok && (Math.Abs(p.X) + HalfExtent(p, true) > (bodyX / 2) + 1e-9 || Math.Abs(p.Y) + HalfExtent(p, false) > (bodyY / 2) + 1e-9))
             {
                 reader.Issues.Error(path, FormattableString.Invariant($"The pad ({p.Width.Max} x {p.Height.Max} at {p.X}, {p.Y}) must lie within the {bodyX} x {bodyY} body."));
                 ok = false;
@@ -140,6 +145,12 @@ internal static class QuadReading
 
             ok &= Corners(reader, path, p.Corners, p.Width.Min, p.Height.Min, p.Chamfer is null ? null : p.ChamferCorner ?? PadCorner.TopLeft);
 
+            if (p.IsTurned() && p.Joins is { Count: > 0 })
+            {
+                reader.Issues.Error($"{path}.joins", "A turned pad can't join leads: their lands keep clear of it.");
+                ok = false;
+            }
+
             var joins = p.Joins ?? [];
             for (int j = 0; j < joins.Count; j++)
             {
@@ -152,16 +163,26 @@ internal static class QuadReading
 
             if (ok)
             {
-                pads.Add(new ExposedPad(number, new Vec2(p.X, p.Y), p.Width, p.Height)
+                (Dimension sizeX, Dimension sizeY) = p.SquareSize();
+                pads.Add(new ExposedPad(number, new Vec2(p.X, p.Y), sizeX, sizeY)
                 {
                     Joins = [.. joins.Distinct(StringComparer.Ordinal)],
                     Chamfer = p.Chamfer ?? 0,
                     ChamferCorner = p.ChamferCorner ?? PadCorner.TopLeft,
+                    Rotation = p.IsTurned() ? p.Rotation!.Value : 0,
                 });
             }
         }
 
         return pads;
+    }
+
+    /// <summary>Half the pad's extent along X (or Y) at its largest size, allowing for its turn.</summary>
+    private static double HalfExtent(ExposedPadDefinition p, bool alongX)
+    {
+        double a = (p.Rotation ?? 0) * Math.PI / 180, cos = Math.Abs(Math.Cos(a)), sin = Math.Abs(Math.Sin(a));
+        double w = p.Width.Max / 2, h = p.Height.Max / 2;
+        return alongX ? (w * cos) + (h * sin) : (w * sin) + (h * cos);
     }
 
     /// <summary>

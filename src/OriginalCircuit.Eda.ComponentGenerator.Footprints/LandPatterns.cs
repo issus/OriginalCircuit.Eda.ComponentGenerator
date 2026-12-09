@@ -171,6 +171,12 @@ public static class LandPatterns
         var exposed = new List<Pad>();
         foreach (ExposedPad ep in package.ExposedPads)
         {
+            if (ep.Turned)
+            {
+                exposed.Add(TurnedPadLand(ep, pads, style, pattern.Variant.Id(), issues));
+                continue;
+            }
+
             // An exposed pad keeps clear of the lead lands and of the exposed pads before it, but
             // not of the leads it is one piece with.
             var joined = ep.Joins.ToHashSet(StringComparer.Ordinal);
@@ -215,6 +221,84 @@ public static class LandPatterns
 
         pads.AddRange(exposed);
         return new LandPattern(pads, paste);
+    }
+
+    /// <summary>
+    /// A turned exposed pad's land (a diamond under TI's X2SON): the pad's own outline at its nominal
+    /// size, as a polygon pad. Rather than shrink it, each lead land that comes within the profile's
+    /// exposed-pad spacing of it is cut back along the pad's nearest edge, offset by that spacing:
+    /// the cut keeps the side of the line away from the pad, so every point left is at least the
+    /// spacing from the pad (the pad lies wholly on its own side of each of its edges). The edge
+    /// chosen is the one that leaves the most land. A cut land becomes a polygon pad.
+    /// </summary>
+    private static Pad TurnedPadLand(ExposedPad ep, List<Pad> pads, FootprintStyle style, string variant, IssueList? issues)
+    {
+        IReadOnlyList<Vec2> outline = ep.Outline;
+        Rect2 extent = Rect2.Bounding(outline);
+        Pad land = StyledPad(ep.Designator, ep.Centre, extent.Width, extent.Height, style, PadShape.Rectangle) with
+        {
+            Shape = PadShape.Polygon,
+            Outline = [.. outline.Select(p => new Vec2(Snap.Clean(p.X - ep.Centre.X), Snap.Clean(p.Y - ep.Centre.Y)))],
+            Width = Snap.Clean(extent.Width),
+            Height = Snap.Clean(extent.Height),
+            Role = PadRole.ExposedPad,
+            PasteEnabled = true,
+        };
+
+        var cut = new List<string>();
+        for (int i = 0; i < pads.Count; i++)
+        {
+            IReadOnlyList<Vec2> shape = pads[i].PlacedOutline ?? pads[i].Bounds.Corners;
+            if (Polygon2.Distance(shape, outline) >= style.MinExposedPadSpacing - 1e-9)
+            {
+                continue;
+            }
+
+            IReadOnlyList<Vec2> best = [];
+            for (int k = 0; k < outline.Count; k++)
+            {
+                Vec2 a = outline[k], b = outline[(k + 1) % outline.Count], edge = b - a;
+                var normal = new Vec2(edge.Y / edge.Length, -edge.X / edge.Length);
+                IReadOnlyList<Vec2> kept = Polygon2.ClipHalfPlane(shape, normal, Vec2.Dot(normal, a) + style.MinExposedPadSpacing);
+                if (Math.Abs(Polygon2.SignedArea(kept)) > Math.Abs(Polygon2.SignedArea(best)))
+                {
+                    best = kept;
+                }
+            }
+
+            double before = Math.Abs(Polygon2.SignedArea(shape)), after = Math.Abs(Polygon2.SignedArea(best));
+            if (after < 1e-6)
+            {
+                issues?.Error("package", FormattableString.Invariant($"{variant}: lead {pads[i].Designator}'s land has no room left beside turned exposed pad {ep.Designator}: check the pad and terminal dimensions, or give the manufacturer's land pattern."));
+                continue;
+            }
+
+            var points = best.Select(p => new Vec2(Snap.Clean(p.X), Snap.Clean(p.Y))).ToList();
+            Vec2 anchor = Polygon2.ContainsStrictly(points, pads[i].Centre, 1e-4) ? pads[i].Centre : Polygon2.Centroid(points);
+            anchor = new Vec2(Snap.Clean(anchor.X), Snap.Clean(anchor.Y));
+            Rect2 box = Rect2.Bounding(points);
+            pads[i] = pads[i] with
+            {
+                Shape = PadShape.Polygon,
+                Centre = anchor,
+                Outline = [.. points.Select(p => new Vec2(Snap.Clean(p.X - anchor.X), Snap.Clean(p.Y - anchor.Y)))],
+                Width = Snap.Clean(box.Width),
+                Height = Snap.Clean(box.Height),
+                Rotation = 0,
+            };
+            cut.Add(pads[i].Designator);
+            if (after < before / 2)
+            {
+                issues?.Warning("package", FormattableString.Invariant($"{variant}: lead {pads[i].Designator}'s land, cut back to keep clear of turned exposed pad {ep.Designator}, keeps less than half its area: check the land pattern, or give the manufacturer's."));
+            }
+        }
+
+        if (cut.Count > 0)
+        {
+            issues?.Info("package", FormattableString.Invariant($"{variant}: the lands of leads {string.Join(", ", cut)} are cut back to keep {style.MinExposedPadSpacing} mm from turned exposed pad {ep.Designator}."));
+        }
+
+        return land;
     }
 
     /// <summary>Segments in each rounded corner of a paste aperture's outline.</summary>
