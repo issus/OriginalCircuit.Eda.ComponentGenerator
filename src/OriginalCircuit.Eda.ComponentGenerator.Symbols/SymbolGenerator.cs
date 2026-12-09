@@ -104,7 +104,7 @@ public static class SymbolGenerator
             return amplifier is null ? null : new SymbolResult(Make(amplifier), notes);
         }
 
-        List<PlacedPin>? placed = Resolve(pins, Enumerable.Range(0, pins.Count), style, issues, notes, logic: layout == "logic");
+        List<PlacedPin>? placed = Resolve(pins, Enumerable.Range(0, pins.Count), style, issues, notes, logic: layout == "logic", spiPeripheral: definition.Symbol?.Spi == SpiBusRole.Peripheral);
         if (placed is null)
         {
             return null;
@@ -130,7 +130,7 @@ public static class SymbolGenerator
     }
 
     /// <summary>Gives each pin its role, drawn name and placement.</summary>
-    internal static List<PlacedPin>? Resolve(List<PinDefinition> pins, IEnumerable<int> indices, SymbolStyle style, IssueList issues, List<string> notes, bool logic = false)
+    internal static List<PlacedPin>? Resolve(List<PinDefinition> pins, IEnumerable<int> indices, SymbolStyle style, IssueList issues, List<string> notes, bool logic = false, bool spiPeripheral = false)
     {
         // Names may carry Altium overbar markers (PA1/N\R\S\T\): classify and parse them without.
         var names = pins.Select(p => PinNames.Plain(p.Name)).ToList();
@@ -173,6 +173,15 @@ public static class SymbolGenerator
             }
 
             PinRole role = Roles.Find(roleId)!;
+            if (spiPeripheral && roleId.StartsWith(SpiRole + ".", StringComparison.Ordinal))
+            {
+                // A peripheral takes its select, clock and data in (inputs, on the left) and drives
+                // data out (an output, on the right). A signal its name doesn't give stays as it is.
+                role = roleId[(SpiRole.Length + 1)..] is "miso" or "sdo"
+                    ? role with { Electrical = PinElectrical.Output }
+                    : role with { Side = SymbolSide.Left, Electrical = PinElectrical.Input };
+            }
+
             SymbolSide side = pin.Placement?.Side ?? role.Side;
             SymbolZone zone = pin.Placement?.Zone ?? (pin.Placement is null ? role.Zone : SymbolZone.Middle);
             PortBit? port = pin.Group is { Length: > 0 } g ? new PortBit(g, pin.Index ?? 0) : PinNames.Port(PinNames.Plain(pin.Name));

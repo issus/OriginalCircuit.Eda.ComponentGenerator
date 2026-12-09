@@ -3844,6 +3844,14 @@
             "integer",
             "null"
           ]
+        },
+        "spi": {
+          "description": "The part's side of its SPI bus: controller (the default: every SPI pin on the right) or peripheral (a slave-only device such as a DAC: select, clock and data in on the left as inputs, data out on the right as an output).",
+          "enum": [
+            "controller",
+            "peripheral",
+            null
+          ]
         }
       },
       "additionalProperties": false

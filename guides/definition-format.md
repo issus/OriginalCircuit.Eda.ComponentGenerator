@@ -104,6 +104,11 @@ named CS, CSB, nCS, CS_N, SS, NSS, or FS or SYNC where a frame sync serves as th
 second SPI port, told apart by the rest of its names (`OCS_Aux`, `SDO_Aux`), sits after the
 first, in the same order.
 
+That is a controller's layout. For an SPI peripheral (a slave-only device such as a DAC or
+ADC), set `symbol.spi: "peripheral"`: its select, clock and data in (MOSI, SDI, DIN) go on the
+left as inputs, in the same order, and data out (MISO, SDO) stays on the right as an output. A
+pin's own `placement` or `electrical` still wins.
+
 A quick-output-discharge pin (`power.discharge`, QOD) sits directly below the output it
 discharges, so the resistor between them is a short connection, as a bootstrap pin sits above
 its switch node.
@@ -158,6 +163,7 @@ space or after another backslash is an error.
 | `footprint` | For a symbol-only request: the existing footprint the symbol links to. When footprints are generated in the same request, the symbol links to all of them instead (the manufacturer pattern current, else IPC nominal). |
 | `footprintLibrary` | A PcbLib holding that footprint, so the pins can be checked against its pads. A path relative to the definition, read by the command line only. The web service takes the library as an upload. |
 | `maxPinsPerSide` | Above this many pins on a side, the symbol is split into parts. The default is 30. |
+| `spi` | `controller` (the default) or `peripheral`: where the SPI pins go (see above). |
 
 When footprints are generated with the symbol, or a footprint library is supplied, every pin
 must have a pad of its number (an error otherwise), and a numbered pad without a pin is

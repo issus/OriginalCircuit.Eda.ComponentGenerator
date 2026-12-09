@@ -703,4 +703,21 @@ public sealed class SymbolOptions
     /// <summary>The most pins on one side of one part before the symbol is split into parts.</summary>
     [Description("The most pins on one side of one part before the symbol is split into parts.")]
     public int? MaxPinsPerSide { get; set; }
+
+    /// <summary>The part's side of its SPI bus, which sets where its SPI pins go.</summary>
+    [Description("The part's side of its SPI bus: controller (the default: every SPI pin on the right) or peripheral (a slave-only device such as a DAC: select, clock and data in on the left as inputs, data out on the right as an output).")]
+    public SpiBusRole? Spi { get; set; }
+}
+
+/// <summary>A part's side of its SPI bus.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SpiBusRole>))]
+public enum SpiBusRole
+{
+    /// <summary>The controller (host, master): every SPI pin on the right.</summary>
+    [JsonStringEnumMemberName("controller")]
+    Controller,
+
+    /// <summary>A peripheral (slave): select, clock and data in on the left, data out on the right.</summary>
+    [JsonStringEnumMemberName("peripheral")]
+    Peripheral,
 }
