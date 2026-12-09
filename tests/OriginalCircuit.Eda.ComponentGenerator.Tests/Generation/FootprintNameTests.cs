@@ -7,9 +7,14 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Generation;
 public class FootprintNameTests
 {
     /// <summary>The SOT-23-5 LDO example with its package renamed.</summary>
-    private static string Definition(string name, string code, string? footprintName = null)
+    private static string Definition(string name, string code, string? footprintName = null, string? manufacturer = null)
     {
         JsonNode node = JsonNode.Parse(File.ReadAllText(TestPaths.Example("ti-tlv75533p-dbv.json")))!;
+        if (manufacturer is not null)
+        {
+            node["part"]!["manufacturer"] = manufacturer;
+        }
+
         node["package"]!["name"] = name;
         node["package"]!["code"] = code;
         if (footprintName is not null)
@@ -52,5 +57,28 @@ public class FootprintNameTests
         Issue error = Assert.Single(result.Issues, i => i.Severity == IssueSeverity.Error);
         Assert.Equal("package.footprintName", error.Path);
         Assert.Contains("may be at most 29", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Toshiba Semiconductor and Storage", "TOSHIBA SOT-23-5 DBV0005A-N")]
+    [InlineData("IXYS Integrated Circuits Division", "IXYS SOT-23-5 DBV0005A-N")]
+    [InlineData("MaxLinear", "MAXLINEAR SOT-23-5 DBV0005A-N")]
+    [InlineData("Vishay", "VISHAY SOT-23-5 DBV0005A-N")]
+    public async Task Manufacturers_are_named_by_their_short_form(string manufacturer, string footprint)
+    {
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition("SOT-23-5", "DBV0005A", manufacturer: manufacturer));
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        Assert.Contains(footprint, result.Manifest!.Footprints.Select(f => f.Name));
+        Assert.DoesNotContain(result.Issues, i => i.Path == "part.manufacturer");
+    }
+
+    [Fact]
+    public async Task A_long_manufacturer_name_without_a_short_form_is_a_warning()
+    {
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition("SOT-23", "D3", manufacturer: "Acme Widget Works"));
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        Issue warning = Assert.Single(result.Issues, i => i.Path == "part.manufacturer");
+        Assert.Equal(IssueSeverity.Warning, warning.Severity);
+        Assert.Contains("no short form for 'Acme Widget Works'", warning.Message, StringComparison.Ordinal);
     }
 }

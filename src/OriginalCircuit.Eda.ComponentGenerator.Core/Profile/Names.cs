@@ -26,6 +26,18 @@ public static class Names
     }
 
     /// <summary>
+    /// Whether names would spell out a long manufacturer name: one of several words with no
+    /// short form in the profile ("Toshiba Semiconductor and Storage"). A one-word name is its
+    /// own short form.
+    /// </summary>
+    public static bool LacksShortForm(string? manufacturer, NamingStyle naming)
+    {
+        ArgumentNullException.ThrowIfNull(naming);
+        return !string.IsNullOrWhiteSpace(manufacturer) && !naming.Manufacturers.ContainsKey(manufacturer.Trim())
+            && manufacturer.Trim().Contains(' ', StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The footprint base name, before the variant suffix: the definition's explicit name; else the
     /// profile template filled with the manufacturer, package name, code and pinout when the package
     /// has a name; else the family's own name for generic parts ("RES 0603_1608"), followed by the

@@ -75,6 +75,8 @@ public sealed class ComponentGenerator
             return new GenerationResult(issues.All, [], null);
         }
 
+        WarnLongManufacturer(definition, issues);
+
         // Every identifier in the output derives from the definition's canonical JSON, so the same
         // definition (however it was formatted) gives the same ids.
         string inputHash = DeterministicIds.SeedFrom(DefinitionJson.Write(definition));
@@ -185,6 +187,29 @@ public sealed class ComponentGenerator
         files.Add(new GeneratedFile(GeneratedFileKind.Manifest, stem + ".manifest.json", Encoding.UTF8.GetBytes(manifest.ToJson())));
         files.Add(new GeneratedFile(GeneratedFileKind.Report, stem + ".report.txt", Encoding.UTF8.GetBytes(Report(definition, issues, report))));
         return new GenerationResult(issues.All, files, manifest);
+    }
+
+    /// <summary>
+    /// A warning when a generated name would spell out a manufacturer with no short form in the
+    /// profile, so each part of that maker doesn't name it its own way by hand.
+    /// </summary>
+    private void WarnLongManufacturer(ComponentDefinition definition, IssueList issues)
+    {
+        NamingStyle naming = _profile.Naming;
+        string? maker = definition.Part.Manufacturer;
+        if (!Names.LacksShortForm(maker, naming))
+        {
+            return;
+        }
+
+        PackageDefinition? package = definition.Package;
+        bool footprint = (definition.Wants(OutputKind.PcbLib) || definition.Wants(OutputKind.Step)) && package is not null
+            && string.IsNullOrWhiteSpace(package.FootprintName) && !string.IsNullOrWhiteSpace(package.Name) && naming.FootprintTemplate.Contains("{mfr}", StringComparison.Ordinal);
+        bool symbol = definition.Wants(OutputKind.SchLib) && string.IsNullOrWhiteSpace(definition.Symbol?.Name) && naming.SymbolTemplate.Contains("{mfr}", StringComparison.Ordinal);
+        if (footprint || symbol)
+        {
+            issues.Warning("part.manufacturer", $"The profile has no short form for '{maker!.Trim()}', so names spell it out in full ('{Names.Manufacturer(maker, naming)}'). Add one to the profile's naming.manufacturers so every part of this maker is named alike.");
+        }
     }
 
     /// <summary>

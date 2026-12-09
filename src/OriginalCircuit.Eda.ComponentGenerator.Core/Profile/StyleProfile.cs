@@ -294,6 +294,8 @@ public sealed class NamingStyle
         ["Microchip Technology"] = "MICROCHIP",
         ["NXP Semiconductors"] = "NXP",
         ["Diodes Incorporated"] = "DIODES INC",
+        ["Diodes Inc"] = "DIODES INC",
+        ["Diodes Inc."] = "DIODES INC",
         ["ON Semiconductor"] = "ONSEMI",
         ["onsemi"] = "ONSEMI",
         ["Infineon Technologies"] = "INFINEON",
@@ -303,6 +305,11 @@ public sealed class NamingStyle
         ["Alpha and Omega Semiconductor"] = "AOS",
         ["Würth Elektronik"] = "WURTH",
         ["Wurth Elektronik"] = "WURTH",
+        ["MaxLinear"] = "MAXLINEAR",
+        ["Toshiba Semiconductor and Storage"] = "TOSHIBA",
+        ["Toshiba"] = "TOSHIBA",
+        ["IXYS Integrated Circuits Division"] = "IXYS",
+        ["IXYS"] = "IXYS",
     };
 }
 
