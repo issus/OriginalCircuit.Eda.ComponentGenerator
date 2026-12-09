@@ -68,8 +68,12 @@ public sealed class MouldedDiodeFamily : PackageFamily
         [
             new("form", ParameterType.String, "Lead form: gull-wing (default) or flat", Allowed: s_forms),
             new("kind", ParameterType.String, "The package name for the 3D model (\"SOD-123\")"),
+            s_polarised,
         ]
-        : [new("kind", ParameterType.String, "The package name for the 3D model (\"SMA\")")];
+        : [new("kind", ParameterType.String, "The package name for the 3D model (\"SMA\")"), s_polarised];
+
+    private static readonly ParameterSpec s_polarised = new("polarised", ParameterType.Boolean,
+        "Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part, which has no cathode band: the footprints and body then carry no polarity mark");
 
     /// <inheritdoc/>
     public override string DesignatorPrefix => "D";
@@ -109,7 +113,7 @@ public sealed class MouldedDiodeFamily : PackageFamily
         LeadType type = Kind == MouldedDiodeKind.Do214 ? LeadType.InwardL
             : reader.String("form", "gull-wing") == "flat" ? LeadType.FlatLug : LeadType.GullWing;
         Dimension a1 = reader.OptionalDim("A1") ?? Dimension.Exact(type == LeadType.GullWing ? 0.05 : 0);
-        return new PackageGeometry(Id, e1, d, a.Max, TwoTerminal.Rows(type, e.Scale(0.5), l, b)) { Standoff = a1.Nominal };
+        return new PackageGeometry(Id, e1, d, a.Max, TwoTerminal.Rows(type, e.Scale(0.5), l, b)) { Standoff = a1.Nominal, Polarised = reader.Bool("polarised", fallback: true) };
     }
 }
 

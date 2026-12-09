@@ -170,6 +170,9 @@ internal static class LeadedBodies
             A1 = do214 && p.Dims.TryGetValue("A1", out Dimension a1) && p.Dims.TryGetValue("c", out Dimension c) && a1.Nominal < c.Nominal ? null : Opt(p, "A1"),
             LeadWidth = D(p, "b"), L = D(p, "L"), Form = form,
             LeadThickness = Opt(p, "c") ?? StepDim.Assumed(do214 ? 0.2 : 0.12, "typical lead frame thickness for the family"),
+
+            // An unpolarised part (bidirectional TVS) has no cathode band.
+            BandWidth = Bool(p, "polarised", true) ? null : 0,
         };
     }
 
@@ -320,6 +323,9 @@ internal static class LeadedBodies
 
     private static string? Str(PackageDefinition p, string key) =>
         p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+
+    private static bool Bool(PackageDefinition p, string key, bool fallback) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind is JsonValueKind.True or JsonValueKind.False ? e.GetBoolean() : fallback;
 
     private static IReadOnlyList<int> IntList(PackageDefinition p, string key) =>
         p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.Array

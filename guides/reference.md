@@ -331,6 +331,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 |---|---|---|---|
 | `form` | string | no | Lead form: gull-wing (default) or flat One of: `gull-wing`, `flat`. |
 | `kind` | string | no | The package name for the 3D model ("SOD-123") |
+| `polarised` | boolean | no | Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part, which has no cathode band: the footprints and body then carry no polarity mark |
 
 ### do-214
 
@@ -352,6 +353,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `kind` | string | no | The package name for the 3D model ("SMA") |
+| `polarised` | boolean | no | Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part, which has no cathode band: the footprints and body then carry no polarity mark |
 
 ### moulded-capacitor
 
