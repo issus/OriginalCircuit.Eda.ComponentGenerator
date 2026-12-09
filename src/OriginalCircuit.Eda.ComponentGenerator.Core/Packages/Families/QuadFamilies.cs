@@ -143,7 +143,7 @@ internal static class QuadReading
                 ok = false;
             }
 
-            ok &= Corners(reader, path, p.Corners, p.Width.Min, p.Height.Min, p.Chamfer is null ? null : p.ChamferCorner ?? PadCorner.TopLeft);
+            ok &= Corners(reader, path, p.Corners, p.SquareSize().X.Nominal, p.SquareSize().Y.Nominal, p.Chamfer is null ? null : p.ChamferCorner ?? PadCorner.TopLeft);
 
             if (p.IsTurned() && p.Joins is { Count: > 0 })
             {
@@ -186,9 +186,12 @@ internal static class QuadReading
     }
 
     /// <summary>
-    /// Checks a terminal's or pad's shaped corners (body only): each corner once, its size greater
-    /// than zero and less than half the smaller side. <paramref name="chamfered"/> is the corner a
-    /// pad's chamfer already shapes.
+    /// Checks a terminal's or pad's shaped corners (body only), against its nominal top-view size
+    /// <paramref name="width"/> (X) by <paramref name="height"/> (Y), as the STEP no-lead template draws and
+    /// checks them: each corner once; a round corner's radius under half the smaller side, a chamfer
+    /// or notch under the smaller side (TI X2SON's 0.18 bevels on 0.2 terminals); and two shaped
+    /// corners on one edge together shorter than it. <paramref name="chamfered"/> is the corner a
+    /// pad's chamfer already shapes (its size is not known here).
     /// </summary>
     public static bool Corners(PackageReader reader, string path, List<CornerDefinition>? corners, double width, double height, PadCorner? chamfered = null)
     {
@@ -202,15 +205,33 @@ internal static class QuadReading
         for (int i = 0; i < (corners?.Count ?? 0); i++)
         {
             CornerDefinition c = corners![i];
-            if (!double.IsFinite(c.Size) || c.Size <= 0 || c.Size >= Math.Min(width, height) / 2)
+            double limit = c.Shape == CornerShape.Round ? Math.Min(width, height) / 2 : Math.Min(width, height);
+            if (!double.IsFinite(c.Size) || c.Size <= 0 || c.Size >= limit - 1e-9)
             {
-                reader.Issues.Error($"{path}.corners[{i}].size", "The corner's size must be greater than zero and less than half the smaller side.");
+                reader.Issues.Error($"{path}.corners[{i}].size", c.Shape == CornerShape.Round
+                    ? "A round corner's radius must be greater than zero and less than half the smaller side."
+                    : "The corner's size must be greater than zero and less than the smaller side.");
                 ok = false;
             }
 
             if (!seen.Add(c.Corner))
             {
                 reader.Issues.Error($"{path}.corners[{i}].corner", "That corner is already shaped (by chamfer or an earlier entry).");
+                ok = false;
+            }
+        }
+
+        // Two shaped corners on one edge must leave some of it straight.
+        var sizes = (corners ?? []).GroupBy(c => c.Corner).ToDictionary(g => g.Key, g => g.First().Size);
+        foreach ((PadCorner a, PadCorner b, double edge) in new[]
+        {
+            (PadCorner.TopLeft, PadCorner.TopRight, width), (PadCorner.BottomLeft, PadCorner.BottomRight, width),
+            (PadCorner.TopLeft, PadCorner.BottomLeft, height), (PadCorner.TopRight, PadCorner.BottomRight, height),
+        })
+        {
+            if (ok && sizes.TryGetValue(a, out double sa) && sizes.TryGetValue(b, out double sb) && sa + sb >= edge - 1e-9)
+            {
+                reader.Issues.Error($"{path}.corners", FormattableString.Invariant($"The shaped corners {a} and {b} ({sa} + {sb}) meet along their {edge} edge: they must leave some of it straight."));
                 ok = false;
             }
         }
@@ -521,7 +542,9 @@ public sealed class NoLeadFamily : PackageFamily
                 ok = false;
             }
 
-            ok &= QuadReading.Corners(reader, path, t.Corners, Math.Min(t.Width.Min, t.Length.Min), Math.Min(t.Width.Min, t.Length.Min));
+            // In top view a left or right terminal is its length along X and its width along Y.
+            bool sideways = side is PackageSide.Left or PackageSide.Right;
+            ok &= QuadReading.Corners(reader, path, t.Corners, sideways ? t.Length.Nominal : t.Width.Nominal, sideways ? t.Width.Nominal : t.Length.Nominal);
             if (t.Castellation is not null)
             {
                 reader.Issues.Error($"{path}.castellation", "Castellations are for chip LED terminations: a dfn terminal takes none.");

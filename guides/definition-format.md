@@ -319,9 +319,10 @@ only (the lands stay rectangular):
 |---|---|
 | `corner` | `top-left`, `top-right`, `bottom-left` or `bottom-right`. |
 | `shape` | `chamfer` (cut straight across), `round` (rounded to a radius) or `notch` (a quarter circle centred on the corner, cut out). |
-| `size` | The chamfer along each side, or the radius: less than half the shorter side. |
+| `size` | The chamfer along each side, or the radius, measured on the nominal size: a `round` radius less than half the shorter side, a `chamfer` or `notch` less than the shorter side (TI's X2SON terminals are bevelled 0.18 on 0.215). |
 
-A corner may be shaped once: a pad's `chamfer` already shapes its `chamferCorner`.
+A corner may be shaped once: a pad's `chamfer` already shapes its `chamferCorner`. Two shaped
+corners on one edge must leave some of it straight.
 
 ### Terminals placed one by one
 

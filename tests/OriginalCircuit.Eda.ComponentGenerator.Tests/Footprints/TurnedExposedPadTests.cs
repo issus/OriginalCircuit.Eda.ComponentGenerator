@@ -148,6 +148,36 @@ public class TurnedExposedPadTests
         Assert.Contains(body.Notes, n => n.Contains("this one is turned", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(CornerShape.Chamfer, 0.18, 0.0, null)]
+    [InlineData(CornerShape.Chamfer, 0.22, 0.0, "package.terminals[0].corners[0].size")]
+    [InlineData(CornerShape.Round, 0.11, 0.0, "package.terminals[0].corners[0].size")]
+    [InlineData(CornerShape.Chamfer, 0.15, 0.1, "package.terminals[0].corners")]
+    public void Terminal_bevels_may_run_up_to_the_smaller_side_as_TI_s_do(CornerShape shape, double size, double other, string? path)
+    {
+        // Pin 1 is 0.225 long (X) by 0.215 wide (Y) at nominal: TI bevels its corner facing the pad by
+        // 0.18. A round corner stays under half the side; two corners on one edge must leave some of it.
+        PackageDefinition p = X2son4();
+        p.Terminals![0].Corners = [new CornerDefinition { Corner = PadCorner.BottomRight, Shape = shape, Size = size }];
+        if (other > 0)
+        {
+            p.Terminals[0].Corners!.Add(new CornerDefinition { Corner = PadCorner.TopRight, Shape = CornerShape.Chamfer, Size = other });
+        }
+
+        var issues = new IssueList();
+        PackageFamilies.Find("dfn")!.Describe(p, issues);
+        if (path is not null)
+        {
+            Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+            return;
+        }
+
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X2SON", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(4, body.Terminals.Count);
+    }
+
     [Fact]
     public async Task The_cut_lands_and_the_diamond_read_back_as_custom_shape_pads()
     {
