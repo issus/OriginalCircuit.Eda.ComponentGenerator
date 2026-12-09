@@ -2,6 +2,8 @@ using System.Text.Json;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Mech.STEP.Components;
 using StepDim = OriginalCircuit.Mech.STEP.Components.Dim;
+using LeadLayout = OriginalCircuit.Eda.ComponentGenerator.Packages.LeadLayout;
+using PlaceSide = OriginalCircuit.Eda.ComponentGenerator.Packages.PackageSide;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
 
@@ -56,6 +58,14 @@ internal static class LeadedBodies
             Kind = Str(p, "kind") ?? (qfn ? "QFN" : "DFN"),
             D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"), A3 = Opt(p, "A3"),
         };
+        IReadOnlyList<int> omit = IntList(p, "omit");
+        if (p.Terminals is not { Count: > 0 } && omit.Count > 0)
+        {
+            // The template has no empty places, so a package with omitted places gives it the
+            // filled ones as placed terminals, in pin order (its numbering of placed terminals).
+            return Placed(t with { Terminals = OmittedRows(p, qfn, omit) }, p, withPads);
+        }
+
         t = p.Terminals is { Count: > 0 } placed
             ? t with { Terminals = [.. placed.Select(x => Terminal(x, p.Dims["E"].Nominal, p.Dims["D"].Nominal))] }
             : t with
@@ -63,9 +73,31 @@ internal static class LeadedBodies
                 Pitch = D(p, "e"), LeadWidth = D(p, "b"), L = D(p, "L"),
                 ND = qfn ? Int(p, "nd") : Int(p, "pinsPerSide"), NE = qfn ? Int(p, "ne") : 0,
             };
-        return p.ExposedPads is { Count: > 0 } list
-            ? (withPads ? t with { Pads = [.. list.Select(x => Pad(x, p))] } : t)
-            : t with { D2 = Opt(p, "D2"), E2 = Opt(p, "E2") };
+        return Placed(t, p, withPads);
+    }
+
+    private static FlatNoLead Placed(FlatNoLead t, PackageDefinition p, bool withPads) => p.ExposedPads is { Count: > 0 } list
+        ? (withPads ? t with { Pads = [.. list.Select(x => Pad(x, p))] } : t)
+        : t with { D2 = Opt(p, "D2"), E2 = Opt(p, "E2") };
+
+    /// <summary>
+    /// The filled places of uniform rows with omitted places, as placed terminals: each a b × L
+    /// rectangle with its outer end on the body edge, at the place's offset along its side, as the
+    /// footprint numbers and places them (LeadLayout, down the left, along the bottom, up the right,
+    /// back along the top).
+    /// </summary>
+    private static List<FlatNoLeadTerminal> OmittedRows(PackageDefinition p, bool qfn, IReadOnlyList<int> omit)
+    {
+        double e = p.Dims["E"].Nominal, d = p.Dims["D"].Nominal, pitch = p.Dims["e"].Nominal, b = p.Dims["b"].Nominal, l = p.Dims["L"].Nominal;
+        var places = qfn ? LeadLayout.Quad(Int(p, "nd"), Int(p, "ne"), pitch) : LeadLayout.Dual(Int(p, "pinsPerSide"), pitch);
+        var skipped = new HashSet<int>(omit);
+        return [.. places.Where((_, i) => !skipped.Contains(i + 1)).Select(x => x.Side switch
+        {
+            PlaceSide.Left => new FlatNoLeadTerminal(PackageSide.Left, (-e / 2) + (l / 2), x.Offset, l, b),
+            PlaceSide.Right => new FlatNoLeadTerminal(PackageSide.Right, (e / 2) - (l / 2), x.Offset, l, b),
+            PlaceSide.Top => new FlatNoLeadTerminal(PackageSide.Top, x.Offset, (d / 2) - (l / 2), b, l),
+            _ => new FlatNoLeadTerminal(PackageSide.Bottom, x.Offset, (-d / 2) + (l / 2), b, l),
+        })];
     }
 
     /// <summary>A placed terminal as the template takes it: a rectangle in top view, its exit end on the body edge.</summary>
@@ -218,7 +250,7 @@ internal static class LeadedBodies
     /// <summary>Whether the template can model the definition (the quad templates have no omitted places).</summary>
     public static (string Path, string Reason)? Unsupported(PackageDefinition p) => p switch
     {
-        { Family: "qfp" or "qfn" or "dfn" or "lga" } when IntList(p, "omit").Count > 0 => ("package.params.omit", "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"),
+        { Family: "qfp" or "lga" } when IntList(p, "omit").Count > 0 => ("package.params.omit", "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"),
         _ => null,
     };
 
