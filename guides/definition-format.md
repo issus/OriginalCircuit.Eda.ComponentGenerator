@@ -301,8 +301,8 @@ A turned pad (`rotation` not a multiple of 90, such as the 45° diamond under TI
 DQN0004A) keeps its full size and outline: its land is a polygon pad. The lead lands give way
 instead. Each lead land that comes within 0.2 mm of the pad is cut back along the pad's nearest
 edge, so a diamond leaves 45° corners on the lands facing it, as the makers draw them. A cut land
-becomes a polygon pad. A turned pad can't join leads, and the 3D body leaves it off (the STEP
-template's pads are square to the body); the report says so.
+becomes a polygon pad. A turned pad can't join leads. The `qfn` and `dfn` bodies draw it turned;
+the `soic`, `sop`, `qfp` and `lga` bodies leave it off, and the report says so.
 
 In `qfn` and `dfn` bodies every listed pad is drawn where it is, with its chamfer and corners, and
 a joined pad meets its terminals. The template is stricter than the footprint here. A joined pad

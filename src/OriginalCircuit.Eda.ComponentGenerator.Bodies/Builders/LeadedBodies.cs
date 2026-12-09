@@ -51,8 +51,6 @@ internal static class LeadedBodies
     /// </summary>
     public static FlatNoLead NoLead(PackageDefinition p, string name, bool withPads)
     {
-        // The template's pads are square to the body: a turned pad is left off (see Missing).
-        withPads &= !Turned(p);
         bool qfn = p.Family == "qfn";
         var t = new FlatNoLead
         {
@@ -119,6 +117,7 @@ internal static class LeadedBodies
     /// <summary>A listed exposed pad as the template takes it, its joined leads given as the template's terminal numbers.</summary>
     private static FlatNoLeadPad Pad(ExposedPadDefinition x, PackageDefinition p) => new(x.X, x.Y, x.SquareSize().X.Nominal, x.SquareSize().Y.Nominal)
     {
+        Rotation = x.IsTurned() ? x.Rotation!.Value : 0,
         Corners = Corners(x.Corners, x.Chamfer is null ? null : x.ChamferCorner ?? PadCorner.TopLeft, x.Chamfer ?? 0),
         Joins = x.Joins is { Count: > 0 } joins ? [.. joins.Select(j => TerminalIndex(p, j))] : null,
     };
@@ -274,11 +273,9 @@ internal static class LeadedBodies
     /// </summary>
     public static string? Missing(PackageDefinition p) => p switch
     {
-        { ExposedPads.Count: > 0 } when Turned(p) =>
-            "the body has no exposed pads on its underside: the STEP template's pads are square to the body, and this one is turned (the footprints have it)",
         { Family: "qfn" or "dfn" } => null,
         { ExposedPads.Count: > 0 } when Centred(p) is null =>
-            $"the body has no exposed pads on its underside: the STEP {p.Family} template draws one centred pad (D2 × E2), not off-centre, joined or several pads (the footprints have them)",
+            $"the body has no exposed pads on its underside: the STEP {p.Family} template draws one centred pad (D2 × E2) square to the body, not off-centre, turned, joined or several pads (the footprints have them)",
         { ExposedPads: [{ Chamfer: not null } or { Corners.Count: > 0 }] } =>
             $"the exposed pad's chamfer and corners aren't drawn: the STEP {p.Family} template's pad is a plain rectangle",
         _ => null,

@@ -140,12 +140,25 @@ public class TurnedExposedPadTests
     }
 
     [Fact]
-    public void The_body_leaves_a_turned_pad_off_and_says_so()
+    public void The_body_draws_the_turned_pad_beside_TI_s_bevelled_terminals()
     {
+        // Each terminal bevelled 0.18 on its corner facing the diamond, as TI draws DQN0004A.
+        PackageDefinition p = X2son4();
+        PadCorner[] facing = [PadCorner.BottomRight, PadCorner.TopRight, PadCorner.TopLeft, PadCorner.BottomLeft];
+        for (int i = 0; i < 4; i++)
+        {
+            p.Terminals![i].Corners = [new CornerDefinition { Corner = facing[i], Shape = CornerShape.Chamfer, Size = 0.18 }];
+        }
+
         var issues = new IssueList();
-        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(X2son4(), "X2SON", issues));
-        Assert.Equal(["1", "2", "3", "4"], body.Terminals.Select(t => t.Name).Order(StringComparer.Ordinal));
-        Assert.Contains(body.Notes, n => n.Contains("this one is turned", StringComparison.Ordinal));
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X2SON", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Equal(["1", "2", "3", "4", "5"], body.Terminals.Select(t => t.Name).Order(StringComparer.Ordinal));
+        BodyTerminal pad = body.Terminals.Single(t => t.Name == "5");
+        Assert.Equal(0, pad.X, 3);
+        Assert.Equal(0, pad.Y, 3);
+        Assert.DoesNotContain(body.Notes, n => n.Contains("no exposed pads", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -175,7 +188,7 @@ public class TurnedExposedPadTests
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
         BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X2SON", issues));
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
-        Assert.Equal(4, body.Terminals.Count);
+        Assert.Equal(5, body.Terminals.Count);
     }
 
     [Fact]
