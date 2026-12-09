@@ -1,0 +1,102 @@
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Footprints;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
+
+/// <summary>
+/// Wafer-level parts on copper pillars rather than solder balls (TI's PowerWCSP: rounded-square
+/// pillars 0.155–0.175 on 0.35 pitch, 0.07–0.10 high): the body draws pillars, and the footprint is
+/// the manufacturer's, since IPC-7351's ball lands are for collapsing balls.
+/// </summary>
+public class BgaPillarTests
+{
+    /// <summary>A 2 × 2 pillar die, 0.7 mm square (an illustrative size, not TI's drawing).</summary>
+    private static PackageDefinition Die(string parameters = """{ "rows": 2, "columns": 2, "kind": "wafer-level", "terminals": "pillar" }""", bool height = true)
+    {
+        PackageDefinition p = PackageFamilyTests.Package("bga", new()
+        {
+            ["D"] = 0.7, ["E"] = 0.7, ["A"] = new Dimension(null, null, 0.4),
+            ["b"] = new Dimension(0.155, 0.165, 0.175), ["e"] = 0.35,
+        }, parameters);
+        if (height)
+        {
+            p.Dims["A1"] = new Dimension(0.07, 0.085, 0.10);
+        }
+
+        return p;
+    }
+
+    private static ManufacturerLandPattern Lands() => new() { PadWidth = 0.2, Shape = PadShapeName.RoundRect, CornerRatio = 0.25 };
+
+    [Fact]
+    public void The_body_stands_on_pillars()
+    {
+        var issues = new IssueList();
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(Die(), "YWD", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(["A1", "A2", "B1", "B2"], body.Terminals.Select(t => t.Name).Order(StringComparer.Ordinal));
+        Assert.Contains("pillar A1", body.StepText, StringComparison.Ordinal);
+        Assert.DoesNotContain("ball A1", body.StepText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_footprint_is_the_manufacturer_s_only()
+    {
+        PackageGeometry g = new BgaFamily().Describe(Die(), new IssueList())!;
+        Assert.NotNull(g.ManufacturerOnly);
+
+        var issues = new IssueList();
+        FootprintGenerator.Generate(g, "YWD", null, Rotation.None, new StyleProfile(), issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "landPatterns.manufacturer");
+
+        issues = new IssueList();
+        FootprintResult result = Assert.Single(FootprintGenerator.Generate(g, "YWD", Lands(), Rotation.None, new StyleProfile(), issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(4, result.Footprint.Pads.Count);
+        Assert.All(result.Footprint.Pads, p => Assert.Equal(PadShape.RoundedRectangle, p.Shape));
+    }
+
+    [Fact]
+    public void Balls_keep_the_IPC_lands()
+    {
+        PackageGeometry g = new BgaFamily().Describe(Die("""{ "rows": 2, "columns": 2, "kind": "wafer-level" }"""), new IssueList())!;
+        Assert.Null(g.ManufacturerOnly);
+    }
+
+    [Theory]
+    [InlineData("""{ "rows": 2, "columns": 2, "terminals": "pillar" }""", false, null, "package.dims.A1")]
+    [InlineData("""{ "rows": 2, "columns": 2 }""", true, 0.03, "package.dims.R")]
+    [InlineData("""{ "rows": 2, "columns": 2, "terminals": "pillar" }""", true, 0.1, "package.dims.R")]
+    [InlineData("""{ "rows": 2, "columns": 2, "terminals": "post" }""", true, null, "package.params.terminals")]
+    public void Bad_pillar_definitions_are_refused_at_their_path(string parameters, bool height, double? radius, string path)
+    {
+        PackageDefinition p = Die(parameters, height);
+        if (radius is double r)
+        {
+            p.Dims["R"] = r;
+        }
+
+        var issues = new IssueList();
+        new BgaFamily().Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void A_square_pillar_takes_a_zero_radius()
+    {
+        PackageDefinition p = Die();
+        p.Dims["R"] = 0;
+        var issues = new IssueList();
+        Assert.NotNull(new BgaFamily().Describe(p, issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotNull(BodyGenerator.Generate(p, "YWD", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+    }
+}

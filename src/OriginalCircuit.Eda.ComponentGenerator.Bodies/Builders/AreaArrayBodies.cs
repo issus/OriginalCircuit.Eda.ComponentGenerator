@@ -41,6 +41,8 @@ internal static class AreaArrayBodies
             Rows = Int(p, "rows"),
             Columns = Int(p, "columns"),
             Omit = Strings(p, "omit") is { Count: > 0 } omit ? omit : null,
+            TerminalShape = Str(p, "terminals") == "pillar" ? BgaTerminalShape.Pillar : BgaTerminalShape.Ball,
+            PillarCornerRadius = p.Dims.TryGetValue("R", out Dimension radius) ? BodyGenerator.ToDim(radius) : null,
         };
     }
 

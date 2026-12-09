@@ -36,10 +36,11 @@ public sealed class BgaFamily : PackageFamily
         new("D", "Body length along Y (the rows' direction, A to the last row)"),
         new("E", "Body width along X (the columns' direction)"),
         new("A", "Seated height (maximum)"),
-        new("A1", "Ball height: from the seating plane to the package underside", Required: false),
-        new("b", "Ball diameter"),
+        new("A1", "Ball height: from the seating plane to the package underside (a pillar's height; required for pillars)", Required: false),
+        new("b", "Ball diameter, or a pillar's side (terminals: pillar)"),
         new("e", "Ball pitch"),
         new("eD", "Row pitch along Y, when it differs from e", Required: false),
+        new("R", "A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners)", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -49,6 +50,7 @@ public sealed class BgaFamily : PackageFamily
         new("columns", ParameterType.Integer, "Columns of balls in the full matrix (1, 2, 3, …)", Required: true),
         new("omit", ParameterType.StringList, "Empty ball places: names (\"E5\") or rectangles of places from one corner to the other (\"D4:K11\")"),
         new("kind", ParameterType.String, "The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level)", Allowed: ["moulded", "wafer-level"]),
+        new("terminals", ParameterType.String, "The terminals: solder balls (ball, the default) or copper pillars (pillar: rounded-square posts, as TI's PowerWCSP); a pillar part takes the manufacturer's land pattern", Allowed: ["ball", "pillar"]),
     ];
 
     /// <summary>The name of row <paramref name="index"/> (0 → A, 19 → Y, 20 → AA).</summary>
@@ -105,6 +107,18 @@ public sealed class BgaFamily : PackageFamily
         Dimension b = reader.Positive("b"), pitch = reader.Positive("e");
         Dimension? rowPitch = reader.OptionalDim("eD");
         Dimension? a1 = reader.OptionalDim("A1");
+        Dimension? radius = reader.OptionalDim("R");
+        bool pillars = reader.String("terminals", "ball") == "pillar";
+        if (pillars && a1 is null)
+        {
+            reader.Issues.Error(reader.DimPath("A1"), "Give A1, the pillars' height: a pillar doesn't collapse as a ball does, so there is no typical height to assume.");
+        }
+
+        if (radius is { } corner && (!pillars || corner.Min < 0 || corner.Max > (b.Nominal / 2) + 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("R"), pillars ? "The pillar's corner radius must lie between 0 and half its side (b)." : "R is a pillar's corner radius: give terminals: pillar, or leave R out.");
+        }
+
         reader.WantTolerance("b");
         int rows = reader.Int("rows", -1), columns = reader.Int("columns", -1);
         if (rows is < 1 or > MaxSide)
@@ -186,6 +200,7 @@ public sealed class BgaFamily : PackageFamily
             Grid = new BallGrid(b, ex, ballHeight) { RowPitch = ey },
             Points = balls,
             Standoff = ballHeight,
+            ManufacturerOnly = pillars ? "IPC-7351's ball lands (Tables 14-3 and 14-5) are for collapsing solder balls, not copper pillars; give the manufacturer's land pattern" : null,
         };
     }
 

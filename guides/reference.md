@@ -621,10 +621,11 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `D` | yes | Body length along Y (the rows' direction, A to the last row) |
 | `E` | yes | Body width along X (the columns' direction) |
 | `A` | yes | Seated height (maximum) |
-| `A1` | no | Ball height: from the seating plane to the package underside |
-| `b` | yes | Ball diameter |
+| `A1` | no | Ball height: from the seating plane to the package underside (a pillar's height; required for pillars) |
+| `b` | yes | Ball diameter, or a pillar's side (terminals: pillar) |
 | `e` | yes | Ball pitch |
 | `eD` | no | Row pitch along Y, when it differs from e |
+| `R` | no | A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -632,6 +633,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `columns` | integer | yes | Columns of balls in the full matrix (1, 2, 3, …) |
 | `omit` | string list | no | Empty ball places: names ("E5") or rectangles of places from one corner to the other ("D4:K11") |
 | `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level) One of: `moulded`, `wafer-level`. |
+| `terminals` | string | no | The terminals: solder balls (ball, the default) or copper pillars (pillar: rounded-square posts, as TI's PowerWCSP); a pillar part takes the manufacturer's land pattern One of: `ball`, `pillar`. |
 
 ### radial
 

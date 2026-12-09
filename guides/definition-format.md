@@ -483,6 +483,12 @@ with ball A1 at the top left:
   names (`"E5"`) or rectangles (`"D4:K11"`).
 - `kind: "wafer-level"` models a bare die (WLCSP, DSBGA) instead of a moulded package on a
   substrate.
+- `terminals: "pillar"` stands the part on copper pillars instead of solder balls, as TI's
+  PowerWCSP does. `b` is then the pillar's side, `A1` its height (required), and `R` its corner
+  radius (default 0.15 × `b`, 0 for square). IPC-7351's ball lands (Tables 14-3 and 14-5) are
+  for collapsing balls, so a pillar part takes the manufacturer's land pattern only: give
+  `landPatterns.manufacturer`, for example `padWidth` 0.2 with `shape: "roundrect"` for rounded
+  square lands.
 
 ```json
 "package": {
