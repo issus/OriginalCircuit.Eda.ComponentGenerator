@@ -125,12 +125,12 @@ public sealed class PinDefinition
     [Description("Whether the signal is active low (drawn with a bar).")]
     public bool ActiveLow { get; set; }
 
-    /// <summary>The port or bus the pin belongs to ("PA", "SPI1", "D") for grouping.</summary>
-    [Description("The port or bus the pin belongs to (\"PA\", \"SPI1\", \"D\") for grouping.")]
+    /// <summary>The port, bus or block the pin belongs to ("PA", "SPI1", "D", a gate driver's phase "A") for grouping. Pins of one group with different roles sit together as one block.</summary>
+    [Description("The port, bus or block the pin belongs to (\"PA\", \"SPI1\", \"D\", a gate driver's phase \"A\") for grouping. Pins of one group with different roles sit together as one block.")]
     public string? Group { get; set; }
 
-    /// <summary>The pin's index within its group (bit number), for ordering.</summary>
-    [Description("The pin's index within its group (bit number), for ordering.")]
+    /// <summary>The pin's index within its group (bit number, or place in a block), for ordering.</summary>
+    [Description("The pin's index within its group (bit number, or place in a block), for ordering.")]
     public int? Index { get; set; }
 
     /// <summary>The datasheet's pin description.</summary>

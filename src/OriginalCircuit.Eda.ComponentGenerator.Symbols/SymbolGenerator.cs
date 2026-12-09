@@ -39,8 +39,24 @@ public static class SymbolGenerator
         /// </summary>
         public bool JoinsPort => Port is not null && Pin.Placement is null && Side == PortRole.Side && Zone == PortRole.Zone;
 
-        /// <summary>The role the pin sorts by: the port role when it joins its port.</summary>
-        public PinRole SortRole => JoinsPort ? PortRole : Role;
+        /// <summary>
+        /// The role a group's block sorts by (see <see cref="Bind"/>): its leading pin's, so the
+        /// block's pins sort as one; null for a pin in no block.
+        /// </summary>
+        public PinRole? BlockRole { get; init; }
+
+        /// <summary>The role the pin sorts by: its block's, else the port role when it joins its port.</summary>
+        public PinRole SortRole => BlockRole ?? (JoinsPort ? PortRole : Role);
+
+        /// <summary>
+        /// Whether the ordering passes may move the pin (a bootstrap above its switch node, a
+        /// discharge below its output): not when placed or ordered by hand, nor in a block whose
+        /// pins have indices (their order is the definition's).
+        /// </summary>
+        public bool Movable => Pin.Placement is null && Order is null && !(BlockRole is not null && Pin.Index is not null);
+
+        /// <summary>Whether two pins are in the same block.</summary>
+        public bool SameBlock(PlacedPin other) => BlockRole is not null && other.BlockRole is not null && string.Equals(Pin.Group, other.Pin.Group, StringComparison.Ordinal);
 
         private static PinRole PortRole => Roles.Find("io.port")!;
     }
@@ -163,7 +179,36 @@ public static class SymbolGenerator
             result.Add(new PlacedPin(i, pin, role, roleId, DrawnName(pin, names, style), side, zone, pin.Placement?.Part, pin.Placement?.Order, port));
         }
 
-        return ok ? result : null;
+        return ok ? Bind(result) : null;
+    }
+
+    /// <summary>
+    /// Binds each group (the pins sharing a <c>group</c>) whose pins on one side of one part have
+    /// different roles into a block, as a half-bridge phase (BST, GH, SH, GL): the block sits
+    /// where its leading pin's role puts it (the highest zone, then the lowest rank), its pins
+    /// together in index order (else role order) with no gaps between them, whatever their roles.
+    /// Each role still sets its pin's side and electrical type. A pin placed by hand keeps its zone.
+    /// </summary>
+    internal static List<PlacedPin> Bind(List<PlacedPin> pins)
+    {
+        var result = new List<PlacedPin>(pins);
+        var blocks = Enumerable.Range(0, pins.Count).Where(i => pins[i].Pin.Group is { Length: > 0 })
+            .GroupBy(i => (Group: pins[i].Pin.Group!, pins[i].Side, pins[i].Part));
+        foreach (var block in blocks)
+        {
+            if (block.Select(i => pins[i].SortRole.Id).Distinct(StringComparer.Ordinal).Count() < 2)
+            {
+                continue;
+            }
+
+            PlacedPin leader = block.Select(i => pins[i]).OrderBy(p => p.Zone).ThenBy(p => p.SortRole.Rank).First();
+            foreach (int i in block)
+            {
+                result[i] = pins[i] with { Zone = pins[i].Pin.Placement is null ? leader.Zone : pins[i].Zone, BlockRole = leader.SortRole };
+            }
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -276,9 +321,10 @@ public static class SymbolGenerator
         .ThenBy(p => p.SortRole.Rank)
         .ThenBy(p => p.Port is null ? "" : p.Port.Value.Group, NaturalComparer.Instance)
         .ThenBy(p => p.Port is null ? p.Pin.Group ?? "" : "", NaturalComparer.Instance)
-        .ThenBy(p => p.JoinsPort ? "" : p.BusPort, NaturalComparer.Instance)
-        .ThenBy(p => p.JoinsPort ? 0 : Roles.BusOrder(p.RoleId))
+        .ThenBy(p => p.JoinsPort || p.BlockRole is not null ? "" : p.BusPort, NaturalComparer.Instance)
+        .ThenBy(p => p.JoinsPort || p.BlockRole is not null ? 0 : Roles.BusOrder(p.RoleId))
         .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? 0)
+        .ThenBy(p => p.BlockRole is null ? 0 : p.Role.Rank)
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
         .ToList())));
 
@@ -292,9 +338,8 @@ public static class SymbolGenerator
     /// </summary>
     internal static List<PlacedPin> DischargeBesideOutput(List<PlacedPin> ordered)
     {
-        static bool Free(PlacedPin p) => p.Pin.Placement is null && p.Order is null;
         var result = new List<PlacedPin>(ordered);
-        foreach (PlacedPin qod in ordered.Where(p => p.Role.Id == DischargeRole && Free(p)))
+        foreach (PlacedPin qod in ordered.Where(p => p.Role.Id == DischargeRole && p.Movable))
         {
             PlacedPin? output = result.LastOrDefault(o => o.Role.Id == OutputRole && o.Side == qod.Side && o.Zone == qod.Zone && o.Part == qod.Part && Channel(o) == Channel(qod));
             if (output is null)
@@ -316,10 +361,9 @@ public static class SymbolGenerator
     /// </summary>
     internal static List<PlacedPin> BootAboveSwitch(List<PlacedPin> ordered)
     {
-        static bool Free(PlacedPin p) => p.Pin.Placement is null && p.Order is null;
         var result = new List<PlacedPin>(ordered);
-        var boots = ordered.Where(p => p.Role.Id == BootRole && Free(p)).ToList();
-        foreach (PlacedPin sw in ordered.Where(p => p.Role.Id == SwitchRole && Free(p)))
+        var boots = ordered.Where(p => p.Role.Id == BootRole && p.Movable).ToList();
+        foreach (PlacedPin sw in ordered.Where(p => p.Role.Id == SwitchRole && p.Movable))
         {
             PlacedPin? boot = boots.FirstOrDefault(b => b.Side == sw.Side && b.Zone == sw.Zone && b.Part == sw.Part && Channel(b) == Channel(sw));
             if (boot is null)
@@ -378,7 +422,7 @@ public static class SymbolGenerator
             }
 
             PlacedPin? other = Partner(p, out bool positive);
-            if (other is not null && !placed.Contains(other) && other.Role == p.Role && other.Zone == p.Zone)
+            if (other is not null && !placed.Contains(other) && other.Role == p.Role && other.Zone == p.Zone && (p.BlockRole is null && other.BlockRole is null || p.SameBlock(other)))
             {
                 (PlacedPin first, PlacedPin second) = positive ? (p, other) : (other, p);
                 result.Add(first);
@@ -403,6 +447,13 @@ public static class SymbolGenerator
         // and the parts that join there.
         int Gap(PlacedPin previous, PlacedPin p)
         {
+            // A block's pins (a phase: BST, GH, SH, GL) sit together; a bootstrap pin directly
+            // above its switch node still leaves room for the capacitor.
+            if (previous.SameBlock(p))
+            {
+                return previous.Role.Id == BootRole && p.Role.Id == SwitchRole ? bootGap : 0;
+            }
+
             int between = previous.Zone != p.Zone || previous.GroupKey != p.GroupKey ? gap : 0;
             if (previous.Role.Id == BootRole && p.Role.Id == SwitchRole && Channel(previous) == Channel(p))
             {

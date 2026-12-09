@@ -82,7 +82,7 @@ as hidden component parameters.
 | `role` | Where the pin belongs, from the role vocabulary in [reference.md](reference.md#pin-roles). |
 | `electrical` | An explicit electrical type, used when the profile takes types from roles. |
 | `activeLow` | Draws the whole name with an overbar. Names such as `nRESET`, `RESET#` and `~CS` are recognised without it. To bar only part of a name, see [Partly barred names](#partly-barred-names). |
-| `group`, `index` | The port or bus a pin belongs to and its bit (`PA`, `7`). Port names such as PA7, P1_3 and GPIO12 are recognised, also with a function after the bit (`PA19/SWDIO`, `PA0-WKUP`). |
+| `group`, `index` | The port or bus a pin belongs to and its bit (`PA`, `7`). Port names such as PA7, P1_3 and GPIO12 are recognised, also with a function after the bit (`PA19/SWDIO`, `PA0-WKUP`). A group of pins with different roles is a block (see below). |
 | `alternateFunctions` | The pin's other functions, one entry each (`["SPI0_CS2", "TIMG14_C1", "ADC0_3 (A3)"]`). They are written to Altium's pin Functions, and the name keeps the name only (`PA24`). A profile with `symbol.alternateFunctionsInName` set also joins them into the name (`PA0/ADC_IN0/TIM2_CH1`), as the v2 library did. |
 | `description` | The pin description. |
 | `hidden` | Hides the pin. |
@@ -112,6 +112,16 @@ A port pin on the ports' side stays with its port in bit order, whatever its rol
 `PA19/SWDIO` and `PA20/SWCLK` given the role `debug`, the right side reads PA0, PA19, PA20, PA24,
 PA27 as one group. A port pin whose role puts it on another side stays there (`PA1/NRST` as
 `control.reset` goes on the left with the controls), and so does a pin with a `placement`.
+
+Pins that share a `group` but have different roles sit together as one block, with a gap
+between blocks. This is how a gate driver's half-bridge phases are drawn: give each phase's
+bootstrap (`power.boot`), high-side gate (`signal.out`), switch node (`power.switch`) and
+low-side gate (`signal.out`) the same group (`A`, `B`, `C`) and their `index` in order (0 to 3),
+and the right side reads BSTA, GHA, SHA, GLA, a gap, BSTB, and so on. A block sits where its
+leading pin's role puts it (the highest zone, then the lowest rank), and its pins follow their
+index, or without indices their role order (a bootstrap pin then goes above its switch node,
+one row apart). Each role still sets its pin's side and electrical type, so a block only
+gathers pins on the same side; a pin with a `placement` keeps its own zone.
 
 ### Partly barred names
 

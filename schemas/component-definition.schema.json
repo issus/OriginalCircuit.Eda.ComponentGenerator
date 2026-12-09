@@ -3541,14 +3541,14 @@
             "type": "boolean"
           },
           "group": {
-            "description": "The port or bus the pin belongs to (\"PA\", \"SPI1\", \"D\") for grouping.",
+            "description": "The port, bus or block the pin belongs to (\"PA\", \"SPI1\", \"D\", a gate driver's phase \"A\") for grouping. Pins of one group with different roles sit together as one block.",
             "type": [
               "string",
               "null"
             ]
           },
           "index": {
-            "description": "The pin's index within its group (bit number), for ordering.",
+            "description": "The pin's index within its group (bit number, or place in a block), for ordering.",
             "type": [
               "integer",
               "null"
