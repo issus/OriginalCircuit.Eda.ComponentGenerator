@@ -63,6 +63,7 @@ public static class FootprintGenerator
                 results[0] = results[0] with { Notes = [.. results[0].Notes, $"No IPC-7351 density levels: {reason}."] };
             }
 
+            CheckSizes(results, issues);
             CheckClearances(results, style, issues);
             CheckHoles(package, results, rotation, issues);
             return results;
@@ -81,9 +82,29 @@ public static class FootprintGenerator
             results.Add(Assemble(package, baseName, variant, lands, pattern.CourtyardExcess, rotation, profile, body, notes));
         }
 
+        CheckSizes(results, issues);
         CheckClearances(results, style, issues);
         CheckHoles(package, results, rotation, issues);
         return results;
+    }
+
+    /// <summary>
+    /// A land with no size can't be made: an error for any pad whose width or height is zero or
+    /// less, as an exposed pad's land becomes when the lead lands leave it no room (it is
+    /// reduced to keep the profile's spacing from them), so such a footprint is never written.
+    /// </summary>
+    private static void CheckSizes(IReadOnlyList<FootprintResult> results, IssueList issues)
+    {
+        foreach (Footprint fp in results.Select(r => r.Footprint))
+        {
+            foreach (Pad pad in fp.Pads.Where(p => !(p.Width > 1e-6) || !(p.Height > 1e-6)))
+            {
+                string why = pad.Role == PadRole.ExposedPad
+                    ? " the lead lands leave the exposed pad no room once it keeps the profile's spacing from them. Check the exposed pad and terminal dimensions, or give the manufacturer's land pattern"
+                    : " check the dimensions";
+                issues.Error("package", FormattableString.Invariant($"{fp.Name}: pad {pad.Designator}'s land would be {pad.Width} x {pad.Height} mm, which can't be made:{why}."));
+            }
+        }
     }
 
     /// <summary>

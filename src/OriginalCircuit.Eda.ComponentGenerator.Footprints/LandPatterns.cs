@@ -175,9 +175,14 @@ public static class LandPatterns
             // not of the leads it is one piece with.
             var joined = ep.Joins.ToHashSet(StringComparer.Ordinal);
             (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, [.. pads.Where(p => !joined.Contains(p.Designator)), .. exposed], style);
-            if (issues is not null && (Math.Abs(pad.Width - ep.Width.Nominal) > 1e-6 || Math.Abs(pad.Height - ep.Height.Nominal) > 1e-6))
+            bool room = pad.Width > 1e-6 && pad.Height > 1e-6;
+            if (issues is not null && room && (Math.Abs(pad.Width - ep.Width.Nominal) > 1e-6 || Math.Abs(pad.Height - ep.Height.Nominal) > 1e-6))
             {
                 issues.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator} land reduced from {ep.Width.Nominal} x {ep.Height.Nominal} to {pad.Width} x {pad.Height} to keep {style.MinExposedPadSpacing} mm from the other lands."));
+                if (pad.Width < ep.Width.Nominal / 2 || pad.Height < ep.Height.Nominal / 2)
+                {
+                    issues.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator}'s land is less than half the pad ({pad.Width} x {pad.Height} of {ep.Width.Nominal} x {ep.Height.Nominal}): check the land pattern, or give the manufacturer's."));
+                }
             }
 
             var met = new List<string>();
