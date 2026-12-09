@@ -412,6 +412,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `L` | yes | How far the leads stand out of the body |
 | `L1` | no | The tab land's contact length from the tab end inwards, including the paddle under the body (default: the tab protrusion plus three quarters of E1) |
 | `L2` | no | How far the tab stands out of the body, with leads on the tab side (default L) |
+| `R` | no | The radius of the tab's two outer corners in plan, for the 3D body (Diodes SOT89-5: R0.2; default square) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|

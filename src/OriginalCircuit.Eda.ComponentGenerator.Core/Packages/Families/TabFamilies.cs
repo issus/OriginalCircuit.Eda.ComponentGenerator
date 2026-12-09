@@ -44,6 +44,7 @@ public sealed class Sot89Family : PackageFamily
         new("L", "How far the leads stand out of the body"),
         new("L1", "The tab land's contact length from the tab end inwards, including the paddle under the body (default: the tab protrusion plus three quarters of E1)", Required: false),
         new("L2", "How far the tab stands out of the body, with leads on the tab side (default L)", Required: false),
+        new("R", "The radius of the tab's two outer corners in plan, for the 3D body (Diodes SOT89-5: R0.2; default square)", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -106,6 +107,12 @@ public sealed class Sot89Family : PackageFamily
         if (b2.Nominal < b1.Nominal || (b2.Nominal / 2) + (b.Nominal / 2) >= pitch.Nominal)
         {
             reader.Issues.Error(reader.DimPath("b2"), "The tab must be at least as wide as the centre lead and clear of the outer leads (b2/2 + b/2 < e).");
+            return null;
+        }
+
+        if (reader.OptionalDim("R") is { } radius && (radius.Min < 0 || radius.Max >= b2.Nominal / 2))
+        {
+            reader.Issues.Error(reader.DimPath("R"), "The tab's corner radius must be at least zero and less than half the tab width b2.");
             return null;
         }
 

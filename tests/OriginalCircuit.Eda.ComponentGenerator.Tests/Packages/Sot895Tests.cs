@@ -105,10 +105,25 @@ public class Sot895Tests
     }
 
     [Fact]
-    public void The_body_is_left_off_until_the_template_has_tab_side_leads()
+    public void The_body_has_five_leads_and_a_rounded_tab_stub()
     {
+        PackageDefinition p = Sot895();
+        p.Dims["c"] = 0.38;
+        p.Dims["R"] = 0.2;
         var issues = new IssueList();
-        Assert.Null(BodyGenerator.Generate(Sot895(), "X", issues));
-        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.params.tabSideLeads");
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(["1", "2", "3", "4", "5"], body.Terminals.Select(t => t.Name).Distinct().Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(body.Notes, n => n.Contains("tab protrusion", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(0.9)]
+    public void A_tab_radius_must_fit_the_tab(double radius)
+    {
+        PackageDefinition p = Sot895();
+        p.Dims["R"] = radius;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.R");
     }
 }

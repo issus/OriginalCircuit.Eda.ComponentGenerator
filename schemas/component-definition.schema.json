@@ -1801,6 +1801,10 @@
                   "L2": {
                     "$ref": "#/$defs/dimension",
                     "description": "How far the tab stands out of the body, with leads on the tab side (default L)"
+                  },
+                  "R": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The radius of the tab's two outer corners in plan, for the 3D body (Diodes SOT89-5: R0.2; default square)"
                   }
                 },
                 "required": [

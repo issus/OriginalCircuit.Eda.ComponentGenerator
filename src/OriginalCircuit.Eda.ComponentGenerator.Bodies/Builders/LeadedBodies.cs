@@ -191,6 +191,9 @@ internal static class LeadedBodies
         LeadWidth = D(p, "b"), CentreLeadWidth = D(p, "b1"), TabWidth = D(p, "b2"), L = D(p, "L"),
         LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.4, "typical SOT-89 lead frame"),
         Leads = Int(p, "leads") is > 0 and var n ? n : 3,
+        TabSideLeads = Bool(p, "tabSideLeads", false) ? 2 : 0,
+        TabProtrusion = Opt(p, "L2"),
+        TabCornerRadius = Opt(p, "R"),
     };
 
     /// <summary>A dip body: empty places keep their numbers in the footprint, so the template numbers by place too.</summary>
@@ -267,7 +270,6 @@ internal static class LeadedBodies
     public static (string Path, string Reason)? Unsupported(PackageDefinition p) => p switch
     {
         { Family: "qfp" or "lga" } when IntList(p, "omit").Count > 0 => ("package.params.omit", "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"),
-        { Family: "sot-89" } when Bool(p, "tabSideLeads", false) => ("package.params.tabSideLeads", "the STEP SOT-89 template has no leads on the tab side yet, so the footprints have no 3D body"),
         _ => null,
     };
 
