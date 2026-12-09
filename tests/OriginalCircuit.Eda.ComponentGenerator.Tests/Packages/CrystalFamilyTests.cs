@@ -144,4 +144,19 @@ public class CrystalFamilyTests
         Assert.DoesNotContain(body.Notes, n => n.StartsWith("assumed corner castellation", StringComparison.Ordinal));
         Assert.DoesNotContain(body.Notes, n => n.StartsWith("assumed pin-1 chamfer", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void The_index_chamfer_can_go_on_another_pad()
+    {
+        // ECS ECX-1637B (Rev 2022 p.1, Fig. 1) chamfers pad 4, a ground pad.
+        var issues = new IssueList();
+        string pad1 = BodyGenerator.Generate(Abm8g(), "X", issues)!.StepText;
+        string pad4 = BodyGenerator.Generate(Abm8g("""{ "mark": "none", "chamferedPad": 4 }"""), "X", issues)!.StepText;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(pad1, pad4);
+
+        var bad = new IssueList();
+        PackageFamilies.Find("crystal-4")!.Describe(Abm8g("""{ "chamferedPad": 5 }"""), bad);
+        Assert.Contains(bad.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.chamferedPad");
+    }
 }

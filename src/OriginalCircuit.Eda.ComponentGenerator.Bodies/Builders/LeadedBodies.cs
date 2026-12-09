@@ -264,6 +264,7 @@ internal static class LeadedBodies
             L = D(p, "L"), W = D(p, "W"), A = D(p, "A"), A1 = Opt(p, "A1"),
             PadLength = D(p, "Lp"), PadWidth = D(p, "Wp"), PitchX = D(p, "eL"), PitchY = four ? D(p, "eW") : null,
             CornerCastellation = Opt(p, "R"), Pin1Chamfer = Opt(p, "C"),
+            ChamferedPad = four && Int(p, "chamferedPad") is > 0 and var pad ? pad : null,
             Pin1 = Str(p, "mark") switch { "none" => Pin1Mark.None, "dot" => Pin1Mark.Dot, _ => null },
         };
     }

@@ -2308,7 +2308,7 @@
                   },
                   "C": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Chamfer on pad 1's inner corner, the index seen from below (3D model only)"
+                    "description": "Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none)"
                   }
                 },
                 "required": [
@@ -2392,7 +2392,7 @@
                   },
                   "C": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Chamfer on pad 1's inner corner, the index seen from below (3D model only)"
+                    "description": "Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none)"
                   }
                 },
                 "required": [
@@ -2424,6 +2424,10 @@
                       "dot",
                       "none"
                     ]
+                  },
+                  "chamferedPad": {
+                    "type": "integer",
+                    "description": "The pad whose inner corner carries the index chamfer C (default 1; ECS ECX-1637B chamfers pad 4), for the 3D model"
                   }
                 },
                 "additionalProperties": false

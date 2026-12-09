@@ -24,7 +24,7 @@ internal static class CrystalReading
         new("eL", "Pad centre pitch along L: the gap between the pads plus Lp"),
         .. four ? new DimensionSpec[] { new("eW", "Pad centre pitch along W: the gap between the pads plus Wp") } : [],
         new("R", "Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only)", Required: false),
-        new("C", "Chamfer on pad 1's inner corner, the index seen from below (3D model only)", Required: false),
+        new("C", "Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none)", Required: false),
     ];
 
     /// <summary>The terminations parameter, whose IPC-7351 table defaults by family: see <see cref="Crystal2Family"/> and <see cref="Crystal4Family"/>.</summary>
@@ -171,6 +171,7 @@ public sealed class Crystal4Family : PackageFamily
     [
         CrystalReading.Terminations("no-lead"),
         new("mark", ParameterType.String, "The pin-1 mark on the lid: dot (default) or none (most four-pad crystals)", Allowed: s_marks),
+        new("chamferedPad", ParameterType.Integer, "The pad whose inner corner carries the index chamfer C (default 1; ECS ECX-1637B chamfers pad 4), for the 3D model"),
     ];
 
     /// <inheritdoc/>
@@ -180,6 +181,12 @@ public sealed class Crystal4Family : PackageFamily
     protected override PackageGeometry? Build(PackageReader reader)
     {
         _ = reader.String("mark", "dot");
+        if (reader.Int("chamferedPad", 1) is < 1 or > 4)
+        {
+            reader.Issues.Error(reader.ParamPath("chamferedPad"), "chamferedPad must name one of the four pads, 1 to 4.");
+            return null;
+        }
+
         if (CrystalReading.Read(reader, four: true, "no-lead") is not { } c)
         {
             return null;

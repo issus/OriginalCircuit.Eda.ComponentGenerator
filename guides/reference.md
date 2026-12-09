@@ -543,7 +543,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `Wp` | yes | Pad size along W |
 | `eL` | yes | Pad centre pitch along L: the gap between the pads plus Lp |
 | `R` | no | Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only) |
-| `C` | no | Chamfer on pad 1's inner corner, the index seen from below (3D model only) |
+| `C` | no | Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -566,12 +566,13 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `eL` | yes | Pad centre pitch along L: the gap between the pads plus Lp |
 | `eW` | yes | Pad centre pitch along W: the gap between the pads plus Wp |
 | `R` | no | Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only) |
-| `C` | no | Chamfer on pad 1's inner corner, the index seen from below (3D model only) |
+| `C` | no | Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `terminations` | string | no | Which IPC-7351 fillet goals the lands use: no-lead (Table 3-14: toe only, no heel), bottom-only (Table 3-8: toe and heel) or castellated (Table 3-9). Default no-lead. One of: `no-lead`, `bottom-only`, `castellated`. |
 | `mark` | string | no | The pin-1 mark on the lid: dot (default) or none (most four-pad crystals) One of: `dot`, `none`. |
+| `chamferedPad` | integer | no | The pad whose inner corner carries the index chamfer C (default 1; ECS ECX-1637B chamfers pad 4), for the 3D model |
 
 ### soj
 
