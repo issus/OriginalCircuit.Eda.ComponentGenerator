@@ -183,6 +183,21 @@ public static class IpcCalculator
             Dimension w = lead.Width ?? row.TerminalWidth;
             double x = Snap.Up(w.Min + (2 * js) + Rss(w.Spread, f, p), goals.Round.Side);
             double limit = row.Placed ? 2 * PlacedHalfWidthLimit(package, row, lead, style.MinPadSpacing) : pitch - style.MinPadSpacing;
+            if (row.IsTab)
+            {
+                // A tab between leads on its own side (SOT-89-5's leads 4 and 5) keeps the minimum
+                // gap from their lands, sized here as their own rows size them.
+                foreach (LeadRow other in package.Rows.Where(r => r != row && r.Side == row.Side && !r.IsTab))
+                {
+                    foreach (Lead beside in other.Leads)
+                    {
+                        Dimension bw = beside.Width ?? other.TerminalWidth;
+                        double half = Snap.Up(bw.Min + (2 * js) + Rss(bw.Spread, f, p), goals.Round.Side) / 2;
+                        limit = Math.Min(limit, 2 * (Math.Abs(beside.Offset - lead.Offset) - half - style.MinPadSpacing));
+                    }
+                }
+            }
+
             if (x > limit)
             {
                 // The goal would leave less than the minimum copper gap between neighbours.

@@ -43,12 +43,14 @@ public sealed class Sot89Family : PackageFamily
         new("c", "Lead thickness (for the 3D body)", Required: false),
         new("L", "How far the leads stand out of the body"),
         new("L1", "The tab land's contact length from the tab end inwards, including the paddle under the body (default: the tab protrusion plus three quarters of E1)", Required: false),
+        new("L2", "How far the tab stands out of the body, with leads on the tab side (default L)", Required: false),
     ];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("leads", ParameterType.Integer, "Number of leads (odd; the centre one carries the tab); default 3"),
+        new("tabSideLeads", ParameterType.Boolean, "Two more leads on the tab side, either side of the tab and opposite the outer leads, numbered on counter-clockwise (SOT-89-5: 4 at the bottom right, 5 at the top right). E is then the overall length over the leads; the tab stands out L2. Three leads only"),
     ];
 
     /// <inheritdoc/>
@@ -73,9 +75,28 @@ public sealed class Sot89Family : PackageFamily
             return null;
         }
 
+        bool tabSide = reader.Bool("tabSideLeads");
+        if (tabSide && leads != 3)
+        {
+            reader.Issues.Error(reader.ParamPath("tabSideLeads"), "Leads on the tab side go with three leads on the lead side (SOT-89-5).");
+            return null;
+        }
+
+        Dimension? stub = reader.OptionalDim("L2");
+        if (stub is not null && !tabSide)
+        {
+            reader.Issues.Error(reader.DimPath("L2"), "L2 is the tab's stand-out with leads on the tab side: give tabSideLeads, or E for the tab end.");
+            return null;
+        }
+
         Dimension leadTip = DimensionMath.Sum(e1.Scale(0.5), l);
-        Dimension tabTip = DimensionMath.Difference(e, leadTip);
+        Dimension tabTip = tabSide ? DimensionMath.Sum(e1.Scale(0.5), stub ?? l) : DimensionMath.Difference(e, leadTip);
         Dimension protrusion = DimensionMath.Difference(tabTip, e1.Scale(0.5));
+        if (tabSide && Math.Abs(e.Nominal - (2 * leadTip.Nominal)) > 0.1 + 1e-9)
+        {
+            reader.Issues.Warning(reader.DimPath("E"), FormattableString.Invariant($"E ({e.Nominal}) is not E1 + 2 × L ({Math.Round(2 * leadTip.Nominal, 3)}): with leads on both sides E is the length over them. The lands use E1 and L."));
+        }
+
         if (protrusion.Nominal <= 0)
         {
             reader.Issues.Error(reader.DimPath("E"), "E must exceed E1 + L: the tab must stand out of the body.");
@@ -95,11 +116,18 @@ public sealed class Sot89Family : PackageFamily
         var tab = new Lead(centre.ToString(CultureInfo.InvariantCulture), 0);
 
         // IPC-7351 (2005) Table 3-12, flat lug leads, for the flat leads and the tab alike.
-        return new PackageGeometry(Id, e1, d, a.Max,
+        List<LeadRow> rows =
         [
             new LeadRow(PackageSide.Left, LeadType.FlatLug, leadTip, l, b, leadList),
             new LeadRow(PackageSide.Right, LeadType.FlatLug, tabTip, tabContact, b2, [tab]) { IsTab = true },
-        ]) { Standoff = 0 };
+        ];
+        if (tabSide)
+        {
+            // Opposite leads 3 and 1, numbered on up the right side.
+            rows.Add(new LeadRow(PackageSide.Right, LeadType.FlatLug, leadTip, l, b, [new Lead("4", -pitch.Nominal), new Lead("5", pitch.Nominal)]));
+        }
+
+        return new PackageGeometry(Id, e1, d, a.Max, rows) { Standoff = 0 };
     }
 }
 

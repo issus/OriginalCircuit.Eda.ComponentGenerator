@@ -267,6 +267,7 @@ internal static class LeadedBodies
     public static (string Path, string Reason)? Unsupported(PackageDefinition p) => p switch
     {
         { Family: "qfp" or "lga" } when IntList(p, "omit").Count > 0 => ("package.params.omit", "the STEP template cannot leave lead places empty (omit), so the footprints have no 3D body"),
+        { Family: "sot-89" } when Bool(p, "tabSideLeads", false) => ("package.params.tabSideLeads", "the STEP SOT-89 template has no leads on the tab side yet, so the footprints have no 3D body"),
         _ => null,
     };
 

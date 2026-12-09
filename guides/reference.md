@@ -411,10 +411,12 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | How far the leads stand out of the body |
 | `L1` | no | The tab land's contact length from the tab end inwards, including the paddle under the body (default: the tab protrusion plus three quarters of E1) |
+| `L2` | no | How far the tab stands out of the body, with leads on the tab side (default L) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `leads` | integer | no | Number of leads (odd; the centre one carries the tab); default 3 |
+| `tabSideLeads` | boolean | no | Two more leads on the tab side, either side of the tab and opposite the outer leads, numbered on counter-clockwise (SOT-89-5: 4 at the bottom right, 5 at the top right). E is then the overall length over the leads; the tab stands out L2. Three leads only |
 
 ### power-tab
 
