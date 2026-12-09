@@ -154,6 +154,7 @@ public static class BodyGenerator
         "moulded-capacitor" => LeadedBodies.MouldedCapacitor,
         "sot-89" => LeadedBodies.Sot89,
         "power-tab" => LeadedBodies.PowerTab,
+        "dip" => LeadedBodies.Dip,
         "chip-array" => LeadedBodies.ChipArray,
         "aluminium-electrolytic" => LeadedBodies.Electrolytic,
         "wound-inductor" => LeadedBodies.WoundInductor,

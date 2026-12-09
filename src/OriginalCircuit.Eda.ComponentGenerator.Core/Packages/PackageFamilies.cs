@@ -38,6 +38,7 @@ public static class PackageFamilies
         new AxialFamily(),
         new To220Family(),
         new PinHeaderFamily(),
+        new DipFamily(),
         new ChipLedFamily(),
         new CustomFamily(),
     ];

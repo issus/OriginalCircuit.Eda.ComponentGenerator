@@ -189,6 +189,18 @@ internal static class LeadedBodies
         Leads = Int(p, "leads") is > 0 and var n ? n : 3,
     };
 
+    /// <summary>A dip body: empty places keep their numbers in the footprint, so the template numbers by place too.</summary>
+    public static PackageTemplate Dip(PackageDefinition p, string name, Palette palette) => new Dip
+    {
+        Name = name,
+        Kind = Str(p, "kind") ?? "PDIP",
+        D = D(p, "D"), E1 = D(p, "E1"), A = D(p, "A"), A1 = Opt(p, "A1"), A2 = D(p, "A2"),
+        Pitch = D(p, "e"), RowSpacing = D(p, "eA"), LeadWidth = D(p, "b"), ShoulderWidth = D(p, "b1"), LeadThickness = D(p, "c"), L = D(p, "L"),
+        PinsPerSide = Int(p, "pinsPerSide"),
+        Omit = IntList(p, "omit") is { Count: > 0 } omit ? omit : null,
+        NumberByPlace = true,
+    };
+
     public static PackageTemplate PowerTab(PackageDefinition p, string name, Palette palette) => new PowerTabPackage
     {
         Name = name,

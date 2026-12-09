@@ -1,0 +1,57 @@
+PcbLib components=1 models=1
+mechanical 1 name="Top 3D Body" enabled=True kind=3DBodyTop
+mechanical 2 name="Bottom 3D Body" enabled=True kind=3DBodyBottom
+mechanical 3 name="Top Component Center" enabled=True kind=ComponentCenterTop
+mechanical 4 name="Bottom Component Center" enabled=True kind=ComponentCenterBottom
+mechanical 5 name="Top Component Outline" enabled=True kind=ComponentOutlineTop
+mechanical 6 name="Bottom Component Outline" enabled=True kind=ComponentOutlineBottom
+mechanical 7 name="Top Designator" enabled=True kind=DesignatorTop
+mechanical 8 name="Bottom Designator" enabled=True kind=DesignatorBottom
+mechanical 13 name="Top Assembly" enabled=True kind=AssemblyTop
+mechanical 14 name="Bottom Assembly" enabled=True kind=AssemblyBottom
+mechanical 15 name="Top Courtyard" enabled=True kind=CourtyardTop
+mechanical 16 name="Bottom Courtyard" enabled=True kind=CourtyardBottom
+pair 1/2
+pair 3/4
+pair 5/6
+pair 7/8
+pair 13/14
+pair 15/16
+model Checksum=-1004008536 Id={AB3F3F4B-7170-58FC-AFA5-7A7793939299} IsEmbedded=True ModelSource=Undefined Name="PDIP-8 MS-001.step" stepBytes=247176
+
+component ComponentType=Standard Description="DIP / PDIP (dual in-line, through-hole), 6.35 x 9.27 x 5.33 mm, manufacturer recommended land pattern" Enabled=True Height=5.33 JumpersVisible=True Name="PDIP-8 MS-001"
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(-3.81,3.81) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Rectangular ShapeMiddle=Rectangular ShapeTop=Rectangular SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=2 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(-3.81,1.27) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=3 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(-3.81,-1.27) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=4 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(-3.81,-3.81) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=5 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(3.81,-3.81) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=6 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(3.81,-1.27) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=7 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(3.81,1.27) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=8 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(3.81,3.81) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(2.685,-4.635) IsFreePrimitive=True Layer=33 LengthMils=211.4174 NetIndex=65535 Start=(-2.685,-4.635) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(3.175,-2.395) IsFreePrimitive=True Layer=33 LengthMils=11.4174 NetIndex=65535 Start=(3.175,-2.685) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(3.175,0.145) IsFreePrimitive=True Layer=33 LengthMils=11.4174 NetIndex=65535 Start=(3.175,-0.145) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(3.175,2.685) IsFreePrimitive=True Layer=33 LengthMils=11.4174 NetIndex=65535 Start=(3.175,2.395) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.685,4.635) IsFreePrimitive=True Layer=33 LengthMils=211.4174 NetIndex=65535 Start=(2.685,4.635) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-3.175,2.395) IsFreePrimitive=True Layer=33 LengthMils=11.4174 NetIndex=65535 Start=(-3.175,2.685) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-3.175,-0.145) IsFreePrimitive=True Layer=33 LengthMils=11.4174 NetIndex=65535 Start=(-3.175,0.145) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-3.175,-2.685) IsFreePrimitive=True Layer=33 LengthMils=11.4174 NetIndex=65535 Start=(-3.175,-2.395) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-3.175,-4.635) IsFreePrimitive=True Layer=69 LengthMils=325.5905 NetIndex=65535 Start=(-3.175,3.635) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(3.175,-4.635) IsFreePrimitive=True Layer=69 LengthMils=250 NetIndex=65535 Start=(-3.175,-4.635) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(3.175,4.635) IsFreePrimitive=True Layer=69 LengthMils=364.9606 NetIndex=65535 Start=(3.175,-4.635) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-2.175,4.635) IsFreePrimitive=True Layer=69 LengthMils=210.6299 NetIndex=65535 Start=(3.175,4.635) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-3.175,3.635) IsFreePrimitive=True Layer=69 LengthMils=55.677729 NetIndex=65535 Start=(-2.175,4.635) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(4.86,-5.28) IsFreePrimitive=True Layer=71 LengthMils=382.6772 NetIndex=65535 Start=(-4.86,-5.28) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(4.86,5.28) IsFreePrimitive=True Layer=71 LengthMils=415.748 NetIndex=65535 Start=(4.86,-5.28) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-4.86,5.28) IsFreePrimitive=True Layer=71 LengthMils=382.6772 NetIndex=65535 Start=(4.86,5.28) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-4.86,-5.28) IsFreePrimitive=True Layer=71 LengthMils=415.748 NetIndex=65535 Start=(-4.86,5.28) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(3.175,-4.635) IsFreePrimitive=True Layer=61 LengthMils=250 NetIndex=65535 Start=(-3.175,-4.635) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(3.175,4.635) IsFreePrimitive=True Layer=61 LengthMils=364.9606 NetIndex=65535 Start=(3.175,-4.635) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.175,4.635) IsFreePrimitive=True Layer=61 LengthMils=250 NetIndex=65535 Start=(3.175,4.635) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.175,-4.635) IsFreePrimitive=True Layer=61 LengthMils=364.9606 NetIndex=65535 Start=(-3.175,4.635) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
+  arc Center=(-5.21,3.81) ComponentIndex=-1 Enabled=True EndAngle=360 IsFreePrimitive=True Layer=33 NetIndex=65535 Radius=0.1 SweepAngle=360 Width=0.2
+  region ArcApproximation=0.0127 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=33 Name=" " NetIndex=65535 PolygonIndex=65535 SubPolyIndex=-1 V7LayerName=TOPOVERLAY outline=[(-2.76,4.635) (-2.76,3.385) (-1.51,4.635)]
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(0.5,-1.2) NetIndex=65535 Rotation=90 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=3290958760 ModelEmbed=True ModelId={AB3F3F4B-7170-58FC-AFA5-7A7793939299} ModelName="PDIP-8 MS-001.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=5.33 StandoffHeight=0.38 SubPolyIndex=-1 outline=[(-3.175,-4.635) (3.175,-4.635) (3.175,4.635) (-3.175,4.635)]

@@ -85,6 +85,12 @@ public abstract class PackageFamily
     /// <summary>Whether the family takes terminals placed one by one (the package's terminals list).</summary>
     public virtual bool TakesPlacedTerminals => false;
 
+    /// <summary>
+    /// Whether a family with only a manufacturer's land pattern (<see cref="ManufacturerOnly"/>) has the
+    /// profile's house rule to fall back on when none is given (dip: the through-hole rule).
+    /// </summary>
+    public virtual bool HasHouseLandPattern => false;
+
     /// <summary>Whether the family takes a hole cut through the board (package.boardHole).</summary>
     public virtual bool TakesBoardHole => false;
 

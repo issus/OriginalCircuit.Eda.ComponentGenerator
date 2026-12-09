@@ -98,6 +98,19 @@ public sealed class FootprintStyle
     /// </summary>
     public double ManufacturerCourtyard { get; set; } = 0.20;
 
+    /// <summary>
+    /// The house through-hole rule's hole allowance (not IPC: IPC-7351 covers surface mount only):
+    /// a hole is the lead tail's diagonal (its maximum b and c) plus this, rounded up to
+    /// <see cref="ThroughHoleGrid"/>. Used where a through-hole family has no manufacturer pattern (dip).
+    /// </summary>
+    public double ThroughHoleAllowance { get; set; } = 0.30;
+
+    /// <summary>The house through-hole rule's annular ring: a pad is its hole plus this on each side, rounded up to <see cref="ThroughHoleGrid"/>.</summary>
+    public double ThroughHoleAnnularRing { get; set; } = 0.35;
+
+    /// <summary>The step the house through-hole rule rounds holes and pads up to.</summary>
+    public double ThroughHoleGrid { get; set; } = 0.05;
+
     /// <summary>The smallest copper gap between lead pads and an exposed pad.</summary>
     public double MinExposedPadSpacing { get; set; } = 0.20;
 

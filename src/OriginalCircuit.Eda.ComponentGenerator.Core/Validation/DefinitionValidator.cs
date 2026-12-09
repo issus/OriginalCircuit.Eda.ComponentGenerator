@@ -159,7 +159,7 @@ public static class DefinitionValidator
             ValidateManufacturerPattern(mfr, issues);
         }
 
-        if (footprint && family.ManufacturerOnly is string reason && definition.LandPatterns?.Manufacturer is null)
+        if (footprint && family.ManufacturerOnly is string reason && !family.HasHouseLandPattern && definition.LandPatterns?.Manufacturer is null)
         {
             issues.Error("landPatterns.manufacturer", $"A {family.Id} footprint is the manufacturer's land pattern only ({reason}): give landPatterns.manufacturer.");
         }

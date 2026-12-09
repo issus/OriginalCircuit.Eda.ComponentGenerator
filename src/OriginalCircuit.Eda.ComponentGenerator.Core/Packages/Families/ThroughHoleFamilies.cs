@@ -498,3 +498,123 @@ public sealed class To220Family : PackageFamily
         return new PackageGeometry(Id, a, e, l1.Nominal + d.Max, []) { Points = points, Standoff = l1.Nominal };
     }
 }
+
+/// <summary>
+/// Dual in-line packages (PDIP, JEDEC MS-001 and MS-011): a moulded body with two rows of leads
+/// that leave its sides and bend straight down through the board. In IPC zero orientation the rows
+/// run down Y, pin 1 at the top of the left row, numbered down the left and up the right.
+/// </summary>
+public sealed class DipFamily : PackageFamily
+{
+    /// <summary>The most lead places on a side.</summary>
+    public const int MaxPerSide = 64;
+
+    /// <inheritdoc/>
+    public override string Id => "dip";
+
+    /// <inheritdoc/>
+    public override string Title => "DIP / PDIP (dual in-line, through-hole)";
+
+    /// <inheritdoc/>
+    public override string Description =>
+        "Dual in-line through-hole packages. Draw it with the rows vertical, pin 1 at the top of the left row, numbered down the left and up the right; " +
+        "an empty place (omit) keeps its number, so a DIP-8 without pin 6 has pins 1 to 5, 7 and 8, as the drawings number them. " +
+        "The footprint is the manufacturer's when landPatterns.manufacturer gives padWidth and drill; otherwise the profile's through-hole rule sizes " +
+        "each hole from the lead's tail (b × c) and the pad from the hole (not IPC-7351, which covers surface mount only).";
+
+    /// <inheritdoc/>
+    public override string? ManufacturerOnly => "IPC-7351 covers surface-mount land patterns only; the footprint is the manufacturer's hole pattern, or else the profile's through-hole rule";
+
+    /// <inheritdoc/>
+    public override bool HasHouseLandPattern => true;
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    [
+        new("D", "Body length along the rows (Y)"),
+        new("E1", "Body width across the rows (X)"),
+        new("A", "Seated height (maximum)"),
+        new("A1", "Standoff: from the seating plane to the body's underside (default 0.51 for the 3D body)", Required: false),
+        new("A2", "Body thickness"),
+        new("e", "Lead pitch along a row"),
+        new("eA", "Row spacing, lead centre to lead centre with the leads straight (7.62 or 15.24)"),
+        new("b", "Lead width below the shoulder, through the board"),
+        new("b1", "Shoulder width, from the body down to the seating plane (b2 on some drawings)"),
+        new("c", "Lead thickness"),
+        new("L", "Lead length below the seating plane"),
+    ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("pinsPerSide", ParameterType.Integer, "Lead places on each side, including empty places", Required: true),
+        new("omit", ParameterType.IntegerList, "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right); the other pins keep their place numbers"),
+        new("kind", ParameterType.String, "The package name for the 3D model (default PDIP)"),
+    ];
+
+    /// <inheritdoc/>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        Dimension d = reader.Positive("D"), e1 = reader.Positive("E1"), a = reader.Positive("A"), a2 = reader.Positive("A2");
+        Dimension pitch = reader.Positive("e"), ea = reader.Positive("eA"), b = reader.Positive("b"), b1 = reader.Positive("b1"), c = reader.Positive("c"), l = reader.Positive("L");
+        Dimension? a1 = reader.OptionalDim("A1");
+        LeadedReading.Positive(reader, ("A1", a1));
+        int perSide = reader.Int("pinsPerSide", -1);
+        if (perSide is < 1 or > MaxPerSide)
+        {
+            reader.Issues.Error(reader.ParamPath("pinsPerSide"), $"pinsPerSide must be between 1 and {MaxPerSide}.");
+            perSide = -1;
+        }
+
+        if (reader.Failed || perSide < 0 || QuadReading.Omitted(reader, 2 * perSide) is not { } omit)
+        {
+            return null;
+        }
+
+        if (omit.Distinct().Count() >= 2 * perSide)
+        {
+            reader.Issues.Error(reader.ParamPath("omit"), "At least one lead must remain.");
+            return null;
+        }
+
+        (string Name, bool Bad, string Message)[] checks =
+        [
+            ("eA", ea.Nominal <= e1.Nominal, "The rows (eA) must be wider apart than the body (E1): the leads leave its sides."),
+            ("b1", b1.Nominal < b.Nominal, "The shoulder (b1) must be at least as wide as the lead below it (b)."),
+            ("b1", b1.Nominal >= pitch.Nominal, "The shoulders are as wide as the pitch: check b1 and e."),
+            ("e", (perSide - 1) * pitch.Nominal + b1.Nominal > d.Max + 1e-9, "The leads reach beyond the body's length: check e, pinsPerSide and D."),
+            ("A2", (a1?.Nominal ?? 0) + a2.Nominal > a.Max + 1e-9, "The body (A1 + A2) is taller than the seated height (A)."),
+        ];
+
+        foreach ((string name, bool bad, string message) in checks.Where(x => x.Bad))
+        {
+            reader.Issues.Error(reader.DimPath(name), message);
+        }
+
+        if (reader.Failed)
+        {
+            return null;
+        }
+
+        // The tails stand at ±eA/2, pin 1 at the top of the left row; each filled place keeps its number.
+        var points = new List<PointTerminal>();
+        IReadOnlyList<LeadPlace> places = LeadLayout.Dual(perSide, pitch.Nominal);
+        for (int i = 0; i < places.Count; i++)
+        {
+            if (omit.Contains(i + 1))
+            {
+                continue;
+            }
+
+            double x = (places[i].Side == PackageSide.Left ? -1 : 1) * ea.Nominal / 2;
+            points.Add(new PointTerminal((i + 1).ToString(CultureInfo.InvariantCulture), new Vec2(Math.Round(x, 6), places[i].Offset)));
+        }
+
+        return new PackageGeometry(Id, e1, d, a.Max, [])
+        {
+            Points = points,
+            Standoff = a1?.Nominal ?? 0,
+            HoleLead = new LeadSection(b, c),
+        };
+    }
+}

@@ -38,6 +38,12 @@ public static class FootprintGenerator
         IpcDataSet data = IpcDataSet.Get(style.IpcDataSet);
         var results = new List<FootprintResult>();
 
+        string? house = null;
+        if (manufacturer is null && package.HoleLead is LeadSection lead)
+        {
+            (manufacturer, house) = HouseThroughHole(package, lead, style, issues);
+        }
+
         if (manufacturer is not null)
         {
             LandPattern lands = LandPatterns.FromManufacturer(package, manufacturer, style, issues);
@@ -46,7 +52,7 @@ public static class FootprintGenerator
                 // The manufacturer gives no courtyard: the profile's, exactly that far from every pad
                 // and the body (not moved out to the courtyard grid).
                 double excess = style.ManufacturerCourtyard;
-                string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {excess} mm from the pads and body (profile value).";
+                string note = house ?? $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {excess} mm from the pads and body (profile value).";
                 results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, body, [note]));
             }
         }
@@ -86,6 +92,30 @@ public static class FootprintGenerator
         CheckClearances(results, style, issues);
         CheckHoles(package, results, rotation, issues);
         return results;
+    }
+
+    /// <summary>
+    /// The profile's house through-hole land pattern for a package whose leads go through the board
+    /// and whose maker gives no hole pattern (TI's PDIP drawings give none): each hole is the lead
+    /// tail's diagonal at its maximum b and c plus the allowance, the pad the hole plus the annular
+    /// ring on each side, both rounded up to the profile's grid; round pads, pin 1 square. Not
+    /// IPC-7251, which the project has no copy of: a house default the profile sets. Pads too
+    /// large for the pitch are an error, as the pattern then needs the maker's or the profile's say.
+    /// </summary>
+    private static (ManufacturerLandPattern Pattern, string Note) HouseThroughHole(PackageGeometry package, LeadSection lead, FootprintStyle style, IssueList issues)
+    {
+        double diagonal = Math.Sqrt((lead.Width.Max * lead.Width.Max) + (lead.Thickness.Max * lead.Thickness.Max));
+        double drill = Snap.Up(diagonal + style.ThroughHoleAllowance, style.ThroughHoleGrid);
+        double pad = Snap.Up(drill + (2 * style.ThroughHoleAnnularRing), style.ThroughHoleGrid);
+        double gap = package.Points.SelectMany((p, i) => package.Points.Skip(i + 1).Select(q => (p.Centre - q.Centre).Length)).DefaultIfEmpty(double.MaxValue).Min() - pad;
+        if (gap < style.MinPadSpacing - 1e-9)
+        {
+            issues.Error("landPatterns.manufacturer", FormattableString.Invariant($"The profile's through-hole rule gives {pad} mm pads, which leave {Snap.Clean(gap)} mm between neighbours (at least {style.MinPadSpacing}): give the manufacturer's land pattern (padWidth, drill)."));
+        }
+
+        var pattern = new ManufacturerLandPattern { PadWidth = pad, Drill = drill, Shape = PadShapeName.Circle, Pin1Shape = PadShapeName.Rect };
+        string note = FormattableString.Invariant($"House through-hole rule (profile; not IPC-7351, which covers surface mount only): {drill} mm holes from the {Snap.Clean(lead.Width.Max)} x {Snap.Clean(lead.Thickness.Max)} mm lead tails ({Math.Round(diagonal, 2)} mm across) plus {style.ThroughHoleAllowance} mm, {pad} mm round pads ({style.ThroughHoleAnnularRing} mm annular ring), pin 1 square; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).");
+        return (pattern, note);
     }
 
     /// <summary>

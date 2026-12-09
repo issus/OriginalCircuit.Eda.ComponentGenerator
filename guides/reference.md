@@ -41,6 +41,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`axial`](#axial) | Axial leaded (through-hole) |
 | [`to-220`](#to-220) | TO-220 / TO-247 (vertical through-hole) |
 | [`pin-header`](#pin-header) | Pin header (through-hole) |
+| [`dip`](#dip) | DIP / PDIP (dual in-line, through-hole) |
 | [`chip-led`](#chip-led) | Chip LED |
 | [`custom`](#custom) | Custom outline (manufacturer land pattern) |
 
@@ -720,6 +721,32 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `pins` | integer | yes | Pins in each row |
 | `rows` | integer | no | Rows (default 1) |
 | `numbering` | string | no | How pins are numbered across rows: zigzag (1 and 2 side by side, the usual for headers), rows (row 1 top to bottom, then row 2) or dip (down row 1, back up the last row) One of: `zigzag`, `rows`, `dip`. |
+
+### dip
+
+DIP / PDIP (dual in-line, through-hole). Dual in-line through-hole packages. Draw it with the rows vertical, pin 1 at the top of the left row, numbered down the left and up the right; an empty place (omit) keeps its number, so a DIP-8 without pin 6 has pins 1 to 5, 7 and 8, as the drawings number them. The footprint is the manufacturer's when landPatterns.manufacturer gives padWidth and drill; otherwise the profile's through-hole rule sizes each hole from the lead's tail (b × c) and the pad from the hole (not IPC-7351, which covers surface mount only).
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the rows (Y) |
+| `E1` | yes | Body width across the rows (X) |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff: from the seating plane to the body's underside (default 0.51 for the 3D body) |
+| `A2` | yes | Body thickness |
+| `e` | yes | Lead pitch along a row |
+| `eA` | yes | Row spacing, lead centre to lead centre with the leads straight (7.62 or 15.24) |
+| `b` | yes | Lead width below the shoulder, through the board |
+| `b1` | yes | Shoulder width, from the body down to the seating plane (b2 on some drawings) |
+| `c` | yes | Lead thickness |
+| `L` | yes | Lead length below the seating plane |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right); the other pins keep their place numbers |
+| `kind` | string | no | The package name for the 3D model (default PDIP) |
 
 ### chip-led
 

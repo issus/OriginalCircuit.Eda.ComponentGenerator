@@ -114,6 +114,7 @@
             "axial",
             "to-220",
             "pin-header",
+            "dip",
             "chip-led",
             "custom"
           ]
@@ -2965,6 +2966,110 @@
                 "additionalProperties": false,
                 "required": [
                   "pins"
+                ]
+              }
+            },
+            "required": [
+              "params"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "dip"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Dual in-line through-hole packages. Draw it with the rows vertical, pin 1 at the top of the left row, numbered down the left and up the right; an empty place (omit) keeps its number, so a DIP-8 without pin 6 has pins 1 to 5, 7 and 8, as the drawings number them. The footprint is the manufacturer's when landPatterns.manufacturer gives padWidth and drill; otherwise the profile's through-hole rule sizes each hole from the lead's tail (b × c) and the pad from the hole (not IPC-7351, which covers surface mount only).",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body length along the rows (Y)"
+                  },
+                  "E1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body width across the rows (X)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Seated height (maximum)"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Standoff: from the seating plane to the body's underside (default 0.51 for the 3D body)"
+                  },
+                  "A2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body thickness"
+                  },
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead pitch along a row"
+                  },
+                  "eA": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Row spacing, lead centre to lead centre with the leads straight (7.62 or 15.24)"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead width below the shoulder, through the board"
+                  },
+                  "b1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Shoulder width, from the body down to the seating plane (b2 on some drawings)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead thickness"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead length below the seating plane"
+                  }
+                },
+                "required": [
+                  "D",
+                  "E1",
+                  "A",
+                  "A2",
+                  "e",
+                  "eA",
+                  "b",
+                  "b1",
+                  "c",
+                  "L"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "pinsPerSide": {
+                    "type": "integer",
+                    "description": "Lead places on each side, including empty places"
+                  },
+                  "omit": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right); the other pins keep their place numbers"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "The package name for the 3D model (default PDIP)"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "pinsPerSide"
                 ]
               }
             },

@@ -572,8 +572,9 @@ The examples show each mounting:
 ### Through-hole parts and connectors
 
 IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
-`to-220` and `custom` families have one footprint: the manufacturer's land pattern, with no
-IPC density levels. A `landPatterns.manufacturer` is required.
+`to-220`, `dip` and `custom` families have one footprint: the manufacturer's land pattern, with no
+IPC density levels. A `landPatterns.manufacturer` is required, except for `dip`, which falls back
+on the profile's through-hole rule.
 
 - **`pin-header`.** Straight headers and sockets.
   - `params.pins` is the number of pins in each row. `params.rows` is the number of rows
@@ -606,6 +607,21 @@ IPC density levels. A `landPatterns.manufacturer` is required.
   - `omit` leaves out lead places, for example `[2]` for TO-220AC.
   - [`examples/st-l7805cv-to220.json`](../examples/st-l7805cv-to220.json) shows a complete
     TO-220 part.
+- **`dip`.** Dual in-line packages (PDIP, JEDEC MS-001 and MS-011), with the letters of the
+  JEDEC drawings: `D` and `E1` the body, `A2` its thickness on the standoff `A1`, `e` the pitch,
+  `eA` the row spacing (7.62 or 15.24), `b` the lead below the shoulder, `b1` the shoulder (`b2`
+  on some drawings), `c` the lead thickness and `L` the lead below the seating plane.
+  - `params.pinsPerSide` is the number of lead places on each side. The rows run down Y with pin
+    1 at the top of the left row, numbered down the left and up the right.
+  - `omit` leaves out lead places. The other pins keep their place numbers, as DIP drawings
+    number them: a DIP-8 with `[6]` has pins 1 to 5, 7 and 8.
+  - Without `landPatterns.manufacturer` (TI's PDIP drawings give no hole pattern), the
+    profile's through-hole rule makes the footprint. Each hole is the lead tail's diagonal, at
+    the maximum `b` and `c`, plus `footprint.throughHoleAllowance` (0.3 mm). The pad is the hole
+    plus `footprint.throughHoleAnnularRing` (0.35 mm) on each side. Both are rounded up to
+    `footprint.throughHoleGrid` (0.05 mm). The pads are round and pin 1 is square. This is a
+    house default, not IPC-7251. A 0.53 × 0.25 mm lead gets a 0.9 mm hole and a 1.6 mm pad.
+  - [`examples/pdip-8-ms-001.json`](../examples/pdip-8-ms-001.json) shows a complete PDIP-8.
 - **`custom`.** Any other part: give the body outline (`D`, `E`, `A`, optional standoff `A1`)
   and the manufacturer's explicit pads.
   - A pad with a `drill` is a through-hole pin; the 3D model puts a pin there, `L` long below the

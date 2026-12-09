@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "description": "Plastic dual in-line package, 8 leads, 300 mil (JEDEC MS-001 BA)",
+    "category": "DIP"
+  },
+  "package": {
+    "family": "dip",
+    "name": "PDIP-8",
+    "code": "MS-001",
+    "dims": {
+      "D": { "min": 9.02, "nom": 9.27, "max": 10.16 },
+      "E1": { "min": 6.10, "nom": 6.35, "max": 7.11 },
+      "A": { "max": 5.33 },
+      "A1": { "min": 0.38 },
+      "A2": { "min": 2.92, "nom": 3.30, "max": 4.95 },
+      "e": 2.54,
+      "eA": 7.62,
+      "b": { "min": 0.36, "nom": 0.46, "max": 0.56 },
+      "b1": { "min": 1.14, "nom": 1.52, "max": 1.78 },
+      "c": { "min": 0.20, "nom": 0.25, "max": 0.36 },
+      "L": { "min": 2.92, "nom": 3.30, "max": 3.81 }
+    },
+    "params": { "pinsPerSide": 4 }
+  },
+  "orientation": { "pin1": "top-left" }
+}

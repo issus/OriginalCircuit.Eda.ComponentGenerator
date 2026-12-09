@@ -157,6 +157,11 @@ public sealed record PointTerminal(string Designator, Vec2 Centre);
 /// <param name="BallDiameter">The ball diameter (b).</param>
 /// <param name="Pitch">The ball pitch along X (e).</param>
 /// <param name="BallHeight">The ball height above the seating plane, to the package underside (A1).</param>
+/// <summary>A through-hole lead's tail in section: a rectangle of width by thickness.</summary>
+/// <param name="Width">The width (b).</param>
+/// <param name="Thickness">The thickness (c).</param>
+public sealed record LeadSection(Dimension Width, Dimension Thickness);
+
 public sealed record BallGrid(Dimension BallDiameter, double Pitch, double BallHeight)
 {
     /// <summary>The row pitch along Y (default: <see cref="Pitch"/>).</summary>
@@ -182,6 +187,12 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
 
     /// <summary>Why IPC-7351 gives the package no land pattern, so its only footprint is the manufacturer's; null otherwise.</summary>
     public string? ManufacturerOnly { get; init; }
+
+    /// <summary>
+    /// The cross-section of the through-hole leads' tails, where the profile's through-hole rule
+    /// sizes the holes and pads when no manufacturer land pattern is given (dip); null otherwise.
+    /// </summary>
+    public LeadSection? HoleLead { get; init; }
 
     /// <summary>The exposed pads.</summary>
     public IReadOnlyList<ExposedPad> ExposedPads { get; init; } = [];
