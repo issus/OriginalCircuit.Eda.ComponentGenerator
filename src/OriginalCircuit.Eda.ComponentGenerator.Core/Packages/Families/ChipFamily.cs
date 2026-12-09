@@ -57,12 +57,20 @@ public sealed class ChipFamily : PackageFamily
         "Take L, W, H and the termination length T from the manufacturer's dimension table, with their tolerances.";
 
     /// <inheritdoc/>
-    public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
+    public override IReadOnlyList<DimensionSpec> Dimensions => Kind == ChipComponentKind.Resistor ? s_resistorDimensions : s_dimensions;
+
+    private static readonly DimensionSpec[] s_dimensions =
     [
         new("L", "Length over the terminations, along the terminal axis"),
         new("W", "Width, across the terminal axis"),
         new("H", "Height above the board (T on some datasheets)"),
         new("T", "Termination length from each end, on the underside (a, l1 or L2 on some datasheets)"),
+    ];
+
+    private static readonly DimensionSpec[] s_resistorDimensions =
+    [
+        .. s_dimensions,
+        new("T1", "The top electrode's length from each end, when it differs from the underside's T (c on KOA drawings, where T is d): for the 3D body", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -114,9 +122,21 @@ public sealed class ChipFamily : PackageFamily
             reader.WantTolerance(name);
         }
 
-        if (t.Max * 2 >= l.Min && l.Min > 0)
+        if (t.Nominal * 2 >= l.Nominal && l.Nominal > 0)
         {
-            reader.Issues.Error(reader.DimPath("T"), $"The terminations (2 × T max = {PackageReader.F(2 * t.Max)}) must be shorter than the length L min ({PackageReader.F(l.Min)}).");
+            reader.Issues.Error(reader.DimPath("T"), $"The terminations (2 × T = {PackageReader.F(2 * t.Nominal)}) must be shorter than the length L ({PackageReader.F(l.Nominal)}).");
+        }
+        else if (t.Max * 2 >= l.Min && l.Min > 0)
+        {
+            // YAGEO's 0201 BD case (L 0.6 ±0.15, L2 0.10–0.25) states a worst case that cannot happen:
+            // the longest terminations on the shortest body would meet. The IPC calculation still runs
+            // (Smin is then below zero, and the lands keep the minimum pad spacing).
+            reader.Issues.Warning(reader.DimPath("T"), $"The worst case stated is self-inconsistent: 2 × T max ({PackageReader.F(2 * t.Max)}) is not shorter than L min ({PackageReader.F(l.Min)}). The lands are calculated from it as given; check them against the manufacturer's pattern.");
+        }
+
+        if (Kind == ChipComponentKind.Resistor && reader.OptionalDim("T1") is { } top && (top.Min <= 0 || top.Nominal * 2 >= l.Nominal))
+        {
+            reader.Issues.Error(reader.DimPath("T1"), "The top electrodes (2 × T1) must be greater than zero and shorter than the length L.");
         }
 
         // IPC-7351 Tables 3-5 and 3-6 split chip components at 1608 (0603).

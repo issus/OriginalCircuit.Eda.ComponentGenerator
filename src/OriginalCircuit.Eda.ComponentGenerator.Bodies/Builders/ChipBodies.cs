@@ -18,6 +18,8 @@ internal static class ChipBodies
         L = BodyGenerator.ToDim(package.Dims["L"]),
         W = BodyGenerator.ToDim(package.Dims["W"]),
         T = BodyGenerator.ToDim(package.Dims["H"]),
-        Band = BodyGenerator.ToDim(package.Dims["T"]),
+        // A resistor's top electrode may differ from its underside one (KOA RK73H: c on top, d below).
+        Band = BodyGenerator.ToDim(package.Dims.TryGetValue("T1", out Dimension top) ? top : package.Dims["T"]),
+        BandBottom = package.Dims.ContainsKey("T1") ? BodyGenerator.ToDim(package.Dims["T"]) : null,
     };
 }

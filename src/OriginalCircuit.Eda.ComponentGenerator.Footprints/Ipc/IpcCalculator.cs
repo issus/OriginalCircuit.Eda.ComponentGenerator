@@ -129,8 +129,32 @@ public static class IpcCalculator
         string raised = "";
         if (gr < style.MinPadSpacing - 1e-9 && !row.IsTab)
         {
-            raised = $" (G raised to the {Fmt(style.MinPadSpacing)} minimum pad spacing)";
-            gr = Snap.Up(style.MinPadSpacing, 0.01);
+            // But not past the terminations' nominal inner edges (L − 2T nominal): on the smallest
+            // chips (Murata GRM011, 008004) the minimum spacing exceeds the space between the
+            // terminations, and raising G to it would leave them off the lands.
+            double inner = Snap.Down(l.Nominal - (2 * t.Nominal), 0.01);
+            if (inner < style.MinPadSpacing - 1e-9)
+            {
+                if (inner > gr + 1e-9)
+                {
+                    raised = $" (G raised to {Fmt(inner)}, the terminations' nominal inner gap, not to the {Fmt(style.MinPadSpacing)} minimum pad spacing, which would leave them off the lands)";
+                    gr = inner;
+                }
+                else
+                {
+                    raised = $" (G kept under the {Fmt(style.MinPadSpacing)} minimum pad spacing: the terminations are only {Fmt(inner)} apart)";
+                }
+
+                if (level == 1 && ReferenceEquals(row, package.Rows[0]))
+                {
+                    issues.Warning("package", $"The lands are {Fmt(gr)} mm apart, under the profile's {Fmt(style.MinPadSpacing)} mm minimum pad spacing: the terminations are only {Fmt(inner)} mm apart (L − 2 × T nominal), and a wider gap would leave them off the lands. Check the spacing against your fabricator's limits.");
+                }
+            }
+            else
+            {
+                raised = $" (G raised to the {Fmt(style.MinPadSpacing)} minimum pad spacing)";
+                gr = Snap.Up(style.MinPadSpacing, 0.01);
+            }
         }
 
         // A gull-wing lead leaves the body at its side, so its heel is never inside the body

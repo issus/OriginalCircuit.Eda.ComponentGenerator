@@ -57,6 +57,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `W` | yes | Width, across the terminal axis |
 | `H` | yes | Height above the board (T on some datasheets) |
 | `T` | yes | Termination length from each end, on the underside (a, l1 or L2 on some datasheets) |
+| `T1` | no | The top electrode's length from each end, when it differs from the underside's T (c on KOA drawings, where T is d): for the 3D body |
 
 ### chip-capacitor
 
