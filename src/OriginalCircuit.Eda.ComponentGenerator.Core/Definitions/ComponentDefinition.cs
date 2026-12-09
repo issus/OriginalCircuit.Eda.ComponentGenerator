@@ -603,6 +603,10 @@ public sealed class PasteApertureDefinition
     /// <summary>The Y size.</summary>
     [Description("The Y size.")]
     public double Height { get; set; }
+
+    /// <summary>Rounds the corners: the radius as a fraction of the shorter side (0 to 0.5; default 0, square corners).</summary>
+    [Description("Rounds the corners: the radius as a fraction of the shorter side (0 to 0.5; default 0, square corners).")]
+    public double? CornerRatio { get; set; }
 }
 
 /// <summary>A corner or side of the footprint in the machine frame.</summary>

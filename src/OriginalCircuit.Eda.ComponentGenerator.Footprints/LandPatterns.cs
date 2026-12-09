@@ -217,6 +217,56 @@ public static class LandPatterns
         return new LandPattern(pads, paste);
     }
 
+    /// <summary>Segments in each rounded corner of a paste aperture's outline.</summary>
+    private const int CornerSegments = 8;
+
+    /// <summary>
+    /// A rectangle's outline, counter-clockwise from the bottom left as <see cref="Rect2.Corners"/>,
+    /// with each corner rounded to <paramref name="radius"/> by <see cref="CornerSegments"/>
+    /// straight segments on the arc (a region outline holds straight edges only). A radius of 0
+    /// gives the four corners.
+    /// </summary>
+    internal static IReadOnlyList<Vec2> RoundedRect(Vec2 centre, double width, double height, double radius)
+    {
+        Rect2 r = Rect2.Centred(centre, width, height);
+        radius = Math.Clamp(radius, 0, Math.Min(width, height) / 2);
+        if (radius < 1e-6)
+        {
+            return r.Corners;
+        }
+
+        // Each corner's arc centre and the angle its arc starts at, going counter-clockwise.
+        (Vec2 Centre, double Start)[] arcs =
+        [
+            (new Vec2(r.Min.X + radius, r.Min.Y + radius), 180),
+            (new Vec2(r.Max.X - radius, r.Min.Y + radius), 270),
+            (new Vec2(r.Max.X - radius, r.Max.Y - radius), 0),
+            (new Vec2(r.Min.X + radius, r.Max.Y - radius), 90),
+        ];
+        var points = new List<Vec2>(arcs.Length * (CornerSegments + 1));
+        foreach ((Vec2 c, double start) in arcs)
+        {
+            for (int k = 0; k <= CornerSegments; k++)
+            {
+                double a = (start + (90.0 * k / CornerSegments)) * Math.PI / 180;
+                var p = new Vec2(Snap.Clean(c.X + (radius * Math.Cos(a))), Snap.Clean(c.Y + (radius * Math.Sin(a))));
+
+                // At a full radius one corner's arc ends where the next begins: keep the point once.
+                if (points.Count == 0 || (points[^1] - p).Length > 1e-9)
+                {
+                    points.Add(p);
+                }
+            }
+        }
+
+        if ((points[0] - points[^1]).Length < 1e-9)
+        {
+            points.RemoveAt(points.Count - 1);
+        }
+
+        return points;
+    }
+
     /// <summary>How far a joined lead land runs into its exposed pad's land, so the two are one piece of copper.</summary>
     private const double JoinOverlap = 0.05;
 
@@ -581,7 +631,7 @@ public static class LandPatterns
 
         foreach (PasteApertureDefinition a in mfr.PasteApertures ?? [])
         {
-            paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, Rect2.Centred(new Vec2(a.X + offset.X, a.Y + offset.Y), a.Width, a.Height).Corners));
+            paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, RoundedRect(new Vec2(a.X + offset.X, a.Y + offset.Y), a.Width, a.Height, (a.CornerRatio ?? 0) * Math.Min(a.Width, a.Height))));
         }
 
         pads.AddRange(Vias(mfr, pads, offset, issues, path));

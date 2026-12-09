@@ -246,6 +246,15 @@ public static class DefinitionValidator
         {
             PasteApertureDefinition a = mfr.PasteApertures![i];
             CheckNumbers(issues, $"{path}.pasteApertures[{i}]", ("x", a.X), ("y", a.Y), ("width", a.Width), ("height", a.Height));
+            foreach ((string name, double size) in new[] { ("width", a.Width), ("height", a.Height) }.Where(s => !(s.Item2 > 0)))
+            {
+                issues.Error($"{path}.pasteApertures[{i}].{name}", "A paste aperture's size must be greater than zero.");
+            }
+
+            if (a.CornerRatio is double ratio && !(ratio >= 0 && ratio <= 0.5))
+            {
+                issues.Error($"{path}.pasteApertures[{i}].cornerRatio", "The corner ratio must lie between 0 and 0.5 (a fraction of the shorter side).");
+            }
         }
     }
 

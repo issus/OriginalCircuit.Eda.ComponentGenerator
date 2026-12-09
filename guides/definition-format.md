@@ -650,7 +650,8 @@ and [`examples/st-wlcsp25.json`](../examples/st-wlcsp25.json).
 replace uniform pads of the same number, or describe the whole pattern: give each pad's
 `number`, centre (`x`, `y`), `width` and `height`, and optionally `shape`, `exposedPad`,
 `paste`, `pasteExpansion` and `maskExpansion`. `pasteApertures` draws a windowpane stencil for an
-exposed pad. [`examples/ti-vson-10-drc0010k.json`](../examples/ti-vson-10-drc0010k.json) and
+exposed pad, each aperture a rectangle (`x`, `y`, `width`, `height`); `cornerRatio` rounds its
+corners, as on a pad (the radius as a fraction of the shorter side, up to 0.5 for round ends). [`examples/ti-vson-10-drc0010k.json`](../examples/ti-vson-10-drc0010k.json) and
 [`examples/diodes-sot-89.json`](../examples/diodes-sot-89.json) show both.
 
 Some thermal lands are solder-mask-defined: the copper is larger than the mask opening over it.
