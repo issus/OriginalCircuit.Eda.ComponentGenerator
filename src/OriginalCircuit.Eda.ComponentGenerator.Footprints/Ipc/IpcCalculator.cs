@@ -96,6 +96,18 @@ public static class IpcCalculator
         double sTolRms = Math.Sqrt((l.Spread * l.Spread) + (2 * t.Spread * t.Spread));
         double sMax = sMin + sTolRms;
 
+        // A stated terminal gap (the drawing's S min, and S max if it gives one) is known better than
+        // the stack of L and T tolerances: it replaces Smin when larger, and bounds Smax. A departure
+        // from the plain IPC-7351 calculation (which derives S), so the explanation says so.
+        string stated = "";
+        if (row.InnerGap is { } gap && gap.Min > sMin + 1e-9)
+        {
+            sMin = gap.Min;
+            sMax = Math.Max(sMin, gap.GivenMax is double givenMax ? Math.Min(sMax, givenMax) : sMax);
+            sTolRms = sMax - sMin;
+            stated = " (S from the drawing)";
+        }
+
         // Tables 3-2 and 3-3 note 1: gull-wing leads whose heels reach under the body (Smin ≤ Amax)
         // use smaller heel goals, unless the terminal tolerance exceeds 0.5 mm.
         bool underBody = false;
@@ -158,7 +170,7 @@ public static class IpcCalculator
 
         string explanation =
             $"Table {goals.Table}: JT={Fmt(jt)} JH={Fmt(jh)}{(underBody ? " (heel under body)" : "")} JS={Fmt(js)}; " +
-            $"L={Fmt(l.Min)}..{Fmt(l.Max)} T={Fmt(t.Min)}..{Fmt(t.Max)} Smin={Fmt(sMin)} Stol(RMS)={Fmt(sTolRms)}; " +
+            $"L={Fmt(l.Min)}..{Fmt(l.Max)} T={Fmt(t.Min)}..{Fmt(t.Max)} Smin={Fmt(sMin)} Stol(RMS)={Fmt(sTolRms)}{stated}; " +
             $"Z={Fmt(z)}→{Fmt(zr)} G={Fmt(g)}→{Fmt(ipcGap)}{raised}{clipped}";
         return new RowLand(row, Snap.Clean(gr / 2), Snap.Clean(zr / 2), widths, goals, explanation);
     }

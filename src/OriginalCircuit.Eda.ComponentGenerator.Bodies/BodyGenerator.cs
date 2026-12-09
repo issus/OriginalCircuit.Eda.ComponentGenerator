@@ -189,8 +189,9 @@ public static class BodyGenerator
             return Palette.Default;
         }
 
-        // The body colour paints the moulding: epoxy, a resistor's overcoat, ceramic and ferrite.
+        // The body colour paints the moulding: epoxy, a tantalum capacitor's, a resistor's overcoat,
+        // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP).
         Appearance a = Appearance.FromHex(hex, "body");
-        return Palette.Default with { Epoxy = a, Overcoat = a, Ceramic = a, Ferrite = a };
+        return Palette.Default with { Epoxy = a, Tantalum = a, Overcoat = a, Ceramic = a, Ferrite = a };
     }
 }

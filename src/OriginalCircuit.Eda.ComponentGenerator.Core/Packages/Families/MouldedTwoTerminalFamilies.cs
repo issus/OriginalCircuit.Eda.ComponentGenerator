@@ -145,6 +145,7 @@ public sealed class MouldedCapacitorFamily : PackageFamily
         new("H", "Height (maximum)"),
         new("F", "Termination width"),
         new("S", "Termination contact length under the body, from the end"),
+        new("G", "The space between the two terminations under the body, when the drawing states it (AVX's \"S min\"): it replaces the L − 2 × S tolerance stack in the IPC calculation", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -195,8 +196,26 @@ public sealed class MouldedCapacitorFamily : PackageFamily
             return null;
         }
 
+        Dimension? gap = reader.OptionalDim("G");
+        if (gap is { } g && (g.Min <= 0 || g.Max >= l.Min))
+        {
+            reader.Issues.Error(reader.DimPath("G"), "The space between the terminations G must be greater than zero and shorter than the length L.");
+            return null;
+        }
+
+        if (gap is { } stated && stated.Min < l.Min - (2 * s.Max) - 1e-9)
+        {
+            reader.Issues.Info(reader.DimPath("G"), FormattableString.Invariant($"G min {stated.Min} is no more than L min − 2 × S max ({Math.Round(l.Min - (2 * s.Max), 3)}): the lands are calculated from L and S as usual."));
+        }
+
+        IReadOnlyList<LeadRow> rows = TwoTerminal.Rows(LeadType.InwardL, l.Scale(0.5), s, f);
+        if (gap is not null)
+        {
+            rows = [.. rows.Select(r => r with { InnerGap = gap })];
+        }
+
         // IPC-7351 (2005) Table 3-11: inward flat ribbon L leads (tantalum capacitors).
-        return new PackageGeometry(Id, l, w, h.Max, TwoTerminal.Rows(LeadType.InwardL, l.Scale(0.5), s, f)) { Standoff = 0 };
+        return new PackageGeometry(Id, l, w, h.Max, rows) { Standoff = 0 };
     }
 }
 

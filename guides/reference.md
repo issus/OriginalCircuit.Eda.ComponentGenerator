@@ -368,6 +368,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `H` | yes | Height (maximum) |
 | `F` | yes | Termination width |
 | `S` | yes | Termination contact length under the body, from the end |
+| `G` | no | The space between the two terminations under the body, when the drawing states it (AVX's "S min"): it replaces the L − 2 × S tolerance stack in the IPC calculation |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|

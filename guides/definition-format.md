@@ -252,7 +252,9 @@ whose toes reach further out is left off. Pin 1 of a polarised part gets two mar
 A polarised two-terminal part (a tantalum capacitor, a diode) gets a bold bar across its pin-1
 end instead.
 
-`body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. `body.model` replaces it
+`body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. The colour paints the
+moulding whatever the template's default: epoxy, a resistor's overcoat, ceramic, ferrite, and a
+tantalum capacitor's yellow (`#1C1C1C` for a black MnO2 part such as Vishay TMCP). `body.model` replaces it
 with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 
 ### Exposed pads

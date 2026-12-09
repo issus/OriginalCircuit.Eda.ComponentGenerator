@@ -1650,6 +1650,10 @@
                   "S": {
                     "$ref": "#/$defs/dimension",
                     "description": "Termination contact length under the body, from the end"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The space between the two terminations under the body, when the drawing states it (AVX's \"S min\"): it replaces the L − 2 × S tolerance stack in the IPC calculation"
                   }
                 },
                 "required": [

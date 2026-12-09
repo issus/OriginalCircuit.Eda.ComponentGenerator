@@ -111,6 +111,13 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
     public bool IsTab { get; init; }
 
     /// <summary>
+    /// The space between this row's terminals and the opposite row's under the body, when the
+    /// drawing states it (AVX's "S min"). The IPC calculation otherwise takes S from L and T,
+    /// whose tolerances stack: a stated minimum larger than Lmin − 2·Tmax replaces it.
+    /// </summary>
+    public Dimension? InnerGap { get; init; }
+
+    /// <summary>
     /// Whether the row's terminals were placed one by one (a dfn's terminals list): their lands
     /// are kept apart from their neighbours along the side, in any row, by splitting the gap
     /// between the terminals, rather than by the row's pitch.
