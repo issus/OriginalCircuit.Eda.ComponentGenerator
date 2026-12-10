@@ -284,4 +284,37 @@ public class SymbolPartTests
 
         Assert.Contains(r.Notes, n => n.Contains("so it is split over parts 1 to 2", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void A_symbol_that_fits_one_part_balanced_is_not_split()
+    {
+        // TI LMX2571 (request 20261211-0110): two groups beside the supplies make the left side too
+        // tall. One moved to the right, beside a port, fits one part; the split's row count, held
+        // to fewer pins a side than the left has, gave up and sent the port to a second part.
+        var pins = new List<object>
+        {
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "GND", role = "ground" },
+        };
+        for (int i = 0; i < 4; i++)
+        {
+            pins.Add(new { number = $"{3 + i}", name = $"A{i}", role = "analog.in", group = "A" });
+            pins.Add(new { number = $"{7 + i}", name = $"B{i}", role = "analog.in", group = "B" });
+        }
+
+        for (int i = 0; i < 6; i++)
+        {
+            pins.Add(new { number = $"{11 + i}", name = $"PA{i}", role = "io.port" });
+        }
+
+        (SymbolResult? tall, _) = Generate(pins, new { maxPartHeight = 10000 });
+        double height = Assert.Single(tall!.Symbol.Parts).Body.Height;
+
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { maxPartHeight = height - 200 });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        SymbolPart part = Assert.Single(r!.Symbol.Parts);
+        Assert.True(part.Body.Height <= height - 200);
+        Assert.Contains(r.Notes, n => n.Contains("so that the symbol fits one part", StringComparison.Ordinal));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+    }
 }

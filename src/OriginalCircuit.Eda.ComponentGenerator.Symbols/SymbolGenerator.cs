@@ -140,6 +140,26 @@ public static class SymbolGenerator
         // (gaps between groups make a side taller than its pin count). Pins given a part keep it.
         var visible = placed.Where(p => !p.Pin.Hidden).ToList();
         bool canSplit = visible.Any(p => p.Part is null);
+
+        // Before any split: one part, with whole groups moved to the shorter side while the body as
+        // laid out gets shorter. Only a part still over the height after that is split.
+        if (channelParts.Count == 0 && visible.All(p => p.Part is null))
+        {
+            var hidden = placed.Where(p => p.Pin.Hidden).ToList();
+            double Height(List<PlacedPin> ps) => Layout(1, ps, hidden, style, layout == "logic", 0).Body.Height;
+            if (Height(visible) > maxHeight + 1e-6)
+            {
+                var moves = new List<string>();
+                List<PlacedPin> balanced = BalanceLaidOut(visible, Height, maxHeight, moves);
+                if (Height(balanced) <= maxHeight + 1e-6)
+                {
+                    visible = balanced;
+                    placed = [.. placed.Where(p => p.Pin.Hidden), .. balanced];
+                    notes.AddRange(moves);
+                }
+            }
+        }
+
         List<SymbolPart> symbolParts;
         for (int perSide = maxPerSide; ; perSide--)
         {
@@ -536,6 +556,49 @@ public static class SymbolGenerator
 
         var names = group.Select(p => PinNames.Plain(p.Pin.Name)).Distinct(StringComparer.Ordinal).ToList();
         return names.Count <= 4 ? string.Join(", ", names) : $"{names[0]} to {names[^1]}";
+    }
+
+    /// <summary>
+    /// One part's pins with whole groups moved from side to side (left and right) while that makes
+    /// the body as laid out shorter, until it is within <paramref name="limit"/>: what a split
+    /// would otherwise do with a second part (TI LMX2571: LE, CLK, DATA and MUXout fit beside the
+    /// supplies). Only system groups move (controls, buses, clocks, status); I/O ports keep
+    /// part 1's right side, as the split leaves them. Supplies, grounds and pins placed on a
+    /// side by hand stay.
+    /// </summary>
+    private static List<PlacedPin> BalanceLaidOut(List<PlacedPin> pins, Func<List<PlacedPin>, double> height, double limit, List<string> notes)
+    {
+        var result = pins;
+        double current = height(result);
+        while (current > limit + 1e-6)
+        {
+            (List<PlacedPin> Pins, List<PlacedPin> Group, SymbolSide To, double Height)? best = null;
+            foreach (SymbolSide from in new[] { SymbolSide.Left, SymbolSide.Right })
+            {
+                SymbolSide to = from == SymbolSide.Left ? SymbolSide.Right : SymbolSide.Left;
+                foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == from)).Where(g => g.All(p => !Supply(p) && p.Pin.Placement?.Side is null && p.Role.System && !p.JoinsPort)))
+                {
+                    var moving = group.Select(p => p.Index).ToHashSet();
+                    var moved = result.Select(p => moving.Contains(p.Index) ? p with { Side = to } : p).ToList();
+                    double h = height(moved);
+                    if (h < (best?.Height ?? current) - 1e-6)
+                    {
+                        best = (moved, group, to, h);
+                    }
+                }
+            }
+
+            if (best is not { } b)
+            {
+                break;
+            }
+
+            result = b.Pins;
+            current = b.Height;
+            notes.Add($"symbol: the {Label(b.Group)} pins are moved to the {b.To.ToString().ToLowerInvariant()} so that the symbol fits one part");
+        }
+
+        return result;
     }
 
     /// <summary>

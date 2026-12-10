@@ -180,8 +180,9 @@ parts, each port kept whole where it fits.
 
 The split moves whole groups, as the layout draws them with gaps between: a port, the pins
 sharing a `group`, or one role's pins in a zone. Pins of the same name (one net) are always one
-group. Before a part is added, groups move from part 1's taller side to the shorter, if that
-makes the symbol fit one part. Supplies, grounds and pins given a `placement.side` stay where they
+group. Before a part is added, whole groups of system pins (controls, buses, clocks, status) move from
+the taller side to the shorter while the body, as laid out, gets shorter: a symbol that then fits
+`maxPartHeight` stays one part. I/O ports keep the right side. Supplies, grounds and pins given a `placement.side` stay where they
 are. Then power and ground go on part 1, and each other group on the first part with room for it.
 A group taller than a part on its own is split, each net kept whole, and the report says so.
 
