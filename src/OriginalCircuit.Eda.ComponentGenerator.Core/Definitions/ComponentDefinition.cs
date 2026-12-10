@@ -385,6 +385,10 @@ public sealed class BodyOptions
     [Description("The moulding colour as #RRGGBB.")]
     public string? Colour { get; set; }
 
+    /// <summary>The polarity stripe's colour as #RRGGBB, on a radial electrolytic's sleeve.</summary>
+    [Description("The polarity stripe's colour as #RRGGBB, on a radial electrolytic's sleeve (default light grey).")]
+    public string? StripeColour { get; set; }
+
     /// <summary>Whether to build the simplified body (no cosmetic rounds or markings).</summary>
     [Description("Whether to build the simplified body (no cosmetic rounds or markings).")]
     public bool Simplified { get; set; }

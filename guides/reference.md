@@ -688,10 +688,13 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `e` | yes | Lead spacing (F or P on most datasheets) |
 | `b` | yes | Lead diameter (d on most datasheets) |
 | `L` | no | Lead length below the seating plane, for the 3D model |
+| `Hs` | no | Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length)) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `polarised` | boolean | no | Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false |
+| `style` | string | no | The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise) One of: `plain`, `electrolytic`. |
+| `vent` | string | no | Electrolytic style: the vent stamped into the top, none, cross, y or k (default cross from D 6.3 up) One of: `none`, `cross`, `y`, `k`. |
 
 ### axial
 

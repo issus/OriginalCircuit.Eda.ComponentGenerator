@@ -179,20 +179,36 @@ public static class BodyGenerator
 
     private static Palette PaletteFor(PackageDefinition package, IssueList issues)
     {
-        if (package.Body?.Colour is not string hex)
+        Appearance? Colour(string? hex, string path, string name)
         {
-            return Palette.Default;
+            if (hex is null)
+            {
+                return null;
+            }
+
+            if (hex.Length != 7 || hex[0] != '#' || !hex.Skip(1).All(Uri.IsHexDigit))
+            {
+                issues.Error(path, $"'{hex}' is not a colour: use #RRGGBB.");
+                return null;
+            }
+
+            return Appearance.FromHex(hex, name);
         }
 
-        if (hex.Length != 7 || hex[0] != '#' || !hex.Skip(1).All(Uri.IsHexDigit))
-        {
-            issues.Error("package.body.colour", $"'{hex}' is not a colour: use #RRGGBB.");
-            return Palette.Default;
-        }
+        Palette palette = Palette.Default;
 
         // The body colour paints the moulding: epoxy, a tantalum capacitor's, a resistor's overcoat,
-        // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP).
-        Appearance a = Appearance.FromHex(hex, "body");
-        return Palette.Default with { Epoxy = a, Tantalum = a, Overcoat = a, Ceramic = a, Ferrite = a };
+        // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP), and an electrolytic's sleeve.
+        if (Colour(package.Body?.Colour, "package.body.colour", "body") is Appearance a)
+        {
+            palette = palette with { Epoxy = a, Tantalum = a, Overcoat = a, Ceramic = a, Ferrite = a, Sleeve = a };
+        }
+
+        if (Colour(package.Body?.StripeColour, "package.body.stripeColour", "polarity stripe") is Appearance stripe)
+        {
+            palette = palette with { SleeveStripe = stripe };
+        }
+
+        return palette;
     }
 }

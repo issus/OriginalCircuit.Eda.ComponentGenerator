@@ -274,8 +274,9 @@ end instead.
 
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. The colour paints the
 moulding whatever the template's default: epoxy, a resistor's overcoat, ceramic, ferrite, and a
-tantalum capacitor's yellow (`#1C1C1C` for a black MnO2 part such as Vishay TMCP). `body.model` replaces it
-with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
+tantalum capacitor's yellow (`#1C1C1C` for a black MnO2 part such as Vishay TMCP), and a radial
+electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe. `body.model`
+replaces the template with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 
 ### Exposed pads
 
@@ -663,6 +664,12 @@ when the rule was used.
   - `params.polarised` marks pin 1, which is the positive lead. Its pads are named A and K (see
     [Pads named by letters](#pads-named-by-letters)).
   - The silkscreen and assembly outlines are circles.
+  - The 3D model of a polarised part is an aluminium electrolytic can: a printed sleeve with a
+    stripe over the negative lead (K), a rolled groove near the base, a rubber seal and, from
+    φ6.3, a vent in the top. `params.vent` is `none`, `cross`, `y` or `k`, and `Hs` sets how far
+    the seal sits up inside the sleeve. `package.body.colour` paints the sleeve and
+    `package.body.stripeColour` the stripe. `params.style` is `electrolytic` or `plain` (a plain
+    cylinder, the default when not polarised).
   - [`examples/wurth-wcap-atg5-860020672005.json`](../examples/wurth-wcap-atg5-860020672005.json)
     shows a complete radial part.
 - **`axial`.** Cylinders lying on the board, such as resistors and DO-41 diodes.

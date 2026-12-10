@@ -263,18 +263,38 @@ public sealed class RadialFamily : PackageFamily
         new("e", "Lead spacing (F or P on most datasheets)"),
         new("b", "Lead diameter (d on most datasheets)"),
         new("L", "Lead length below the seating plane, for the 3D model", Required: false),
+        new("Hs", "Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length))", Required: false),
     ];
 
+    private static readonly string[] s_styles = ["plain", "electrolytic"];
+    private static readonly string[] s_vents = ["none", "cross", "y", "k"];
+
     /// <inheritdoc/>
-    public override IReadOnlyList<ParameterSpec> Parameters { get; } = [LeadedReading.Polarised];
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        LeadedReading.Polarised,
+        new("style", ParameterType.String, "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise)", Allowed: s_styles),
+        new("vent", ParameterType.String, "Electrolytic style: the vent stamped into the top, none, cross, y or k (default cross from D 6.3 up)", Allowed: s_vents),
+    ];
+
+    /// <summary>Whether the 3D model is an electrolytic can: params.style, or else polarised.</summary>
+    public static bool Electrolytic(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Params is not null && package.Params.TryGetValue("style", out System.Text.Json.JsonElement s) && s.ValueKind == System.Text.Json.JsonValueKind.String
+            ? s.GetString() == "electrolytic"
+            : LeadedReading.Flag(package, "polarised");
+    }
 
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), a = reader.Positive("A"), e = reader.Positive("e"), b = reader.Positive("b");
-        Dimension? a1 = reader.OptionalDim("A1"), l = reader.OptionalDim("L");
+        Dimension? a1 = reader.OptionalDim("A1"), l = reader.OptionalDim("L"), seal = reader.OptionalDim("Hs");
         bool polarised = reader.Bool("polarised");
-        LeadedReading.Positive(reader, ("L", l));
+        reader.String("style");
+        reader.String("vent");
+        LeadedReading.Positive(reader, ("L", l), ("Hs", seal));
         if (a1 is { } s && (s.Min < 0 || s.Nominal >= a.Nominal))
         {
             reader.Issues.Error(reader.DimPath("A1"), "The standoff (A1) must be at least zero and below the height (A).");

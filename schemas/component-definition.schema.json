@@ -378,6 +378,13 @@
                 "null"
               ]
             },
+            "stripeColour": {
+              "description": "The polarity stripe's colour as #RRGGBB, on a radial electrolytic's sleeve (default light grey).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "simplified": {
               "description": "Whether to build the simplified body (no cosmetic rounds or markings).",
               "type": "boolean"
@@ -2855,6 +2862,10 @@
                   "L": {
                     "$ref": "#/$defs/dimension",
                     "description": "Lead length below the seating plane, for the 3D model"
+                  },
+                  "Hs": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length))"
                   }
                 },
                 "required": [
@@ -2870,6 +2881,24 @@
                   "polarised": {
                     "type": "boolean",
                     "description": "Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false"
+                  },
+                  "style": {
+                    "type": "string",
+                    "description": "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise)",
+                    "enum": [
+                      "plain",
+                      "electrolytic"
+                    ]
+                  },
+                  "vent": {
+                    "type": "string",
+                    "description": "Electrolytic style: the vent stamped into the top, none, cross, y or k (default cross from D 6.3 up)",
+                    "enum": [
+                      "none",
+                      "cross",
+                      "y",
+                      "k"
+                    ]
                   }
                 },
                 "additionalProperties": false

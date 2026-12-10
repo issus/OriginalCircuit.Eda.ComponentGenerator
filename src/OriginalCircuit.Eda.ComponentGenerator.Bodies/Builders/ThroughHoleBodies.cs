@@ -121,6 +121,25 @@ public static class ThroughHoleBodies
         PackageGeometry g = Describe(new RadialFamily(), package);
         Dimension b = package.Dims["b"];
         Dim? givenTail = package.Dims.TryGetValue("L", out Dimension l) ? new Dim(l.Max) : null;
+        if (RadialFamily.Electrolytic(package))
+        {
+            // An aluminium electrolytic can: the STEP library's template, standing, pin 1 (the
+            // positive lead) on the left and the sleeve's stripe over pin 2.
+            string? vent = package.Params is not null && package.Params.TryGetValue("vent", out System.Text.Json.JsonElement v) ? v.GetString() : null;
+            return new RadialCapacitor
+            {
+                Name = name,
+                D = BodyGenerator.ToDim(package.Dims["D"]),
+                L = new Dim(Math.Round(g.Height - g.Standoff, 6)),
+                F = BodyGenerator.ToDim(package.Dims["e"]),
+                LeadDiameter = BodyGenerator.ToDim(b),
+                LeadProtrusion = givenTail,
+                Standoff = g.Standoff > 0 ? new Dim(g.Standoff) : null,
+                Vent = vent switch { "none" => VentShape.None, "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => null },
+                SealRecess = package.Dims.TryGetValue("Hs", out Dimension seal) ? BodyGenerator.ToDim(seal) : null,
+            }.Build(options);
+        }
+
         double radius = g.BodyLength.Nominal / 2, height = g.Height, standoff = g.Standoff;
         double tailBound = givenTail?.Nominal ?? AssumedTail;
         var envelope = new Envelope(new Box3(new Vec3(-radius, -radius, -tailBound), new Vec3(radius, radius, height)));
