@@ -670,7 +670,8 @@ when the rule was used.
     φ6.3, a vent in the top. `params.vent` is `none`, `cross`, `y` or `k`, and `Hs` sets how far
     the seal sits up inside the sleeve. `package.body.colour` paints the sleeve and
     `package.body.stripeColour` the stripe. `params.style` is `electrolytic` or `plain` (a plain
-    cylinder, the default when not polarised).
+    cylinder, the default when not polarised). A bipolar can (`style` electrolytic, not polarised)
+    has no stripe; `params.stripe` is `none` or `negative` to choose either way.
   - Formed leads (Rubycon TA and the like): give `e` as the formed pitch at the holes, `e1` as the
     pitch where the leads leave the can and `A1` as the can's height above the board. The
     electrolytic model draws the kink; the plain one draws the leads straight.

@@ -126,6 +126,8 @@ public static class ThroughHoleBodies
             // An aluminium electrolytic can: the STEP library's template, standing, pin 1 (the
             // positive lead) on the left and the sleeve's stripe over pin 2.
             string? vent = package.Params is not null && package.Params.TryGetValue("vent", out System.Text.Json.JsonElement v) ? v.GetString() : null;
+            string? stripe = package.Params is not null && package.Params.TryGetValue("stripe", out System.Text.Json.JsonElement s) ? s.GetString() : null;
+            bool polarised = package.Params is not null && package.Params.TryGetValue("polarised", out System.Text.Json.JsonElement p) && p.ValueKind == System.Text.Json.JsonValueKind.True;
             return new RadialCapacitor
             {
                 Name = name,
@@ -138,6 +140,8 @@ public static class ThroughHoleBodies
                 LeadDiameter = BodyGenerator.ToDim(b),
                 LeadProtrusion = givenTail,
                 Standoff = g.Standoff > 0 ? new Dim(g.Standoff) : null,
+                // A bipolar can (not polarised) carries no stripe unless one is asked for.
+                StripeAngle = (stripe ?? (polarised ? "negative" : "none")) == "none" ? new Dim(0) : null,
                 Vent = vent switch { "none" => VentShape.None, "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => null },
                 SealRecess = package.Dims.TryGetValue("Hs", out Dimension seal) ? BodyGenerator.ToDim(seal) : null,
             }.Build(options);

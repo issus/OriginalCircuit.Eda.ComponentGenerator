@@ -2907,6 +2907,14 @@
                       "y",
                       "k"
                     ]
+                  },
+                  "stripe": {
+                    "type": "string",
+                    "description": "Electrolytic style: the sleeve's polarity stripe, none or negative (over pin 2). Default negative when polarised, none when not (a bipolar can)",
+                    "enum": [
+                      "none",
+                      "negative"
+                    ]
                   }
                 },
                 "additionalProperties": false

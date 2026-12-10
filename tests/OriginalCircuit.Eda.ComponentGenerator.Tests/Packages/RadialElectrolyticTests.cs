@@ -159,4 +159,14 @@ public class RadialElectrolyticTests
         Assert.Null(BodyGenerator.Generate(high, "X", bodyIssues));
         Assert.Contains(bodyIssues.All, i => i.Severity == IssueSeverity.Error && i.Message.Contains("joggle", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData("""{ "polarised": true }""", true)]
+    [InlineData("""{ "polarised": false, "style": "electrolytic" }""", false)]
+    [InlineData("""{ "polarised": true, "stripe": "none" }""", false)]
+    [InlineData("""{ "polarised": false, "style": "electrolytic", "stripe": "negative" }""", true)]
+    public void A_bipolar_can_has_no_stripe_unless_asked(string parameters, bool striped)
+    {
+        Assert.Equal(striped, Body(Can(5, parameters)).StepText.Contains("'stripe'", StringComparison.Ordinal));
+    }
 }
