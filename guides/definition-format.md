@@ -115,8 +115,10 @@ pin's own `placement` or `electrical` still wins.
 
 A line transceiver reads from the controller on the left to the line on the right. Give the line
 pins and the logic pins the bus's role: `bus.can` (TXD, RXD, CANH, CANL), `bus.rs485` (RO or R,
-RE, DE, DI or D, and A, B, Y, Z; RS-422 too) or `bus.rs232` (T1IN, R1OUT, T1OUT, R1IN; DIN and
-ROUT also read). The logic side (TXD and RXD; RO, RE, DE and DI; the drivers' inputs and the
+RE, DE, DI or D, and A, B, Y, Z; RS-422 too), `bus.lvds` (LVDS and other differential line drivers
+and receivers, such as LVPECL and CML, read as `bus.rs485`) or `bus.rs232` (T1IN, R1OUT, T1OUT,
+R1IN; DIN and ROUT also read). A channel number before or after the signal (1D, 2Y, RO1) is read
+too. The logic side (TXD and RXD; RO, RE, DE and DI; the drivers' inputs and the
 receivers' outputs) then goes on the left, and the line (CANH above CANL; A, B, Y, Z; the drivers'
 outputs and receivers' inputs) on the right, each pin with its direction, and balancing doesn't
 move them. A part counts as a CAN transceiver when a `bus.can` pin is CANH or CANL: a
@@ -128,6 +130,9 @@ then each channel (the number in its pins' names, or their `group`) on its own r
 level with its line pins (T1IN with T1OUT, R1OUT with R1IN), and the grounds and pump below.
 Within a channel the transceiver's own pins lead on both sides, so they pair row for row (TXD with
 CANH, RXD with CANL); other pins on either side (VREF, SPLIT, S) follow below them.
+On a full-duplex channel (Y and Z driven, A and B received: LVDS, RS-422), each driver input is
+level with the pair it drives (D with Y, Z below) and each receiver output with the pair it
+receives (R with A, B below).
 
 A quick-output-discharge pin (`power.discharge`, QOD) sits directly below the output it
 discharges, so the resistor between them is a short connection, as a bootstrap pin sits above

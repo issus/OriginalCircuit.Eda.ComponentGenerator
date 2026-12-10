@@ -908,6 +908,7 @@ settle is an error asking for the role.
 | `bus.can` | right | middle | CAN (CANH, CANL, TXD, RXD); on a transceiver (a part with CANH or CANL) TXD and RXD are the logic side, on the left |
 | `bus.rs485` | right | middle | RS-485 or RS-422 transceiver: the line (A, B, Y, Z) on the right, A above B; the logic side (RO, RE, DE, DI) on the left |
 | `bus.rs232` | right | middle | RS-232 transceiver: the line (TxOUT, RxIN) on the right; the logic side (TxIN, RxOUT) on the left |
+| `bus.lvds` | right | middle | LVDS or another differential line driver or receiver (LVPECL, CML): the line pairs (Y, Z driven; A, B received) on the right, positive above negative; the logic side (D or DI, R or RO, DE, RE) on the left, each driver input level with its pair |
 | `bus.i2s` | right | middle | I²S / audio serial (BCLK, LRCLK, SDIN, SDOUT, MCLK) |
 | `bus.other` | right | middle | Another serial or parallel bus |
 | `debug` | right | middle | Debug and programming (SWDIO, SWCLK, TCK, TMS) |

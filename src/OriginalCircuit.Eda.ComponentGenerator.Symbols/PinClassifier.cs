@@ -242,6 +242,12 @@ public static partial class PinClassifier
         foreach (string alternative in PinNames.WithoutMarker(name).ToUpperInvariant().Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
             string t = alternative.Replace("_", "", StringComparison.Ordinal);
+            if (bus is "rs485" or "lvds" or "can")
+            {
+                // A channel's number before or after the signal: 1D, 2Y, RO1.
+                t = t.Trim(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+            }
+
             (string, bool, PinElectrical)? found = bus switch
             {
                 "can" => t switch
@@ -252,7 +258,7 @@ public static partial class PinClassifier
                     "CANL" or "L" => ("l", false, PinElectrical.Bidirectional),
                     _ => null,
                 },
-                "rs485" => t switch
+                "rs485" or "lvds" => t switch
                 {
                     "RO" or "R" or "RXD" => ("ro", true, PinElectrical.Output),
                     "RE" or "NRE" or "REN" or "REB" => ("re", true, PinElectrical.Input),

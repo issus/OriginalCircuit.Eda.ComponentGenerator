@@ -73,6 +73,7 @@ public static class Roles
         new("bus.can", "CAN (CANH, CANL, TXD, RXD); on a transceiver (a part with CANH or CANL) TXD and RXD are the logic side, on the left", SymbolSide.Right, SymbolZone.Middle, 55, PinElectrical.Bidirectional),
         new("bus.rs485", "RS-485 or RS-422 transceiver: the line (A, B, Y, Z) on the right, A above B; the logic side (RO, RE, DE, DI) on the left", SymbolSide.Right, SymbolZone.Middle, 58, PinElectrical.Bidirectional),
         new("bus.rs232", "RS-232 transceiver: the line (TxOUT, RxIN) on the right; the logic side (TxIN, RxOUT) on the left", SymbolSide.Right, SymbolZone.Middle, 59, PinElectrical.Bidirectional),
+        new("bus.lvds", "LVDS or another differential line driver or receiver (LVPECL, CML): the line pairs (Y, Z driven; A, B received) on the right, positive above negative; the logic side (D or DI, R or RO, DE, RE) on the left, each driver input level with its pair", SymbolSide.Right, SymbolZone.Middle, 60, PinElectrical.Bidirectional),
         new("bus.i2s", "I²S / audio serial (BCLK, LRCLK, SDIN, SDOUT, MCLK)", SymbolSide.Right, SymbolZone.Middle, 56, PinElectrical.Bidirectional),
         new("bus.other", "Another serial or parallel bus", SymbolSide.Right, SymbolZone.Middle, 57, PinElectrical.Bidirectional),
         new("debug", "Debug and programming (SWDIO, SWCLK, TCK, TMS)", SymbolSide.Right, SymbolZone.Middle, 60, PinElectrical.Bidirectional),
@@ -99,6 +100,7 @@ public static class Roles
         ["usb"] = ["vbus", "dp", "dm", "id"],
         ["can"] = ["tx", "rx", "h", "l"],
         ["rs485"] = ["ro", "re", "de", "di", "a", "b", "y", "z"],
+        ["lvds"] = ["ro", "re", "de", "di", "a", "b", "y", "z"],
         ["rs232"] = ["tin", "rout", "tout", "rin"],
         ["i2s"] = ["mclk", "bclk", "lrclk", "sdin", "sdout"],
     };

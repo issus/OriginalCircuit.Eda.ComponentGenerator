@@ -123,4 +123,40 @@ public class TransceiverTests
         Assert.All(new[] { ("T1IN", "T1OUT"), ("R1OUT", "R1IN"), ("T2IN", "T2OUT"), ("R2OUT", "R2IN") }, pair => Assert.Equal(Y(pair.Item1), Y(pair.Item2), 6));
         Assert.True(Y("VCC") > Y("T1IN"));
     }
+
+    [Fact]
+    public void An_lvds_driver_and_receiver_pair_each_logic_pin_with_its_line_pair()
+    {
+        // TI SN65LVDS050 (request 20261211-0240): two drivers (nD to nY, nZ) and two receivers (nA,
+        // nB to nR), the channel numbered in front. Each driver input is level with the pair it
+        // drives, each receiver output with the pair it receives.
+        var pins = new List<object>
+        {
+            new { number = "16", name = "VCC", role = "power.in" },
+            new { number = "8", name = "GND", role = "ground" },
+            new { number = "12", name = "DE", role = "control.enable" },
+            new { number = "4", name = "RE", role = "control.enable", activeLow = true },
+        };
+        int n = 1;
+        foreach (int ch in new[] { 1, 2 })
+        {
+            foreach (string s in new[] { "D", "R", "Y", "Z", "A", "B" })
+            {
+                pins.Add(new { number = $"{n++ + 20}", name = $"{ch}{s}", role = "bus.lvds" });
+            }
+        }
+
+        SymbolPart part = One(pins);
+        double Y(string name) => part.Pins.Single(p => p.Name == name).Location.Y;
+        foreach (int ch in new[] { 1, 2 })
+        {
+            Assert.Equal(Y($"{ch}D"), Y($"{ch}Y"), 6);
+            Assert.Equal(Y($"{ch}R"), Y($"{ch}A"), 6);
+            Assert.True(Y($"{ch}Y") > Y($"{ch}Z") && Y($"{ch}Z") > Y($"{ch}A") && Y($"{ch}A") > Y($"{ch}B"));
+            Assert.Equal(SymbolSide.Left, part.Pins.Single(p => p.Name == $"{ch}R").Side);
+            Assert.Equal(PinElectrical.Output, part.Pins.Single(p => p.Name == $"{ch}R").Electrical);
+        }
+
+        Assert.True(Y("1B") > Y("2D"));
+    }
 }

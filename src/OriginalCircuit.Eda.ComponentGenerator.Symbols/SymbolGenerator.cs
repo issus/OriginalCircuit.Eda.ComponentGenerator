@@ -273,7 +273,7 @@ public static class SymbolGenerator
         {
             string r = (p.Role ?? "").Trim();
             if (r.Split('.') is ["bus", string bus, ..]
-                && (bus is "rs485" or "rs232" || (bus == "can" && TransceiverSignal("can", r, PinNames.Plain(p.Name)) is { Logic: false })))
+                && (bus is "rs485" or "rs232" or "lvds" || (bus == "can" && TransceiverSignal("can", r, PinNames.Plain(p.Name)) is { Logic: false })))
             {
                 transceiver.Add(bus);
             }
@@ -752,13 +752,13 @@ public static class SymbolGenerator
     private static bool EitherSide(PlacedPin p) =>
         (p.Pin.Electrical ?? p.Role.Electrical) is not (PinElectrical.Input or PinElectrical.Output or PinElectrical.OpenCollector or PinElectrical.OpenEmitter);
 
-    /// <summary>Whether the pin is a line transceiver's (RS-485, RS-232, or CAN's CANH and CANL), which draws the part in channel rows.</summary>
+    /// <summary>Whether the pin is a line transceiver's (RS-485, LVDS, RS-232, or CAN's CANH and CANL), which draws the part in channel rows.</summary>
     private static bool Transceiver(PlacedPin p) =>
-        p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs232", StringComparison.Ordinal) || p.RoleId is "bus.can.h" or "bus.can.l";
+        p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.lvds", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs232", StringComparison.Ordinal) || p.RoleId is "bus.can.h" or "bus.can.l";
 
     /// <summary>Whether the pin is a line transceiver's logic or line pin, placed by its signal.</summary>
     private static bool TransceiverPin(PlacedPin p) => p.SideFixed
-        && (p.RoleId.StartsWith("bus.can", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs232", StringComparison.Ordinal));
+        && (p.RoleId.StartsWith("bus.can", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.lvds", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs232", StringComparison.Ordinal));
 
     /// <summary>
     /// A line-bus pin's signal: the one its role names (bus.can.rx), else its name's (CAN TXD is
@@ -776,7 +776,7 @@ public static class SymbolGenerator
         string[] probe = bus switch
         {
             "can" => ["TXD", "RXD", "CANH", "CANL"],
-            "rs485" => ["RO", "RE", "DE", "DI", "A", "B", "Y", "Z"],
+            "rs485" or "lvds" => ["RO", "RE", "DE", "DI", "A", "B", "Y", "Z"],
             "rs232" => ["T1IN", "R1OUT", "T1OUT", "R1IN"],
             _ => [],
         };
@@ -1208,6 +1208,30 @@ public static class SymbolGenerator
             {
                 left.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
                 right.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
+            }
+
+            // A full-duplex channel (LVDS, RS-422: Y and Z driven, A and B received): the driver's
+            // input level with the pair it drives (D with Y, Z below), the receiver's output with
+            // the pair it receives (R with A, B below). The channel's other pins follow.
+            static string Signal(PlacedPin p) => TransceiverPin(p) && p.RoleId.Split('.') is [_, _, string s] ? s : "";
+            if (b.Any(p => p.Side == SymbolSide.Right && Signal(p) is "y" or "z"))
+            {
+                var used = new HashSet<int>();
+                foreach ((string[] logic, string[] line) in new[] { (new[] { "di" }, new[] { "y", "z" }), (new[] { "ro" }, new[] { "a", "b" }) })
+                {
+                    var l = Order(b.Where(p => p.Side == SymbolSide.Left && logic.Contains(Signal(p)))).ToList();
+                    var r = Order(b.Where(p => p.Side == SymbolSide.Right && line.Contains(Signal(p)))).ToList();
+                    if (l.Count + r.Count > 0)
+                    {
+                        Level();
+                        left.AddRange(l);
+                        right.AddRange(r);
+                        used.UnionWith(l.Concat(r).Select(p => p.Index));
+                    }
+                }
+
+                Level();
+                b = [.. b.Where(p => !used.Contains(p.Index))];
             }
 
             // A transceiver's own pins lead, so its logic and line pins pair row for row (TXD with
