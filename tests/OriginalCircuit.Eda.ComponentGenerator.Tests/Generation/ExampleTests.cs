@@ -4,6 +4,7 @@ using OriginalCircuit.Altium.Models.Sch;
 using OriginalCircuit.Eda.ComponentGenerator.Altium;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 using OriginalCircuit.Mech.STEP.Core;
 
@@ -99,9 +100,12 @@ public class ExampleTests
             return;
         }
 
-        // Pin 1 may be named by a letter, through the definition's pinout or its family's (an LED's K).
+        // Pin 1 may be named by a letter, through the definition's pinout or its family's (an LED's K),
+        // or the house style's (a polarised capacitor's A).
         PackageDefinition package = definition.Package!;
-        string? named = package.Pinout?.GetValueOrDefault("1") ?? PackageFamilies.Find(package.Family)?.DefaultPinout(package)?.GetValueOrDefault("1");
+        PackageFamily family = PackageFamilies.Find(package.Family)!;
+        string? named = package.Pinout?.GetValueOrDefault("1") ?? family.DefaultPinout(package)?.GetValueOrDefault("1")
+            ?? (family.IsPolarisedCapacitor(package) && new StyleProfile().Footprint.AnodeCathodeCapacitorPads ? "A" : null);
         PcbLibrary library = await ReadPcbLibAsync(result);
         // A side means pin 1 is off to that side, not necessarily on the centre line (a right-angle
         // LED's lands sit under the edge it stands on).

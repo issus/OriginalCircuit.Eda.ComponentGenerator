@@ -131,6 +131,9 @@ public sealed class MouldedCapacitorFamily : PackageFamily
     public override string Id => "moulded-capacitor";
 
     /// <inheritdoc/>
+    public override bool IsPolarisedCapacitor(PackageDefinition package) => true;
+
+    /// <inheritdoc/>
     public override string Title => "Moulded capacitor (tantalum / polymer)";
 
     /// <inheritdoc/>

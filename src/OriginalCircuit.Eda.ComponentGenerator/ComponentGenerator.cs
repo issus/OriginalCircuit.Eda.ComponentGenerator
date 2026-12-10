@@ -333,7 +333,26 @@ public sealed class ComponentGenerator
             package.Pinout = named;
         }
 
-        string? baseName = Names.FootprintBase(definition, family, _profile.Naming);
+        // The house style names a polarised capacitor's pads A (positive, pin 1) and K, as a
+        // diode's, unless the definition's pins are numbered otherwise. Those pads keep the
+        // package's shared name: no AK suffix, whether the pinout is assumed or given.
+        bool capacitorPads = false;
+        if (_profile.Footprint.AnodeCathodeCapacitorPads && family.IsPolarisedCapacitor(package))
+        {
+            var numbers = (definition.Pins ?? []).Select(p => p.Number.Trim()).ToHashSet(StringComparer.Ordinal);
+            if (package.Pinout is not { Count: > 0 } && (numbers.Count == 0 || numbers.SetEquals(["A", "K"])))
+            {
+                package.Pinout = new Dictionary<string, string>(StringComparer.Ordinal) { ["1"] = "A", ["2"] = "K" };
+            }
+            else if (package.Pinout is not { Count: > 0 })
+            {
+                issues.Info("pins", $"The pads stay numbered to match the pins ({string.Join(", ", numbers.Order(NaturalComparer.Instance))}): number the pins A and K to name a polarised capacitor's pads A and K.");
+            }
+
+            capacitorPads = package.Pinout is { Count: 2 } given && given.GetValueOrDefault("1")?.Trim() == "A" && given.GetValueOrDefault("2")?.Trim() == "K";
+        }
+
+        string? baseName = Names.FootprintBase(definition, family, _profile.Naming, withPinout: !capacitorPads);
         if (string.IsNullOrWhiteSpace(baseName))
         {
             issues.Error("package.name", "The footprint needs a name: give package.name (the manufacturer's package name) or package.footprintName.");

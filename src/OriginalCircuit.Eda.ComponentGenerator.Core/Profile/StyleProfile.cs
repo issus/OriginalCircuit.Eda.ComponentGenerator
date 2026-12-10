@@ -86,6 +86,13 @@ public sealed class FootprintStyle
     public double MinPadSpacing { get; set; } = 0.20;
 
     /// <summary>
+    /// Whether a polarised capacitor's pads are named A (pin 1, positive) and K (pin 2, negative), as
+    /// a diode's, when the definition gives no pinout and its pins, if any, are A and K. The
+    /// footprint keeps the package's shared name, without an AK suffix.
+    /// </summary>
+    public bool AnodeCathodeCapacitorPads { get; set; } = true;
+
+    /// <summary>
     /// The courtyard excess for area arrays (BGA) at each density level [least, nominal, most]. IPC-7351
     /// (2005) gives none for area arrays; these are the other tables' values, and v2's BGA footprints
     /// use 0.25 (nominal).

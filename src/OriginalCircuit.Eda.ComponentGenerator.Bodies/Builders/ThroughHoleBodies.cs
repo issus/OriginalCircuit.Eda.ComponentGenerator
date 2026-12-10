@@ -168,13 +168,15 @@ public static class ThroughHoleBodies
             // The body: a cylinder along X, its underside A1 above the board.
             Frame AlongX(double x) => new(new Vec3(x, 0, axis), Vec3.UnitY, Vec3.UnitZ, Vec3.UnitX);
             var part = new Part(name);
+            // The band marks a diode's cathode (pin 1) or a polarised capacitor's negative lead (pin 2).
             double band = g.Polarised ? Math.Round(BandShare * length, 3) : 0;
+            bool atPin2 = AxialFamily.PositiveFirst(package);
             if (band > 0)
             {
-                part = part.Add("band", Primitives.Cylinder(radius, band, AlongX(-length / 2), "band"), ctx.Palette.Band);
+                part = part.Add("band", Primitives.Cylinder(radius, band, AlongX(atPin2 ? (length / 2) - band : -length / 2), "band"), ctx.Palette.Band);
             }
 
-            part = part.Add("body", Primitives.Cylinder(radius, length - band, AlongX((-length / 2) + band), "body"), ctx.Palette.Epoxy);
+            part = part.Add("body", Primitives.Cylinder(radius, length - band, AlongX((-length / 2) + (atPin2 ? 0 : band)), "body"), ctx.Palette.Epoxy);
 
             // The right lead: from inside the body along the axis, a bend of one lead diameter, then
             // straight down through the hole; the left lead is the same turned half a turn.

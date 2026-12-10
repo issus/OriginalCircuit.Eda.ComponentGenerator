@@ -410,6 +410,17 @@ pads (each lead position, and each exposed pad's or tab's number).
   (`AOS SOT-23-3 PO-00001.step`), and every pinout of the package shares it.
 - **`footprintName`.** If you give one, it replaces the whole base name, pinout included.
 
+**Polarised capacitors** have A (pin 1, positive) and K (pin 2, negative) pads without being
+given a pinout, as diodes do. This covers `moulded-capacitor`, `aluminium-electrolytic`, a
+polarised `radial` part and an `axial` part with `params.polarity: "positive-first"`. Their
+footprints keep the package's shared name, without an `AK` suffix, whether the pinout is assumed
+or given as `{ "1": "A", "2": "K" }`. If the definition's pins are numbered 1 and 2, the pads
+stay numbered to match them, with a note saying so. A profile can turn this off with
+`footprint.anodeCathodeCapacitorPads: false`.
+[`examples/kemet-t491-case-b.json`](../examples/kemet-t491-case-b.json) and
+[`examples/wurth-wcap-atg5-860020672005.json`](../examples/wurth-wcap-atg5-860020672005.json)
+both come out this way.
+
 ### Externally modelled bodies
 
 Where a family's template body is too plain (the `custom` family's box, for example) or there is
@@ -644,7 +655,8 @@ on the profile's through-hole rule.
     complete header.
 - **`radial`.** Cylinders standing on the board, such as electrolytic and film capacitors.
   - The two leads lie along X, `e` apart, with pin 1 on the left.
-  - `params.polarised` marks pin 1, which is the positive lead.
+  - `params.polarised` marks pin 1, which is the positive lead. Its pads are named A and K (see
+    [Pads named by letters](#pads-named-by-letters)).
   - The silkscreen and assembly outlines are circles.
   - [`examples/wurth-wcap-atg5-860020672005.json`](../examples/wurth-wcap-atg5-860020672005.json)
     shows a complete radial part.
@@ -652,6 +664,9 @@ on the profile's through-hole rule.
   - The leads are bent down into holes `e` apart, so `e` must be at least `L + 2b`.
   - `params.polarised` marks pin 1, which is the cathode. The 3D model gets a band at that end,
     and the silkscreen a bold bar across it.
+  - `params.polarity: "positive-first"` makes the part a polarised capacitor instead. Pin 1 is
+    then the positive lead and its pads are named A and K, with the 3D model's band at the
+    negative end.
   - [`examples/vishay-1n4007-do-41.json`](../examples/vishay-1n4007-do-41.json) shows a complete
     axial part.
 - **`to-220`.** TO-220 and TO-247 power packages standing on their lead shoulders. The

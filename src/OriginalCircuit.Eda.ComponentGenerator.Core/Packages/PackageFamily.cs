@@ -102,6 +102,13 @@ public abstract class PackageFamily
     public virtual Dictionary<string, string>? DefaultPinout(PackageDefinition package) => null;
 
     /// <summary>
+    /// Whether the package is a polarised capacitor, pin 1 its positive terminal (IPC-7351's zero
+    /// orientation), whose pads the house style may name A and K, as a diode's.
+    /// </summary>
+    /// <param name="package">The package.</param>
+    public virtual bool IsPolarisedCapacitor(PackageDefinition package) => false;
+
+    /// <summary>
     /// Reads the package and builds its geometry. Problems are reported to the reader's issue
     /// list; the result is null when an error makes the geometry impossible.
     /// </summary>

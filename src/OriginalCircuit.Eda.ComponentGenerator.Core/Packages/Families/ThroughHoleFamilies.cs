@@ -192,6 +192,10 @@ internal static class LeadedReading
 {
     public static ParameterSpec Polarised { get; } = new("polarised", ParameterType.Boolean, "Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false");
 
+    /// <summary>Whether a boolean parameter is true (read after validation).</summary>
+    public static bool Flag(PackageDefinition package, string name) =>
+        package.Params is not null && package.Params.TryGetValue(name, out System.Text.Json.JsonElement e) && e.ValueKind == System.Text.Json.JsonValueKind.True;
+
     /// <summary>Pin 1 on the left and pin 2 on the right, <paramref name="spacing"/> apart.</summary>
     public static IReadOnlyList<PointTerminal> Pair(double spacing) =>
     [
@@ -222,6 +226,9 @@ public sealed class RadialFamily : PackageFamily
 {
     /// <inheritdoc/>
     public override string Id => "radial";
+
+    /// <summary>A polarised radial part is an electrolytic capacitor, pin 1 its positive lead.</summary>
+    public override bool IsPolarisedCapacitor(PackageDefinition package) => LeadedReading.Flag(package, "polarised");
 
     /// <inheritdoc/>
     public override string Title => "Radial leaded (through-hole)";
@@ -301,7 +308,19 @@ public sealed class RadialFamily : PackageFamily
 public sealed class AxialFamily : PackageFamily
 {
     /// <inheritdoc/>
+    private static readonly string[] s_polarities = ["cathode-first", "positive-first"];
+
     public override string Id => "axial";
+
+    /// <summary>An axial part is a polarised capacitor when its polarity says pin 1 is the positive lead.</summary>
+    public override bool IsPolarisedCapacitor(PackageDefinition package) => PositiveFirst(package);
+
+    /// <summary>Whether pin 1 is the positive lead of a polarised capacitor (polarity positive-first), its band at pin 2.</summary>
+    public static bool PositiveFirst(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Params is not null && package.Params.TryGetValue("polarity", out System.Text.Json.JsonElement e) && e.ValueKind == System.Text.Json.JsonValueKind.String && e.GetString() == "positive-first";
+    }
 
     /// <inheritdoc/>
     public override string Title => "Axial leaded (through-hole)";
@@ -333,14 +352,18 @@ public sealed class AxialFamily : PackageFamily
     ];
 
     /// <inheritdoc/>
-    public override IReadOnlyList<ParameterSpec> Parameters { get; } = [LeadedReading.Polarised];
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        LeadedReading.Polarised,
+        new("polarity", ParameterType.String, "What pin 1 is on a polarised part: cathode-first (the default: a diode, pin 1 its banded cathode) or positive-first (a polarised capacitor, pin 1 its positive lead, the band at the negative end; implies polarised)", Allowed: s_polarities),
+    ];
 
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension l = reader.Positive("L"), d = reader.Positive("D"), e = reader.Positive("e"), b = reader.Positive("b");
         Dimension? a1 = reader.OptionalDim("A1"), l1 = reader.OptionalDim("L1");
-        bool polarised = reader.Bool("polarised");
+        bool polarised = reader.Bool("polarised") || reader.String("polarity", "cathode-first") == "positive-first";
         LeadedReading.Positive(reader, ("L1", l1));
         if (a1 is { } s && s.Min < 0)
         {

@@ -88,6 +88,9 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
     public override string Id => "aluminium-electrolytic";
 
     /// <inheritdoc/>
+    public override bool IsPolarisedCapacitor(PackageDefinition package) => true;
+
+    /// <inheritdoc/>
     public override string Title => "Aluminium electrolytic capacitor (V-chip)";
 
     /// <inheritdoc/>
