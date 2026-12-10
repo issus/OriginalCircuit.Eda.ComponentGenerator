@@ -479,6 +479,10 @@ public sealed class ManufacturerLandPattern
     [Description("Explicit pads (replacing uniform pads of the same number).")]
     public List<ManufacturerPad>? Pads { get; set; }
 
+    /// <summary>The paste on exposed pads that give no stencil: one opening over the pad (default), or the profile's windowpane array, as the IPC patterns have.</summary>
+    [Description("The paste on exposed pads that give no stencil: \"pad\", one opening over the pad (default), or \"profile\", the profile's windowpane array, as the IPC patterns have. A pad with its own paste setting, mask-defined opening or pasteApertures keeps them.")]
+    public ExposedPadPasteMode? ExposedPadPaste { get; set; }
+
     /// <summary>Separate paste apertures (for exposed pads drawn with a windowpane stencil).</summary>
     [Description("Separate paste apertures (for exposed pads drawn with a windowpane stencil).")]
     public List<PasteApertureDefinition>? PasteApertures { get; set; }
@@ -506,6 +510,19 @@ public sealed class ManufacturerLandPattern
     /// <summary>A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.</summary>
     [Description("A rotation (degrees counter-clockwise) that brings the drawing into IPC zero orientation, if it was drawn turned.")]
     public double? Rotation { get; set; }
+}
+
+/// <summary>How a manufacturer land pattern pastes an exposed pad that gives no stencil.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ExposedPadPasteMode>))]
+public enum ExposedPadPasteMode
+{
+    /// <summary>One opening over the whole pad.</summary>
+    [JsonStringEnumMemberName("pad")]
+    Pad,
+
+    /// <summary>The profile's windowpane array (as the IPC patterns).</summary>
+    [JsonStringEnumMemberName("profile")]
+    Profile,
 }
 
 /// <summary>A pad shape name.</summary>

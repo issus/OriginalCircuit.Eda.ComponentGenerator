@@ -3765,6 +3765,14 @@
                 "additionalProperties": false
               }
             },
+            "exposedPadPaste": {
+              "description": "The paste on exposed pads that give no stencil: \"pad\", one opening over the pad (default), or \"profile\", the profile's windowpane array, as the IPC patterns have. A pad with its own paste setting, mask-defined opening or pasteApertures keeps them.",
+              "enum": [
+                "pad",
+                "profile",
+                null
+              ]
+            },
             "pasteApertures": {
               "description": "Separate paste apertures (for exposed pads drawn with a windowpane stencil).",
               "type": [

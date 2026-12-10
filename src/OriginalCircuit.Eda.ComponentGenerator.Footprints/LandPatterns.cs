@@ -575,10 +575,22 @@ public static class LandPatterns
         }
 
         double w = Snap.Down(r.Width, 0.01), h = Snap.Down(r.Height, 0.01);
+        IReadOnlyList<FootprintGraphic> apertures = Windowpane(Rect2.Centred(r.Centre, w, h), style);
+        Pad pad = StyledPad(ep.Designator, r.Centre, w, h, style, PadShape.Rectangle) with { Role = PadRole.ExposedPad, PasteEnabled = apertures.Count == 0 };
+        return (pad, apertures);
+    }
+
+    /// <summary>
+    /// The profile's windowpane stencil for an exposed pad: none (the pad's own opening) when the pad
+    /// is no larger than the largest aperture each way; else a grid of apertures, as few as keep
+    /// each cell within that size, each covering the profile's share of its cell.
+    /// </summary>
+    public static IReadOnlyList<FootprintGraphic> Windowpane(Rect2 r, FootprintStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(style);
+        double w = r.Width, h = r.Height;
         var apertures = new List<FootprintGraphic>();
-        bool split = w > style.ExposedPadPasteMaxAperture || h > style.ExposedPadPasteMaxAperture;
-        Pad pad = StyledPad(ep.Designator, r.Centre, w, h, style, PadShape.Rectangle) with { Role = PadRole.ExposedPad, PasteEnabled = !split };
-        if (split)
+        if (w > style.ExposedPadPasteMaxAperture || h > style.ExposedPadPasteMaxAperture)
         {
             int nx = (int)Math.Ceiling(w / style.ExposedPadPasteMaxAperture);
             int ny = (int)Math.Ceiling(h / style.ExposedPadPasteMaxAperture);
@@ -596,7 +608,7 @@ public static class LandPatterns
             }
         }
 
-        return (pad, apertures);
+        return apertures;
     }
 
     /// <summary>
@@ -701,6 +713,16 @@ public static class LandPatterns
             {
                 (pad, IReadOnlyList<FootprintGraphic> openings) = MaskDefined(pad, mw, mh, mp.Paste ?? true, mp.PasteExpansion ?? 0);
                 paste.AddRange(openings);
+            }
+            else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.Shape is PadShape.Rectangle or PadShape.RoundedRectangle && pad.Rotation == 0 && (mfr.PasteApertures?.Count ?? 0) == 0)
+            {
+                // The profile's windowpane stencil, as the IPC patterns give an exposed pad.
+                IReadOnlyList<FootprintGraphic> windows = Windowpane(Rect2.Centred(pad.Centre, pad.Width, pad.Height), style);
+                if (windows.Count > 0)
+                {
+                    pad = pad with { PasteEnabled = false };
+                    paste.AddRange(windows);
+                }
             }
             int existing = pads.FindIndex(x => x.Designator == mp.Number);
             if (existing >= 0 && uniform)

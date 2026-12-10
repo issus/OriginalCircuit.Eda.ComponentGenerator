@@ -1,0 +1,53 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Footprints;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Footprints;
+
+/// <summary>
+/// A manufacturer pattern's exposed pad with no stencil of its own: one opening over the pad by
+/// default, or with exposedPadPaste "profile" the profile's windowpane array, as the IPC patterns
+/// have (TI LMX2571, WQFN-36: a 4.6 mm pad).
+/// </summary>
+public class ManufacturerPasteTests
+{
+    private static PackageGeometry Wqfn36() => PackageFamilyTests.Describe(PackageFamilyTests.Package("qfn", new()
+    {
+        ["D"] = Dimension.Tolerance(6.0, 0.1), ["E"] = Dimension.Tolerance(6.0, 0.1), ["A"] = Dimension.Range(0.7, 0.8),
+        ["e"] = 0.5, ["b"] = Dimension.Range(0.18, 0.3), ["L"] = Dimension.Range(0.3, 0.5),
+        ["D2"] = Dimension.Tolerance(4.6, 0.1), ["E2"] = Dimension.Tolerance(4.6, 0.1),
+    }, """{ "nd": 9, "ne": 9 }"""));
+
+    private static ManufacturerLandPattern Pattern(ExposedPadPasteMode? mode) => new()
+    {
+        PadLength = 0.8, PadWidth = 0.28, RowSpacing = 5.9, ExposedPadPaste = mode,
+        Pads = [new ManufacturerPad { Number = "37", Width = 4.6, Height = 4.6, ExposedPad = true }],
+    };
+
+    [Fact]
+    public void The_profile_s_windowpane_replaces_the_pad_s_own_opening()
+    {
+        var issues = new IssueList();
+        var style = new FootprintStyle();
+        LandPattern plain = LandPatterns.FromManufacturer(Wqfn36(), Pattern(null), style, issues);
+        LandPattern windows = LandPatterns.FromManufacturer(Wqfn36(), Pattern(ExposedPadPasteMode.Profile), style, issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+
+        Assert.True(plain.Pads.Single(p => p.Designator == "37").PasteEnabled);
+        Assert.Empty(plain.Openings);
+
+        Pad ep = windows.Pads.Single(p => p.Designator == "37");
+        Assert.False(ep.PasteEnabled);
+        var apertures = windows.Openings.OfType<FootprintPolygon>().ToList();
+        Assert.Equal(16, apertures.Count); // 4.6 mm in cells of at most 1.2 mm: 4 x 4
+        double area = apertures.Sum(a => Math.Abs(Polygon2.SignedArea(a.Points)));
+        // The profile's coverage, a little under for the apertures snapped down to 0.01 mm.
+        Assert.InRange(area, 0.97 * style.ExposedPadPasteCoverage * 4.6 * 4.6, style.ExposedPadPasteCoverage * 4.6 * 4.6);
+        Assert.All(windows.Pads.Where(p => p.Designator != "37"), p => Assert.True(p.PasteEnabled));
+    }
+}

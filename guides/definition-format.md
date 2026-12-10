@@ -833,7 +833,10 @@ replace uniform pads of the same number, or describe the whole pattern: give eac
 `number`, centre (`x`, `y`), `width` and `height`, and optionally `shape`, `exposedPad`,
 `paste`, `pasteExpansion` and `maskExpansion`. `pasteApertures` draws a windowpane stencil for an
 exposed pad, each aperture a rectangle (`x`, `y`, `width`, `height`); `cornerRatio` rounds its
-corners, as on a pad (the radius as a fraction of the shorter side, up to 0.5 for round ends). [`examples/ti-vson-10-drc0010k.json`](../examples/ti-vson-10-drc0010k.json) and
+corners, as on a pad (the radius as a fraction of the shorter side, up to 0.5 for round ends). Without
+`pasteApertures`, an exposed pad gets one paste opening over the whole pad. Set `exposedPadPaste:
+"profile"` to give it the profile's windowpane array instead, as the IPC patterns have. A pad with
+its own `paste`, `pasteExpansion` or mask-defined opening keeps those. [`examples/ti-vson-10-drc0010k.json`](../examples/ti-vson-10-drc0010k.json) and
 [`examples/diodes-sot-89.json`](../examples/diodes-sot-89.json) show both.
 
 Some thermal lands are solder-mask-defined: the copper is larger than the mask opening over it.
