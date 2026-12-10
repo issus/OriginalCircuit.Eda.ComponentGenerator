@@ -1,0 +1,86 @@
+PcbLib components=3 models=1
+mechanical 1 name="Top 3D Body" enabled=True kind=3DBodyTop
+mechanical 2 name="Bottom 3D Body" enabled=True kind=3DBodyBottom
+mechanical 3 name="Top Component Center" enabled=True kind=ComponentCenterTop
+mechanical 4 name="Bottom Component Center" enabled=True kind=ComponentCenterBottom
+mechanical 5 name="Top Component Outline" enabled=True kind=ComponentOutlineTop
+mechanical 6 name="Bottom Component Outline" enabled=True kind=ComponentOutlineBottom
+mechanical 7 name="Top Designator" enabled=True kind=DesignatorTop
+mechanical 8 name="Bottom Designator" enabled=True kind=DesignatorBottom
+mechanical 13 name="Top Assembly" enabled=True kind=AssemblyTop
+mechanical 14 name="Bottom Assembly" enabled=True kind=AssemblyBottom
+mechanical 15 name="Top Courtyard" enabled=True kind=CourtyardTop
+mechanical 16 name="Bottom Courtyard" enabled=True kind=CourtyardBottom
+pair 1/2
+pair 3/4
+pair 5/6
+pair 7/8
+pair 13/14
+pair 15/16
+model Checksum=645859165 Id={C91FB17F-DDFB-578C-ABB1-75629C47B083} IsEmbedded=True ModelSource=Undefined Name="INDWW 0402_1005 - 0.6MM.step" stepBytes=189384
+
+component ComponentType=Standard Description="Wire-wound chip inductor (chip coil), 1 x 0.6 x 0.6 mm, IPC-7351 least density (L)" Enabled=True Height=0.6 JumpersVisible=True Name="INDWW 0402_1005 - 0.6MM-L"
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-0.375,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(0.4,0.65) SizeMiddle=(0.4,0.65) SizeTop=(0.4,0.65) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(0.375,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(0.4,0.65) SizeMiddle=(0.4,0.65) SizeTop=(0.4,0.65) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(0.5,0.6) IsFreePrimitive=True Layer=33 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0.6) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(0.5,-0.6) IsFreePrimitive=True Layer=33 LengthMils=39.37 NetIndex=65535 Start=(-0.5,-0.6) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(0.5,-0.3) IsFreePrimitive=True Layer=69 LengthMils=39.37 NetIndex=65535 Start=(-0.5,-0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(0.5,0.3) IsFreePrimitive=True Layer=69 LengthMils=23.622 NetIndex=65535 Start=(0.5,-0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.5,0.3) IsFreePrimitive=True Layer=69 LengthMils=39.37 NetIndex=65535 Start=(0.5,0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.5,-0.3) IsFreePrimitive=True Layer=69 LengthMils=23.622 NetIndex=65535 Start=(-0.5,0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(0.7,-0.45) IsFreePrimitive=True Layer=71 LengthMils=55.1182 NetIndex=65535 Start=(-0.7,-0.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.7,0.45) IsFreePrimitive=True Layer=71 LengthMils=35.433 NetIndex=65535 Start=(0.7,-0.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.7,0.45) IsFreePrimitive=True Layer=71 LengthMils=55.1182 NetIndex=65535 Start=(0.7,0.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.7,-0.45) IsFreePrimitive=True Layer=71 LengthMils=35.433 NetIndex=65535 Start=(-0.7,0.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,-0.3) IsFreePrimitive=True Layer=61 LengthMils=39.37 NetIndex=65535 Start=(-0.5,-0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0.3) IsFreePrimitive=True Layer=61 LengthMils=23.622 NetIndex=65535 Start=(0.5,-0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.5,0.3) IsFreePrimitive=True Layer=61 LengthMils=39.37 NetIndex=65535 Start=(0.5,0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.5,-0.3) IsFreePrimitive=True Layer=61 LengthMils=23.622 NetIndex=65535 Start=(-0.5,0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.15,0) IsFreePrimitive=True Layer=59 LengthMils=11.811 NetIndex=65535 Start=(-0.15,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.15) IsFreePrimitive=True Layer=59 LengthMils=11.811 NetIndex=65535 Start=(0,-0.15) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=0.3 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-0.36,-0.15) NetIndex=65535 StrokeFont=Default StrokeWidth=0.05 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=645859165 ModelEmbed=True ModelId={C91FB17F-DDFB-578C-ABB1-75629C47B083} ModelName="INDWW 0402_1005 - 0.6MM.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=0.6 SubPolyIndex=-1 outline=[(-0.5,-0.3) (0.5,-0.3) (0.5,0.3) (-0.5,0.3)]
+
+component ComponentType=Standard Description="Wire-wound chip inductor (chip coil), 1 x 0.6 x 0.6 mm, IPC-7351 nominal density (N)" Enabled=True Height=0.6 JumpersVisible=True Name="INDWW 0402_1005 - 0.6MM-N"
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-0.425,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(0.5,0.65) SizeMiddle=(0.5,0.65) SizeTop=(0.5,0.65) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(0.425,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(0.5,0.65) SizeMiddle=(0.5,0.65) SizeTop=(0.5,0.65) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(0.5,0.6) IsFreePrimitive=True Layer=33 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0.6) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(0.5,-0.6) IsFreePrimitive=True Layer=33 LengthMils=39.37 NetIndex=65535 Start=(-0.5,-0.6) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(0.5,-0.3) IsFreePrimitive=True Layer=69 LengthMils=39.37 NetIndex=65535 Start=(-0.5,-0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(0.5,0.3) IsFreePrimitive=True Layer=69 LengthMils=23.622 NetIndex=65535 Start=(0.5,-0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.5,0.3) IsFreePrimitive=True Layer=69 LengthMils=39.37 NetIndex=65535 Start=(0.5,0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.5,-0.3) IsFreePrimitive=True Layer=69 LengthMils=23.622 NetIndex=65535 Start=(-0.5,0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(0.85,-0.5) IsFreePrimitive=True Layer=71 LengthMils=66.9292 NetIndex=65535 Start=(-0.85,-0.5) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.85,0.5) IsFreePrimitive=True Layer=71 LengthMils=39.37 NetIndex=65535 Start=(0.85,-0.5) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.85,0.5) IsFreePrimitive=True Layer=71 LengthMils=66.9292 NetIndex=65535 Start=(0.85,0.5) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.85,-0.5) IsFreePrimitive=True Layer=71 LengthMils=39.37 NetIndex=65535 Start=(-0.85,0.5) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,-0.3) IsFreePrimitive=True Layer=61 LengthMils=39.37 NetIndex=65535 Start=(-0.5,-0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0.3) IsFreePrimitive=True Layer=61 LengthMils=23.622 NetIndex=65535 Start=(0.5,-0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.5,0.3) IsFreePrimitive=True Layer=61 LengthMils=39.37 NetIndex=65535 Start=(0.5,0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.5,-0.3) IsFreePrimitive=True Layer=61 LengthMils=23.622 NetIndex=65535 Start=(-0.5,0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.15,0) IsFreePrimitive=True Layer=59 LengthMils=11.811 NetIndex=65535 Start=(-0.15,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.15) IsFreePrimitive=True Layer=59 LengthMils=11.811 NetIndex=65535 Start=(0,-0.15) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=0.3 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-0.36,-0.15) NetIndex=65535 StrokeFont=Default StrokeWidth=0.05 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=645859165 ModelEmbed=True ModelId={C91FB17F-DDFB-578C-ABB1-75629C47B083} ModelName="INDWW 0402_1005 - 0.6MM.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=0.6 SubPolyIndex=-1 outline=[(-0.5,-0.3) (0.5,-0.3) (0.5,0.3) (-0.5,0.3)]
+
+component ComponentType=Standard Description="Wire-wound chip inductor (chip coil), 1 x 0.6 x 0.6 mm, IPC-7351 most density (M)" Enabled=True Height=0.6 JumpersVisible=True Name="INDWW 0402_1005 - 0.6MM-M"
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-0.475,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(0.6,0.75) SizeMiddle=(0.6,0.75) SizeTop=(0.6,0.75) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(0.475,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(0.6,0.75) SizeMiddle=(0.6,0.75) SizeTop=(0.6,0.75) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(0.5,0.65) IsFreePrimitive=True Layer=33 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0.65) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(0.5,-0.65) IsFreePrimitive=True Layer=33 LengthMils=39.37 NetIndex=65535 Start=(-0.5,-0.65) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(0.5,-0.3) IsFreePrimitive=True Layer=69 LengthMils=39.37 NetIndex=65535 Start=(-0.5,-0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(0.5,0.3) IsFreePrimitive=True Layer=69 LengthMils=23.622 NetIndex=65535 Start=(0.5,-0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.5,0.3) IsFreePrimitive=True Layer=69 LengthMils=39.37 NetIndex=65535 Start=(0.5,0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-0.5,-0.3) IsFreePrimitive=True Layer=69 LengthMils=23.622 NetIndex=65535 Start=(-0.5,0.3) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(1,-0.6) IsFreePrimitive=True Layer=71 LengthMils=78.7402 NetIndex=65535 Start=(-1,-0.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(1,0.6) IsFreePrimitive=True Layer=71 LengthMils=47.244 NetIndex=65535 Start=(1,-0.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1,0.6) IsFreePrimitive=True Layer=71 LengthMils=78.7402 NetIndex=65535 Start=(1,0.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-1,-0.6) IsFreePrimitive=True Layer=71 LengthMils=47.244 NetIndex=65535 Start=(-1,0.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,-0.3) IsFreePrimitive=True Layer=61 LengthMils=39.37 NetIndex=65535 Start=(-0.5,-0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0.3) IsFreePrimitive=True Layer=61 LengthMils=23.622 NetIndex=65535 Start=(0.5,-0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.5,0.3) IsFreePrimitive=True Layer=61 LengthMils=39.37 NetIndex=65535 Start=(0.5,0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-0.5,-0.3) IsFreePrimitive=True Layer=61 LengthMils=23.622 NetIndex=65535 Start=(-0.5,0.3) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.15,0) IsFreePrimitive=True Layer=59 LengthMils=11.811 NetIndex=65535 Start=(-0.15,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.15) IsFreePrimitive=True Layer=59 LengthMils=11.811 NetIndex=65535 Start=(0,-0.15) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=0.3 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-0.36,-0.15) NetIndex=65535 StrokeFont=Default StrokeWidth=0.05 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=645859165 ModelEmbed=True ModelId={C91FB17F-DDFB-578C-ABB1-75629C47B083} ModelName="INDWW 0402_1005 - 0.6MM.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=0.6 SubPolyIndex=-1 outline=[(-0.5,-0.3) (0.5,-0.3) (0.5,0.3) (-0.5,0.3)]

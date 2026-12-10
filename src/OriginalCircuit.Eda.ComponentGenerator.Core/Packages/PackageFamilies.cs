@@ -10,6 +10,7 @@ public static class PackageFamilies
         new ChipFamily(ChipComponentKind.Resistor),
         new ChipFamily(ChipComponentKind.Capacitor),
         new ChipFamily(ChipComponentKind.Inductor),
+        new ChipCoilFamily(),
         new DualRowFamily(DualRowKind.Soic),
         new DualRowFamily(DualRowKind.Sop),
         new DualRowFamily(DualRowKind.Sot23),

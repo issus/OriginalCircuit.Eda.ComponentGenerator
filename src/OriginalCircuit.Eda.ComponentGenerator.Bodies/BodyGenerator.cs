@@ -142,6 +142,7 @@ public static class BodyGenerator
     private static Func<PackageDefinition, string, Palette, PackageTemplate>? TemplateFor(string family) => family switch
     {
         "chip-resistor" or "chip-capacitor" or "chip-inductor" => ChipBodies.Build,
+        "chip-coil" => ChipBodies.Coil,
         "soic" => LeadedBodies.Soic,
         "sop" => LeadedBodies.Sop,
         "sot-23" => LeadedBodies.Sot23,

@@ -13,6 +13,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`chip-resistor`](#chip-resistor) | Chip resistor |
 | [`chip-capacitor`](#chip-capacitor) | Chip capacitor (MLCC) |
 | [`chip-inductor`](#chip-inductor) | Chip inductor / ferrite bead |
+| [`chip-coil`](#chip-coil) | Wire-wound chip inductor (chip coil) |
 | [`soic`](#soic) | SOIC |
 | [`sop`](#sop) | SOP / SSOP / TSSOP / MSOP / TSOP-II |
 | [`sot-23`](#sot-23) | SOT-23 / SC-70 / SC-88 |
@@ -84,6 +85,29 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `W` | yes | Width, across the terminal axis |
 | `H` | yes | Height above the board (T on some datasheets) |
 | `T` | yes | Termination length from each end, on the underside (a, l1 or L2 on some datasheets) |
+
+### chip-coil
+
+Wire-wound chip inductor (chip coil). Wire-wound chip inductor: a ceramic former with a flange on each terminal and the winding round the barrel between them (Murata LQW and JELF, Coilcraft CS). Drawn with the terminals at the left and right ends, pin 1 on the left. L, W, H the part, T the terminal length from each end; W1 the width over the winding when it stands out beyond the flanges.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Length over the terminals, along the terminal axis |
+| `W` | yes | Width of the former and terminals, across the terminal axis |
+| `H` | yes | Height above the board (T on Murata drawings) |
+| `T` | yes | Terminal length from each end, on the underside (e on Murata drawings) |
+| `W1` | no | Width over the winding, when it stands out beyond the flanges (W* on Murata drawings; default W) |
+| `c` | no | Terminal thickness under the flange, for the 3D body (default 0.2 × H) |
+| `d` | no | Wire diameter, for the 3D body (default 0.1 × W) |
+| `F` | no | Flange length along the terminal axis, for the 3D body (default T) |
+| `Hc` | no | Thickness of the resin coat across the top, for the 3D body (default 0.25 × H; 0 for none: the flanges stand to the full height) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `terminations` | string | no | Which IPC-7351 lands: wraparound (the default: Tables 3-5 and 3-6, chip lands, for terminations that run up the flange ends) or bottom-only (Table 3-8, for terminations under the flanges only) One of: `wraparound`, `bottom-only`. |
+| `turns` | integer | no | The number of turns drawn on the 3D body (default as many as fit) |
 
 ### soic
 

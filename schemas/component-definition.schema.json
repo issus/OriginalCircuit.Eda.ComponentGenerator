@@ -86,6 +86,7 @@
             "chip-resistor",
             "chip-capacitor",
             "chip-inductor",
+            "chip-coil",
             "soic",
             "sop",
             "sot-23",
@@ -537,6 +538,87 @@
               },
               "params": {
                 "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "chip-coil"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Wire-wound chip inductor: a ceramic former with a flange on each terminal and the winding round the barrel between them (Murata LQW and JELF, Coilcraft CS). Drawn with the terminals at the left and right ends, pin 1 on the left. L, W, H the part, T the terminal length from each end; W1 the width over the winding when it stands out beyond the flanges.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Length over the terminals, along the terminal axis"
+                  },
+                  "W": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width of the former and terminals, across the terminal axis"
+                  },
+                  "H": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height above the board (T on Murata drawings)"
+                  },
+                  "T": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Terminal length from each end, on the underside (e on Murata drawings)"
+                  },
+                  "W1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width over the winding, when it stands out beyond the flanges (W* on Murata drawings; default W)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Terminal thickness under the flange, for the 3D body (default 0.2 × H)"
+                  },
+                  "d": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Wire diameter, for the 3D body (default 0.1 × W)"
+                  },
+                  "F": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Flange length along the terminal axis, for the 3D body (default T)"
+                  },
+                  "Hc": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Thickness of the resin coat across the top, for the 3D body (default 0.25 × H; 0 for none: the flanges stand to the full height)"
+                  }
+                },
+                "required": [
+                  "L",
+                  "W",
+                  "H",
+                  "T"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "terminations": {
+                    "type": "string",
+                    "description": "Which IPC-7351 lands: wraparound (the default: Tables 3-5 and 3-6, chip lands, for terminations that run up the flange ends) or bottom-only (Table 3-8, for terminations under the flanges only)",
+                    "enum": [
+                      "wraparound",
+                      "bottom-only"
+                    ]
+                  },
+                  "turns": {
+                    "type": "integer",
+                    "description": "The number of turns drawn on the 3D body (default as many as fit)"
+                  }
+                },
                 "additionalProperties": false
               }
             }

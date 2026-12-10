@@ -478,6 +478,27 @@ pin-1 dot on the lid.
 [`examples/abracon-abs07-32768khz.json`](../examples/abracon-abs07-32768khz.json) and
 [`examples/abracon-abm8g-25mhz.json`](../examples/abracon-abm8g-25mhz.json) show both.
 
+### Wire-wound chip inductors
+
+`chip-coil` covers wire-wound chip inductors (RF chip coils such as Murata LQW and JELF and
+Coilcraft CS). The part is a ceramic former with a flange standing on each terminal and the
+winding round the barrel between them, usually under a resin coat. Enter the dimension table
+as for a chip part:
+
+- `L`, `W` and `H` are the part, and `T` is the terminal length from each end (Murata's e).
+- `W1` is the width over the winding, where it stands out beyond the flanges (Murata's W*).
+  The silkscreen and courtyard follow it.
+- `c` (terminal thickness), `d` (wire diameter), `F` (flange length) and `Hc` (coat thickness,
+  0 for an open winding) shape the 3D model only, as does `params.turns`. Each one left out is
+  assumed from the part's size, and the report says so.
+
+IPC-7351 (2005) treats chip inductors as chip parts, so the lands come from Tables 3-5 and 3-6
+by default. Set `params.terminations: "bottom-only"` for Table 3-8's lands when the terminations
+stay under the flanges. A coil's default name, `INDWW 0402_1005 - 0.6MM`, is kept apart from a
+multilayer chip inductor's (`chip-inductor`, `IND …`). The 3D model's terminals stay under the
+flanges, and its wire ends aren't run out to them.
+[`examples/chip-coil-1005.json`](../examples/chip-coil-1005.json) shows a complete part.
+
 ### Ball grid arrays
 
 A `bga` package is a matrix of balls rather than rows of leads. Read the drawing from above,

@@ -22,4 +22,23 @@ internal static class ChipBodies
         Band = BodyGenerator.ToDim(package.Dims.TryGetValue("T1", out Dimension top) ? top : package.Dims["T"]),
         BandBottom = package.Dims.ContainsKey("T1") ? BodyGenerator.ToDim(package.Dims["T"]) : null,
     };
+
+    /// <summary>A wire-wound chip inductor: the STEP library's <see cref="WireWoundChipInductor"/> template.</summary>
+    public static PackageTemplate Coil(PackageDefinition package, string name, Palette palette) => new WireWoundChipInductor
+    {
+        Name = name,
+        L = BodyGenerator.ToDim(package.Dims["L"]),
+        W = BodyGenerator.ToDim(package.Dims["W"]),
+        H = BodyGenerator.ToDim(package.Dims["H"]),
+        TerminalLength = BodyGenerator.ToDim(package.Dims["T"]),
+        TerminalThickness = Opt(package, "c"),
+        WindingWidth = Opt(package, "W1"),
+        WireDiameter = Opt(package, "d"),
+        FlangeLength = Opt(package, "F"),
+        CoatThickness = Opt(package, "Hc"),
+        Turns = package.Params is not null && package.Params.TryGetValue("turns", out System.Text.Json.JsonElement turns) && turns.TryGetInt32(out int n) ? n : null,
+    };
+
+    private static Dim? Opt(PackageDefinition package, string key) =>
+        package.Dims.TryGetValue(key, out Dimension d) ? BodyGenerator.ToDim(d) : null;
 }

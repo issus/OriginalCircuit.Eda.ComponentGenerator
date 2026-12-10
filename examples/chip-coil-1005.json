@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "description": "Wire-wound chip inductor, 0402 (1005 metric), as the Murata JELF243A 1.5 to 23 nH drawing",
+    "category": "Inductor - Chip"
+  },
+  "package": {
+    "family": "chip-coil",
+    "dims": {
+      "L": { "min": 0.9, "nom": 1.0, "max": 1.1 },
+      "W": { "min": 0.4, "nom": 0.5, "max": 0.6 },
+      "H": { "min": 0.4, "nom": 0.5, "max": 0.6 },
+      "T": { "min": 0.1, "nom": 0.2, "max": 0.3 },
+      "W1": { "min": 0.5, "nom": 0.6, "max": 0.7 },
+      "c": { "min": 0.05, "nom": 0.1, "max": 0.15 },
+      "d": 0.05,
+      "F": 0.2,
+      "Hc": 0.12
+    },
+    "params": { "turns": 6 }
+  },
+  "orientation": { "pin1": "left" }
+}
