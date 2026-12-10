@@ -712,6 +712,11 @@ when the rule was used.
     plus `footprint.throughHoleAnnularRing` (0.35 mm) on each side. Both are rounded up to
     `footprint.throughHoleGrid` (0.05 mm). The pads are round and pin 1 is square. This is a
     house default, not IPC-7251. A 0.53 × 0.25 mm lead gets a 0.9 mm hole and a 1.6 mm pad.
+    Where round pads would come closer than `footprint.minPadSpacing` (0.2 mm) along the pitch,
+    they are narrowed along it into obrounds, the ring across it unchanged, so long as the ring
+    along it stays at least `footprint.throughHoleMinAnnularRing` (0.15 mm); otherwise the
+    footprint is an error. A φ4 radial at 1.5 mm pitch with 0.45 mm leads gets 0.75 mm holes and
+    1.3 × 1.45 mm pads. The report says when it narrows them.
   - [`examples/pdip-8-ms-001.json`](../examples/pdip-8-ms-001.json) shows a complete PDIP-8.
 - **`custom`.** Any other part: give the body outline (`D`, `E`, `A`, optional standoff `A1`)
   and the manufacturer's explicit pads.

@@ -104,24 +104,56 @@ public static class FootprintGenerator
     /// tail's diagonal at its maximum b and c plus the allowance, the pad the hole plus the annular
     /// ring on each side, both rounded up to the profile's grid; round pads, pin 1 square. Not
     /// IPC-7251, which the project has no copy of: a house default the profile sets. Pads too
-    /// large for the pitch are an error, as the pattern then needs the maker's or the profile's say.
+    /// large for the pitch along one axis are narrowed along it into obrounds while the ring along
+    /// it stays at least the profile's least; otherwise they are an error, as the pattern then
+    /// needs the maker's or the profile's say.
     /// </summary>
     private static (ManufacturerLandPattern Pattern, string Note) HouseThroughHole(PackageGeometry package, LeadSection lead, FootprintStyle style, IssueList issues)
     {
         double diagonal = lead.Round ? lead.Width.Max : Math.Sqrt((lead.Width.Max * lead.Width.Max) + (lead.Thickness.Max * lead.Thickness.Max));
         double drill = Snap.Up(diagonal + style.ThroughHoleAllowance, style.ThroughHoleGrid);
         double pad = Snap.Up(drill + (2 * style.ThroughHoleAnnularRing), style.ThroughHoleGrid);
-        double gap = package.Points.SelectMany((p, i) => package.Points.Skip(i + 1).Select(q => (p.Centre - q.Centre).Length)).DefaultIfEmpty(double.MaxValue).Min() - pad;
-        if (gap < style.MinPadSpacing - 1e-9)
+        double min = style.MinPadSpacing;
+        var pairs = package.Points.SelectMany((p, i) => package.Points.Skip(i + 1).Select(q => (X: Math.Abs(p.Centre.X - q.Centre.X), Y: Math.Abs(p.Centre.Y - q.Centre.Y)))).ToList();
+        double gap = pairs.Select(d => Math.Sqrt((d.X * d.X) + (d.Y * d.Y)) - pad).DefaultIfEmpty(double.MaxValue).Min();
+
+        // Round pads too close for the profile's spacing: where every crowded pair lies along one
+        // axis (a radial's or an axial's two leads), the pads are narrowed along it into obrounds
+        // just far enough, keeping the full ring across it and at least the profile's least ring
+        // along it. Bounding boxes judge the spacing then, which never overstates it.
+        double width = pad, height = pad;
+        string? narrowed = null;
+        var crowded = pairs.Where(d => Math.Sqrt((d.X * d.X) + (d.Y * d.Y)) - pad < min - 1e-9).ToList();
+        if (crowded.Count > 0 && (crowded.All(d => d.Y < 1e-6) || crowded.All(d => d.X < 1e-6)))
         {
-            issues.Error("landPatterns.manufacturer", FormattableString.Invariant($"The profile's through-hole rule gives {pad} mm pads, which leave {Snap.Clean(gap)} mm between neighbours (at least {style.MinPadSpacing}): give the manufacturer's land pattern (padWidth, drill)."));
+            bool alongX = crowded.All(d => d.Y < 1e-6);
+            double size = Snap.Down(crowded.Min(d => alongX ? d.X : d.Y) - min, style.ThroughHoleGrid);
+            double ring = (size - drill) / 2;
+            if (ring >= style.ThroughHoleMinAnnularRing - 1e-9)
+            {
+                (width, height) = alongX ? (size, pad) : (pad, size);
+                gap = pairs.Select(d => Math.Max(d.X - width, d.Y - height)).Min();
+                narrowed = FormattableString.Invariant($"narrowed along the pitch to {Snap.Clean(size)} mm ({Snap.Clean(ring)} mm ring along it) to keep {min} mm between them");
+            }
         }
 
-        var pattern = new ManufacturerLandPattern { PadWidth = pad, Drill = drill, Shape = PadShapeName.Circle, Pin1Shape = PadShapeName.Rect };
+        if (gap < min - 1e-9)
+        {
+            issues.Error("landPatterns.manufacturer", FormattableString.Invariant($"The profile's through-hole rule gives {pad} mm pads, which leave {Snap.Clean(gap)} mm between neighbours (at least {min}), and narrowing them would leave less than a {style.ThroughHoleMinAnnularRing} mm ring: give the manufacturer's land pattern (padWidth, drill)."));
+        }
+        else if (narrowed is not null)
+        {
+            issues.Info("landPatterns.manufacturer", FormattableString.Invariant($"The profile's through-hole rule's {pad} mm round pads would leave {Snap.Clean(pairs.Min(d => Math.Sqrt((d.X * d.X) + (d.Y * d.Y))) - pad)} mm between neighbours: they are {Snap.Clean(width)} x {Snap.Clean(height)} mm obrounds, {narrowed}."));
+        }
+
+        var pattern = new ManufacturerLandPattern { PadWidth = width, PadLength = height, Drill = drill, Shape = narrowed is null ? PadShapeName.Circle : PadShapeName.Obround, Pin1Shape = PadShapeName.Rect };
         string tails = lead.Round
             ? FormattableString.Invariant($"{Snap.Clean(lead.Width.Max)} mm round leads")
             : FormattableString.Invariant($"{Snap.Clean(lead.Width.Max)} x {Snap.Clean(lead.Thickness.Max)} mm lead tails ({Math.Round(diagonal, 2)} mm across)");
-        string note = FormattableString.Invariant($"House through-hole rule (profile; not IPC-7351, which covers surface mount only): {drill} mm holes from the {tails} plus {style.ThroughHoleAllowance} mm, {pad} mm round pads ({style.ThroughHoleAnnularRing} mm annular ring), pin 1 square; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).");
+        string pads = narrowed is null
+            ? FormattableString.Invariant($"{pad} mm round pads ({style.ThroughHoleAnnularRing} mm annular ring)")
+            : FormattableString.Invariant($"{Snap.Clean(width)} x {Snap.Clean(height)} mm obround pads ({style.ThroughHoleAnnularRing} mm annular ring across the pitch, {narrowed})");
+        string note = FormattableString.Invariant($"House through-hole rule (profile; not IPC-7351, which covers surface mount only): {drill} mm holes from the {tails} plus {style.ThroughHoleAllowance} mm, {pads}, pin 1 square; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).");
         return (pattern, note);
     }
 

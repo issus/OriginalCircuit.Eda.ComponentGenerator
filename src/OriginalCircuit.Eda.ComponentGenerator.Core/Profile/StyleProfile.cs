@@ -115,6 +115,13 @@ public sealed class FootprintStyle
     /// <summary>The house through-hole rule's annular ring: a pad is its hole plus this on each side, rounded up to <see cref="ThroughHoleGrid"/>.</summary>
     public double ThroughHoleAnnularRing { get; set; } = 0.35;
 
+    /// <summary>
+    /// The least annular ring the house through-hole rule leaves along the pitch where it narrows
+    /// round pads into obrounds to keep <see cref="MinPadSpacing"/> between close leads (a
+    /// profile value, not IPC; the ring across the pitch stays <see cref="ThroughHoleAnnularRing"/>).
+    /// </summary>
+    public double ThroughHoleMinAnnularRing { get; set; } = 0.15;
+
     /// <summary>The step the house through-hole rule rounds holes and pads up to.</summary>
     public double ThroughHoleGrid { get; set; } = 0.05;
 

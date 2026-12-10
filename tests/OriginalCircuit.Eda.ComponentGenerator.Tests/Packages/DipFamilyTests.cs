@@ -87,10 +87,29 @@ public class DipFamilyTests
     }
 
     [Fact]
-    public void Pads_the_rule_makes_too_large_for_the_pitch_are_an_error()
+    public void Pads_the_rule_makes_too_large_for_the_pitch_are_narrowed_along_the_row()
+    {
+        // 0.9 mm holes and a 0.8 mm ring: 2.5 mm pads at 2.54 pitch, narrowed along the row to
+        // 2.54 - 0.2 = 2.3 mm (a 0.7 mm ring along it).
+        var profile = new StyleProfile();
+        profile.Footprint.ThroughHoleAnnularRing = 0.8;
+        var issues = new IssueList();
+        FootprintResult result = Assert.Single(FootprintGenerator.Generate(Describe(Pdip8()), "PDIP-8", null, Rotation.None, profile, issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Info && i.Path == "landPatterns.manufacturer" && i.Message.Contains("2.5 x 2.3 mm obrounds", StringComparison.Ordinal));
+        Pad pad2 = result.Footprint.Pads.Single(p => p.Designator == "2");
+        Assert.Equal(PadShape.Obround, pad2.Shape);
+        Assert.Equal(2.5, pad2.Width, 6);
+        Assert.Equal(2.3, pad2.Height, 6);
+        Assert.Equal(PadShape.Rectangle, result.Footprint.Pads.Single(p => p.Designator == "1").Shape);
+    }
+
+    [Fact]
+    public void Pads_too_large_to_narrow_are_an_error()
     {
         var profile = new StyleProfile();
         profile.Footprint.ThroughHoleAnnularRing = 0.8;
+        profile.Footprint.ThroughHoleMinAnnularRing = 0.75;
         var issues = new IssueList();
         FootprintGenerator.Generate(Describe(Pdip8()), "PDIP-8", null, Rotation.None, profile, issues);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "landPatterns.manufacturer" && i.Message.Contains("2.5 mm pads", StringComparison.Ordinal));
