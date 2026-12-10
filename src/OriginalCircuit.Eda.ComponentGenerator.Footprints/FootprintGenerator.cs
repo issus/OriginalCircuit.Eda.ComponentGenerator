@@ -31,8 +31,10 @@ public static class FootprintGenerator
     /// <param name="rotation">The rotation into the machine frame.</param>
     /// <param name="body">The 3D body in IPC zero orientation, attached to every variant, or null.</param>
     /// <param name="profile">The style profile.</param>
+    /// <param name="pinout">The names the pads take by position (package.pinout), applied later: pads that end up
+    /// with one name are one terminal, so the spacing check lets them meet. Null when the pads keep their numbers.</param>
     /// <param name="issues">Collects problems.</param>
-    public static IReadOnlyList<FootprintResult> Generate(PackageGeometry package, string baseName, ManufacturerLandPattern? manufacturer, Rotation rotation, StyleProfile profile, IssueList issues, FootprintBody? body = null)
+    public static IReadOnlyList<FootprintResult> Generate(PackageGeometry package, string baseName, ManufacturerLandPattern? manufacturer, Rotation rotation, StyleProfile profile, IssueList issues, FootprintBody? body = null, IReadOnlyDictionary<string, string>? pinout = null)
     {
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(baseName);
@@ -74,7 +76,7 @@ public static class FootprintGenerator
             }
 
             CheckSizes(results, issues);
-            CheckClearances(results, style, issues);
+            CheckClearances(results, style, pinout, issues);
             CheckHoles(package, results, rotation, issues);
             return results;
         }
@@ -94,7 +96,7 @@ public static class FootprintGenerator
         }
 
         CheckSizes(results, issues);
-        CheckClearances(results, style, issues);
+        CheckClearances(results, style, pinout, issues);
         CheckHoles(package, results, rotation, issues);
         return results;
     }
@@ -323,8 +325,11 @@ public static class FootprintGenerator
         };
     }
 
-    private static void CheckClearances(IReadOnlyList<FootprintResult> results, FootprintStyle style, IssueList issues)
+    private static void CheckClearances(IReadOnlyList<FootprintResult> results, FootprintStyle style, IReadOnlyDictionary<string, string>? pinout, IssueList issues)
     {
+        // Pads are compared by the names they will carry: a tab joined to its exposed pad and renamed
+        // alike through the pinout is one piece of copper with it (request 20261211-0250).
+        string Named(Pad p) => pinout?.GetValueOrDefault(p.Designator)?.Trim() ?? p.Designator;
         foreach (Footprint fp in results.Select(r => r.Footprint))
         {
             // Sweep along X: once a pad starts clear of pad i, so do all after it (area arrays have thousands of pads).
@@ -336,7 +341,7 @@ public static class FootprintGenerator
                 for (int j = i + 1; j < pads.Count && pads[j].Pad.Bounds.Min.X - pads[i].Pad.Bounds.Max.X < style.MinPadSpacing; j++)
                 {
                     (Pad first, Pad second) = pads[i].Index < pads[j].Index ? (pads[i].Pad, pads[j].Pad) : (pads[j].Pad, pads[i].Pad);
-                    if (first.Designator == second.Designator)
+                    if (Named(first) == Named(second))
                     {
                         // Lands of one terminal (a lead and its tab) may touch.
                         continue;

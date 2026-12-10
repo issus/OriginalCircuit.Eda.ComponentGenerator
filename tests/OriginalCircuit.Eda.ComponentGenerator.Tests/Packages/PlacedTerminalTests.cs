@@ -134,7 +134,7 @@ public class PlacedTerminalTests
     }
 
     [Fact]
-    public void A_dfn_without_terminals_still_needs_its_pitch_and_pin_count_and_a_qfn_takes_no_terminals()
+    public void A_dfn_or_qfn_without_terminals_still_needs_its_pitch_and_pin_counts()
     {
         var issues = new IssueList();
         PackageDefinition p = VDfn3020();
@@ -143,11 +143,14 @@ public class PlacedTerminalTests
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.e");
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.pinsPerSide");
 
+        // A qfn takes placed terminals too (request 20261211-0250); without them it needs its rows.
         var qfn = new IssueList();
         PackageDefinition q = VDfn3020();
         q.Family = "qfn";
+        q.Terminals = null;
         PackageFamilies.Find("qfn")!.Describe(q, qfn);
-        Assert.Contains(qfn.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.terminals");
+        Assert.Contains(qfn.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.e");
+        Assert.Contains(qfn.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.nd");
     }
 
     [Fact]

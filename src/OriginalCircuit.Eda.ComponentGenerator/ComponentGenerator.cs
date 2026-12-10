@@ -429,7 +429,7 @@ public sealed class ComponentGenerator
             Colour = _profile.Footprint.BodyColour,
         };
 
-        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(geometry, baseName, definition.LandPatterns?.Manufacturer, rotation.Value, _profile, issues, footprintBody);
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(geometry, baseName, definition.LandPatterns?.Manufacturer, rotation.Value, _profile, issues, footprintBody, package.Pinout);
         if (body is not null)
         {
             CheckTerminals(body, results, rotation.Value, issues);

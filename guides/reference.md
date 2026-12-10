@@ -295,17 +295,17 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `A` | yes | Height (maximum) |
 | `A1` | no | Terminal standoff |
 | `A3` | no | Lead frame thickness (for the 3D body) |
-| `e` | yes | Terminal pitch |
-| `b` | yes | Terminal width |
-| `L` | yes | Terminal length, from its outer end in |
+| `e` | no | Terminal pitch (required unless package.terminals is given) |
+| `b` | no | Terminal width (required unless package.terminals is given) |
+| `L` | no | Terminal length, from its outer end in (required unless package.terminals is given) |
 | `L1` | no | Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0) |
 | `D2` | no | Exposed pad length along Y |
 | `E2` | no | Exposed pad width along X |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
-| `nd` | integer | yes | Leads on each of the left and right sides (JEDEC ND) |
-| `ne` | integer | yes | Leads on each of the top and bottom sides (JEDEC NE) |
+| `nd` | integer | no | Leads on each of the left and right sides (JEDEC ND) (required unless package.terminals is given) |
+| `ne` | integer | no | Leads on each of the top and bottom sides (JEDEC NE) (required unless package.terminals is given) |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `exposedPadChamfer` | number | no | A 45° chamfer on the D2 × E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular |

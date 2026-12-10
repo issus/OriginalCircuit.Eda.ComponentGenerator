@@ -264,13 +264,42 @@
                   "number",
                   "null"
                 ]
+              },
+              "tabs": {
+                "description": "Rectangles that are one piece of copper with the pad, in top view from the body centre: tie-bar tabs out to the body edge, or the prongs either side of a notch, given as separate rectangles. Each must touch the pad or another of its tabs, and carries the pad's number; its land is the tab's nominal size, narrowed to keep clear of the lead lands, and needs no spacing from the pad's own land. Footprint only: the 3D body draws the pad without them.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "description": "Its centre's X offset from the body centre.",
+                      "type": "number"
+                    },
+                    "y": {
+                      "description": "Its centre's Y offset from the body centre.",
+                      "type": "number"
+                    },
+                    "width": {
+                      "description": "Its size along X, with tolerances.",
+                      "$ref": "#/$defs/dimension"
+                    },
+                    "height": {
+                      "description": "Its size along Y, with tolerances.",
+                      "$ref": "#/$defs/dimension"
+                    }
+                  },
+                  "additionalProperties": false
+                }
               }
             },
             "additionalProperties": false
           }
         },
         "terminals": {
-          "description": "Terminals placed one by one: for a dfn whose terminals differ in size or pitch along a side (large power terminals beside small signal ones, a switch-node strip out to one end), in place of pinsPerSide, e, b and L; for a chip-led, its terminations (3 or 4 for a multi-colour part), on the left and right ends. Each terminal's outer end is at the body edge of its side.",
+          "description": "Terminals placed one by one: for a dfn or qfn whose terminals differ in size or pitch (large power terminals beside small signal ones, a switch-node strip out to one end, a qfn with pin 1 on a short side), in place of pinsPerSide (dfn) or nd and ne (qfn), and e, b and L; for a chip-led, its terminations (3 or 4 for a multi-colour part), on the left and right ends. Each terminal's outer end is at the body edge of its side.",
           "type": [
             "array",
             "null"
@@ -1431,15 +1460,15 @@
                   },
                   "e": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Terminal pitch"
+                    "description": "Terminal pitch (required unless package.terminals is given)"
                   },
                   "b": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Terminal width"
+                    "description": "Terminal width (required unless package.terminals is given)"
                   },
                   "L": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Terminal length, from its outer end in"
+                    "description": "Terminal length, from its outer end in (required unless package.terminals is given)"
                   },
                   "L1": {
                     "$ref": "#/$defs/dimension",
@@ -1457,10 +1486,7 @@
                 "required": [
                   "D",
                   "E",
-                  "A",
-                  "e",
-                  "b",
-                  "L"
+                  "A"
                 ],
                 "additionalProperties": false
               },
@@ -1468,11 +1494,11 @@
                 "properties": {
                   "nd": {
                     "type": "integer",
-                    "description": "Leads on each of the left and right sides (JEDEC ND)"
+                    "description": "Leads on each of the left and right sides (JEDEC ND) (required unless package.terminals is given)"
                   },
                   "ne": {
                     "type": "integer",
-                    "description": "Leads on each of the top and bottom sides (JEDEC NE)"
+                    "description": "Leads on each of the top and bottom sides (JEDEC NE) (required unless package.terminals is given)"
                   },
                   "omit": {
                     "type": "array",
@@ -1510,16 +1536,9 @@
                     ]
                   }
                 },
-                "additionalProperties": false,
-                "required": [
-                  "nd",
-                  "ne"
-                ]
+                "additionalProperties": false
               }
-            },
-            "required": [
-              "params"
-            ]
+            }
           }
         },
         {

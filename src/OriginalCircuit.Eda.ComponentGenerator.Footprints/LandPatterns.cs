@@ -180,7 +180,8 @@ public static class LandPatterns
             // An exposed pad keeps clear of the lead lands and of the exposed pads before it, but
             // not of the leads it is one piece with.
             var joined = ep.Joins.ToHashSet(StringComparer.Ordinal);
-            (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, [.. pads.Where(p => !joined.Contains(p.Designator)), .. exposed], style);
+            List<Pad> others = [.. pads.Where(p => !joined.Contains(p.Designator)), .. exposed];
+            (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, others, style);
             bool room = pad.Width > 1e-6 && pad.Height > 1e-6;
             if (issues is not null && room && (Math.Abs(pad.Width - ep.Width.Nominal) > 1e-6 || Math.Abs(pad.Height - ep.Height.Nominal) > 1e-6))
             {
@@ -221,8 +222,37 @@ public static class LandPatterns
                 pad = pad with { Role = PadRole.Mechanical };
             }
 
-            exposed.Add(pad);
+            var pieces = new List<Pad> { pad };
             paste.AddRange(apertures);
+
+            // The pad's tabs (tie-bar tabs out to the body edge; request 20261211-0250): one piece
+            // of copper with it, so they carry its designator and keep clear of the lead lands and
+            // the other exposed pads, but not of their own pad.
+            foreach (Rect2 tab in ep.Tabs)
+            {
+                var piece = new ExposedPad(ep.Designator, tab.Centre, Dimension.Exact(tab.Width), Dimension.Exact(tab.Height));
+                (Pad land, IReadOnlyList<FootprintGraphic> tabPaste) = ExposedPadLand(piece, others, style, snap: false);
+                if (land.Width <= 1e-6 || land.Height <= 1e-6)
+                {
+                    issues?.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}) has no room beside the lead lands, so it has no land: check the tab and the land pattern."));
+                    continue;
+                }
+
+                if (Math.Abs(land.Width - tab.Width) > 1e-6 || Math.Abs(land.Height - tab.Height) > 1e-6)
+                {
+                    issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}) reduced from {Snap.Clean(tab.Width)} x {Snap.Clean(tab.Height)} to {land.Width} x {land.Height} to keep {style.MinExposedPadSpacing} mm from the other lands."));
+                }
+
+                if (!pieces.Any(q => Meets(q.Bounds, land.Bounds)))
+                {
+                    issues?.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}), cut back to keep clear of the lead lands, no longer meets the pad's land: check the land pattern."));
+                }
+
+                pieces.Add(land with { Role = pad.Role });
+                paste.AddRange(tabPaste);
+            }
+
+            exposed.AddRange(pieces);
         }
 
         pads.AddRange(exposed);
@@ -355,6 +385,13 @@ public static class LandPatterns
         }
 
         return points;
+    }
+
+    /// <summary>Whether two rectangles overlap or share a length of edge (meeting only at a corner is not enough).</summary>
+    private static bool Meets(Rect2 a, Rect2 b)
+    {
+        double x = Math.Min(a.Max.X, b.Max.X) - Math.Max(a.Min.X, b.Min.X), y = Math.Min(a.Max.Y, b.Max.Y) - Math.Max(a.Min.Y, b.Min.Y);
+        return x >= -1e-6 && y >= -1e-6 && Math.Max(x, y) > 1e-6;
     }
 
     /// <summary>How far a joined lead land runs into its exposed pad's land, so the two are one piece of copper.</summary>
@@ -534,9 +571,11 @@ public static class LandPatterns
     /// <summary>
     /// The land for an exposed pad: its nominal size, reduced where needed to keep the minimum
     /// copper gap to the lead lands (IPC-7351 Table 3-13 note: keep clearance to the thermal tab),
-    /// with its paste split into a grid of windowpane apertures when it is large.
+    /// with its paste split into a grid of windowpane apertures when it is large. Its size is snapped
+    /// down to 0.01 mm about its centre, unless <paramref name="snap"/> is false (a tab, whose edges
+    /// must stay where they meet its pad).
     /// </summary>
-    public static (Pad Pad, IReadOnlyList<FootprintGraphic> Paste) ExposedPadLand(ExposedPad ep, IReadOnlyList<Pad> leadPads, FootprintStyle style)
+    public static (Pad Pad, IReadOnlyList<FootprintGraphic> Paste) ExposedPadLand(ExposedPad ep, IReadOnlyList<Pad> leadPads, FootprintStyle style, bool snap = true)
     {
         ArgumentNullException.ThrowIfNull(ep);
         ArgumentNullException.ThrowIfNull(leadPads);
@@ -580,7 +619,7 @@ public static class LandPatterns
                 : r with { Max = r.Max with { Y = keep.Min.Y } };
         }
 
-        double w = Snap.Down(r.Width, 0.01), h = Snap.Down(r.Height, 0.01);
+        double w = snap ? Snap.Down(r.Width, 0.01) : Snap.Clean(r.Width), h = snap ? Snap.Down(r.Height, 0.01) : Snap.Clean(r.Height);
         IReadOnlyList<FootprintGraphic> apertures = Windowpane(Rect2.Centred(r.Centre, w, h), style);
         Pad pad = StyledPad(ep.Designator, r.Centre, w, h, style, PadShape.Rectangle) with { Role = PadRole.ExposedPad, PasteEnabled = apertures.Count == 0 };
         return (pad, apertures);

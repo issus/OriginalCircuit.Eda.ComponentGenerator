@@ -390,6 +390,7 @@ with a pin-1 chamfer, and a smaller source pad. Each entry gives:
 | `joins` | Lead positions the pad is one piece with, such as a drain paddle that runs out to leads 5–8. |
 | `corners` | Other shaped corners, for the 3D body (see below). |
 | `rotation` | Turns the pad counter-clockwise about its centre, in degrees (45 for a diamond). A multiple of 90 only swaps its sides. |
+| `tabs` | Rectangles that are one piece with the pad, such as tie-bar tabs out to the body edge (see below). |
 
 ```json
 "pinout": { "1": "D", "2": "D", "3": "G", "4": "S", "5": "D", "6": "D", "7": "D", "8": "S" },
@@ -432,11 +433,37 @@ only (the lands stay rectangular):
 A corner may be shaped once: a pad's `chamfer` already shapes its `chamferCorner`. Two shaped
 corners on one edge must leave some of it straight.
 
+Some power QFNs run tie-bar tabs from the exposed pad out to the body edge, sometimes notched
+where they meet it (3PEAK QFN3.5X3.5-14-A: 0.75 wide out to E3/2, then two 0.2 mm prongs with a
+notch between). Give each piece as a rectangle in the pad's `tabs`: `x` and `y`, its centre from
+the body centre, and `width` (X) and `height` (Y). Each must share an edge with the pad or with an
+earlier tab, and lie within the body. A notch is the gap between two prongs given as separate
+rectangles.
+
+```json
+"exposedPads": [
+  { "number": "15", "width": { "min": 1.95, "max": 2.15 }, "height": { "min": 1.95, "max": 2.15 },
+    "tabs": [
+      { "x": 0, "y": 1.1875, "width": 0.75, "height": 0.325 },
+      { "x": -0.275, "y": 1.55, "width": 0.2, "height": 0.4 },
+      { "x": 0.275, "y": 1.55, "width": 0.2, "height": 0.4 } ] }
+]
+```
+
+Each tab is a land of the pad's number at the tab's nominal size. It needs no spacing from the
+pad's own land, and narrows only where it comes within 0.2 mm of a lead land or another exposed
+pad. A tab that no longer meets the pad after that is warned about. The tab lands stop at the
+body edge. The 3D body draws the pad without its tabs, and the report says so. A turned pad takes
+no tabs.
+
 ### Terminals placed one by one
 
 Many buck converter DFNs mix terminal sizes and pitches on one side, and run a switch-node strip
 out to one end. A `dfn` can list its terminals in `package.terminals` instead of `pinsPerSide`,
-`e`, `b` and `L`. Each terminal runs in from the body edge of its `side` (`left`, `right`, `top`
+`e`, `b` and `L`, and a `qfn` instead of `nd`, `ne`, `e`, `b` and `L`. That also places a qfn whose
+pin 1 is not at the top of the left side, or whose sides have different pitches (3PEAK
+QFN3.5X3.5-14-A: pins 1 and 14 on the short top edge 1.5 apart, five a side at 0.5). Number the
+terminals as the datasheet does. Each terminal runs in from the body edge of its `side` (`left`, `right`, `top`
 or `bottom`) and gives:
 
 | Field | Meaning |
@@ -455,7 +482,7 @@ or `bottom`) and gives:
 ]
 ```
 
-Each terminal gets its IPC-7351 land the usual way (Table 3-14), from the body size across its
+Each terminal gets its IPC-7351 land the usual way (Table 3-13 for a `qfn`, 3-14 for a `dfn`), from the body size across its
 edge and its own length and width. Where neighbours on an edge are different sizes, each land
 widens into the gap between them only up to the gap's midpoint, less half the 0.2 mm copper
 gap. Terminals of one size at one pitch give the same lands as `pinsPerSide`. A strip may run

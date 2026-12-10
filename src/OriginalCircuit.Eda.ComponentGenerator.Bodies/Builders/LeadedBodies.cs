@@ -324,6 +324,8 @@ internal static class LeadedBodies
     /// </summary>
     public static string? Missing(PackageDefinition p) => p switch
     {
+        { ExposedPads: { } listed } when listed.Any(x => x.Tabs is { Count: > 0 }) =>
+            $"the exposed pads' tabs aren't drawn: the STEP {p.Family} template's pads are rectangles (the footprints have them)",
         { Family: "qfn" or "dfn" } => null,
         { ExposedPads.Count: > 0 } when Centred(p) is null =>
             $"the body has no exposed pads on its underside: the STEP {p.Family} template draws one centred pad (D2 × E2) square to the body, not off-centre, turned, joined or several pads (the footprints have them)",

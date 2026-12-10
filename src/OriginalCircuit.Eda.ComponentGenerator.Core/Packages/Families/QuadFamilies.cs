@@ -242,11 +242,25 @@ internal static class QuadReading
                 }
             }
 
+            IReadOnlyList<Rect2> tabs = [];
+            if (ok && p.Tabs is { Count: > 0 })
+            {
+                if (Tabs(reader, path, p, bodyX, bodyY) is { } read)
+                {
+                    tabs = read;
+                }
+                else
+                {
+                    ok = false;
+                }
+            }
+
             if (ok)
             {
                 (Dimension sizeX, Dimension sizeY) = p.SquareSize();
                 pads.Add(new ExposedPad(number, new Vec2(p.X, p.Y), sizeX, sizeY)
                 {
+                    Tabs = tabs,
                     Joins = [.. joins.Distinct(StringComparer.Ordinal)],
                     Chamfer = p.Chamfer ?? 0,
                     ChamferCorner = p.ChamferCorner ?? PadCorner.TopLeft,
@@ -256,6 +270,85 @@ internal static class QuadReading
         }
 
         return pads;
+    }
+
+    /// <summary>The most tabs one exposed pad may have.</summary>
+    public const int MaxTabs = 16;
+
+    /// <summary>
+    /// A listed pad's tabs (tie-bar tabs out to the body edge, the prongs either side of a notch;
+    /// 3PEAK QFN3.5X3.5-14-A, request 20261211-0250) at their nominal size, or null when one is
+    /// wrong. Each lies within the body and shares an edge with the pad or an earlier tab, so the
+    /// pad and its tabs are one piece of copper.
+    /// </summary>
+    private static List<Rect2>? Tabs(PackageReader reader, string path, ExposedPadDefinition p, double bodyX, double bodyY)
+    {
+        List<PadTabDefinition> list = p.Tabs!;
+        if (p.IsTurned())
+        {
+            reader.Issues.Error($"{path}.tabs", "A turned pad takes no tabs.");
+            return null;
+        }
+
+        if (list.Count > MaxTabs)
+        {
+            reader.Issues.Error($"{path}.tabs", $"At most {MaxTabs} tabs are supported on one pad.");
+            return null;
+        }
+
+        (Dimension sizeX, Dimension sizeY) = p.SquareSize();
+        var pieces = new List<Rect2> { Rect2.Centred(new Vec2(p.X, p.Y), sizeX.Nominal, sizeY.Nominal) };
+        bool ok = true;
+        for (int k = 0; k < list.Count; k++)
+        {
+            PadTabDefinition t = list[k];
+            string at = $"{path}.tabs[{k}]";
+            bool good = true;
+            foreach ((string name, Dimension size) in new[] { ("width", t.Width), ("height", t.Height) })
+            {
+                if (!(size.Min > 0) || size.Min > size.Nominal + 1e-9 || size.Nominal > size.Max + 1e-9 || size.Max > 1000)
+                {
+                    reader.Issues.Error($"{at}.{name}", $"The tab's {name} must be greater than zero, with min ≤ nom ≤ max (got {size}).");
+                    good = false;
+                }
+            }
+
+            if (!double.IsFinite(t.X) || !double.IsFinite(t.Y) || Math.Abs(t.X) > 1000 || Math.Abs(t.Y) > 1000)
+            {
+                reader.Issues.Error(at, "The tab's centre (x, y) must be a finite offset from the body centre.");
+                good = false;
+            }
+            else if (good && (Math.Abs(t.X) + (t.Width.Max / 2) > (bodyX / 2) + 1e-9 || Math.Abs(t.Y) + (t.Height.Max / 2) > (bodyY / 2) + 1e-9))
+            {
+                reader.Issues.Error(at, FormattableString.Invariant($"The tab ({t.Width.Max} x {t.Height.Max} at {t.X}, {t.Y}) must lie within the {bodyX} x {bodyY} body."));
+                good = false;
+            }
+
+            if (!good)
+            {
+                ok = false;
+                continue;
+            }
+
+            Rect2 r = Rect2.Centred(new Vec2(t.X, t.Y), t.Width.Nominal, t.Height.Nominal);
+            if (!pieces.Any(q => Meets(q, r)))
+            {
+                reader.Issues.Error(at, "The tab must share an edge with the pad or one of its earlier tabs: they are one piece of copper.");
+                ok = false;
+                continue;
+            }
+
+            pieces.Add(r);
+        }
+
+        return ok ? pieces[1..] : null;
+    }
+
+    /// <summary>Whether two rectangles overlap or share a length of edge (meeting only at a corner is not enough).</summary>
+    private static bool Meets(Rect2 a, Rect2 b)
+    {
+        double x = Math.Min(a.Max.X, b.Max.X) - Math.Max(a.Min.X, b.Min.X), y = Math.Min(a.Max.Y, b.Max.Y) - Math.Max(a.Min.Y, b.Min.Y);
+        return x >= -1e-9 && y >= -1e-9 && Math.Max(x, y) > 1e-9;
     }
 
     /// <summary>Half the pad's extent along X (or Y) at its largest size, allowing for its turn.</summary>
@@ -430,7 +523,7 @@ public sealed class NoLeadFamily : PackageFamily
     public override bool TakesExposedPads => true;
 
     /// <inheritdoc/>
-    public override bool TakesPlacedTerminals => Kind == NoLeadKind.Dfn;
+    public override bool TakesPlacedTerminals => true;
 
     private static readonly string[] s_qfnKinds = ["QFN", "VQFN", "WQFN", "UQFN", "TQFN", "MLF"];
     private static readonly string[] s_dfnKinds = ["DFN", "SON", "VSON", "WSON", "USON", "TDFN", "UDFN"];
@@ -453,7 +546,7 @@ public sealed class NoLeadFamily : PackageFamily
         : "Terminals on the left and right of a no-lead body. Draw it with the rows vertical, pin 1 at the top of the left row, numbered down the left and up the right. E is the body across the rows (X), D along them (Y); D2 and E2 the exposed pad.";
 
     /// <inheritdoc/>
-    public override IReadOnlyList<DimensionSpec> Dimensions => Kind == NoLeadKind.Qfn ? s_qfnDimensions : s_dfnDimensions;
+    public override IReadOnlyList<DimensionSpec> Dimensions => s_dimensions;
 
     private static readonly DimensionSpec[] s_qfnDimensions =
     [
@@ -471,14 +564,18 @@ public sealed class NoLeadFamily : PackageFamily
     ];
 
     // A dfn's e, b and L (and pinsPerSide) are required unless package.terminals places the terminals one by one.
-    private static readonly DimensionSpec[] s_dfnDimensions =
+    private static ParameterSpec Unless(ParameterSpec spec) => spec with { Description = spec.Description + " (required unless package.terminals is given)", Required = false };
+
+    // Either kind's terminals may be placed one by one (package.terminals; a qfn too since request
+    // 20261211-0250), so e, b and L are needed only for uniform rows.
+    private static readonly DimensionSpec[] s_dimensions =
     [
         .. s_qfnDimensions.Select(d => d.Name is "e" or "b" or "L" ? d with { Description = d.Description + " (required unless package.terminals is given)", Required = false } : d),
     ];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind == NoLeadKind.Qfn
-        ? [QuadReading.Nd, QuadReading.Ne, QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.CornerPadSize, QuadReading.CornerPadInset, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
+        ? [Unless(QuadReading.Nd), Unless(QuadReading.Ne), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.CornerPadSize, QuadReading.CornerPadInset, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
         : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.CornerPadSize, QuadReading.CornerPadInset,
            new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds)];
 
@@ -486,18 +583,18 @@ public sealed class NoLeadFamily : PackageFamily
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+        if (reader.Package.Terminals is { Count: > 0 } placed)
+        {
+            return Placed(reader, placed, d, e, a);
+        }
+
+        foreach (string name in new[] { "e", "b", "L" }.Where(n => !reader.Package.Dims.ContainsKey(n)))
+        {
+            reader.Issues.Error(reader.DimPath(name), $"Missing required dimension {name}: {Dimensions.First(s => s.Name == name).Description}.");
+        }
+
         if (Kind == NoLeadKind.Dfn)
         {
-            if (reader.Package.Terminals is { Count: > 0 } placed)
-            {
-                return Placed(reader, placed, d, e, a);
-            }
-
-            foreach (string name in new[] { "e", "b", "L" }.Where(n => !reader.Package.Dims.ContainsKey(n)))
-            {
-                reader.Issues.Error(reader.DimPath(name), $"Missing required dimension {name}: {Dimensions.First(s => s.Name == name).Description}.");
-            }
-
             if (reader.Package.Params is null || !reader.Package.Params.ContainsKey("pinsPerSide"))
             {
                 reader.Issues.Error(reader.ParamPath("pinsPerSide"), "Missing required parameter pinsPerSide: terminal places on each side (or give package.terminals).");
@@ -597,11 +694,13 @@ public sealed class NoLeadFamily : PackageFamily
     /// <summary>A row's tip: half the body, less the pull-back.</summary>
     private static Dimension Tip(Dimension half, Dimension? pullBack) => pullBack is Dimension p ? DimensionMath.Difference(half, p) : half;
 
-    /// <summary>The most terminals a dfn may place one by one.</summary>
+    /// <summary>The most terminals a qfn or dfn may place one by one.</summary>
     public const int MaxPlacedTerminals = 256;
 
     /// <summary>
-    /// A dfn whose terminals are placed one by one (package.terminals). Each runs in from the body
+    /// A qfn or dfn whose terminals are placed one by one (package.terminals): pin 1 on any side, the
+    /// sides at their own pitches (3PEAK QFN3.5X3.5-14-A, pins 1 and 14 on a short top edge at 0.75,
+    /// five a side at 0.5; request 20261211-0250). Each runs in from the body
     /// edge of its side, so its tip is at half the body (E across the left and right edges, D across
     /// the top and bottom) with the body's tolerance, as a uniform row's are. Terminals of one side
     /// and length share a row; each keeps its own width. The rows are marked placed, so the IPC lands
@@ -615,7 +714,7 @@ public sealed class NoLeadFamily : PackageFamily
             reader.Issues.Error(reader.DimPath(name), $"package.terminals places the terminals: leave out {name} (give each terminal's width and length).");
         }
 
-        foreach (string name in new[] { "pinsPerSide", "omit" }.Where(n => reader.Package.Params?.ContainsKey(n) == true))
+        foreach (string name in new[] { "pinsPerSide", "nd", "ne", "omit" }.Where(n => reader.Package.Params?.ContainsKey(n) == true))
         {
             reader.Issues.Error(reader.ParamPath(name), $"package.terminals places the terminals: leave out {name}.");
         }
@@ -678,7 +777,7 @@ public sealed class NoLeadFamily : PackageFamily
             ok &= QuadReading.Corners(reader, path, t.Corners, sideways ? t.Length.Nominal : t.Width.Nominal, sideways ? t.Width.Nominal : t.Length.Nominal);
             if (t.Castellation is not null)
             {
-                reader.Issues.Error($"{path}.castellation", "Castellations are for chip LED terminations: a dfn terminal takes none.");
+                reader.Issues.Error($"{path}.castellation", $"Castellations are for chip LED terminations: a {Id} terminal takes none.");
                 ok = false;
             }
 
@@ -725,12 +824,12 @@ public sealed class NoLeadFamily : PackageFamily
         }
 
         var rows = good.GroupBy(g => (g.Side, g.T.Length))
-            .Select(g => new LeadRow(g.Key.Side, LeadType.SmallOutlineNoLead, Tip((g.Key.Side is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), pullBack), g.Key.Length,
+            .Select(g => new LeadRow(g.Key.Side, Kind == NoLeadKind.Qfn ? LeadType.FlatNoLead : LeadType.SmallOutlineNoLead, Tip((g.Key.Side is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), pullBack), g.Key.Length,
                 g.First().T.Width, [.. g.Select(x => new Lead(x.Number, x.T.Offset, x.T.Width))]) { Placed = true })
             .ToList();
         return new PackageGeometry(Id, e, d, a.Max, rows)
         {
-            ExposedPads = QuadReading.ExposedPads(reader, rows, e.Nominal, d.Nominal),
+            ExposedPads = QuadReading.WithCornerPads(reader, QuadReading.ExposedPads(reader, rows, e.Nominal, d.Nominal), e.Nominal, d.Nominal),
         };
     }
 }

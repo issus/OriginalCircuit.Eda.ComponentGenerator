@@ -157,6 +157,9 @@ public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width,
     /// <summary>Degrees the pad is turned counter-clockwise about its centre (0 for a pad square to the body).</summary>
     public double Rotation { get; init; }
 
+    /// <summary>Rectangles one piece with the pad (tie-bar tabs), at their nominal size: they carry its designator.</summary>
+    public IReadOnlyList<Rect2> Tabs { get; init; } = [];
+
     /// <summary>Whether the pad is turned off the body's axes.</summary>
     public bool Turned => Math.Abs(Math.IEEERemainder(Rotation, 90)) > 1e-9;
 

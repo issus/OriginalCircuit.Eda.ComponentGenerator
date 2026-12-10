@@ -141,11 +141,11 @@ public sealed class PackageDefinition
     public List<ExposedPadDefinition>? ExposedPads { get; set; }
 
     /// <summary>
-    /// Terminals placed one by one, for a dfn whose terminals differ in size or pitch along a side
+    /// Terminals placed one by one, for a dfn or qfn whose terminals differ in size or pitch along a side
     /// (a buck converter's large power terminals beside small signal ones, a switch-node strip out
     /// to one end), in place of pinsPerSide, e, b and L; or a multi-colour chip LED's terminations.
     /// </summary>
-    [Description("Terminals placed one by one: for a dfn whose terminals differ in size or pitch along a side (large power terminals beside small signal ones, a switch-node strip out to one end), in place of pinsPerSide, e, b and L; for a chip-led, its terminations (3 or 4 for a multi-colour part), on the left and right ends. Each terminal's outer end is at the body edge of its side.")]
+    [Description("Terminals placed one by one: for a dfn or qfn whose terminals differ in size or pitch (large power terminals beside small signal ones, a switch-node strip out to one end, a qfn with pin 1 on a short side), in place of pinsPerSide (dfn) or nd and ne (qfn), and e, b and L; for a chip-led, its terminations (3 or 4 for a multi-colour part), on the left and right ends. Each terminal's outer end is at the body edge of its side.")]
     public List<TerminalDefinition>? Terminals { get; set; }
 
     /// <summary>The hole in the board a reverse-mount chip LED's lens shines through, from its drawing.</summary>
@@ -203,6 +203,14 @@ public sealed class ExposedPadDefinition
     [Description("Turns the pad counter-clockwise about its centre by this many degrees (45 for a diamond). Its land keeps the pad's size; the lead lands are cut back to keep clear of it.")]
     public double? Rotation { get; set; }
 
+    /// <summary>
+    /// Rectangles that are one piece of copper with the pad (tie-bar tabs out to the body edge, the
+    /// prongs either side of a notch): each carries the pad's number, and its land keeps clear of
+    /// the lead lands but not of the pad.
+    /// </summary>
+    [Description("Rectangles that are one piece of copper with the pad, in top view from the body centre: tie-bar tabs out to the body edge, or the prongs either side of a notch, given as separate rectangles. Each must touch the pad or another of its tabs, and carries the pad's number; its land is the tab's nominal size, narrowed to keep clear of the lead lands, and needs no spacing from the pad's own land. Footprint only: the 3D body draws the pad without them.")]
+    public List<PadTabDefinition>? Tabs { get; set; }
+
     /// <summary>Whether the rotation turns the pad off the body's axes (not a multiple of 90°).</summary>
     public bool IsTurned() => Rotation is double r && Math.Abs(Math.IEEERemainder(r, 90)) > 1e-9;
 
@@ -210,6 +218,26 @@ public sealed class ExposedPadDefinition
     public (Dimension X, Dimension Y) SquareSize() =>
         Rotation is double r && !IsTurned() && Math.Abs(Math.IEEERemainder(r, 180)) > 1e-9 ? (Height, Width) : (Width, Height);
 
+}
+
+/// <summary>A rectangle that is one piece with an exposed pad (a tie-bar tab), in top view from the body centre.</summary>
+public sealed class PadTabDefinition
+{
+    /// <summary>Its centre's X offset from the body centre.</summary>
+    [Description("Its centre's X offset from the body centre.")]
+    public double X { get; set; }
+
+    /// <summary>Its centre's Y offset from the body centre.</summary>
+    [Description("Its centre's Y offset from the body centre.")]
+    public double Y { get; set; }
+
+    /// <summary>Its size along X, with tolerances.</summary>
+    [Description("Its size along X, with tolerances.")]
+    public Dimension Width { get; set; }
+
+    /// <summary>Its size along Y, with tolerances.</summary>
+    [Description("Its size along Y, with tolerances.")]
+    public Dimension Height { get; set; }
 }
 
 /// <summary>One terminal of a no-lead package, placed by hand: it runs in from the body edge of its side.</summary>
