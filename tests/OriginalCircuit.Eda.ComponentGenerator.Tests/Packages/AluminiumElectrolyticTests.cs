@@ -36,4 +36,10 @@ public class AluminiumElectrolyticTests
         Assert.Equal(8.4, Math.Round(two.Centre.X + (two.Width / 2) - (one.Centre.X - (one.Width / 2)), 3), 3);
         Assert.Equal(1.2, Math.Round(two.Centre.X - (two.Width / 2) - (one.Centre.X + (one.Width / 2)), 3), 3);
     }
+
+    [Fact]
+    public void A_can_without_a_package_name_takes_the_v2_name_by_plate_and_height()
+    {
+        Assert.Equal("CAP ALSMD 6.6MM H5.8MM", PackageFamilies.Find("aluminium-electrolytic")!.DefaultPackageName(s_can));
+    }
 }

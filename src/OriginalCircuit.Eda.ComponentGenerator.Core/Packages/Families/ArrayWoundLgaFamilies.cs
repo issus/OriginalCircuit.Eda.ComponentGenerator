@@ -93,6 +93,18 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
     /// <inheritdoc/>
     public override string Title => "Aluminium electrolytic capacitor (V-chip)";
 
+    /// <summary>
+    /// "CAP ALSMD 6.6MM H5.4MM": the seat plate's side and the nominal height, as the v2 library
+    /// names its V-chip footprints, so every series of one can size shares a footprint.
+    /// </summary>
+    public override string? DefaultPackageName(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Dims.TryGetValue("A", out Dimension a) && package.Dims.TryGetValue("H", out Dimension h)
+            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"CAP ALSMD {a.Nominal:0.0#}MM H{h.Nominal:0.0#}MM")
+            : null;
+    }
+
     /// <inheritdoc/>
     public override string Description =>
         "Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. " +
