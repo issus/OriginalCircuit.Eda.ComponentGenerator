@@ -1,0 +1,113 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Symbols;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Symbols;
+
+/// <summary>
+/// Line transceivers read from the controller on the left to the line on the right (requests
+/// 20261211-0200 and 0210): the logic side (CAN TXD and RXD; RS-485 RO, RE, DE and DI; RS-232 TxIN
+/// and RxOUT) on the left, each pin in its direction, and the line (CANH and CANL; A, B, Y and Z;
+/// TxOUT and RxIN) on the right in bus order.
+/// </summary>
+public class TransceiverTests
+{
+    private static SymbolPart One(IEnumerable<object> pins)
+    {
+        var issues = new IssueList();
+        var profile = new StyleProfile();
+        profile.Symbol.PinElectricalTypes = "role";
+        SymbolResult? r = SymbolGenerator.Generate(SymbolGeneratorTests.Definition(pins, null), profile, issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        return Assert.Single(r!.Symbol.Parts);
+    }
+
+    private static List<string> Side(SymbolPart part, SymbolSide side) =>
+        [.. part.Pins.Where(p => p.Side == side).OrderByDescending(p => p.Location.Y).Select(p => p.Name)];
+
+    [Fact]
+    public void A_can_transceiver_s_txd_and_rxd_face_the_controller()
+    {
+        // NXP TJA1050 (SO8).
+        SymbolPart part = One(
+        [
+            new { number = "1", name = "TXD", role = "bus.can" },
+            new { number = "2", name = "GND", role = "ground" },
+            new { number = "3", name = "VCC", role = "power.in" },
+            new { number = "4", name = "RXD", role = "bus.can" },
+            new { number = "5", name = "VREF", role = "analog.out" },
+            new { number = "6", name = "CANL", role = "bus.can" },
+            new { number = "7", name = "CANH", role = "bus.can" },
+            new { number = "8", name = "S", role = "control.other" },
+        ]);
+        Assert.Equal(["TXD", "RXD"], Side(part, SymbolSide.Left).Where(n => n is "TXD" or "RXD"));
+        Assert.Equal(["CANH", "CANL"], Side(part, SymbolSide.Right).Where(n => n.StartsWith("CAN", StringComparison.Ordinal)));
+        Assert.Equal(PinElectrical.Input, part.Pins.Single(p => p.Name == "TXD").Electrical);
+        Assert.Equal(PinElectrical.Output, part.Pins.Single(p => p.Name == "RXD").Electrical);
+    }
+
+    [Fact]
+    public void A_controller_s_can_pins_stay_on_the_right()
+    {
+        // No CANH or CANL: the part is the controller, and its TX and RX are its outputs to a transceiver.
+        SymbolPart part = One(
+        [
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "GND", role = "ground" },
+            new { number = "3", name = "CAN_TX", role = "bus.can" },
+            new { number = "4", name = "CAN_RX", role = "bus.can" },
+        ]);
+        Assert.All(part.Pins.Where(p => p.Name.StartsWith("CAN", StringComparison.Ordinal)), p => Assert.Equal(SymbolSide.Right, p.Side));
+    }
+
+    [Fact]
+    public void An_rs485_transceiver_has_its_logic_left_and_a_above_b_right()
+    {
+        // TI SN75176B (SO8).
+        SymbolPart part = One(
+        [
+            new { number = "1", name = "R", role = "bus.rs485" },
+            new { number = "2", name = "RE", role = "bus.rs485", activeLow = true },
+            new { number = "3", name = "DE", role = "bus.rs485" },
+            new { number = "4", name = "D", role = "bus.rs485" },
+            new { number = "5", name = "GND", role = "ground" },
+            new { number = "6", name = "A", role = "bus.rs485" },
+            new { number = "7", name = "B", role = "bus.rs485" },
+            new { number = "8", name = "VCC", role = "power.in" },
+        ]);
+        Assert.Equal(["R", "R\\E\\", "DE", "D"], Side(part, SymbolSide.Left).Where(n => n is not ("VCC" or "GND")));
+        Assert.Equal(["A", "B"], Side(part, SymbolSide.Right));
+        Assert.Equal(PinElectrical.Output, part.Pins.Single(p => p.Name == "R").Electrical);
+    }
+
+    [Fact]
+    public void An_rs232_transceiver_has_its_drivers_and_receivers_split_by_side()
+    {
+        // TI MAX3232 (SO16).
+        SymbolPart part = One(
+        [
+            new { number = "1", name = "C1+", role = "power.pump" },
+            new { number = "2", name = "V+", role = "power.pump" },
+            new { number = "3", name = "C1-", role = "power.pump" },
+            new { number = "4", name = "C2+", role = "power.pump" },
+            new { number = "5", name = "C2-", role = "power.pump" },
+            new { number = "6", name = "V-", role = "power.pump" },
+            new { number = "7", name = "T2OUT", role = "bus.rs232" },
+            new { number = "8", name = "R2IN", role = "bus.rs232" },
+            new { number = "9", name = "R2OUT", role = "bus.rs232" },
+            new { number = "10", name = "T2IN", role = "bus.rs232" },
+            new { number = "11", name = "T1IN", role = "bus.rs232" },
+            new { number = "12", name = "R1OUT", role = "bus.rs232" },
+            new { number = "13", name = "R1IN", role = "bus.rs232" },
+            new { number = "14", name = "T1OUT", role = "bus.rs232" },
+            new { number = "15", name = "GND", role = "ground" },
+            new { number = "16", name = "VCC", role = "power.in" },
+        ]);
+        Assert.All(["T1IN", "T2IN", "R1OUT", "R2OUT"], n => Assert.Equal(SymbolSide.Left, part.Pins.Single(p => p.Name == n).Side));
+        Assert.All(["T1OUT", "T2OUT", "R1IN", "R2IN"], n => Assert.Equal(SymbolSide.Right, part.Pins.Single(p => p.Name == n).Side));
+        Assert.All(["C1+", "C1-", "C2+", "C2-", "V+", "V-"], n => Assert.Equal(SymbolSide.Right, part.Pins.Single(p => p.Name == n).Side));
+        Assert.Equal(PinElectrical.Input, part.Pins.Single(p => p.Name == "R1IN").Electrical);
+    }
+}

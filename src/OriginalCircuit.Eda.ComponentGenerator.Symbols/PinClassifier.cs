@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Symbols;
 
@@ -226,6 +227,66 @@ public static partial class PinClassifier
             _ => null,
         };
     }
+
+    /// <summary>
+    /// A transceiver pin's signal on a line bus (CAN, RS-485/RS-422, RS-232), from its name: the
+    /// signal, whether it is on the logic side (the controller's: CAN TXD and RXD; RS-485 RO, RE,
+    /// DE and DI; RS-232 TxIN and RxOUT) rather than the line side (CANH and CANL; A, B, Y and Z;
+    /// TxOUT and RxIN), and its direction. Each '/'-alternative is tried in turn, an active-low
+    /// marker ignored. Null when the name gives none.
+    /// </summary>
+    public static (string Signal, bool Logic, PinElectrical Electrical)? TransceiverSignal(string bus, string name)
+    {
+        ArgumentNullException.ThrowIfNull(bus);
+        ArgumentNullException.ThrowIfNull(name);
+        foreach (string alternative in PinNames.WithoutMarker(name).ToUpperInvariant().Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            string t = alternative.Replace("_", "", StringComparison.Ordinal);
+            (string, bool, PinElectrical)? found = bus switch
+            {
+                "can" => t switch
+                {
+                    "TXD" or "TX" or "D" or "TXD1" => ("tx", true, PinElectrical.Input),
+                    "RXD" or "RX" or "R" or "RXD1" => ("rx", true, PinElectrical.Output),
+                    "CANH" or "H" => ("h", false, PinElectrical.Bidirectional),
+                    "CANL" or "L" => ("l", false, PinElectrical.Bidirectional),
+                    _ => null,
+                },
+                "rs485" => t switch
+                {
+                    "RO" or "R" or "RXD" => ("ro", true, PinElectrical.Output),
+                    "RE" or "NRE" or "REN" or "REB" => ("re", true, PinElectrical.Input),
+                    "DE" => ("de", true, PinElectrical.Input),
+                    "DI" or "D" or "TXD" => ("di", true, PinElectrical.Input),
+                    "A" => ("a", false, PinElectrical.Bidirectional),
+                    "B" => ("b", false, PinElectrical.Bidirectional),
+                    "Y" => ("y", false, PinElectrical.Bidirectional),
+                    "Z" => ("z", false, PinElectrical.Bidirectional),
+                    _ => null,
+                },
+                "rs232" => Rs232().Match(t) is { Success: true } m
+                    ? (m.Groups["d"].Value, m.Groups["io"].Value) switch
+                    {
+                        ("T" or "D", "IN") => ("tin", true, PinElectrical.Input),
+                        ("R", "OUT") => ("rout", true, PinElectrical.Output),
+                        ("T" or "D", "OUT") => ("tout", false, PinElectrical.Output),
+                        _ => ("rin", false, PinElectrical.Input),
+                    }
+                    : null,
+                _ => null,
+            };
+            if (found is { } f)
+            {
+                return f;
+            }
+        }
+
+        return null;
+    }
+
+    // RS-232 driver and receiver pins: T1IN, T1OUT, R2IN, R2OUT, DIN1, ROUT2 (Maxim and TI names).
+    [GeneratedRegex(@"^(?:(?<d>[TR])\d*(?<io>IN|OUT)|(?<d>[DR])(?<io>IN|OUT)\d*)$", RegexOptions.CultureInvariant)]
+    private static partial Regex Rs232();
 
     /// <summary>
     /// An SPI pin's signal and port, read from its name (without its active-low marker): the

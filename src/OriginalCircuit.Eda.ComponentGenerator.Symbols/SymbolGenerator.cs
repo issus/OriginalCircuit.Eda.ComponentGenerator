@@ -258,6 +258,19 @@ public static class SymbolGenerator
     {
         // Names may carry Altium overbar markers (PA1/N\R\S\T\): classify and parse them without.
         var names = pins.Select(p => PinNames.Plain(p.Name)).ToList();
+        // A transceiver's line buses: CAN when a CAN pin is CANH or CANL (a controller's CAN pins
+        // are only TX and RX), RS-485 and RS-232 when any pin has their role.
+        var transceiver = new HashSet<string>(StringComparer.Ordinal);
+        foreach (PinDefinition p in pins)
+        {
+            string r = (p.Role ?? "").Trim();
+            if (r.Split('.') is ["bus", string bus, ..]
+                && (bus is "rs485" or "rs232" || (bus == "can" && TransceiverSignal("can", r, PinNames.Plain(p.Name)) is { Logic: false })))
+            {
+                transceiver.Add(bus);
+            }
+        }
+
         var result = new List<PlacedPin>();
         bool ok = true;
         foreach (int i in indices)
@@ -297,6 +310,17 @@ public static class SymbolGenerator
             }
 
             PinRole role = Roles.Find(roleId)!;
+
+            bool transceiverPin = false;
+            if (roleId.Split('.') is ["bus", string bus, ..] && transceiver.Contains(bus)
+                && TransceiverSignal(bus, roleId, names[i]) is { } line)
+            {
+                // A transceiver reads from the controller on the left to the line on the right: the
+                // logic side (TXD, RXD; RO, RE, DE, DI; TxIN, RxOUT) left, each in its direction.
+                roleId = $"bus.{bus}.{line.Signal}";
+                role = Roles.Find(roleId)! with { Side = line.Logic ? SymbolSide.Left : SymbolSide.Right, Electrical = line.Electrical };
+                transceiverPin = true;
+            }
             if (spiPeripheral && roleId.StartsWith(SpiRole + ".", StringComparison.Ordinal))
             {
                 // A peripheral takes its select, clock and data in (inputs, on the left) and drives
@@ -314,8 +338,9 @@ public static class SymbolGenerator
             int? part = pin.Placement?.Part ?? (channelParts is not { Count: > 0 } ? null : pin.Channel is { } channel && channelParts.TryGetValue(channel.Trim(), out int n) ? n : 1);
             result.Add(new PlacedPin(i, pin, role, roleId, DrawnName(pin, names, style), side, zone, part, pin.Placement?.Order, port)
             {
-                // A peripheral's bus is drawn where its signals put it: balancing doesn't move it.
-                SideFixed = spiPeripheral && roleId.StartsWith(SpiRole, StringComparison.Ordinal),
+                // A peripheral's or transceiver's bus is drawn where its signals put it: balancing
+                // doesn't move it.
+                SideFixed = transceiverPin || (spiPeripheral && roleId.StartsWith(SpiRole, StringComparison.Ordinal)),
             });
         }
 
@@ -718,6 +743,29 @@ public static class SymbolGenerator
     /// </summary>
     private static bool EitherSide(PlacedPin p) =>
         (p.Pin.Electrical ?? p.Role.Electrical) is not (PinElectrical.Input or PinElectrical.Output or PinElectrical.OpenCollector or PinElectrical.OpenEmitter);
+
+    /// <summary>
+    /// A line-bus pin's signal: the one its role names (bus.can.rx), else its name's (CAN TXD is
+    /// tx), with the side it belongs to on a transceiver. Null when neither gives one.
+    /// </summary>
+    private static (string Signal, bool Logic, PinElectrical Electrical)? TransceiverSignal(string bus, string roleId, string name)
+    {
+        (string Signal, bool Logic, PinElectrical Electrical)? byName = PinClassifier.TransceiverSignal(bus, name);
+        if (roleId.Split('.') is not [_, _, string named])
+        {
+            return byName;
+        }
+
+        // The role names the signal: its side and direction are those of the same signal by name.
+        string[] probe = bus switch
+        {
+            "can" => ["TXD", "RXD", "CANH", "CANL"],
+            "rs485" => ["RO", "RE", "DE", "DI", "A", "B", "Y", "Z"],
+            "rs232" => ["T1IN", "R1OUT", "T1OUT", "R1IN"],
+            _ => [],
+        };
+        return probe.Select(p => PinClassifier.TransceiverSignal(bus, p)).FirstOrDefault(x => x?.Signal == named);
+    }
 
     /// <summary>
     /// The side a group's pins must take: left for inputs, right for outputs; null when they have

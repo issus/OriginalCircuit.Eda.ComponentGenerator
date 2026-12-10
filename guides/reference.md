@@ -905,12 +905,15 @@ settle is an error asking for the role.
 | `bus.i2c` | right | middle | I²C / SMBus (SCL, SDA) |
 | `bus.uart` | right | middle | UART (TX, RX, RTS, CTS) |
 | `bus.usb` | right | middle | USB (D+, D−, VBUS, ID) |
-| `bus.can` | right | middle | CAN (CANH, CANL, TXD, RXD) |
+| `bus.can` | right | middle | CAN (CANH, CANL, TXD, RXD); on a transceiver (a part with CANH or CANL) TXD and RXD are the logic side, on the left |
+| `bus.rs485` | right | middle | RS-485 or RS-422 transceiver: the line (A, B, Y, Z) on the right, A above B; the logic side (RO, RE, DE, DI) on the left |
+| `bus.rs232` | right | middle | RS-232 transceiver: the line (TxOUT, RxIN) on the right; the logic side (TxIN, RxOUT) on the left |
 | `bus.i2s` | right | middle | I²S / audio serial (BCLK, LRCLK, SDIN, SDOUT, MCLK) |
 | `bus.other` | right | middle | Another serial or parallel bus |
 | `debug` | right | middle | Debug and programming (SWDIO, SWCLK, TCK, TMS) |
 | `status.out` | right | middle | Status or interrupt output (PG, FAULT, INT, ALERT) |
 | `power.decouple` | right | lower | Decoupling or noise-reduction capacitor of a regulator or reference (BYP, NR, CAP) |
+| `power.pump` | right | lower | Charge-pump capacitor or rail (C1+, C1−, C2+, C2−, V+, V− of an RS-232 transceiver) |
 | `nc` | right | lower | Not connected (NC, DNC) |
 
 ## Symbol layouts

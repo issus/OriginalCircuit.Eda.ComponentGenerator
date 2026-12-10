@@ -113,6 +113,17 @@ ADC), set `symbol.spi: "peripheral"`: its select, clock and data in (MOSI, SDI, 
 left as inputs, in the same order, and data out (MISO, SDO) stays on the right as an output. A
 pin's own `placement` or `electrical` still wins.
 
+A line transceiver reads from the controller on the left to the line on the right. Give the line
+pins and the logic pins the bus's role: `bus.can` (TXD, RXD, CANH, CANL), `bus.rs485` (RO or R,
+RE, DE, DI or D, and A, B, Y, Z; RS-422 too) or `bus.rs232` (T1IN, R1OUT, T1OUT, R1IN; DIN and
+ROUT also read). The logic side (TXD and RXD; RO, RE, DE and DI; the drivers' inputs and the
+receivers' outputs) then goes on the left, and the line (CANH above CANL; A, B, Y, Z; the drivers'
+outputs and receivers' inputs) on the right, each pin with its direction, and balancing doesn't
+move them. A part counts as a CAN transceiver when a `bus.can` pin is CANH or CANL: a
+controller's CAN TX and RX stay on the right. A role may name the signal (`bus.rs485.ro`) where
+the pin's name doesn't give it. An RS-232 charge pump's capacitor pins and rails (C1+, C1−, C2+,
+C2−, V+, V−) take `power.pump`, grouped at the bottom right.
+
 A quick-output-discharge pin (`power.discharge`, QOD) sits directly below the output it
 discharges, so the resistor between them is a short connection, as a bootstrap pin sits above
 its switch node.
