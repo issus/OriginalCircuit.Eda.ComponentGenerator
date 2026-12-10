@@ -169,4 +169,12 @@ public class RadialElectrolyticTests
     {
         Assert.Equal(striped, Body(Can(5, parameters)).StepText.Contains("'stripe'", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void A_can_marked_both_sides_has_two_stripes()
+    {
+        string step = Body(Can(5, """{ "polarised": false, "style": "electrolytic", "stripe": "both" }""")).StepText;
+        Assert.Contains("'stripe 2'", step, StringComparison.Ordinal);
+        Assert.DoesNotContain("'stripe 2'", Body(Can(5)).StepText, StringComparison.Ordinal);
+    }
 }

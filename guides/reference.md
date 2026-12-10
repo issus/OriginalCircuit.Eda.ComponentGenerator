@@ -697,7 +697,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `polarised` | boolean | no | Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false |
 | `style` | string | no | The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise) One of: `plain`, `electrolytic`. |
 | `vent` | string | no | Electrolytic style: the vent stamped into the top, none, cross, y or k (default cross from D 6.3 up) One of: `none`, `cross`, `y`, `k`. |
-| `stripe` | string | no | Electrolytic style: the sleeve's polarity stripe, none or negative (over pin 2). Default negative when polarised, none when not (a bipolar can) One of: `none`, `negative`. |
+| `stripe` | string | no | Electrolytic style: the sleeve's polarity stripe, none, negative (over pin 2) or both (over each lead, as some bipolar cans are marked). Default negative when polarised, none when not (a bipolar can) One of: `none`, `negative`, `both`. |
 
 ### axial
 

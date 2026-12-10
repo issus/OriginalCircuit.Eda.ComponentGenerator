@@ -270,7 +270,7 @@ public sealed class RadialFamily : PackageFamily
 
     private static readonly string[] s_styles = ["plain", "electrolytic"];
     private static readonly string[] s_vents = ["none", "cross", "y", "k"];
-    private static readonly string[] s_stripes = ["none", "negative"];
+    private static readonly string[] s_stripes = ["none", "negative", "both"];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
@@ -278,7 +278,7 @@ public sealed class RadialFamily : PackageFamily
         LeadedReading.Polarised,
         new("style", ParameterType.String, "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise)", Allowed: s_styles),
         new("vent", ParameterType.String, "Electrolytic style: the vent stamped into the top, none, cross, y or k (default cross from D 6.3 up)", Allowed: s_vents),
-        new("stripe", ParameterType.String, "Electrolytic style: the sleeve's polarity stripe, none or negative (over pin 2). Default negative when polarised, none when not (a bipolar can)", Allowed: s_stripes),
+        new("stripe", ParameterType.String, "Electrolytic style: the sleeve's polarity stripe, none, negative (over pin 2) or both (over each lead, as some bipolar cans are marked). Default negative when polarised, none when not (a bipolar can)", Allowed: s_stripes),
     ];
 
     /// <summary>Whether the 3D model is an electrolytic can: params.style, or else polarised.</summary>

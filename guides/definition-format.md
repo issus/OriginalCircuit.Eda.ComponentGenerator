@@ -671,7 +671,8 @@ when the rule was used.
     the seal sits up inside the sleeve. `package.body.colour` paints the sleeve and
     `package.body.stripeColour` the stripe. `params.style` is `electrolytic` or `plain` (a plain
     cylinder, the default when not polarised). A bipolar can (`style` electrolytic, not polarised)
-    has no stripe; `params.stripe` is `none` or `negative` to choose either way.
+    has no stripe; `params.stripe` is `none`, `negative` or `both` (a stripe over each lead, as
+    some bipolar cans are marked) to choose.
   - Formed leads (Rubycon TA and the like): give `e` as the formed pitch at the holes, `e1` as the
     pitch where the leads leave the can and `A1` as the can's height above the board. The
     electrolytic model draws the kink; the plain one draws the leads straight.

@@ -142,6 +142,7 @@ public static class ThroughHoleBodies
                 Standoff = g.Standoff > 0 ? new Dim(g.Standoff) : null,
                 // A bipolar can (not polarised) carries no stripe unless one is asked for.
                 StripeAngle = (stripe ?? (polarised ? "negative" : "none")) == "none" ? new Dim(0) : null,
+                StripeBothSides = stripe == "both",
                 Vent = vent switch { "none" => VentShape.None, "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => null },
                 SealRecess = package.Dims.TryGetValue("Hs", out Dimension seal) ? BodyGenerator.ToDim(seal) : null,
             }.Build(options);
