@@ -106,7 +106,7 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
         new("A", "Seat plate side (square)"),
         new("C", "Overall length over the terminals (X)"),
         new("W", "Terminal width"),
-        new("P", "Gap between the terminals' inner ends"),
+        new("P", "Gap between the terminals' inner ends: the IPC calculation takes the gap between the lands (S) from it"),
     ];
 
     /// <inheritdoc/>
@@ -139,8 +139,11 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
         Dimension terminal = DimensionMath.Difference(c, p).Scale(0.5);
 
         // IPC-7351 (2005) has no table for V-chip terminals; they lie flat on the board and stand
-        // out from under the plate, so Table 3-12 (flat lug) is used.
-        return new PackageGeometry(Id, a, a, h.Max, TwoTerminal.Rows(LeadType.FlatLug, c.Scale(0.5), terminal, w)) { Standoff = 0 };
+        // out from under the plate, so Table 3-12 (flat lug) is used. The terminal length is derived
+        // from C and P, so the S stack (L and 2 × T) would count C's tolerance twice; P is the gap
+        // between the terminals itself, so S is taken from it (Smin = P min, Smax at most P max).
+        IReadOnlyList<LeadRow> rows = [.. TwoTerminal.Rows(LeadType.FlatLug, c.Scale(0.5), terminal, w).Select(r => r with { InnerGap = p })];
+        return new PackageGeometry(Id, a, a, h.Max, rows) { Standoff = 0 };
     }
 }
 

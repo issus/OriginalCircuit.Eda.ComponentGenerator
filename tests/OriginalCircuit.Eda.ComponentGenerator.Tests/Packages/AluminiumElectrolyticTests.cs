@@ -1,0 +1,39 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Footprints;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
+
+/// <summary>
+/// A φ6.3 V-chip can: C 7.3 ± 0.3 over the terminals, P 2.2 ± 0.2 between them. The terminal
+/// length is derived from C and P, so stacking S from L and 2 × T counts C's tolerance twice (S min
+/// 1.4); P is the gap itself, so S is taken from it (S min 2.0).
+/// </summary>
+public class AluminiumElectrolyticTests
+{
+    private static readonly PackageDefinition s_can = PackageFamilyTests.Package("aluminium-electrolytic", new()
+    {
+        ["D"] = Dimension.Tolerance(6.3, 0.5), ["H"] = Dimension.Tolerance(5.8, 0.3), ["A"] = Dimension.Tolerance(6.6, 0.2),
+        ["C"] = Dimension.Tolerance(7.3, 0.3), ["W"] = Dimension.Range(0.5, 0.8), ["P"] = Dimension.Tolerance(2.2, 0.2),
+    });
+
+    [Fact]
+    public void The_gap_between_the_lands_is_taken_from_P_not_from_C_twice()
+    {
+        var issues = new IssueList();
+        PackageGeometry g = PackageFamilies.Find("aluminium-electrolytic")!.Describe(s_can, issues)!;
+        Assert.All(g.Rows, r => Assert.Equal(2.0, r.InnerGap!.Value.Min, 6));
+        Footprint n = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues).Select(r => r.Footprint).Single(f => f.Variant == FootprintVariant.IpcNominal);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+
+        // Table 3-12 N (JT 0.35, JH 0.35): Z = 7.0 + 0.7 + RSS(0.6, 0.1, 0.05) = 8.31 → 8.4, unchanged;
+        // G = S max 2.327 − 0.7 − RSS(0.327, 0.1, 0.05) = 1.281 → 1.2 (1.4 − … → 0.6 from the C stack).
+        Pad one = n.Pads.Single(p => p.Designator == "1"), two = n.Pads.Single(p => p.Designator == "2");
+        Assert.Equal(8.4, Math.Round(two.Centre.X + (two.Width / 2) - (one.Centre.X - (one.Width / 2)), 3), 3);
+        Assert.Equal(1.2, Math.Round(two.Centre.X - (two.Width / 2) - (one.Centre.X + (one.Width / 2)), 3), 3);
+    }
+}

@@ -2162,7 +2162,7 @@
                   },
                   "P": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Gap between the terminals' inner ends"
+                    "description": "Gap between the terminals' inner ends: the IPC calculation takes the gap between the lands (S) from it"
                   }
                 },
                 "required": [

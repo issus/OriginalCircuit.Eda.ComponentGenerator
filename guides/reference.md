@@ -506,7 +506,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `A` | yes | Seat plate side (square) |
 | `C` | yes | Overall length over the terminals (X) |
 | `W` | yes | Terminal width |
-| `P` | yes | Gap between the terminals' inner ends |
+| `P` | yes | Gap between the terminals' inner ends: the IPC calculation takes the gap between the lands (S) from it |
 
 ### wound-inductor
 
