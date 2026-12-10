@@ -270,7 +270,8 @@ public static partial class PinClassifier
     [GeneratedRegex(@"^(?:N|O)?CS(?:B|N)?\d*$|^N?SS\d*$|^NSS\d*$|^SEN$|^F?SYNC(?:N)?$|^FS$", RegexOptions.CultureInvariant)]
     private static partial Regex SpiSelect();
 
-    [GeneratedRegex(@"^(?:SCK|SCLK|SPC|CLK)\d*$", RegexOptions.CultureInvariant)]
+    // SCL: a dual I2C/SPI part's clock (Si5327), read so only on a pin given the SPI role.
+    [GeneratedRegex(@"^(?:SCK|SCLK|SPC|CLK|SCL)\d*$", RegexOptions.CultureInvariant)]
     private static partial Regex SpiClock();
 
     [GeneratedRegex(@"^(?:MOSI|COPI|SIMO)\d*$", RegexOptions.CultureInvariant)]

@@ -84,6 +84,27 @@ public class PinStackingTests
         Assert.Equal(["CS", "SPC", "SDI", "SDO/SA0", "OCS_Aux", "SDO_Aux"], RightSide(r));
     }
 
+    [Fact]
+    public void A_port_named_by_one_pin_alone_is_the_device_s_main_port()
+    {
+        // Skyworks Si5327, request 20261211-0040: A2_SS (I2C address bit A2, or SPI select) is the
+        // select of the one port, first with SCL, SDI and SDO, not a port "A2" of its own.
+        SymbolResult r = Generate(Definition([
+            Pin("1", "SDO", "bus.spi"), Pin("2", "SDI", "bus.spi"), Pin("3", "SCL", "bus.spi"), Pin("4", "A2_SS", "bus.spi"),
+            Pin("5", "VDD", "power.in"), Pin("6", "GND", "ground")]));
+        Assert.Equal(["A2_SS", "SCL", "SDI", "SDO"], RightSide(r));
+
+        // A group names the port outright.
+        r = Generate(Definition([
+            Pin("1", "SDO", "bus.spi"), Pin("2", "SDI", "bus.spi"), Pin("3", "SCL", "bus.spi"), Pin("4", "A2_SS", "bus.spi"),
+            new { number = "7", name = "CS2", role = "bus.spi", group = "AUX" }, new { number = "8", name = "SDO2", role = "bus.spi", group = "AUX" },
+            Pin("5", "VDD", "power.in"), Pin("6", "GND", "ground")]));
+        List<string> right = [.. RightSide(r)];
+        int main = right.IndexOf("A2_SS"), aux = right.IndexOf("CS2");
+        Assert.Equal(["A2_SS", "SCL", "SDI", "SDO"], right.Skip(main).Take(4));
+        Assert.Equal(["CS2", "SDO2"], right.Skip(aux).Take(2));
+    }
+
     [Theory]
     [InlineData("CS", "cs", "")]
     [InlineData("CS_N", "cs", "")]
@@ -91,6 +112,8 @@ public class PinStackingTests
     [InlineData("SDO_Aux", "sdo", "AUX")]
     [InlineData("SDO/SA0", "sdo", "")]
     [InlineData("SPI_SCK", "sck", "")]
+    [InlineData("SCL", "sck", "")]
+    [InlineData("A2_SS", "cs", "A2")]
     [InlineData("FS", "cs", "")]
     [InlineData("VDD", null, "")]
     public void Spi_signals_and_ports_are_read_from_names(string name, string? signal, string port)

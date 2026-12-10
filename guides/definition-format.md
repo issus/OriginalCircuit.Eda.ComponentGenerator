@@ -101,9 +101,12 @@ status signals on the right. Pins are grouped by role, port and bus with a gap b
 Bus signals follow a canonical order. SPI stacks CS, SCLK, MOSI, MISO from the top; a part
 without some of them keeps that order (CS, SCLK, MISO on a read-only converter). Name the signal
 in the role (`bus.spi.cs`). A plain `bus.spi` pin takes it from its name, and a select may be
-named CS, CSB, nCS, CS_N, SS, NSS, or FS or SYNC where a frame sync serves as the select. A
-second SPI port, told apart by the rest of its names (`OCS_Aux`, `SDO_Aux`), sits after the
-first, in the same order.
+named CS, CSB, nCS, CS_N, SS, NSS, or FS or SYNC where a frame sync serves as the select, and
+its clock SCK, SCLK, SPC, CLK or SCL. A second SPI port, told apart by the rest of its names
+(`OCS_Aux`, `SDO_Aux`), sits after the first, in the same order. A port takes its name only when
+two or more SPI pins share it: a dual-function select such as `A2_SS` (I2C address bit A2, or the
+SPI select) is the select of the device's one port. A `group` on the SPI pins names the port
+outright.
 
 That is a controller's layout. For an SPI peripheral (a slave-only device such as a DAC or
 ADC), set `symbol.spi: "peripheral"`: its select, clock and data in (MOSI, SDI, DIN) go on the

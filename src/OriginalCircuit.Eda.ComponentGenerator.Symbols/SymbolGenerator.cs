@@ -29,8 +29,8 @@ public static class SymbolGenerator
         /// </summary>
         public string GroupKey => Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : Role.Id == BootRole ? $"role:{SwitchRole}" : Role.Id == DischargeRole ? $"role:{OutputRole}" : $"role:{Role.Id}";
 
-        /// <summary>An SPI pin's port, from its name (OCS_Aux and SDO_Aux are port "AUX"), so each port stays together; "" for others.</summary>
-        public string BusPort => RoleId.StartsWith(SpiRole, StringComparison.Ordinal) ? PinClassifier.SpiSignal(PinNames.Plain(Pin.Name)).Port : "";
+        /// <summary>An SPI pin's port, so each port stays together; "" for others and for the device's main port (see <see cref="SpiPorts"/>).</summary>
+        public string BusPort { get; init; } = "";
 
         /// <summary>
         /// Whether the pin sorts as a port pin, with its port's other bits: a port pin (PA19, or
@@ -277,7 +277,25 @@ public static class SymbolGenerator
             result.Add(new PlacedPin(i, pin, role, roleId, DrawnName(pin, names, style), side, zone, part, pin.Placement?.Order, port));
         }
 
-        return ok ? Bind(result) : null;
+        return ok ? Bind(SpiPorts(result)) : null;
+    }
+
+    /// <summary>
+    /// Each SPI pin's port: its <c>group</c> when given, else the rest of its name (OCS_Aux and
+    /// SDO_Aux are port "AUX"), but only where two or more SPI pins share that name. A port no
+    /// other pin names is no port: the Si5327's A2_SS (I2C address bit A2, or SPI select) is the
+    /// select of the device's one port, and sorts with SCL, SDI and SDO.
+    /// </summary>
+    internal static List<PlacedPin> SpiPorts(List<PlacedPin> pins)
+    {
+        bool Spi(PlacedPin p) => p.RoleId.StartsWith(SpiRole, StringComparison.Ordinal);
+        string Named(PlacedPin p) => PinClassifier.SpiSignal(PinNames.Plain(p.Pin.Name)).Port;
+        var shared = pins.Where(p => Spi(p) && p.Pin.Group is not { Length: > 0 }).GroupBy(Named, StringComparer.Ordinal)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+        return [.. pins.Select(p => !Spi(p) ? p : p with
+        {
+            BusPort = p.Pin.Group is { Length: > 0 } group ? group.Trim().ToUpperInvariant() : shared.Contains(Named(p)) ? Named(p) : "",
+        })];
     }
 
     /// <summary>
