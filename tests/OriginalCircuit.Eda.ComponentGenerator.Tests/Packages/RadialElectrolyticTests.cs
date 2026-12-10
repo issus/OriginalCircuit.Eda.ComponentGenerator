@@ -152,9 +152,10 @@ public class RadialElectrolyticTests
         Assert.Null(PackageFamilies.Find("radial")!.Describe(straight, issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.H0");
 
-        // The φ5 joggle from 2.0 to 5.0 drops about 1.9: from 1.0 it would reach above a 2.5 base.
+        // The joggle's two bends drop about 1.0 even at their steepest (two wire diameters): from
+        // 2.0 there is only 0.5 under a 2.5 base.
         PackageDefinition high = Formed();
-        high.Dims["H0"] = 1.0;
+        high.Dims["H0"] = 2.0;
         var bodyIssues = new IssueList();
         Assert.Null(BodyGenerator.Generate(high, "X", bodyIssues));
         Assert.Contains(bodyIssues.All, i => i.Severity == IssueSeverity.Error && i.Message.Contains("joggle", StringComparison.Ordinal));
