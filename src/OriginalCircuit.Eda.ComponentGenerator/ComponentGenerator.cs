@@ -431,7 +431,7 @@ public sealed class ComponentGenerator
         string size = string.Create(CultureInfo.InvariantCulture, $"{geometry.BodyLength.Nominal:0.##} x {geometry.BodyWidth.Nominal:0.##} x {geometry.Height:0.##} mm");
         var footprints = results.Select(r => r.Footprint with
         {
-            Description = $"{family.Title}, {size}, {VariantText(r.Footprint.Variant)}",
+            Description = $"{family.Title}, {size}, {(r.HouseRule ? "house through-hole rule from the lead size" : VariantText(r.Footprint.Variant))}",
         }).ToList();
         foreach (FootprintResult r in results)
         {

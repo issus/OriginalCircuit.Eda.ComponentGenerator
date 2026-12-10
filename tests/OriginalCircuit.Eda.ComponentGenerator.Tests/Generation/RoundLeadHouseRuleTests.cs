@@ -12,7 +12,7 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Generation;
 /// </summary>
 public class RoundLeadHouseRuleTests
 {
-    private static async Task<(GenerationResult Result, List<PcbPad> Pads)> GenerateAsync(string example, double? leadMin = null, double? leadMax = null)
+    private static async Task<(GenerationResult Result, List<PcbPad> Pads, string Description)> GenerateAsync(string example, double? leadMin = null, double? leadMax = null)
     {
         JsonObject node = JsonNode.Parse(await File.ReadAllTextAsync(TestPaths.Example(example)))!.AsObject();
         node.Remove("landPatterns");
@@ -25,7 +25,8 @@ public class RoundLeadHouseRuleTests
         Assert.True(result.Success, string.Join("\n", result.Issues));
         using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
         var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
-        return (result, library.Components.Cast<PcbComponent>().Single().Pads.Cast<PcbPad>().ToList());
+        PcbComponent component = library.Components.Cast<PcbComponent>().Single();
+        return (result, component.Pads.Cast<PcbPad>().ToList(), component.Description ?? "");
     }
 
     [Theory]
@@ -34,7 +35,7 @@ public class RoundLeadHouseRuleTests
     [InlineData(0.75, 0.8, 1.1, 1.8)]
     public async Task A_radial_part_without_a_pattern_takes_holes_from_its_lead_diameter(double leadMin, double leadMax, double drill, double pad)
     {
-        (GenerationResult result, List<PcbPad> pads) = await GenerateAsync("wurth-wcap-atg5-860020672005.json", leadMin, leadMax);
+        (GenerationResult result, List<PcbPad> pads, _) = await GenerateAsync("wurth-wcap-atg5-860020672005.json", leadMin, leadMax);
         Assert.Equal(2, pads.Count);
         Assert.All(pads, p => Assert.Equal(drill, p.HoleSize.ToMm(), 3));
         Assert.All(pads, p => Assert.Equal(pad, p.SizeTop.X.ToMm(), 3));
@@ -46,8 +47,9 @@ public class RoundLeadHouseRuleTests
     public async Task An_axial_part_without_a_pattern_takes_the_rule_too()
     {
         // DO-41: b up to 0.86, so 1.2 mm holes and 1.9 mm pads.
-        (_, List<PcbPad> pads) = await GenerateAsync("vishay-1n4007-do-41.json");
+        (_, List<PcbPad> pads, string description) = await GenerateAsync("vishay-1n4007-do-41.json");
         Assert.All(pads, p => Assert.Equal(1.2, p.HoleSize.ToMm(), 3));
         Assert.All(pads, p => Assert.Equal(1.9, p.SizeTop.X.ToMm(), 3));
+        Assert.EndsWith(", house through-hole rule from the lead size", description, StringComparison.Ordinal);
     }
 }

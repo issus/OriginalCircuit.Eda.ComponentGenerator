@@ -11,7 +11,11 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Footprints;
 /// <summary>One generated land pattern variant, with how it was calculated.</summary>
 /// <param name="Footprint">The footprint, in the machine frame.</param>
 /// <param name="Notes">How the lands were derived (IPC calculation lines or the manufacturer source).</param>
-public sealed record FootprintResult(Footprint Footprint, IReadOnlyList<string> Notes);
+public sealed record FootprintResult(Footprint Footprint, IReadOnlyList<string> Notes)
+{
+    /// <summary>Whether the pads come from the profile's through-hole rule, the manufacturer giving no pattern.</summary>
+    public bool HouseRule { get; init; }
+}
 
 /// <summary>
 /// Generates a package's footprints: the manufacturer's recommended land pattern when the
@@ -53,7 +57,7 @@ public static class FootprintGenerator
                 // and the body (not moved out to the courtyard grid).
                 double excess = style.ManufacturerCourtyard;
                 string note = house ?? $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {excess} mm from the pads and body (profile value).";
-                results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, body, [note]));
+                results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, body, [note]) with { HouseRule = house is not null });
             }
         }
         else if (package.ManufacturerOnly is not null)
