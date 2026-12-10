@@ -3962,16 +3962,17 @@
             ],
             "properties": {
               "side": {
-                "description": "The side.",
+                "description": "The side (default: the one the pin's role gives).",
                 "enum": [
                   "left",
                   "right",
                   "top",
-                  "bottom"
+                  "bottom",
+                  null
                 ]
               },
               "zone": {
-                "description": "The zone along the side (default middle).",
+                "description": "The zone along the side (default middle when a side is given, else the role's).",
                 "enum": [
                   "upper",
                   "middle",

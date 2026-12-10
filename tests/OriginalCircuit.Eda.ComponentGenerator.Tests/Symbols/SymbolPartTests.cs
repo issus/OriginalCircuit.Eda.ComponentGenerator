@@ -175,4 +175,27 @@ public class SymbolPartTests
         Assert.Equal(parts[3].Body.Width, parts[4].Body.Width);
         Assert.True(parts[3].Body.Width < parts[1].Body.Width, $"{parts[3].Body.Width} vs {parts[1].Body.Width}");
     }
+
+    [Fact]
+    public void A_pin_given_only_a_part_keeps_its_role_s_side()
+    {
+        // Si5344: clock outputs moved to part 2 with no side stay on the right, as their role
+        // draws them; an input stays on the left, and a side given by hand still wins.
+        object[] pins =
+        [
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "GND", role = "ground" },
+            new { number = "5", name = "OUT0", role = "clock.out", placement = new { part = 2 } },
+            new { number = "6", name = "OUT1", role = "clock.out", placement = new { part = 2 } },
+            new { number = "7", name = "IN0", role = "clock.in", placement = new { part = 2 } },
+            new { number = "8", name = "OUT2", role = "clock.out", placement = new { side = "left", part = 2 } },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        SymbolPart part2 = r!.Symbol.Parts[1];
+        Assert.Equal(SymbolSide.Right, part2.Pins.Single(p => p.Name == "OUT0").Side);
+        Assert.Equal(SymbolSide.Right, part2.Pins.Single(p => p.Name == "OUT1").Side);
+        Assert.Equal(SymbolSide.Left, part2.Pins.Single(p => p.Name == "IN0").Side);
+        Assert.Equal(SymbolSide.Left, part2.Pins.Single(p => p.Name == "OUT2").Side);
+    }
 }

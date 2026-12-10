@@ -269,7 +269,8 @@ public static class SymbolGenerator
             }
 
             SymbolSide side = pin.Placement?.Side ?? role.Side;
-            SymbolZone zone = pin.Placement?.Zone ?? (pin.Placement is null ? role.Zone : SymbolZone.Middle);
+            // A placement that names no side (only a part or an order) keeps the role's side and zone.
+            SymbolZone zone = pin.Placement?.Zone ?? (pin.Placement?.Side is null ? role.Zone : SymbolZone.Middle);
             PortBit? port = pin.Group is { Length: > 0 } g ? new PortBit(g, pin.Index ?? 0) : PinNames.Port(PinNames.Plain(pin.Name));
             // In a symbol drawn in channels, each channel's pins go on its part and the rest on part 1.
             int? part = pin.Placement?.Part ?? (channelParts is not { Count: > 0 } ? null : pin.Channel is { } channel && channelParts.TryGetValue(channel.Trim(), out int n) ? n : 1);

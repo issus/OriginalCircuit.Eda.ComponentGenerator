@@ -81,12 +81,12 @@ public enum SymbolZone
 /// <summary>An explicit placement for a pin, overriding the placement rules.</summary>
 public sealed class PinPlacement
 {
-    /// <summary>The side.</summary>
-    [Description("The side.")]
-    public SymbolSide Side { get; set; }
+    /// <summary>The side (default: the one the pin's role gives).</summary>
+    [Description("The side (default: the one the pin's role gives).")]
+    public SymbolSide? Side { get; set; }
 
-    /// <summary>The zone along the side (default middle).</summary>
-    [Description("The zone along the side (default middle).")]
+    /// <summary>The zone along the side (default middle when a side is given, else the role's).</summary>
+    [Description("The zone along the side (default middle when a side is given, else the role's).")]
     public SymbolZone? Zone { get; set; }
 
     /// <summary>The order within the zone (lower first).</summary>

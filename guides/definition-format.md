@@ -87,7 +87,7 @@ as hidden component parameters.
 | `alternateFunctions` | The pin's other functions, one entry each (`["SPI0_CS2", "TIMG14_C1", "ADC0_3 (A3)"]`). They are written to Altium's pin Functions, and the name keeps the name only (`PA24`). A profile with `symbol.alternateFunctionsInName` set also joins them into the name (`PA0/ADC_IN0/TIM2_CH1`), as the v2 library did. |
 | `description` | The pin description. |
 | `hidden` | Hides the pin. |
-| `placement` | Overrides the role table: `{ "side": "right", "zone": "lower", "order": 2, "part": 3 }`. |
+| `placement` | Overrides the role table: `{ "side": "right", "zone": "lower", "order": 2, "part": 3 }`. Each field is optional: without `side` the pin keeps its role's side and zone, so `{ "part": 2 }` only moves it to part 2. |
 
 **Give each pin its role.** The role is what the symbol layout works from, and the datasheet's
 pin-description table settles it far better than the name alone. A pin without a role is
