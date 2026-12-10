@@ -698,6 +698,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `style` | string | no | The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise) One of: `plain`, `electrolytic`. |
 | `vent` | string | no | Electrolytic style: the vent stamped into the top, none, cross, y or k (default cross from D 6.3 up) One of: `none`, `cross`, `y`, `k`. |
 | `stripe` | string | no | Electrolytic style: the sleeve's polarity stripe, none, negative (over pin 2) or both (over each lead, as some bipolar cans are marked). Default negative when polarised, none when not (a bipolar can) One of: `none`, `negative`, `both`. |
+| `joggleAngle` | number | no | Formed leads: the kink's lean from vertical, in degrees (over 0, at most 85). Left out, 45 where that fits between H0 (or the board) and the can, else the least that fits |
 
 ### axial
 

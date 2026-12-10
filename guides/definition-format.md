@@ -678,6 +678,9 @@ when the rule was used.
     electrolytic model draws the kink; the plain one draws the leads straight.
     The kink sits just under the can unless `H0` gives its height above the board (the clinch
     height on Nichicon TA or CDE SA drawings), with the leads straight from there up to the can.
+    The kink leans 45° from vertical where that fits, else as steeply as it must to fit (up to
+    85°, as Panasonic's 2.0 to 5.0 mm forms within a 1.5 mm standoff need); `params.joggleAngle`
+    (degrees) sets it.
   - [`examples/wurth-wcap-atg5-860020672005.json`](../examples/wurth-wcap-atg5-860020672005.json)
     shows a complete radial part.
 - **`axial`.** Cylinders lying on the board, such as resistors and DO-41 diodes.

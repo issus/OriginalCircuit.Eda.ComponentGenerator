@@ -85,6 +85,7 @@ public static class Catalog
             ParameterType.String => "string",
             ParameterType.Boolean => "boolean",
             ParameterType.StringList => "string-list",
+            ParameterType.Number => "number",
             _ => "integer-list",
         }, p.Description, p.Required, p.Allowed)).ToList());
 

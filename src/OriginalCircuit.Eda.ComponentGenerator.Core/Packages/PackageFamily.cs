@@ -28,6 +28,9 @@ public enum ParameterType
 
     /// <summary>A list of strings.</summary>
     StringList,
+
+    /// <summary>A number that is not a length (an angle in degrees, say), so never in mils.</summary>
+    Number,
 }
 
 /// <summary>A non-dimension parameter a family reads.</summary>
@@ -268,6 +271,23 @@ public sealed class PackageReader
 
         Issues.Error(ParamPath(name), $"{name} must be a whole number.");
         return fallback;
+    }
+
+    /// <summary>A number parameter, or null if absent.</summary>
+    public double? Number(string name)
+    {
+        if (Package.Params is null || !Package.Params.TryGetValue(name, out JsonElement e))
+        {
+            return null;
+        }
+
+        if (e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out double v) && double.IsFinite(v))
+        {
+            return v;
+        }
+
+        Issues.Error(ParamPath(name), $"{name} must be a number.");
+        return null;
     }
 
     /// <summary>A string parameter, or <paramref name="fallback"/> if absent.</summary>

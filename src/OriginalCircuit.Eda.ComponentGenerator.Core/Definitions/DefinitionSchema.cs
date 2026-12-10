@@ -166,6 +166,7 @@ public static class DefinitionSchema
         {
             ParameterType.Integer => new JsonObject { ["type"] = "integer" },
             ParameterType.Boolean => new JsonObject { ["type"] = "boolean" },
+            ParameterType.Number => new JsonObject { ["type"] = "number" },
             ParameterType.IntegerList => new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "integer" } },
             ParameterType.StringList => new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } },
             _ => new JsonObject { ["type"] = "string" },

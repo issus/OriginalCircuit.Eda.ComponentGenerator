@@ -137,6 +137,7 @@ public static class ThroughHoleBodies
                 F = BodyGenerator.ToDim(package.Dims.TryGetValue("e1", out Dimension bulk) ? bulk : package.Dims["e"]),
                 FormedPitch = package.Dims.ContainsKey("e1") ? BodyGenerator.ToDim(package.Dims["e"]) : null,
                 FormHeight = package.Dims.ContainsKey("e1") && package.Dims.TryGetValue("H0", out Dimension kink) ? BodyGenerator.ToDim(kink) : null,
+                JoggleAngle = package.Dims.ContainsKey("e1") && package.Params is not null && package.Params.TryGetValue("joggleAngle", out System.Text.Json.JsonElement lean) && lean.ValueKind == System.Text.Json.JsonValueKind.Number ? new Dim(lean.GetDouble()) : null,
                 LeadDiameter = BodyGenerator.ToDim(b),
                 LeadProtrusion = givenTail,
                 Standoff = g.Standoff > 0 ? new Dim(g.Standoff) : null,

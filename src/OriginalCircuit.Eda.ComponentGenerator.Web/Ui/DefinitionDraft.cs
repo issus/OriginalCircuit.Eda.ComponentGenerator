@@ -214,6 +214,14 @@ public sealed class DefinitionDraft
 
                 value = i;
                 break;
+            case Packages.ParameterType.Number:
+                if (!double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double x) || !double.IsFinite(x))
+                {
+                    return $"{name}: '{text}' is not a number.";
+                }
+
+                value = x;
+                break;
             case Packages.ParameterType.Boolean:
                 if (!bool.TryParse(text.Trim(), out bool b))
                 {

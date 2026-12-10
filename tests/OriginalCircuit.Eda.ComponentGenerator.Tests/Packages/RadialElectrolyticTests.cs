@@ -178,4 +178,35 @@ public class RadialElectrolyticTests
         Assert.Contains("'stripe 2'", step, StringComparison.Ordinal);
         Assert.DoesNotContain("'stripe 2'", Body(Can(5)).StepText, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_low_formed_can_takes_a_steeper_joggle()
+    {
+        // Panasonic ECE-A Figure A: 2.0 formed to 5.0 within a 1.5 mm standoff, too low for 45°.
+        BodyResult body = Body(Formed(standoff: 1.5));
+        string note = Assert.Single(body.Notes, n => n.StartsWith("assumed joggle angle = ", StringComparison.Ordinal));
+        Assert.DoesNotContain("= 45°", note, StringComparison.Ordinal);
+        Assert.Equal(2.5, body.Terminals.Single(t => t.Name == "2").X, 6);
+    }
+
+    [Fact]
+    public void A_given_joggle_angle_is_drawn()
+    {
+        BodyResult given = Body(Formed(standoff: 4.0, parameters: """{ "polarised": true, "joggleAngle": 30 }"""));
+        Assert.DoesNotContain(given.Notes, n => n.StartsWith("assumed joggle angle", StringComparison.Ordinal));
+        Assert.NotEqual(Body(Formed(standoff: 4.0)).StepText, given.StepText);
+    }
+
+    [Theory]
+    [InlineData(false, 30)]
+    [InlineData(true, 90)]
+    [InlineData(true, 0)]
+    public void A_joggle_angle_needs_formed_leads_and_a_lean_up_to_85(bool formed, double angle)
+    {
+        string parameters = $$"""{ "polarised": true, "joggleAngle": {{angle}} }""";
+        PackageDefinition p = formed ? Formed(parameters: parameters) : Can(5, parameters);
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("radial")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.joggleAngle");
+    }
 }

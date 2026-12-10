@@ -2916,6 +2916,10 @@
                       "negative",
                       "both"
                     ]
+                  },
+                  "joggleAngle": {
+                    "type": "number",
+                    "description": "Formed leads: the kink's lean from vertical, in degrees (over 0, at most 85). Left out, 45 where that fits between H0 (or the board) and the can, else the least that fits"
                   }
                 },
                 "additionalProperties": false
