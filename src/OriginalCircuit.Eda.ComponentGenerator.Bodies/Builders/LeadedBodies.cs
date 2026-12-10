@@ -136,12 +136,13 @@ internal static class LeadedBodies
         return x with { Corners = Corners(t.Corners, null, 0) };
     }
 
-    /// <summary>A listed exposed pad as the template takes it, its joined leads given as the template's terminal numbers.</summary>
+    /// <summary>A listed exposed pad as the template takes it, its joined leads given as the template's terminal numbers and its tabs (tie-bar tabs) unioned with it.</summary>
     private static FlatNoLeadPad Pad(ExposedPadDefinition x, PackageDefinition p) => new(x.X, x.Y, x.SquareSize().X.Nominal, x.SquareSize().Y.Nominal)
     {
         Rotation = x.IsTurned() ? x.Rotation!.Value : 0,
         Corners = Corners(x.Corners, x.Chamfer is null ? null : x.ChamferCorner ?? PadCorner.TopLeft, x.Chamfer ?? 0),
         Joins = x.Joins is { Count: > 0 } joins ? [.. joins.Select(j => TerminalIndex(p, j))] : null,
+        Tabs = x.Tabs is { Count: > 0 } tabs ? [.. tabs.Select(t => new FlatNoLeadTab(t.X, t.Y, t.Width.Nominal, t.Height.Nominal))] : null,
     };
 
     /// <summary>
@@ -324,9 +325,9 @@ internal static class LeadedBodies
     /// </summary>
     public static string? Missing(PackageDefinition p) => p switch
     {
+        { Family: "qfn" or "dfn" } => null,
         { ExposedPads: { } listed } when listed.Any(x => x.Tabs is { Count: > 0 }) =>
             $"the exposed pads' tabs aren't drawn: the STEP {p.Family} template's pads are rectangles (the footprints have them)",
-        { Family: "qfn" or "dfn" } => null,
         { ExposedPads.Count: > 0 } when Centred(p) is null =>
             $"the body has no exposed pads on its underside: the STEP {p.Family} template draws one centred pad (D2 × E2) square to the body, not off-centre, turned, joined or several pads (the footprints have them)",
         { ExposedPads: [{ Chamfer: not null } or { Corners.Count: > 0 }] } =>

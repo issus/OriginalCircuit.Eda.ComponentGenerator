@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints.Ipc;
@@ -149,7 +150,12 @@ public class QfnTabTests
         Assert.Empty(library.Diagnostics);
         Assert.All(library.Components.Cast<PcbComponent>(), c => Assert.Equal(7, c.Pads.Count(p => p.Designator == "15")));
         string report = System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content);
-        Assert.Contains("tabs aren't drawn", report, StringComparison.Ordinal);
+        Assert.DoesNotContain("tabs aren't drawn", report, StringComparison.Ordinal);
+
+        // The body draws the pad with its tabs as one piece: one contact, numbered 15.
+        BodyResult body = BodyGenerator.Generate(Package(Qfm()), "QFM", new IssueList())!;
+        Assert.Equal(15, body.Terminals.Count);
+        Assert.Single(body.Terminals, t => t.Name == "15");
     }
 
     [Fact]

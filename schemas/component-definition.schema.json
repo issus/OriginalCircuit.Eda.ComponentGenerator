@@ -266,7 +266,7 @@
                 ]
               },
               "tabs": {
-                "description": "Rectangles that are one piece of copper with the pad, in top view from the body centre: tie-bar tabs out to the body edge, or the prongs either side of a notch, given as separate rectangles. Each must touch the pad or another of its tabs, and carries the pad's number; its land is the tab's nominal size, narrowed to keep clear of the lead lands, and needs no spacing from the pad's own land. Footprint only: the 3D body draws the pad without them.",
+                "description": "Rectangles that are one piece of copper with the pad, in top view from the body centre: tie-bar tabs out to the body edge, or the prongs either side of a notch, given as separate rectangles. Each must touch the pad or another of its tabs, and carries the pad's number; its land is the tab's nominal size, narrowed to keep clear of the lead lands, and needs no spacing from the pad's own land. The qfn and dfn 3D bodies draw them as one piece with the pad; other bodies leave them off.",
                 "type": [
                   "array",
                   "null"

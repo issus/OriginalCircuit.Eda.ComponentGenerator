@@ -453,7 +453,8 @@ rectangles.
 Each tab is a land of the pad's number at the tab's nominal size. It needs no spacing from the
 pad's own land, and narrows only where it comes within 0.2 mm of a lead land or another exposed
 pad. A tab that no longer meets the pad after that is warned about. The tab lands stop at the
-body edge. The 3D body draws the pad without its tabs, and the report says so. A turned pad takes
+body edge. The `qfn` and `dfn` bodies draw the tabs as one piece with the pad, flush with the edge
+where they reach it; the other bodies leave them off, and the report says so. A turned pad takes
 no tabs.
 
 ### Terminals placed one by one
