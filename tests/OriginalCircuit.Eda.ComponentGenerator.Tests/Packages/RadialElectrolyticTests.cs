@@ -7,7 +7,7 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
 
 /// <summary>
 /// A polarised radial part is drawn as an aluminium electrolytic can (the STEP library's
-/// RadialCapacitor): sleeve, stripe over the negative lead, groove, rubber seal and, from φ6.3, a
+/// RadialCapacitor): sleeve, stripe over the negative lead, groove, rubber seal and, from Ï6.3, a
 /// cross vent. A plain style keeps the cylinder.
 /// </summary>
 public class RadialElectrolyticTests
@@ -130,5 +130,33 @@ public class RadialElectrolyticTests
     public void An_assumed_angle_is_reported_in_degrees()
     {
         Assert.Contains(Body(Can(5)).Notes, n => n.StartsWith("assumed stripe angle = 70\u00B0", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void H0_moves_the_kink_down_to_the_board()
+    {
+        PackageDefinition low = Formed(standoff: 4.0);
+        low.Dims["H0"] = 0.5;
+        BodyResult body = Body(low);
+        Assert.NotEqual(Body(Formed(standoff: 4.0)).StepText, body.StepText);
+        Assert.Equal(2.5, body.Terminals.Single(t => t.Name == "2").X, 6);
+    }
+
+    [Fact]
+    public void H0_needs_formed_leads_and_room_under_the_can()
+    {
+        PackageDefinition straight = Can(5);
+        straight.Dims["A1"] = 2.5;
+        straight.Dims["H0"] = 0.5;
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("radial")!.Describe(straight, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.H0");
+
+        // The φ5 joggle from 2.0 to 5.0 drops about 1.9: from 1.0 it would reach above a 2.5 base.
+        PackageDefinition high = Formed();
+        high.Dims["H0"] = 1.0;
+        var bodyIssues = new IssueList();
+        Assert.Null(BodyGenerator.Generate(high, "X", bodyIssues));
+        Assert.Contains(bodyIssues.All, i => i.Severity == IssueSeverity.Error && i.Message.Contains("joggle", StringComparison.Ordinal));
     }
 }

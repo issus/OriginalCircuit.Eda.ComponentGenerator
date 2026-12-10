@@ -674,6 +674,8 @@ when the rule was used.
   - Formed leads (Rubycon TA and the like): give `e` as the formed pitch at the holes, `e1` as the
     pitch where the leads leave the can and `A1` as the can's height above the board. The
     electrolytic model draws the kink; the plain one draws the leads straight.
+    The kink sits just under the can unless `H0` gives its height above the board (the clinch
+    height on Nichicon TA or CDE SA drawings), with the leads straight from there up to the can.
   - [`examples/wurth-wcap-atg5-860020672005.json`](../examples/wurth-wcap-atg5-860020672005.json)
     shows a complete radial part.
 - **`axial`.** Cylinders lying on the board, such as resistors and DO-41 diodes.

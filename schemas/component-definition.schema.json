@@ -2859,6 +2859,10 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Formed leads: the lead spacing where the leads leave the can (the bulk pitch, before forming). Needs A1, the can's height above the board; the electrolytic model draws the kink"
                   },
+                  "H0": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Formed leads: the height above the board where the kink ends and the leads run straight down (the clinch height). Left out, the kink sits just under the can, the can resting on it"
+                  },
                   "b": {
                     "$ref": "#/$defs/dimension",
                     "description": "Lead diameter (d on most datasheets)"

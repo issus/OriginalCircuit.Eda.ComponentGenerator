@@ -134,6 +134,7 @@ public static class ThroughHoleBodies
                 // Formed leads leave the can at the bulk pitch (e1) and are kinked out to the holes (e).
                 F = BodyGenerator.ToDim(package.Dims.TryGetValue("e1", out Dimension bulk) ? bulk : package.Dims["e"]),
                 FormedPitch = package.Dims.ContainsKey("e1") ? BodyGenerator.ToDim(package.Dims["e"]) : null,
+                FormHeight = package.Dims.ContainsKey("e1") && package.Dims.TryGetValue("H0", out Dimension kink) ? BodyGenerator.ToDim(kink) : null,
                 LeadDiameter = BodyGenerator.ToDim(b),
                 LeadProtrusion = givenTail,
                 Standoff = g.Standoff > 0 ? new Dim(g.Standoff) : null,

@@ -262,6 +262,7 @@ public sealed class RadialFamily : PackageFamily
         new("A1", "Standoff: from the seating plane to the body's underside (default 0)", Required: false),
         new("e", "Lead spacing at the holes (F or P on most datasheets; with formed leads, the formed pitch)"),
         new("e1", "Formed leads: the lead spacing where the leads leave the can (the bulk pitch, before forming). Needs A1, the can's height above the board; the electrolytic model draws the kink", Required: false),
+        new("H0", "Formed leads: the height above the board where the kink ends and the leads run straight down (the clinch height). Left out, the kink sits just under the can, the can resting on it", Required: false),
         new("b", "Lead diameter (d on most datasheets)"),
         new("L", "Lead length below the seating plane, for the 3D model", Required: false),
         new("Hs", "Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length))", Required: false),
@@ -291,7 +292,7 @@ public sealed class RadialFamily : PackageFamily
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), a = reader.Positive("A"), e = reader.Positive("e"), b = reader.Positive("b");
-        Dimension? a1 = reader.OptionalDim("A1"), l = reader.OptionalDim("L"), seal = reader.OptionalDim("Hs"), bulk = reader.OptionalDim("e1");
+        Dimension? a1 = reader.OptionalDim("A1"), l = reader.OptionalDim("L"), seal = reader.OptionalDim("Hs"), bulk = reader.OptionalDim("e1"), kink = reader.OptionalDim("H0");
         bool polarised = reader.Bool("polarised");
         reader.String("style");
         reader.String("vent");
@@ -299,6 +300,18 @@ public sealed class RadialFamily : PackageFamily
         if (bulk is not null && a1 is null)
         {
             reader.Issues.Error(reader.DimPath("A1"), "Formed leads (e1) lift the can off the board: give A1, the height of the can's base above the board.");
+        }
+
+        if (kink is { } k)
+        {
+            if (bulk is null)
+            {
+                reader.Issues.Error(reader.DimPath("H0"), "The kink height (H0) is for formed leads: give e1 too.");
+            }
+            else if (k.Min < 0 || (a1 is { } can && k.Nominal >= can.Nominal))
+            {
+                reader.Issues.Error(reader.DimPath("H0"), "The kink height (H0) must be at least zero and below the can (A1).");
+            }
         }
 
         if (a1 is { } s && (s.Min < 0 || s.Nominal >= a.Nominal))
