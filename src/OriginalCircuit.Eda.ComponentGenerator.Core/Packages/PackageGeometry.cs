@@ -181,10 +181,11 @@ public sealed record PointTerminal(string Designator, Vec2 Centre);
 /// <param name="BallDiameter">The ball diameter (b).</param>
 /// <param name="Pitch">The ball pitch along X (e).</param>
 /// <param name="BallHeight">The ball height above the seating plane, to the package underside (A1).</param>
-/// <summary>A through-hole lead's tail in section: a rectangle of width by thickness.</summary>
-/// <param name="Width">The width (b).</param>
-/// <param name="Thickness">The thickness (c).</param>
-public sealed record LeadSection(Dimension Width, Dimension Thickness);
+/// <summary>A through-hole lead's tail in section: a rectangle of width by thickness, or a round wire.</summary>
+/// <param name="Width">The width (b), or a round lead's diameter.</param>
+/// <param name="Thickness">The thickness (c); a round lead's diameter again.</param>
+/// <param name="Round">Whether the lead is a round wire, whose hole is sized from its diameter rather than its diagonal.</param>
+public sealed record LeadSection(Dimension Width, Dimension Thickness, bool Round = false);
 
 public sealed record BallGrid(Dimension BallDiameter, double Pitch, double BallHeight)
 {

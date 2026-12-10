@@ -108,7 +108,7 @@ public sealed class FootprintStyle
     /// <summary>
     /// The house through-hole rule's hole allowance (not IPC: IPC-7351 covers surface mount only):
     /// a hole is the lead tail's diagonal (its maximum b and c) plus this, rounded up to
-    /// <see cref="ThroughHoleGrid"/>. Used where a through-hole family has no manufacturer pattern (dip).
+    /// <see cref="ThroughHoleGrid"/> (a round lead: its diameter). Used where a through-hole family has no manufacturer pattern (dip, radial, axial).
     /// </summary>
     public double ThroughHoleAllowance { get; set; } = 0.30;
 

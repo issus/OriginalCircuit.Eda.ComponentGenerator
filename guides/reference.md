@@ -676,7 +676,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
 ### radial
 
-Radial leaded (through-hole). Cylindrical parts standing on the board with two leads out of the bottom: aluminium electrolytic, film and disc capacitors. The leads lie along X, pin 1 on the left (the positive lead when polarised). The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth, padLength and drill.
+Radial leaded (through-hole). Cylindrical parts standing on the board with two leads out of the bottom: aluminium electrolytic, film and disc capacitors. The leads lie along X, pin 1 on the left (the positive lead when polarised). The footprint is the manufacturer's (landPatterns.manufacturer with padWidth, padLength and drill), or else the profile's through-hole rule from the lead diameter b.
 
 Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
@@ -695,7 +695,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
 ### axial
 
-Axial leaded (through-hole). Cylindrical parts lying on the board with a lead out of each end, bent down into the holes: resistors and DO-35/DO-41 diodes. The body lies along X, pin 1 on the left (the cathode when polarised). e is the hole spacing the leads are formed to. The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth and drill.
+Axial leaded (through-hole). Cylindrical parts lying on the board with a lead out of each end, bent down into the holes: resistors and DO-35/DO-41 diodes. The body lies along X, pin 1 on the left (the cathode when polarised). e is the hole spacing the leads are formed to. The footprint is the manufacturer's (landPatterns.manufacturer with padWidth and drill), or else the profile's through-hole rule from the lead diameter b.
 
 Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 

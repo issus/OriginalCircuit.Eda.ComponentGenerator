@@ -642,8 +642,11 @@ The examples show each mounting:
 
 IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
 `to-220`, `dip` and `custom` families have one footprint: the manufacturer's land pattern, with no
-IPC density levels. A `landPatterns.manufacturer` is required, except for `dip`, which falls back
-on the profile's through-hole rule.
+IPC density levels. A `landPatterns.manufacturer` is required, except for `dip`, `radial` and
+`axial`, which fall back on the profile's through-hole rule. The rule takes the hole from the lead:
+its largest diameter (a round lead) or diagonal (a flat one) plus 0.30 mm. The pad is the hole
+plus a 0.35 mm ring on each side, both rounded up to 0.05 mm, with pin 1 square. The report says
+when the rule was used.
 
 - **`pin-header`.** Straight headers and sockets.
   - `params.pins` is the number of pins in each row. `params.rows` is the number of rows

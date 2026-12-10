@@ -1,0 +1,53 @@
+using System.Text.Json.Nodes;
+using OriginalCircuit.Altium;
+using OriginalCircuit.Altium.Models.Pcb;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Generation;
+
+/// <summary>
+/// Radial and axial parts with no manufacturer land pattern fall back on the profile's through-hole
+/// rule, as dip does: a round lead's hole is its largest diameter plus 0.30, its pad the hole plus a
+/// 0.35 ring each side, both rounded up to 0.05.
+/// </summary>
+public class RoundLeadHouseRuleTests
+{
+    private static async Task<(GenerationResult Result, List<PcbPad> Pads)> GenerateAsync(string example, double? leadMin = null, double? leadMax = null)
+    {
+        JsonObject node = JsonNode.Parse(await File.ReadAllTextAsync(TestPaths.Example(example)))!.AsObject();
+        node.Remove("landPatterns");
+        if (leadMin is double min && leadMax is double max)
+        {
+            node["package"]!["dims"]!["b"] = new JsonObject { ["min"] = min, ["max"] = max };
+        }
+
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(node.ToJsonString());
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
+        var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
+        return (result, library.Components.Cast<PcbComponent>().Single().Pads.Cast<PcbPad>().ToList());
+    }
+
+    [Theory]
+    [InlineData(0.45, 0.5, 0.8, 1.5)]
+    [InlineData(0.55, 0.6, 0.9, 1.6)]
+    [InlineData(0.75, 0.8, 1.1, 1.8)]
+    public async Task A_radial_part_without_a_pattern_takes_holes_from_its_lead_diameter(double leadMin, double leadMax, double drill, double pad)
+    {
+        (GenerationResult result, List<PcbPad> pads) = await GenerateAsync("wurth-wcap-atg5-860020672005.json", leadMin, leadMax);
+        Assert.Equal(2, pads.Count);
+        Assert.All(pads, p => Assert.Equal(drill, p.HoleSize.ToMm(), 3));
+        Assert.All(pads, p => Assert.Equal(pad, p.SizeTop.X.ToMm(), 3));
+        string report = System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content);
+        Assert.Contains($"House through-hole rule (profile; not IPC-7351, which covers surface mount only): {drill} mm holes from the {leadMax} mm round leads", report, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_axial_part_without_a_pattern_takes_the_rule_too()
+    {
+        // DO-41: b up to 0.86, so 1.2 mm holes and 1.9 mm pads.
+        (_, List<PcbPad> pads) = await GenerateAsync("vishay-1n4007-do-41.json");
+        Assert.All(pads, p => Assert.Equal(1.2, p.HoleSize.ToMm(), 3));
+        Assert.All(pads, p => Assert.Equal(1.9, p.SizeTop.X.ToMm(), 3));
+    }
+}

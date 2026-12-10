@@ -104,7 +104,7 @@ public static class FootprintGenerator
     /// </summary>
     private static (ManufacturerLandPattern Pattern, string Note) HouseThroughHole(PackageGeometry package, LeadSection lead, FootprintStyle style, IssueList issues)
     {
-        double diagonal = Math.Sqrt((lead.Width.Max * lead.Width.Max) + (lead.Thickness.Max * lead.Thickness.Max));
+        double diagonal = lead.Round ? lead.Width.Max : Math.Sqrt((lead.Width.Max * lead.Width.Max) + (lead.Thickness.Max * lead.Thickness.Max));
         double drill = Snap.Up(diagonal + style.ThroughHoleAllowance, style.ThroughHoleGrid);
         double pad = Snap.Up(drill + (2 * style.ThroughHoleAnnularRing), style.ThroughHoleGrid);
         double gap = package.Points.SelectMany((p, i) => package.Points.Skip(i + 1).Select(q => (p.Centre - q.Centre).Length)).DefaultIfEmpty(double.MaxValue).Min() - pad;
@@ -114,7 +114,10 @@ public static class FootprintGenerator
         }
 
         var pattern = new ManufacturerLandPattern { PadWidth = pad, Drill = drill, Shape = PadShapeName.Circle, Pin1Shape = PadShapeName.Rect };
-        string note = FormattableString.Invariant($"House through-hole rule (profile; not IPC-7351, which covers surface mount only): {drill} mm holes from the {Snap.Clean(lead.Width.Max)} x {Snap.Clean(lead.Thickness.Max)} mm lead tails ({Math.Round(diagonal, 2)} mm across) plus {style.ThroughHoleAllowance} mm, {pad} mm round pads ({style.ThroughHoleAnnularRing} mm annular ring), pin 1 square; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).");
+        string tails = lead.Round
+            ? FormattableString.Invariant($"{Snap.Clean(lead.Width.Max)} mm round leads")
+            : FormattableString.Invariant($"{Snap.Clean(lead.Width.Max)} x {Snap.Clean(lead.Thickness.Max)} mm lead tails ({Math.Round(diagonal, 2)} mm across)");
+        string note = FormattableString.Invariant($"House through-hole rule (profile; not IPC-7351, which covers surface mount only): {drill} mm holes from the {tails} plus {style.ThroughHoleAllowance} mm, {pad} mm round pads ({style.ThroughHoleAnnularRing} mm annular ring), pin 1 square; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).");
         return (pattern, note);
     }
 
