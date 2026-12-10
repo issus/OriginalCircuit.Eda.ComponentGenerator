@@ -392,6 +392,13 @@
                 "null"
               ]
             },
+            "pin1MarkDiameter": {
+              "description": "The pin-1 mark's diameter in mm, the dot on the top of an IC, crystal or BGA body, where the datasheet gives it (default: the template's, scaled to the body).",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
             "simplified": {
               "description": "Whether to build the simplified body (no cosmetic rounds or markings).",
               "type": "boolean"

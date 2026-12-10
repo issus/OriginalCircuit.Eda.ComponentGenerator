@@ -393,6 +393,10 @@ public sealed class BodyOptions
     [Description("The polarity mark's colour as #RRGGBB, on an SMD aluminium electrolytic's can top (default dark; KEMET prints it red).")]
     public string? MarkColour { get; set; }
 
+    /// <summary>The pin-1 mark's diameter in mm (the dot moulded or lasered on the top), where the datasheet gives it.</summary>
+    [Description("The pin-1 mark's diameter in mm, the dot on the top of an IC, crystal or BGA body, where the datasheet gives it (default: the template's, scaled to the body).")]
+    public double? Pin1MarkDiameter { get; set; }
+
     /// <summary>Whether to build the simplified body (no cosmetic rounds or markings).</summary>
     [Description("Whether to build the simplified body (no cosmetic rounds or markings).")]
     public bool Simplified { get; set; }

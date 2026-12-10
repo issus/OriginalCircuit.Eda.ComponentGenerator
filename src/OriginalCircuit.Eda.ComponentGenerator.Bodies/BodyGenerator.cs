@@ -75,14 +75,14 @@ public static class BodyGenerator
             ComponentModel model;
             try
             {
-                model = factory is not null ? factory(package, modelName, palette).Build(options) : custom!(package, modelName, options, pads ?? []);
+                model = factory is not null ? WithPin1Mark(factory(package, modelName, palette), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
             }
             catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && package.ExposedPads is { Count: > 0 })
             {
                 // The template checks a pad list against the terminals more strictly than the
                 // footprint needs (a joined pad must reach its terminals; others mustn't touch).
                 // Rather than lose the body, draw it without the pads and say why.
-                model = LeadedBodies.NoLead(package, modelName, withPads: false).Build(options);
+                model = WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues).Build(options);
                 issues.Warning("package.exposedPads", $"The 3D body is drawn without its exposed pads: {ex.Message}");
             }
 
@@ -219,6 +219,43 @@ public static class BodyGenerator
         }
 
         return palette;
+    }
+
+    /// <summary>
+    /// The template with package.body.pin1MarkDiameter as its pin-1 dot, for the templates that
+    /// draw one (no-lead, dual-row, quad flat, LGA, BGA, DIP, crystal); a warning on any other.
+    /// </summary>
+    private static PackageTemplate WithPin1Mark(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        if (package.Body?.Pin1MarkDiameter is not double diameter)
+        {
+            return template;
+        }
+
+        if (!(diameter > 0) || !double.IsFinite(diameter))
+        {
+            issues.Error("package.body.pin1MarkDiameter", "The pin-1 mark diameter must be greater than zero.");
+            return template;
+        }
+
+        var dot = new Dim(diameter);
+        PackageTemplate? marked = template switch
+        {
+            FlatNoLead t => t with { Pin1Diameter = dot },
+            DualRowPackage t => t with { Pin1Diameter = dot },
+            QuadFlatPack t => t with { Pin1Diameter = dot },
+            Lga t => t with { Pin1Diameter = dot },
+            Bga t => t with { Pin1Diameter = dot },
+            Dip t => t with { Pin1Diameter = dot },
+            CrystalPackage t => t with { Pin1Diameter = dot },
+            _ => null,
+        };
+        if (marked is null)
+        {
+            issues.Warning("package.body.pin1MarkDiameter", $"The {package.Family} 3D body draws no pin-1 dot: pin1MarkDiameter is ignored.");
+        }
+
+        return marked ?? template;
     }
 
     /// <summary>How a reported dimension's unit follows its value: " mm", "°" or nothing for a count.</summary>

@@ -277,7 +277,9 @@ moulding whatever the template's default: epoxy, a resistor's overcoat, ceramic,
 tantalum capacitor's yellow (`#1C1C1C` for a black MnO2 part such as Vishay TMCP), and a radial
 electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe.
 `body.markColour` paints the polarity mark on an SMD aluminium electrolytic's can top (KEMET
-prints it red), leaving the vent as it is. `body.model`
+prints it red), leaving the vent as it is. `body.pin1MarkDiameter` (mm) sizes the pin-1
+dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyworks Si5344's
+QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it. `body.model`
 replaces the template with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 
 ### Exposed pads
