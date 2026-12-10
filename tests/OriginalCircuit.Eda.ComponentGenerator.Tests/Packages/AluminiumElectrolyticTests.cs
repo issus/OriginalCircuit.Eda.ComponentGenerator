@@ -184,4 +184,20 @@ public class AluminiumElectrolyticTests
         BodyGenerator.Generate(red, "X", issues);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.body.markColour");
     }
+
+    [Fact]
+    public void A_dummy_may_end_flush_with_the_plate()
+    {
+        // Nichicon PCR as drawn: the dummies reach the plate's ends (Sd / 2 + Ld = B / 2 = 5.4).
+        var issues = new IssueList();
+        PackageDefinition p = AntiVibration();
+        p.Dims["Ld"] = Dimension.Tolerance(1.0, 0.1);
+        p.Dims["Sd"] = Dimension.Tolerance(8.8, 0.2);
+        PackageGeometry g = PackageFamilies.Find("aluminium-electrolytic")!.Describe(p, issues)!;
+        BodyResult body = BodyGenerator.Generate(p, "X", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(4, body.Terminals.Count(t => t.Dummy));
+        Footprint n = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues).Select(r => r.Footprint).Single(f => f.Variant == FootprintVariant.IpcNominal);
+        Assert.All(body.Terminals.Where(t => t.Dummy), t => Assert.Contains(n.Pads, x => x.Bounds.Contains(new Vec2(t.X, t.Y), 1e-3)));
+    }
 }
