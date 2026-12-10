@@ -141,10 +141,15 @@ public static class FootprintGraphics
             yield break;
         }
 
-        // The silkscreen lies on the body outline (nominal), broken where it would come near a pad.
-        if (package.Round && Clear(body.Width / 2, keepouts, w))
+        // The silkscreen lies on the body outline (nominal), broken where it would come near a pad:
+        // a round body's circle into arcs clear of them.
+        if (package.Round)
         {
-            yield return Circle(FootprintLayer.TopSilkscreen, body.Width / 2, w);
+            double r = body.Width / 2;
+            foreach ((double start, double sweep) in FreeArcs(r, keepouts, style.SilkscreenMinSegment))
+            {
+                yield return sweep >= 360 ? Circle(FootprintLayer.TopSilkscreen, r, w) : new FootprintArc(FootprintLayer.TopSilkscreen, Vec2.Zero, Snap.Clean(r), Snap.Clean(start), Snap.Clean(sweep), w);
+            }
         }
         else
         {
@@ -438,20 +443,88 @@ public static class FootprintGraphics
         || (!package.Round && package.Rows.Count == 0 && package.Points.Count == 2 && package.Points.All(p => Math.Abs(p.Centre.Y) < 1e-9));
 
 
+
+    /// <summary>
+    /// The arcs of a circle about the origin that lie outside every keepout, at least
+    /// <paramref name="minLength"/> long, as (start, sweep) in degrees counter-clockwise from +X:
+    /// the circle is cut where it crosses a keepout's edges. The whole circle when it crosses none.
+    /// </summary>
+    private static IEnumerable<(double Start, double Sweep)> FreeArcs(double radius, IReadOnlyList<Rect2> keepouts, double minLength)
+    {
+        bool Blocked(double degrees)
+        {
+            double a = degrees * Math.PI / 180;
+            var p = new Vec2(radius * Math.Cos(a), radius * Math.Sin(a));
+            return keepouts.Any(k => p.X > k.Min.X && p.X < k.Max.X && p.Y > k.Min.Y && p.Y < k.Max.Y);
+        }
+
+        double Degrees(double y, double x) => ((Math.Atan2(y, x) * 180 / Math.PI) + 360) % 360;
+        var cuts = new List<double>();
+        foreach (Rect2 k in keepouts)
+        {
+            foreach (double x in new[] { k.Min.X, k.Max.X })
+            {
+                if (Math.Abs(x) < radius)
+                {
+                    double y = Math.Sqrt((radius * radius) - (x * x));
+                    cuts.AddRange(new[] { y, -y }.Where(v => v >= k.Min.Y && v <= k.Max.Y).Select(v => Degrees(v, x)));
+                }
+            }
+
+            foreach (double y in new[] { k.Min.Y, k.Max.Y })
+            {
+                if (Math.Abs(y) < radius)
+                {
+                    double x = Math.Sqrt((radius * radius) - (y * y));
+                    cuts.AddRange(new[] { x, -x }.Where(v => v >= k.Min.X && v <= k.Max.X).Select(v => Degrees(y, v)));
+                }
+            }
+        }
+
+        cuts = [.. cuts.Order().Distinct()];
+        if (cuts.Count == 0)
+        {
+            if (!Blocked(0))
+            {
+                yield return (0, 360);
+            }
+
+            yield break;
+        }
+
+        // The free stretches between neighbouring cuts, joined where they meet (across 0° too).
+        var free = new List<(double A, double B)>();
+        for (int i = 0; i < cuts.Count; i++)
+        {
+            double a = cuts[i], b = i + 1 < cuts.Count ? cuts[i + 1] : cuts[0] + 360;
+            if (b - a > 1e-9 && !Blocked((a + b) / 2))
+            {
+                if (free.Count > 0 && Math.Abs(free[^1].B - a) < 1e-9)
+                {
+                    free[^1] = (free[^1].A, b);
+                }
+                else
+                {
+                    free.Add((a, b));
+                }
+            }
+        }
+
+        if (free.Count > 1 && Math.Abs(free[^1].B - (free[0].A + 360)) < 1e-9)
+        {
+            free[0] = (free[^1].A, free[0].B + 360);
+            free.RemoveAt(free.Count - 1);
+        }
+
+        foreach ((double a, double b) in free.Where(s => (s.B - s.A) * Math.PI / 180 * radius >= minLength - 1e-9))
+        {
+            yield return (a % 360, Math.Min(360, b - a));
+        }
+    }
+
     /// <summary>A full circle about the origin.</summary>
     private static FootprintArc Circle(FootprintLayer layer, double radius, double width) =>
         new(layer, Vec2.Zero, Snap.Clean(radius), 0, 360, width);
-
-    /// <summary>Whether a circle about the origin, drawn <paramref name="width"/> wide, misses every keepout.</summary>
-    private static bool Clear(double radius, IReadOnlyList<Rect2> keepouts, double width) =>
-        keepouts.All(k =>
-        {
-            // The nearest and farthest points of the rectangle from the origin.
-            double nx = Math.Clamp(0, k.Min.X, k.Max.X), ny = Math.Clamp(0, k.Min.Y, k.Max.Y);
-            double fx = Math.Max(Math.Abs(k.Min.X), Math.Abs(k.Max.X)), fy = Math.Max(Math.Abs(k.Min.Y), Math.Abs(k.Max.Y));
-            double near = Math.Sqrt((nx * nx) + (ny * ny)), far = Math.Sqrt((fx * fx) + (fy * fy));
-            return far < radius - (width / 2) || near > radius + (width / 2);
-        });
 
     private static IEnumerable<FootprintGraphic> Closed(FootprintLayer layer, IReadOnlyList<Vec2> points, double width)
     {

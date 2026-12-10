@@ -663,7 +663,8 @@ when the rule was used.
   - The two leads lie along X, `e` apart, with pin 1 on the left.
   - `params.polarised` marks pin 1, which is the positive lead. Its pads are named A and K (see
     [Pads named by letters](#pads-named-by-letters)).
-  - The silkscreen and assembly outlines are circles.
+  - The silkscreen and assembly outlines are circles. Where the holes sit at the can's edge, the
+    silkscreen circle is broken into arcs clear of the pads.
   - The 3D model of a polarised part is an aluminium electrolytic can: a printed sleeve with a
     stripe over the negative lead (K), a rolled groove near the base, a rubber seal and, from
     φ6.3, a vent in the top. `params.vent` is `none`, `cross`, `y` or `k`, and `Hs` sets how far
