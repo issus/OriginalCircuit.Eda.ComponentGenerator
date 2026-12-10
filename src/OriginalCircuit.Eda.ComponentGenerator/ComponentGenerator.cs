@@ -342,14 +342,20 @@ public sealed class ComponentGenerator
             var numbers = (definition.Pins ?? []).Select(p => p.Number.Trim()).ToHashSet(StringComparer.Ordinal);
             if (package.Pinout is not { Count: > 0 } && (numbers.Count == 0 || numbers.SetEquals(["A", "K"])))
             {
+                // A pad under the body (an SP-Cap GX-L's centre terminal) is a second cathode.
                 package.Pinout = new Dictionary<string, string>(StringComparer.Ordinal) { ["1"] = "A", ["2"] = "K" };
+                for (int i = 0; i < (package.ExposedPads?.Count ?? 0); i++)
+                {
+                    package.Pinout[package.ExposedPads![i].Number?.Trim() ?? (3 + i).ToString(CultureInfo.InvariantCulture)] = "K";
+                }
             }
             else if (package.Pinout is not { Count: > 0 })
             {
                 issues.Info("pins", $"The pads stay numbered to match the pins ({string.Join(", ", numbers.Order(NaturalComparer.Instance))}): number the pins A and K to name a polarised capacitor's pads A and K.");
             }
 
-            capacitorPads = package.Pinout is { Count: 2 } given && given.GetValueOrDefault("1")?.Trim() == "A" && given.GetValueOrDefault("2")?.Trim() == "K";
+            capacitorPads = package.Pinout is { Count: >= 2 } given && given.GetValueOrDefault("1")?.Trim() == "A" && given.GetValueOrDefault("2")?.Trim() == "K"
+                && given.Where(kv => kv.Key is not "1" and not "2").All(kv => kv.Value.Trim() == "K");
         }
 
         string? baseName = Names.FootprintBase(definition, family, _profile.Naming, withPinout: !capacitorPads);

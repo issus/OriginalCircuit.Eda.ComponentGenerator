@@ -438,7 +438,8 @@ public static class FootprintGraphics
             || package.Points.Any(p => p.Designator == mark && p.Centre.X > 0));
 
     private static bool TwoEnded(PackageGeometry package) =>
-        (package.Rows.Count == 2 && package.Rows.All(r => r.Leads.Count == 1) && package.ExposedPads.Count == 0
+        (package.Rows.Count == 2 && package.Rows.All(r => r.Leads.Count == 1)
+            && package.ExposedPads.All(ep => Math.Abs(ep.Centre.X) + (ep.Width.Max / 2) < package.BodyRect.Width / 2 && Math.Abs(ep.Centre.Y) + (ep.Height.Max / 2) < package.BodyRect.Height / 2)
             && package.Rows.Select(r => r.Side).Order().SequenceEqual([PackageSide.Left, PackageSide.Right]))
         || (!package.Round && package.Rows.Count == 0 && package.Points.Count == 2 && package.Points.All(p => Math.Abs(p.Centre.Y) < 1e-9));
 

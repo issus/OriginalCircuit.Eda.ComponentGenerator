@@ -101,4 +101,25 @@ public class CapacitorPadTests
         (_, _, pads) = await GenerateAsync(capacitor);
         Assert.Equal(["A", "K"], pads);
     }
+
+    [Fact]
+    public async Task A_centre_terminal_under_a_moulded_capacitor_is_a_second_cathode()
+    {
+        // Panasonic SP-Cap GX-L: a 7343-19 chip with a centre cathode terminal under the body, given
+        // as an exposed pad. Without a manufacturer pattern the IPC variants are made; its pads are A, K, K.
+        JsonNode definition = Example("kemet-t491-case-b.json");
+        definition["landPatterns"]!.AsObject().Remove("manufacturer");
+        definition["package"]!["dims"] = JsonNode.Parse("""
+            { "L": { "nom": 7.3, "tol": 0.2 }, "W": { "nom": 4.3, "tol": 0.2 }, "H": { "nom": 1.8, "tol": 0.1 },
+              "F": { "nom": 2.4, "tol": 0.1 }, "S": { "nom": 1.3, "tol": 0.2 } }
+            """);
+        definition["package"]!["exposedPads"] = JsonNode.Parse("""[ { "width": { "nom": 0.8, "tol": 0.1 }, "height": { "nom": 2.4, "tol": 0.1 } } ]""");
+
+        (GenerationResult result, List<string> names, List<string> pads) = await GenerateAsync(definition);
+        Assert.Equal(["A", "K"], pads);
+        Assert.Equal(3, names.Count);
+        using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
+        var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
+        Assert.All(library.Components.Cast<PcbComponent>(), c => Assert.Equal(2, c.Pads.Cast<PcbPad>().Count(p => p.Designator == "K")));
+    }
 }

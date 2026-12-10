@@ -294,6 +294,11 @@ windowpane stencil covering half its area.
 
 The `soic` and `sop` 3D bodies show the pad flush with the underside of the moulding.
 
+`moulded-capacitor` takes them too, for a centre terminal under the body (Panasonic SP-Cap
+GX-L's second cathode). A polarised capacitor's pads are named A and K, and its exposed pads K as
+well, so GX-L's are A, K, K. The anode bar stays on the silkscreen. The 3D model does not
+yet show the centre terminal.
+
 A package with several exposed pads, or one off the body centre, lists them in `exposedPads`
 instead of `D2` and `E2`. Power MOSFET DFNs are the usual case: an off-centre drain pad, often
 with a pin-1 chamfer, and a smaller source pad. Each entry gives:

@@ -162,6 +162,12 @@ public sealed class MouldedCapacitorFamily : PackageFamily
     ];
 
     /// <inheritdoc/>
+    /// <summary>
+    /// A centre terminal under the body (Panasonic SP-Cap GX-L's second cathode) is given as an
+    /// exposed pad: its land is the pad at nominal size, kept clear of the end lands.
+    /// </summary>
+    public override bool TakesExposedPads => true;
+
     public override string DesignatorPrefix => "C";
 
     /// <inheritdoc/>
@@ -229,7 +235,7 @@ public sealed class MouldedCapacitorFamily : PackageFamily
             rows = [.. rows.Select(r => r with { InnerGap = gap })];
         }
 
-        return new PackageGeometry(Id, l, w, h.Max, rows) { Standoff = 0 };
+        return new PackageGeometry(Id, l, w, h.Max, rows) { Standoff = 0, ExposedPads = QuadReading.ExposedPads(reader, rows, l.Nominal, w.Nominal) };
     }
 }
 
