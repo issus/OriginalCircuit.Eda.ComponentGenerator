@@ -172,8 +172,15 @@ must have a pad of its number (an error otherwise), and a numbered pad without a
 reported as a warning.
 
 Large parts are split into a multi-part symbol. Power, ground, configuration, control, clock and
-bus pins stay on part 1; I/O ports fill part 1's right side and then further parts, each port
-kept whole where it fits.
+bus pins stay on part 1 where they fit; I/O ports fill part 1's right side and then further
+parts, each port kept whole where it fits.
+
+The split moves whole groups, as the layout draws them with gaps between: a port, the pins
+sharing a `group`, or one role's pins in a zone. Pins of the same name (one net) are always one
+group. Before a part is added, groups move from part 1's taller side to the shorter, if that
+makes the symbol fit one part. Supplies, grounds and pins given a `placement.side` stay where they
+are. Then power and ground go on part 1, and each other group on the first part with room for it.
+A group taller than a part on its own is split, each net kept whole, and the report says so.
 
 The split also keeps every part within `maxPartHeight`, counting the gaps between groups: it puts
 fewer pins on a side until each part fits. A part that is still taller, such as one split by hand

@@ -362,15 +362,45 @@ public static class SymbolGenerator
         var system = free.Where(p => (p.Role.System && !p.JoinsPort) || p.Pin.Placement is not null).ToList();
         var ports = free.Except(system).ToList();
 
-        // System pins: part 1, overflowing a side onto further parts in order.
-        foreach (SymbolSide side in new[] { SymbolSide.Left, SymbolSide.Right, SymbolSide.Top, SymbolSide.Bottom })
+        // System pins go a whole group at a time, as the layout draws them (a port, a named group,
+        // one role's pins in a zone; pins of one name, one net, are one group). Before another
+        // part is added, groups move from the taller side of part 1 to the shorter. Then each side
+        // fills its parts: power and ground first so they stay on part 1, then the other groups in
+        // side order, each on the first part with room for it, counting a gap row between groups. A group taller than a part on its own is split, and noted.
+        system = Balance(system, parts.Count > 0 ? parts[0] : [], maxPerSide, notes);
+        foreach (SymbolSide side in new[] { SymbolSide.Left, SymbolSide.Right })
         {
-            var onSide = Order(system.Where(p => p.Side == side)).ToList();
-            for (int i = 0; i < onSide.Count; i++)
+            foreach (List<PlacedPin> group in Groups(system.Where(p => p.Side == side)).OrderBy(g => g.Any(Supply) ? 0 : 1))
             {
-                Part(1 + (side is SymbolSide.Left or SymbolSide.Right ? i / maxPerSide : 0)).Add(onSide[i]);
+                int n = 1;
+                if (group.Count > maxPerSide)
+                {
+                    while (Part(n).Any(p => p.Side == side))
+                    {
+                        n++;
+                    }
+
+                    int first = n;
+                    foreach (List<PlacedPin> chunk in Chunks(group, maxPerSide))
+                    {
+                        Part(n++).AddRange(chunk);
+                    }
+
+                    n--;
+                    notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the {Label(group)} group's {group.Count} pins are more than the {maxPerSide} a side, so it is split over parts {first} to {n}"));
+                    continue;
+                }
+
+                while (Rows(Part(n).Where(p => p.Side == side).Concat(group)) > maxPerSide)
+                {
+                    n++;
+                }
+
+                Part(n).AddRange(group);
             }
         }
+
+        Part(1).AddRange(system.Where(p => p.Side is SymbolSide.Top or SymbolSide.Bottom));
 
         // Ports: whole groups, filling right then left of each part from part 1 on.
         var groups = ports.GroupBy(p => p.GroupKey).OrderBy(g => g.Key, NaturalComparer.Instance)
@@ -404,8 +434,131 @@ public static class SymbolGenerator
         }
 
         parts.RemoveAll(p => p.Count == 0);
-        notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: {pins.Count} pins split into {parts.Count} parts (at most {maxPerSide} pins a side)"));
+        if (parts.Count > 1)
+        {
+            notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: {pins.Count} pins split into {parts.Count} parts (at most {maxPerSide} pins a side)"));
+        }
+
         return parts;
+    }
+
+    /// <summary>Whether the pin is a supply or a ground, which stays on part 1 where it can.</summary>
+    private static bool Supply(PlacedPin p) => p.Role.Id.StartsWith("power.", StringComparison.Ordinal) || p.Role.Id.StartsWith("ground", StringComparison.Ordinal);
+
+    /// <summary>The net a pin's name gives: pins of one name are one net, never split over parts.</summary>
+    private static string Net(PlacedPin p) => PinNames.Plain(p.Pin.Name).ToUpperInvariant();
+
+    /// <summary>
+    /// The groups the layout draws with gaps between them (zone and <see cref="PlacedPin.GroupKey"/>),
+    /// in side order, with the groups that share a pin name (one net) joined.
+    /// </summary>
+    internal static List<List<PlacedPin>> Groups(IEnumerable<PlacedPin> pins)
+    {
+        var groups = Order(pins).GroupBy(p => (p.Zone, p.GroupKey)).Select(g => g.ToList()).ToList();
+        for (bool joined = true; joined;)
+        {
+            joined = false;
+            for (int i = 0; i < groups.Count && !joined; i++)
+            {
+                var nets = groups[i].Select(Net).ToHashSet(StringComparer.Ordinal);
+                int j = groups.FindIndex(i + 1, g => g.Any(p => nets.Contains(Net(p))));
+                if (j > i)
+                {
+                    groups[i].AddRange(groups[j]);
+                    groups.RemoveAt(j);
+                    joined = true;
+                }
+            }
+        }
+
+        return groups;
+    }
+
+    /// <summary>The rows a side's pins take: one each, and a gap between groups.</summary>
+    private static int Rows(IEnumerable<PlacedPin> pins)
+    {
+        var list = pins.ToList();
+        return list.Count == 0 ? 0 : list.Count + Groups(list).Count - 1;
+    }
+
+    /// <summary>A group too tall for a part, in pieces of at most <paramref name="size"/> pins, each net whole.</summary>
+    private static IEnumerable<List<PlacedPin>> Chunks(List<PlacedPin> group, int size)
+    {
+        var chunk = new List<PlacedPin>();
+        foreach (List<PlacedPin> net in group.GroupBy(Net, StringComparer.Ordinal).Select(g => g.ToList()))
+        {
+            if (chunk.Count > 0 && chunk.Count + net.Count > size)
+            {
+                yield return chunk;
+                chunk = [];
+            }
+
+            chunk.AddRange(net);
+        }
+
+        if (chunk.Count > 0)
+        {
+            yield return chunk;
+        }
+    }
+
+    /// <summary>A group's name in notes: its port or group, else its pins' names.</summary>
+    private static string Label(List<PlacedPin> group)
+    {
+        PlacedPin first = group[0];
+        if (first.Port is PortBit port)
+        {
+            return $"port {port.Group}";
+        }
+
+        if (first.Pin.Group is { Length: > 0 } name)
+        {
+            return name;
+        }
+
+        var names = group.Select(p => PinNames.Plain(p.Pin.Name)).Distinct(StringComparer.Ordinal).ToList();
+        return names.Count <= 4 ? string.Join(", ", names) : $"{names[0]} to {names[^1]}";
+    }
+
+    /// <summary>
+    /// Moves whole groups of system pins from part 1's taller side to the shorter while that makes
+    /// the taller side shorter, until both fit <paramref name="maxPerSide"/> rows: a symbol that
+    /// fits one part balanced is not split. Supplies, grounds and pins placed on a side by hand stay.
+    /// </summary>
+    private static List<PlacedPin> Balance(List<PlacedPin> system, List<PlacedPin> fixedOnPart1, int maxPerSide, List<string> notes)
+    {
+        int Worst(List<PlacedPin> pins) => Math.Max(
+            Rows(fixedOnPart1.Concat(pins).Where(p => p.Side == SymbolSide.Left)),
+            Rows(fixedOnPart1.Concat(pins).Where(p => p.Side == SymbolSide.Right)));
+
+        var result = system;
+        for (int worst = Worst(result); worst > maxPerSide;)
+        {
+            SymbolSide tall = Rows(fixedOnPart1.Concat(result).Where(p => p.Side == SymbolSide.Left)) >= Rows(fixedOnPart1.Concat(result).Where(p => p.Side == SymbolSide.Right)) ? SymbolSide.Left : SymbolSide.Right;
+            SymbolSide other = tall == SymbolSide.Left ? SymbolSide.Right : SymbolSide.Left;
+            (List<PlacedPin> Pins, List<PlacedPin> Group, int Worst)? best = null;
+            foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == tall)).Where(g => g.All(p => !Supply(p) && p.Pin.Placement?.Side is null)))
+            {
+                var moving = group.Select(p => p.Index).ToHashSet();
+                var moved = result.Select(p => moving.Contains(p.Index) ? p with { Side = other } : p).ToList();
+                int after = Worst(moved);
+                if (after < (best?.Worst ?? worst))
+                {
+                    best = (moved, group, after);
+                }
+            }
+
+            if (best is not { } b)
+            {
+                break;
+            }
+
+            result = b.Pins;
+            worst = b.Worst;
+            notes.Add($"symbol: the {Label(b.Group)} pins are moved to the {other.ToString().ToLowerInvariant()} to balance the sides");
+        }
+
+        return result;
     }
 
     /// <summary>

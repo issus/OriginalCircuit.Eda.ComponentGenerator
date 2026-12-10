@@ -198,4 +198,90 @@ public class SymbolPartTests
         Assert.Equal(SymbolSide.Left, part2.Pins.Single(p => p.Name == "IN0").Side);
         Assert.Equal(SymbolSide.Left, part2.Pins.Single(p => p.Name == "OUT2").Side);
     }
+
+    private static int PartOf(SymbolResult r, string name) => r.Symbol.Parts.First(p => p.Pins.Any(x => x.Name == name)).Id;
+
+    [Fact]
+    public void A_split_keeps_each_group_whole_and_the_supplies_on_part_1()
+    {
+        // Si5344: the crystal's four pins (X1, XA, XB, X2) go on one part, and the grounds stay on
+        // part 1 with the supply, however the left side is cut.
+        var pins = new List<object>
+        {
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "VDDA", role = "power.in" },
+            new { number = "3", name = "GND", role = "ground" },
+            new { number = "4", name = "GND", role = "ground" },
+            new { number = "5", name = "GND", role = "ground" },
+            new { number = "6", name = "X1", role = "clock.xtal", group = "XTAL" },
+            new { number = "7", name = "XA", role = "clock.xtal", group = "XTAL" },
+            new { number = "8", name = "XB", role = "clock.xtal", group = "XTAL" },
+            new { number = "9", name = "X2", role = "clock.xtal", group = "XTAL" },
+            new { number = "10", name = "IN0", role = "clock.in" },
+            new { number = "11", name = "IN1", role = "clock.in" },
+            new { number = "12", name = "RST", role = "control.reset" },
+        };
+        for (int i = 0; i < 8; i++)
+        {
+            pins.Add(new { number = $"{20 + i}", name = $"OUT{i}", role = "clock.out" });
+        }
+
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { maxPinsPerSide = 8 });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.True(r!.Symbol.Parts.Count > 1);
+        Assert.Single(new[] { "X1", "XA", "XB", "X2" }.Select(n => PartOf(r, n)).Distinct());
+        Assert.Equal(PartOf(r, "IN0"), PartOf(r, "IN1"));
+        Assert.All(r.Symbol.Parts.SelectMany(p => p.Pins.Where(x => x.Name is "GND" or "VDD" or "VDDA").Select(_ => p.Id)), id => Assert.Equal(1, id));
+    }
+
+    [Fact]
+    public void Groups_move_to_the_shorter_side_before_a_part_is_added()
+    {
+        // Si4133: the VCO inductor pins move to the right, and the symbol fits one part.
+        object[] pins =
+        [
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "EN", role = "control.enable" },
+            new { number = "3", name = "L1A", role = "analog.in", group = "VCO1" },
+            new { number = "4", name = "L1B", role = "analog.in", group = "VCO1" },
+            new { number = "5", name = "L2A", role = "analog.in", group = "VCO2" },
+            new { number = "6", name = "L2B", role = "analog.in", group = "VCO2" },
+            new { number = "7", name = "GND", role = "ground" },
+            new { number = "8", name = "GND", role = "ground" },
+            new { number = "9", name = "AGND", role = "ground.analog" },
+            new { number = "10", name = "OUT", role = "clock.out" },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { maxPinsPerSide = 8 });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        SymbolPart part = Assert.Single(r!.Symbol.Parts);
+        Assert.Equal(SymbolSide.Right, part.Pins.Single(p => p.Name == "L1A").Side);
+        Assert.Equal(SymbolSide.Right, part.Pins.Single(p => p.Name == "L1B").Side);
+        Assert.Equal(SymbolSide.Left, part.Pins.Single(p => p.Name == "VDD").Side);
+        Assert.Equal(SymbolSide.Left, part.Pins.Single(p => p.Name == "AGND").Side);
+        Assert.Contains(r.Notes, n => n.Contains("moved to the right to balance the sides", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_group_taller_than_a_part_is_split_without_splitting_a_net()
+    {
+        object[] pins =
+        [
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "VDD", role = "power.in" },
+            new { number = "3", name = "VDD", role = "power.in" },
+            new { number = "4", name = "VDDIO", role = "power.in" },
+            new { number = "5", name = "VDDIO", role = "power.in" },
+            new { number = "6", name = "VDDIO", role = "power.in" },
+            new { number = "7", name = "OUT", role = "clock.out" },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { maxPinsPerSide = 4 });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(2, r!.Symbol.Parts.Count);
+        foreach (string net in new[] { "VDD", "VDDIO" })
+        {
+            Assert.Single(r.Symbol.Parts, p => p.Pins.Any(x => x.Name == net));
+        }
+
+        Assert.Contains(r.Notes, n => n.Contains("so it is split over parts 1 to 2", StringComparison.Ordinal));
+    }
 }
