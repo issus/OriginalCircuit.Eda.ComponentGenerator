@@ -409,6 +409,14 @@ public sealed class BodyOptions
     [Description("The pin-1 mark's diameter in mm, the dot on the top of an IC, crystal or BGA body, where the datasheet gives it (default: the template's, scaled to the body).")]
     public double? Pin1MarkDiameter { get; set; }
 
+    /// <summary>A bevelled pin-1 edge on a dual-row body: how far in across the top the 45\u00B0 bevel reaches.</summary>
+    [Description("A bevelled pin-1 edge on a dual-row (soic, sop, sot-23 and the like) body, as NXP marks SOT96-1: a 45\u00B0 bevel along the whole top edge on pin 1's side, reaching this far in across the top, in mm (JEDEC MS-012 h: 0.25-0.50). It combines with the pin-1 dot; set pin1Dot false for a bevel alone.")]
+    public double? Pin1Bevel { get; set; }
+
+    /// <summary>Whether the body has its pin-1 dot (default true).</summary>
+    [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8.")]
+    public bool? Pin1Dot { get; set; }
+
     /// <summary>Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body.</summary>
     [Description("Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body: a step cut out of each terminal's outer end.")]
     public WettableFlank? WettableFlank { get; set; }

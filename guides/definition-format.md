@@ -313,6 +313,9 @@ electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe.
 prints it red), leaving the vent as it is. `body.pin1MarkDiameter` (mm) sizes the pin-1
 dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyworks Si5344's
 QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
+`body.pin1Bevel` (mm) bevels a dual-row body's top edge on pin 1's side (`soic`, `sop`, `sot-23` and the like)
+at 45°, reaching that far in across the top, as NXP marks SOT96-1 (JEDEC MS-012 gives 0.25 to
+0.50). `body.pin1Dot: false` leaves the dot off, for a body marked by the bevel alone.
 
 For `qfn` and `dfn` bodies, `body.wettableFlank` draws wettable-flank (step-cut) terminals: `depth`
 is how far in from the body edge the step reaches, and `height` its height up from the

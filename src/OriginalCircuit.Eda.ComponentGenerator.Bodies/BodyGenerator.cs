@@ -276,6 +276,7 @@ public static class BodyGenerator
     /// </summary>
     private static PackageTemplate WithPin1Mark(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
+        template = WithPin1Bevel(template, package, issues);
         if (package.Body?.Pin1MarkDiameter is not double diameter)
         {
             return template;
@@ -305,6 +306,52 @@ public static class BodyGenerator
         }
 
         return marked ?? template;
+    }
+
+    /// <summary>
+    /// The template with package.body.pin1Bevel, a bevelled pin-1 edge (dual-row bodies), and
+    /// without its pin-1 dot when package.body.pin1Dot is false; a warning where the body has neither.
+    /// </summary>
+    private static PackageTemplate WithPin1Bevel(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        if (package.Body?.Pin1Bevel is double bevel)
+        {
+            if (!(bevel > 0) || !double.IsFinite(bevel))
+            {
+                issues.Error("package.body.pin1Bevel", "The pin-1 bevel must be greater than zero.");
+            }
+            else if (template is DualRowPackage dual)
+            {
+                template = dual with { Pin1Bevel = new Dim(bevel) };
+            }
+            else
+            {
+                issues.Warning("package.body.pin1Bevel", $"The {package.Family} 3D body has no bevelled pin-1 edge: pin1Bevel is ignored (dual-row bodies only).");
+            }
+        }
+
+        if (package.Body?.Pin1Dot != false)
+        {
+            return template;
+        }
+
+        PackageTemplate? plain = template switch
+        {
+            FlatNoLead t => t with { Pin1 = Pin1Mark.None },
+            DualRowPackage t => t with { Pin1 = Pin1Mark.None },
+            QuadFlatPack t => t with { Pin1 = Pin1Mark.None },
+            Lga t => t with { Pin1 = Pin1Mark.None },
+            Bga t => t with { Pin1 = Pin1Mark.None },
+            Dip t => t with { Pin1 = Pin1Mark.None },
+            CrystalPackage t => t with { Pin1 = Pin1Mark.None },
+            _ => null,
+        };
+        if (plain is null)
+        {
+            issues.Warning("package.body.pin1Dot", $"The {package.Family} 3D body draws no pin-1 dot: pin1Dot is ignored.");
+        }
+
+        return plain ?? template;
     }
 
     /// <summary>How a reported dimension's unit follows its value: " mm", "°" or nothing for a count.</summary>
