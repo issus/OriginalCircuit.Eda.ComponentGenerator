@@ -51,8 +51,12 @@ public static partial class PinNames
 
         if (n.EndsWith("_N", StringComparison.OrdinalIgnoreCase) && n.Length > 2)
         {
-            string positive = n[..^2] + "_P";
-            return allNames is null || !allNames.Contains(positive, StringComparer.OrdinalIgnoreCase);
+            // The _P mate is looked for by the alternative that ends in _N: TI CDCI6214's XIN/FB_N
+            // is half of the FB_P, FB_N pair (XOUT/FB_P), not an active-low XIN.
+            string segment = n[(n.LastIndexOf('/') + 1)..];
+            string positive = segment[..^2] + "_P";
+            return allNames is null || !allNames.Any(other => other.Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Contains(positive, StringComparer.OrdinalIgnoreCase));
         }
 
         return false;

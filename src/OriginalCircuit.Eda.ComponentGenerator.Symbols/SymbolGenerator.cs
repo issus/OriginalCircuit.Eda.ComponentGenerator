@@ -335,7 +335,7 @@ public static class SymbolGenerator
     internal static string DrawnName(PinDefinition pin, IReadOnlyCollection<string> allNames, SymbolStyle style)
     {
         bool marked = pin.Name.Contains('\\', StringComparison.Ordinal);
-        bool activeLow = !marked && (pin.ActiveLow || PinNames.LooksActiveLow(pin.Name, allNames));
+        bool activeLow = !marked && (pin.ActiveLow ?? PinNames.LooksActiveLow(pin.Name, allNames));
         string main = activeLow ? PinNames.Overbar(PinNames.WithoutMarker(pin.Name)) : pin.Name.Trim();
         if (style.AlternateFunctionsInName && pin.AlternateFunctions is { Count: > 0 } functions)
         {

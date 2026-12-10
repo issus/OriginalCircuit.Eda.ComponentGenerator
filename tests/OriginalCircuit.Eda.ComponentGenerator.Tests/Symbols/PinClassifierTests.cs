@@ -129,6 +129,9 @@ public class PinNamesTests
         Assert.True(PinNames.LooksActiveLow("~CS"));
         Assert.True(PinNames.LooksActiveLow("CS_N", ["CS_N"]));
         Assert.False(PinNames.LooksActiveLow("TX_N", ["TX_P", "TX_N"]));
+        // TI CDCI6214: XIN/FB_N's mate is FB_P in XOUT/FB_P, a differential pair.
+        Assert.False(PinNames.LooksActiveLow("XIN/FB_N", ["XOUT/FB_P", "XIN/FB_N"]));
+        Assert.True(PinNames.LooksActiveLow("XIN/FB_N", ["XOUT", "XIN/FB_N"]));
         Assert.False(PinNames.LooksActiveLow("NC"));
         Assert.Equal("RESET", PinNames.WithoutMarker("nRESET"));
         Assert.Equal("RESET", PinNames.WithoutMarker("RESET#"));

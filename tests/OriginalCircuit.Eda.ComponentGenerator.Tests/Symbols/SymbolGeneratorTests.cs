@@ -324,6 +324,22 @@ public class SymbolGeneratorTests
         var (r, _) = Generate(Definition(pins));
         Assert.Contains(r!.Symbol.Parts.Single(p => p.Id == 3).Pins, p => p.Number == "1");
     }
+
+    [Fact]
+    public void An_explicit_active_low_wins_over_the_name()
+    {
+        // A trailing _N the name guess would bar stays plain with activeLow false, and a plain
+        // name is barred with activeLow true.
+        var (r, issues) = Generate(Definition([
+            new { number = "1", name = "LOCK_N", role = "status.out", activeLow = false },
+            new { number = "2", name = "PDN", role = "control.enable", activeLow = true },
+            new { number = "3", name = "READY_N", role = "status.out" },
+            Pin("4", "VDD"), Pin("5", "GND")]));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal("LOCK_N", r!.Symbol.AllPins.Single(p => p.Number == "1").Name);
+        Assert.Equal(PinNames.Overbar("PDN"), r.Symbol.AllPins.Single(p => p.Number == "2").Name);
+        Assert.Equal(PinNames.Overbar("READY_N"), r.Symbol.AllPins.Single(p => p.Number == "3").Name);
+    }
 }
 
 public class DiffPairTests
