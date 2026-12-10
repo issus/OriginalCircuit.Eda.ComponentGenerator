@@ -182,9 +182,13 @@ The split moves whole groups, as the layout draws them with gaps between: a port
 sharing a `group`, or one role's pins in a zone. Pins of the same name (one net) are always one
 group. Before a part is added, whole groups of system pins (controls, buses, clocks, status) move from
 the taller side to the shorter while the body, as laid out, gets shorter: a symbol that then fits
-`maxPartHeight` stays one part. I/O ports keep the right side. An SPI peripheral's bus
+`maxPartHeight` stays one part. Only pins of no direction change side: an input stays on the left and an
+output (open collector or emitter too) on the right, so a part that can only be balanced
+otherwise is split instead. I/O ports keep the right side. An SPI peripheral's bus
 (`symbol.spi: "peripheral"`) keeps its sides too. The groups of one role (twelve clock outputs in
-pairs) go on one part together when they fit one, rather than filling the rest of part 1.
+pairs) go on one part together when they fit one, rather than filling the rest of part 1. Too
+many for one part, they are spread evenly, whole groups, over sides of their own (28 clock outputs
+in fours: 16 and 12).
 Supplies, grounds and pins given a `placement.side` stay where they are. Then power and ground go
 on part 1, and each other group on the first part with room for it. A group taller than a part on
 its own is split, each net kept whole, and the report says so. Last, the parts are checked as laid

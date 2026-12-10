@@ -429,11 +429,15 @@ public static class SymbolGenerator
         // side order, each on the first part with room for it, counting a gap row between groups.
         // A group taller than a part on its own is split, and noted.
         system = Balance(system, parts.Count > 0 ? parts[0] : [], maxPerSide, notes);
+
+        // The sides a role spread over parts has to itself.
+        var reserved = new HashSet<(int Part, SymbolSide Side)>();
         foreach (SymbolSide side in new[] { SymbolSide.Left, SymbolSide.Right })
         {
             // A role's groups go together (TI LMK03806: twelve clock outputs in pairs), on the
             // first part with room for them all. A role too tall for any one part starts on a part
-            // of its own and fills on from there, a group at a time; supplies start on part 1.
+            // of its own; spread evenly over as few sides as hold it, whole groups, each side its own
+            // (TI LMK04828: 28 clock outputs in fours). Supplies start on part 1 and fill on.
             var sets = Groups(system.Where(p => p.Side == side)).OrderBy(g => g.Any(Supply) ? 0 : 1)
                 .GroupBy(g => g[0].SortRole.Id, StringComparer.Ordinal).Select(s => s.ToList()).ToList();
             foreach (List<List<PlacedPin>> set in sets)
@@ -444,12 +448,29 @@ public static class SymbolGenerator
                 {
                     if (Rows(all) <= maxPerSide)
                     {
-                        while (Rows(Part(start).Where(p => p.Side == side).Concat(all)) > maxPerSide)
+                        while (reserved.Contains((start, side)) || Rows(Part(start).Where(p => p.Side == side).Concat(all)) > maxPerSide)
                         {
                             start++;
                         }
 
                         Part(start).AddRange(all);
+                        continue;
+                    }
+
+                    if (!all.Any(Supply) && Spread(set, maxPerSide) is { } pieces)
+                    {
+                        foreach (List<PlacedPin> piece in pieces)
+                        {
+                            while (Part(start).Any(p => p.Side == side))
+                            {
+                                start++;
+                            }
+
+                            Part(start).AddRange(piece);
+                            reserved.Add((start, side));
+                        }
+
+                        notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the {all.Count} {all[0].SortRole.Id} pins are more than one part holds, so they are spread over {pieces.Count} parts, whole groups"));
                         continue;
                     }
 
@@ -485,7 +506,7 @@ public static class SymbolGenerator
                         continue;
                     }
 
-                    while (Rows(Part(n).Where(p => p.Side == side).Concat(group)) > maxPerSide)
+                    while (reserved.Contains((n, side)) || Rows(Part(n).Where(p => p.Side == side).Concat(group)) > maxPerSide)
                     {
                         n++;
                     }
@@ -516,28 +537,52 @@ public static class SymbolGenerator
 
         // The groups of one role other than a port's (TI LMK03806: twelve clock outputs in pairs) go
         // on one side together where they fit one: the side moves on before the first of them if it
-        // hasn't room for all.
+        // hasn't room for all. Too many for one part (TI LMK04828: 28 clock outputs in fours), they
+        // are spread evenly, whole groups, over right sides of their own. A group with inputs or
+        // outputs only goes on their side (inputs left, outputs right).
         string SetRole(List<PlacedPin> g) => g[0].Role.Id == PortRoleId ? "" : g[0].Role.Id;
+        int RoomFor(int n, SymbolSide side, List<PlacedPin> g) =>
+            reserved.Contains((n, side)) || (Needs(g) is SymbolSide need && need != side) ? 0 : Room(n, side);
         for (int k = 0; k < groups.Count; k++)
         {
             List<PlacedPin> group = groups[k];
             string role = SetRole(group);
             if (role.Length > 0 && (k == 0 || SetRole(groups[k - 1]) != role))
             {
-                int total = groups.Skip(k).TakeWhile(g => SetRole(g) == role).Sum(g => g.Count);
-                if (total > group.Count && total <= maxPerSide)
+                var set = groups.Skip(k).TakeWhile(g => SetRole(g) == role).ToList();
+                var all = set.SelectMany(g => g).ToList();
+                int total = all.Count;
+                if (total > group.Count && Rows(all) <= maxPerSide)
                 {
-                    while (Room(part, fill) < total)
+                    while (RoomFor(part, fill, all) < total)
                     {
                         MoveOn();
                     }
+                }
+                else if (set.Count > 1 && Rows(all) > maxPerSide && Needs(all) != SymbolSide.Left && Spread(set, maxPerSide) is { } pieces)
+                {
+                    int n = 2;
+                    foreach (List<PlacedPin> piece in pieces)
+                    {
+                        while (Part(n).Any(p => p.Side == SymbolSide.Right))
+                        {
+                            n++;
+                        }
+
+                        Part(n).AddRange(piece.Select(p => p with { Side = SymbolSide.Right, Zone = SymbolZone.Middle }));
+                        reserved.Add((n, SymbolSide.Right));
+                    }
+
+                    notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the {total} {role} pins are more than one part holds, so they are spread over {pieces.Count} parts, whole groups"));
+                    k += set.Count - 1;
+                    continue;
                 }
             }
 
             var rest = group;
             while (rest.Count > 0)
             {
-                int room = Room(part, fill);
+                int room = RoomFor(part, fill, group);
                 if (room < Math.Min(rest.Count, maxPerSide))
                 {
                     MoveOn();
@@ -563,6 +608,7 @@ public static class SymbolGenerator
     /// its own side, or else, for a system group other than a supply, the other side. No side
     /// takes more than <paramref name="maxPerSide"/> pins. Pins given a part, and the sides of
     /// pinned pins, stay.
+    /// A last part of one role that also has pins on an earlier part, a role spread over parts, stays.
     /// </summary>
     private static List<List<PlacedPin>> Consolidate(List<List<PlacedPin>> parts, Func<int, List<PlacedPin>, double> height, double maxHeight, int maxPerSide, List<string> notes)
     {
@@ -619,7 +665,8 @@ public static class SymbolGenerator
         {
             int last = result.Count - 1;
             List<List<PlacedPin>> units = Units(result[last]);
-            if (units.Sum(u => u.Count) != result[last].Count || !units.All(Free))
+            if (units.Sum(u => u.Count) != result[last].Count || !units.All(Free)
+                || (result[last].All(p => p.Role.Id == result[last][0].Role.Id) && result.Take(last).Any(part => part.Any(p => p.Role.Id == result[last][0].Role.Id))))
             {
                 break;
             }
@@ -630,7 +677,7 @@ public static class SymbolGenerator
             foreach (List<PlacedPin> unit in units)
             {
                 bool done = false;
-                foreach (bool flip in unit.All(p => !Supply(p) && !p.Pinned && p.Role.System && !p.JoinsPort) ? new[] { false, true } : [false])
+                foreach (bool flip in unit.All(p => !Supply(p) && !p.Pinned && p.Role.System && !p.JoinsPort && EitherSide(p)) ? new[] { false, true } : [false])
                 {
                     for (int m = 0; m < last && !done; m++)
                     {
@@ -661,6 +708,58 @@ public static class SymbolGenerator
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Whether balancing may draw the pin on either side: an input reads on the left and an output
+    /// (open collector and emitter too) on the right, so only a pin of neither direction
+    /// (bidirectional, passive, power, high impedance) changes side (TI LMK04828: clock inputs had
+    /// been moved to the output side).
+    /// </summary>
+    private static bool EitherSide(PlacedPin p) =>
+        (p.Pin.Electrical ?? p.Role.Electrical) is not (PinElectrical.Input or PinElectrical.Output or PinElectrical.OpenCollector or PinElectrical.OpenEmitter);
+
+    /// <summary>
+    /// The side a group's pins must take: left for inputs, right for outputs; null when they have
+    /// no direction, or both.
+    /// </summary>
+    private static SymbolSide? Needs(List<PlacedPin> group)
+    {
+        var sides = group.Where(p => !EitherSide(p))
+            .Select(p => (p.Pin.Electrical ?? p.Role.Electrical) == PinElectrical.Input ? SymbolSide.Left : SymbolSide.Right)
+            .Distinct().ToList();
+        return sides.Count == 1 ? sides[0] : null;
+    }
+
+    /// <summary>
+    /// A role's groups too many for one part's side, spread evenly over as few sides as hold them:
+    /// whole groups in order, each piece within <paramref name="maxPerSide"/> rows. Null when a
+    /// group alone is too tall.
+    /// </summary>
+    private static List<List<PlacedPin>>? Spread(List<List<PlacedPin>> set, int maxPerSide)
+    {
+        int total = set.Sum(g => g.Count);
+        for (int count = 2; count <= set.Count; count++)
+        {
+            int target = (total + count - 1) / count;
+            var pieces = new List<List<PlacedPin>> { new() };
+            foreach (List<PlacedPin> group in set)
+            {
+                if (pieces[^1].Count >= target && pieces.Count < count)
+                {
+                    pieces.Add([]);
+                }
+
+                pieces[^1].AddRange(group);
+            }
+
+            if (pieces.All(p => Rows(p) <= maxPerSide))
+            {
+                return pieces;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Whether the pin is a supply or a ground, which stays on part 1 where it can.</summary>
@@ -759,7 +858,7 @@ public static class SymbolGenerator
             foreach (SymbolSide from in new[] { SymbolSide.Left, SymbolSide.Right })
             {
                 SymbolSide to = from == SymbolSide.Left ? SymbolSide.Right : SymbolSide.Left;
-                foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == from)).Where(g => g.All(p => !Supply(p) && !p.Pinned && p.Role.System && !p.JoinsPort)))
+                foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == from)).Where(g => g.All(p => !Supply(p) && !p.Pinned && p.Role.System && !p.JoinsPort && EitherSide(p))))
                 {
                     var moving = group.Select(p => p.Index).ToHashSet();
                     var moved = result.Select(p => moving.Contains(p.Index) ? p with { Side = to } : p).ToList();
@@ -804,7 +903,7 @@ public static class SymbolGenerator
             SymbolSide tall = Rows(fixedOnPart1.Concat(result).Where(p => p.Side == SymbolSide.Left)) >= Rows(fixedOnPart1.Concat(result).Where(p => p.Side == SymbolSide.Right)) ? SymbolSide.Left : SymbolSide.Right;
             SymbolSide other = tall == SymbolSide.Left ? SymbolSide.Right : SymbolSide.Left;
             (List<PlacedPin> Pins, List<PlacedPin> Group, int Worst)? best = null;
-            foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == tall)).Where(g => g.All(p => !Supply(p) && !p.Pinned)))
+            foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == tall)).Where(g => g.All(p => !Supply(p) && !p.Pinned && EitherSide(p))))
             {
                 var moving = group.Select(p => p.Index).ToHashSet();
                 var moved = result.Select(p => moving.Contains(p.Index) ? p with { Side = other } : p).ToList();

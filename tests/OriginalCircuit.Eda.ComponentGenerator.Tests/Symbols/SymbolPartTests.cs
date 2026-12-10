@@ -237,15 +237,15 @@ public class SymbolPartTests
     [Fact]
     public void Groups_move_to_the_shorter_side_before_a_part_is_added()
     {
-        // Si4133: the VCO inductor pins move to the right, and the symbol fits one part.
+        // Si4133: the VCO inductor pins, passive, move to the right, and the symbol fits one part.
         object[] pins =
         [
             new { number = "1", name = "VDD", role = "power.in" },
             new { number = "2", name = "EN", role = "control.enable" },
-            new { number = "3", name = "L1A", role = "analog.in", group = "VCO1" },
-            new { number = "4", name = "L1B", role = "analog.in", group = "VCO1" },
-            new { number = "5", name = "L2A", role = "analog.in", group = "VCO2" },
-            new { number = "6", name = "L2B", role = "analog.in", group = "VCO2" },
+            new { number = "3", name = "L1A", role = "analog.in", electrical = "passive", group = "VCO1" },
+            new { number = "4", name = "L1B", role = "analog.in", electrical = "passive", group = "VCO1" },
+            new { number = "5", name = "L2A", role = "analog.in", electrical = "passive", group = "VCO2" },
+            new { number = "6", name = "L2B", role = "analog.in", electrical = "passive", group = "VCO2" },
             new { number = "7", name = "GND", role = "ground" },
             new { number = "8", name = "GND", role = "ground" },
             new { number = "9", name = "AGND", role = "ground.analog" },
@@ -291,6 +291,7 @@ public class SymbolPartTests
         // TI LMX2571 (request 20261211-0110): two groups beside the supplies make the left side too
         // tall. One moved to the right, beside a port, fits one part; the split's row count, held
         // to fewer pins a side than the left has, gave up and sent the port to a second part.
+        // (Passive pins: an input or output keeps its side, as the next test shows.)
         var pins = new List<object>
         {
             new { number = "1", name = "VDD", role = "power.in" },
@@ -298,8 +299,8 @@ public class SymbolPartTests
         };
         for (int i = 0; i < 4; i++)
         {
-            pins.Add(new { number = $"{3 + i}", name = $"A{i}", role = "analog.in", group = "A" });
-            pins.Add(new { number = $"{7 + i}", name = $"B{i}", role = "analog.in", group = "B" });
+            pins.Add(new { number = $"{3 + i}", name = $"A{i}", role = "analog.in", electrical = "passive", group = "A" });
+            pins.Add(new { number = $"{7 + i}", name = $"B{i}", role = "analog.in", electrical = "passive", group = "B" });
         }
 
         for (int i = 0; i < 6; i++)
@@ -316,6 +317,39 @@ public class SymbolPartTests
         Assert.True(part.Body.Height <= height - 200);
         Assert.Contains(r.Notes, n => n.Contains("so that the symbol fits one part", StringComparison.Ordinal));
         Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+    }
+
+    [Fact]
+    public void Balancing_never_puts_an_input_on_the_right_or_an_output_on_the_left()
+    {
+        // TI LMK04828 (request 20261211-0150): balancing had moved clock inputs and input selects to
+        // the output side. The same pins as above but inputs: they stay on the left, and the
+        // symbol is split rather than balanced.
+        var pins = new List<object>
+        {
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "GND", role = "ground" },
+        };
+        for (int i = 0; i < 4; i++)
+        {
+            pins.Add(new { number = $"{3 + i}", name = $"A{i}", role = "clock.in", group = "A" });
+            pins.Add(new { number = $"{7 + i}", name = $"B{i}", role = "control.other", group = "B" });
+        }
+
+        for (int i = 0; i < 6; i++)
+        {
+            pins.Add(new { number = $"{11 + i}", name = $"OUT{i}", role = "clock.out" });
+        }
+
+        (SymbolResult? tall, _) = Generate(pins, new { maxPartHeight = 10000 });
+        double height = Assert.Single(tall!.Symbol.Parts).Body.Height;
+
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { maxPartHeight = height - 200 });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        var drawn = r!.Symbol.AllPins.ToList();
+        Assert.All(drawn.Where(p => p.Name[0] is 'A' or 'B'), p => Assert.Equal(SymbolSide.Left, p.Side));
+        Assert.All(drawn.Where(p => p.Name.StartsWith("OUT", StringComparison.Ordinal)), p => Assert.Equal(SymbolSide.Right, p.Side));
+        Assert.DoesNotContain(r.Notes, n => n.Contains("moved to the", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -436,5 +470,36 @@ public class SymbolPartTests
         Assert.All(new[] { "GPIO1/SCS", "SCL/SCK", "SDA/SDI", "GPIO2/SDO", "STATUS0", "STATUS1", "HW_SW_CTRL", "PDN" }, n => Assert.Equal(1, PartOf(r, n)));
         Assert.All(new[] { "INSEL0_0", "IN0_P", "XO_N", "OUT0_P", "OUT7_N" }, n => Assert.Equal(2, PartOf(r, n)));
         Assert.Contains(r.Notes, n => n.Contains("rather than a part of their own", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_role_too_many_for_one_part_is_spread_evenly_in_whole_groups()
+    {
+        // TI LMK04828 (request 20261211-0150): 28 clock outputs in seven groups of four (DCLKout
+        // with SDCLKout) fill two parts of their own, 16 and 12, rather than 24 and a lone 4, and
+        // none goes on a left side.
+        var pins = new List<object>
+        {
+            new { number = "1", name = "VCC", role = "power.in" },
+            new { number = "2", name = "GND", role = "ground" },
+            new { number = "3", name = "CLKin0", role = "clock.in" },
+        };
+        for (int i = 0; i < 14; i += 2)
+        {
+            foreach (string name in new[] { $"DCLKout{i}", $"DCLKout{i}*", $"SDCLKout{i + 1}", $"SDCLKout{i + 1}*" })
+            {
+                pins.Add(new { number = $"{pins.Count + 1}", name, role = "clock.out", group = $"CLKout{i}_{i + 1}" });
+            }
+        }
+
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { maxPinsPerSide = 29 });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        var outputs = r!.Symbol.AllPins.Where(p => p.Name.Contains("CLKout", StringComparison.Ordinal)).ToList();
+        Assert.All(outputs, p => Assert.Equal(SymbolSide.Right, p.Side));
+        var byPart = outputs.GroupBy(p => PartOf(r, p.Name)).OrderBy(g => g.Key).Select(g => g.Count()).ToList();
+        Assert.Equal([16, 12], byPart);
+        Assert.Equal(PartOf(r, "DCLKout6"), PartOf(r, "SDCLKout7*"));
+        Assert.Equal(PartOf(r, "DCLKout8"), PartOf(r, "SDCLKout13*"));
+        Assert.Contains(r.Notes, n => n.Contains("spread over 2 parts", StringComparison.Ordinal));
     }
 }
