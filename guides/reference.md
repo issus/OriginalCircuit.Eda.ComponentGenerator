@@ -495,7 +495,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
 ### aluminium-electrolytic
 
-Aluminium electrolytic capacitor (V-chip). Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends. An anti-vibration can (params.antiVibration) stands on a taller holder with four dummy terminals, one each side of each terminal: J their span.
+Aluminium electrolytic capacitor (V-chip). Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends. An anti-vibration can (params.antiVibration) stands on a taller holder with four dummy terminals, one each side of each terminal: J their span, Wd and Ld each one's width and length, Sd the gap between the pairs.
 
 Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
@@ -509,16 +509,16 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `W` | yes | Terminal width |
 | `P` | yes | Gap between the terminals' inner ends: the IPC calculation takes the gap between the lands (S) from it |
 | `Wv` | no | Width of the vent score's arms, for the 3D body (default 0.03 × D, 0.1 to 0.4) |
-| `J` | no | Anti-vibration: the dummy terminals' span, outer edge to outer edge across the pair beside one terminal (Y). The lands are this wide, so they take the dummies too |
-| `Wd` | no | Anti-vibration: each dummy terminal's width (Y), for the 3D body (default from J, 0.15 clear of the terminal) |
-| `Ld` | no | Anti-vibration: each dummy terminal's length along the terminals (X), for the 3D body (default 0.07 × B, at least 0.5) |
-| `Sd` | no | Anti-vibration: the gap between the inner ends of the dummies at the two ends (X), for the 3D body (default 0.8 × B less two dummy lengths) |
+| `J` | no | Anti-vibration: the dummy terminals' span, outer edge to outer edge across the pair beside one terminal (Y) (default W + 0.3 + 2 × Wd) |
+| `Wd` | no | Anti-vibration: each dummy terminal's width (Y) (default from J, 0.15 clear of the terminal) |
+| `Ld` | no | Anti-vibration: each dummy terminal's length along the terminals (X) (default 0.07 × B, at least 0.5) |
+| `Sd` | no | Anti-vibration: the gap between the inner ends of the dummies at the two ends (X) (default 0.8 × B less two dummy lengths) |
 | `Hh` | no | Anti-vibration: the holder's corner posts' height above the board, for the 3D body (default 0.4 × H) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `vent` | string | no | The safety vent stamped into the can's top, on the 3D body: none, cross, y or k (default cross from D 8 up, none below) One of: `none`, `cross`, `y`, `k`. |
-| `antiVibration` | boolean | no | The anti-vibration form: a taller holder with corner posts and four dummy terminals, soldered but unconnected (needs J) |
+| `antiVibration` | boolean | no | The anti-vibration form: a taller holder with corner posts and four dummy terminals, soldered but unconnected, landed as pads MP |
 
 ### wound-inductor
 

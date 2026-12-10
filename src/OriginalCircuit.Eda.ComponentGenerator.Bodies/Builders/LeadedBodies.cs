@@ -248,12 +248,13 @@ internal static class LeadedBodies
         VentWidth = Opt(p, "Wv"),
         B = Opt(p, "B"),
 
-        // The anti-vibration form: its holder and four dummy terminals, J wide over each pair.
+        // The anti-vibration form: its holder and four dummy terminals, placed as the family lands
+        // them (its defaults are the template's), so the body and the lands agree.
         AntiVibration = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p),
-        DummySpan = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "J") : null,
-        DummyWidth = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "Wd") : null,
-        DummyLength = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "Ld") : null,
-        DummyGap = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "Sd") : null,
+        DummySpan = Packages.Families.AluminiumElectrolyticFamily.Dummies(p) is { } span ? BodyGenerator.ToDim(span.Span) : null,
+        DummyWidth = Packages.Families.AluminiumElectrolyticFamily.Dummies(p) is { } width ? BodyGenerator.ToDim(width.Width) : null,
+        DummyLength = Packages.Families.AluminiumElectrolyticFamily.Dummies(p) is { } length ? BodyGenerator.ToDim(length.Length) : null,
+        DummyGap = Packages.Families.AluminiumElectrolyticFamily.Dummies(p) is { } gap ? BodyGenerator.ToDim(gap.Gap) : null,
         HolderHeight = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "Hh") : null,
     };
 

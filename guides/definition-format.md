@@ -543,11 +543,13 @@ their inner ends.
   V, Panasonic, Nichicon, Würth). The can stands in a taller holder with posts at its corners,
   and has four dummy terminals, one either side of each terminal's outer end. They are soldered
   but not connected.
-  - `J` (required) is the dummies' span across one pair (KEMET's J).
-  - The dummies sit too close to the terminal for lands of their own, so each land is made `J`
-    wide and takes them as well. The pads stay 1 and 2.
-  - `Wd`, `Ld`, `Sd` and `Hh` set the dummies' width, length and gap, and the holder's post
-    height. They are for the 3D model only, which assumes them when left out.
+  - `J` is the dummies' span across one pair (KEMET's J). `Wd` and `Ld` are each dummy's width
+    and length, and `Sd` the gap between the pairs' inner ends. Left out, they take the 3D model's
+    defaults (see the reference). `Hh` sets the holder's post height, for the model only.
+  - The IPC patterns land the dummies as flat lugs, with the profile's toe, heel and side, as pads
+    `MP`. A dummy land closer than 0.2 mm to its terminal's land (the dummies often sit 0.15 mm
+    beside the terminal) is merged into it, and the terminal's land grows to take it in. An info
+    says which happened.
 - **Naming.** The default name ends " AV": "CAP ALSMD 10.3X10.8 H10.4 AV" for KEMET A783 MN (a
   plate 10.3 across and 10.8 along is named without units, to fit Altium's 31 characters).
 

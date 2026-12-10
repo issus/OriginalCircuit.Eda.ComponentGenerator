@@ -84,6 +84,7 @@ public static class FootprintGenerator
             IpcLandPattern pattern = IpcCalculator.Calculate(package, variant, style, data, issues);
             LandPattern lands = LandPatterns.FromIpc(package, pattern, style, issues);
             var notes = pattern.Rows.Select(r => $"{variant.Id()} {r.Row.Side.ToString().ToLowerInvariant()}: {r.Explanation}").ToList();
+            lands = WithMechanical(package, variant, lands, style, data, issues, notes);
             notes.AddRange(package.Notes.Select(n => $"{variant.Id()} {n}"));
             if (pattern.Grid is GridLand grid)
             {
@@ -96,6 +97,57 @@ public static class FootprintGenerator
         CheckClearances(results, style, issues);
         CheckHoles(package, results, rotation, issues);
         return results;
+    }
+
+    /// <summary>
+    /// Adds the lands of the package's mechanical rows (an anti-vibration V-chip's dummy terminals)
+    /// at this density: the IPC calculation of those rows alone, pads named MP. A dummy land that
+    /// comes closer than the profile's pad spacing to a terminal's land (the dummies often sit 0.15
+    /// beside the terminal) is merged into it, the terminal's land grown to take it in, as the
+    /// makers draw such patterns.
+    /// </summary>
+    private static LandPattern WithMechanical(PackageGeometry package, FootprintVariant variant, LandPattern lands, FootprintStyle style, IpcDataSet data, IssueList issues, List<string> notes)
+    {
+        if (package.MechanicalRows.Count == 0)
+        {
+            return lands;
+        }
+
+        PackageGeometry only = package with { Rows = package.MechanicalRows, MechanicalRows = [], ExposedPads = [] };
+        IpcLandPattern pattern = IpcCalculator.Calculate(only, variant, style, data, issues);
+        LandPattern dummies = LandPatterns.FromIpc(only, pattern, style, issues);
+        notes.AddRange(pattern.Rows.Select(r => $"{variant.Id()} {PackageGeometry.MechanicalDesignator} {r.Row.Side.ToString().ToLowerInvariant()}: {r.Explanation}"));
+
+        static double Gap(Rect2 a, Rect2 b) => Math.Max(Math.Max(a.Min.X - b.Max.X, b.Min.X - a.Max.X), Math.Max(a.Min.Y - b.Max.Y, b.Min.Y - a.Max.Y));
+        var pads = lands.Pads.ToList();
+        var merged = new SortedSet<string>(StringComparer.Ordinal);
+        int separate = 0;
+        foreach (Pad dummy in dummies.Pads)
+        {
+            int near = pads.FindIndex(p => p.Role != PadRole.Mechanical && Gap(p.Bounds, dummy.Bounds) < style.MinPadSpacing - 1e-9);
+            if (near < 0)
+            {
+                pads.Add(dummy with { Designator = PackageGeometry.MechanicalDesignator, Role = PadRole.Mechanical });
+                separate++;
+                continue;
+            }
+
+            Rect2 both = Rect2.Bounding([.. pads[near].Bounds.Corners, .. dummy.Bounds.Corners]);
+            pads[near] = pads[near] with { Centre = new Vec2(Snap.Clean(both.Centre.X), Snap.Clean(both.Centre.Y)), Width = Snap.Clean(both.Width), Height = Snap.Clean(both.Height) };
+            merged.Add(pads[near].Designator);
+        }
+
+        if (separate > 0)
+        {
+            issues.Info("package", FormattableString.Invariant($"{variant.Id()}: {separate} dummy terminal lands, pads {PackageGeometry.MechanicalDesignator} (soldered, connected to nothing)."));
+        }
+
+        if (merged.Count > 0)
+        {
+            issues.Info("package", FormattableString.Invariant($"{variant.Id()}: the dummy terminals' lands come within {style.MinPadSpacing} mm of the lands of pads {string.Join(", ", merged)}, which are grown to take them in."));
+        }
+
+        return lands with { Pads = pads };
     }
 
     /// <summary>

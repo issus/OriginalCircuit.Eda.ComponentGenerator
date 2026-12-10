@@ -127,4 +127,32 @@ public class CapacitorPadTests
         string report = System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content);
         Assert.DoesNotContain("shows none", report, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task Dummy_terminal_pads_MP_need_no_pin()
+    {
+        // An anti-vibration V-chip whose dummies sit well apart from the terminals (J 8.0): four
+        // pads MP of their own, which neither the pinout nor the symbol's pins need to name.
+        JsonNode definition = JsonNode.Parse("""
+            {
+              "schemaVersion": "1.0",
+              "outputs": ["schlib", "pcblib", "step"],
+              "part": { "manufacturer": "Test", "partNumber": "AV10" },
+              "pins": [ { "number": "A", "name": "+", "role": "analog.in" }, { "number": "K", "name": "-", "role": "analog.in" } ],
+              "package": {
+                "family": "aluminium-electrolytic",
+                "dims": {
+                  "D": { "nom": 10.0, "tol": 0.5 }, "H": { "nom": 10.4, "tol": 0.5 }, "A": { "nom": 10.3, "tol": 0.2 },
+                  "B": { "nom": 10.8, "tol": 0.2 }, "C": { "nom": 11.2, "tol": 0.2 }, "W": { "min": 0.9, "max": 1.2 },
+                  "P": { "nom": 4.6, "tol": 0.2 }, "J": { "nom": 8.0, "tol": 0.2 }, "Wd": { "nom": 1.0, "tol": 0.1 }
+                },
+                "params": { "antiVibration": true }
+              },
+              "orientation": { "pin1": "left" }
+            }
+            """)!;
+        (GenerationResult result, _, List<string> pads) = await GenerateAsync(definition);
+        Assert.Equal(["A", "K", "MP"], pads);
+        Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
+    }
 }

@@ -259,14 +259,15 @@ public sealed class ComponentGenerator
 
     /// <summary>
     /// Every symbol pin must have a pad of its number on every footprint; a numbered pad with no
-    /// pin is reported too (a thermal pad left off the symbol is usually a mistake).
+    /// pin is reported too (a thermal pad left off the symbol is usually a mistake), except a
+    /// mechanical pad (MP), which is no pin.
     /// </summary>
     private static void CheckPinsAgainstPads(Symbol symbol, string footprint, IEnumerable<string> padDesignators, string path, IssueList issues)
     {
         var pins = symbol.AllPins.Select(p => p.Number).ToHashSet(StringComparer.Ordinal);
         var pads = padDesignators.Where(d => !string.IsNullOrEmpty(d)).ToHashSet(StringComparer.Ordinal);
         var noPad = pins.Where(p => !pads.Contains(p)).Order(NaturalComparer.Instance).ToList();
-        var noPin = pads.Where(p => !pins.Contains(p)).Order(NaturalComparer.Instance).ToList();
+        var noPin = pads.Where(p => !pins.Contains(p) && p != PackageGeometry.MechanicalDesignator).Order(NaturalComparer.Instance).ToList();
         if (noPad.Count > 0)
         {
             issues.Error(path, $"{footprint}: no pad for pin{(noPad.Count > 1 ? "s" : "")} {string.Join(", ", noPad)}.");
@@ -496,7 +497,8 @@ public sealed class ComponentGenerator
             return false;
         }
 
-        var unnamed = positions.Where(p => !pinout.ContainsKey(p)).ToList();
+        // Mechanical pads (MP) are no pins: they keep their name without a word.
+        var unnamed = positions.Where(p => !pinout.ContainsKey(p) && p != PackageGeometry.MechanicalDesignator).ToList();
         if (unnamed.Count > 0)
         {
             issues.Warning("package.pinout", $"Pad{(unnamed.Count > 1 ? "s" : "")} {string.Join(", ", unnamed)} {(unnamed.Count > 1 ? "are" : "is")} not in the pinout and keep{(unnamed.Count > 1 ? "" : "s")} {(unnamed.Count > 1 ? "their numbers" : "its number")}.");

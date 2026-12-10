@@ -222,6 +222,16 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>The exposed pads.</summary>
     public IReadOnlyList<ExposedPad> ExposedPads { get; init; } = [];
 
+    /// <summary>
+    /// Rows of mechanical terminals: soldered but connected to nothing (an anti-vibration V-chip's
+    /// dummy terminals). The IPC calculation lands them as it does the lead rows, their pads renamed
+    /// <see cref="MechanicalDesignator"/>; they are no pins, so they are not in <see cref="Rows"/>.
+    /// </summary>
+    public IReadOnlyList<LeadRow> MechanicalRows { get; init; } = [];
+
+    /// <summary>The designator of a mechanical terminal's pad.</summary>
+    public const string MechanicalDesignator = "MP";
+
     /// <summary>The standoff, from the seating plane to the body's underside.</summary>
     public double Standoff { get; init; }
 

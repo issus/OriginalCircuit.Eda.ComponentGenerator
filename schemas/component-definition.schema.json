@@ -2150,7 +2150,7 @@
             ]
           },
           "then": {
-            "description": "Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends. An anti-vibration can (params.antiVibration) stands on a taller holder with four dummy terminals, one each side of each terminal: J their span.",
+            "description": "Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends. An anti-vibration can (params.antiVibration) stands on a taller holder with four dummy terminals, one each side of each terminal: J their span, Wd and Ld each one's width and length, Sd the gap between the pairs.",
             "properties": {
               "dims": {
                 "properties": {
@@ -2188,19 +2188,19 @@
                   },
                   "J": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Anti-vibration: the dummy terminals' span, outer edge to outer edge across the pair beside one terminal (Y). The lands are this wide, so they take the dummies too"
+                    "description": "Anti-vibration: the dummy terminals' span, outer edge to outer edge across the pair beside one terminal (Y) (default W + 0.3 + 2 × Wd)"
                   },
                   "Wd": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Anti-vibration: each dummy terminal's width (Y), for the 3D body (default from J, 0.15 clear of the terminal)"
+                    "description": "Anti-vibration: each dummy terminal's width (Y) (default from J, 0.15 clear of the terminal)"
                   },
                   "Ld": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Anti-vibration: each dummy terminal's length along the terminals (X), for the 3D body (default 0.07 × B, at least 0.5)"
+                    "description": "Anti-vibration: each dummy terminal's length along the terminals (X) (default 0.07 × B, at least 0.5)"
                   },
                   "Sd": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Anti-vibration: the gap between the inner ends of the dummies at the two ends (X), for the 3D body (default 0.8 × B less two dummy lengths)"
+                    "description": "Anti-vibration: the gap between the inner ends of the dummies at the two ends (X) (default 0.8 × B less two dummy lengths)"
                   },
                   "Hh": {
                     "$ref": "#/$defs/dimension",
@@ -2231,7 +2231,7 @@
                   },
                   "antiVibration": {
                     "type": "boolean",
-                    "description": "The anti-vibration form: a taller holder with corner posts and four dummy terminals, soldered but unconnected (needs J)"
+                    "description": "The anti-vibration form: a taller holder with corner posts and four dummy terminals, soldered but unconnected, landed as pads MP"
                   }
                 },
                 "additionalProperties": false

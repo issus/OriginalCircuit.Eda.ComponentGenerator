@@ -108,7 +108,8 @@ public class AluminiumElectrolyticTests
         IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues);
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
 
-        // The dummies come back as terminals D1 to D4, each on a land; the pads stay 1 and 2.
+        // The dummies, 0.15 beside the terminal, come back as terminals D1 to D4: their lands merge
+        // into the terminal lands, so the pads stay 1 and 2.
         List<BodyTerminal> dummies = [.. body.Terminals.Where(t => t.Dummy)];
         Assert.Equal(4, dummies.Count);
         foreach (Footprint f in results.Select(r => r.Footprint))
@@ -126,11 +127,40 @@ public class AluminiumElectrolyticTests
     }
 
     [Fact]
-    public void An_anti_vibration_can_needs_its_dummy_span()
+    public void Dummies_far_from_the_terminals_get_lands_of_their_own()
+    {
+        // Dummies 1.0 wide at the plate's corners (J 8.0): far enough from the terminal lands for
+        // their own, four pads MP, each over its dummy.
+        var issues = new IssueList();
+        PackageDefinition p = AntiVibration();
+        p.Dims["J"] = Dimension.Tolerance(8.0, 0.2);
+        p.Dims["Wd"] = Dimension.Tolerance(1.0, 0.1);
+        PackageGeometry g = PackageFamilies.Find("aluminium-electrolytic")!.Describe(p, issues)!;
+        BodyResult body = BodyGenerator.Generate(p, "X", issues)!;
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        foreach (Footprint f in results.Where(r => r.Footprint.Variant != FootprintVariant.Manufacturer).Select(r => r.Footprint))
+        {
+            List<Pad> mp = [.. f.Pads.Where(x => x.Designator == "MP")];
+            Assert.Equal(4, mp.Count);
+            Assert.All(mp, x => Assert.Equal(PadRole.Mechanical, x.Role));
+            Assert.All(body.Terminals.Where(t => t.Dummy), t => Assert.Contains(mp, x => x.Bounds.Contains(new Vec2(t.X, t.Y), 1e-3)));
+            Assert.All(f.Pads.Where(x => x.Designator != "MP"), x => Assert.True(x.Height < 3, $"{f.Name}: pad {x.Designator} is {x.Height} across"));
+        }
+
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Info && i.Message.Contains("pads MP", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_anti_vibration_can_s_dummies_default_as_the_body_draws_them()
     {
         var issues = new IssueList();
-        Assert.Null(PackageFamilies.Find("aluminium-electrolytic")!.Describe(AntiVibration(span: false), issues));
-        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.J");
+        PackageDefinition p = AntiVibration(span: false);
+        PackageGeometry g = PackageFamilies.Find("aluminium-electrolytic")!.Describe(p, issues)!;
+        BodyResult body = BodyGenerator.Generate(p, "X", issues)!;
+        Footprint n = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues).Select(r => r.Footprint).Single(f => f.Variant == FootprintVariant.IpcNominal);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.All(body.Terminals.Where(t => t.Dummy), t => Assert.Contains(n.Pads, x => x.Bounds.Contains(new Vec2(t.X, t.Y), 1e-3)));
     }
 
     [Fact]
