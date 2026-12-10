@@ -1425,7 +1425,11 @@
                   },
                   "L": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Terminal length, in from the body edge"
+                    "description": "Terminal length, from its outer end in"
+                  },
+                  "L1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0)"
                   },
                   "D2": {
                     "$ref": "#/$defs/dimension",
@@ -1542,7 +1546,11 @@
                   },
                   "L": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Terminal length, in from the body edge (required unless package.terminals is given)"
+                    "description": "Terminal length, from its outer end in (required unless package.terminals is given)"
+                  },
+                  "L1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0)"
                   },
                   "D2": {
                     "$ref": "#/$defs/dimension",

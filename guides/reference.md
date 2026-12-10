@@ -297,7 +297,8 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `A3` | no | Lead frame thickness (for the 3D body) |
 | `e` | yes | Terminal pitch |
 | `b` | yes | Terminal width |
-| `L` | yes | Terminal length, in from the body edge |
+| `L` | yes | Terminal length, from its outer end in |
+| `L1` | no | Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0) |
 | `D2` | no | Exposed pad length along Y |
 | `E2` | no | Exposed pad width along X |
 
@@ -325,7 +326,8 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `A3` | no | Lead frame thickness (for the 3D body) |
 | `e` | no | Terminal pitch (required unless package.terminals is given) |
 | `b` | no | Terminal width (required unless package.terminals is given) |
-| `L` | no | Terminal length, in from the body edge (required unless package.terminals is given) |
+| `L` | no | Terminal length, from its outer end in (required unless package.terminals is given) |
+| `L1` | no | Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0) |
 | `D2` | no | Exposed pad length along Y |
 | `E2` | no | Exposed pad width along X |
 

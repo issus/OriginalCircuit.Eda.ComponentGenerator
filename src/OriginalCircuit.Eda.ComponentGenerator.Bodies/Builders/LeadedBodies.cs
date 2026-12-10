@@ -57,6 +57,7 @@ internal static class LeadedBodies
             Name = name,
             Kind = Str(p, "kind") ?? (qfn ? "QFN" : "DFN"),
             D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"), A3 = Opt(p, "A3"),
+            PullBack = Opt(p, "L1"),
         };
         IReadOnlyList<int> omit = IntList(p, "omit");
         if (p.Terminals is not { Count: > 0 } && omit.Count > 0)

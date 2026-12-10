@@ -397,7 +397,8 @@ public sealed class NoLeadFamily : PackageFamily
         new("A3", "Lead frame thickness (for the 3D body)", Required: false),
         new("e", "Terminal pitch"),
         new("b", "Terminal width"),
-        new("L", "Terminal length, in from the body edge"),
+        new("L", "Terminal length, from its outer end in"),
+        new("L1", "Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0)", Required: false),
         new("D2", "Exposed pad length along Y", Required: false),
         new("E2", "Exposed pad width along X", Required: false),
     ];
@@ -476,15 +477,58 @@ public sealed class NoLeadFamily : PackageFamily
             return null;
         }
 
+        Dimension? pullBack = PullBack(reader, l.Max, Math.Min(e.Min, d.Min));
+        if (reader.Failed)
+        {
+            return null;
+        }
+
         Dictionary<PackageSide, List<Lead>> rows = LeadLayout.Number(places, omit.ToHashSet());
         LeadType type = Kind == NoLeadKind.Qfn ? LeadType.FlatNoLead : LeadType.SmallOutlineNoLead;
         var leadRows = rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, type,
-            (r.Key is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), l, b, r.Value)).ToList();
+            Tip((r.Key is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), pullBack), l, b, r.Value)).ToList();
         return new PackageGeometry(Id, e, d, a.Max, leadRows)
         {
             ExposedPads = QuadReading.ExposedPads(reader, leadRows, e.Nominal, d.Nominal),
         };
     }
+
+    /// <summary>
+    /// The terminals' pull-back (L1, as JEDEC MO-220's pull-back variants and TI's TQFN drawings
+    /// give it), or null for none: how far their outer ends sit in from the body edge. IPC-7351
+    /// (February 2005) has no goals for pulled-back terminals; the no-lead goals (Tables 3-13 and
+    /// 3-14) are applied from the terminals' real outer ends, so the toe is measured from there.
+    /// </summary>
+    private static Dimension? PullBack(PackageReader reader, double longest, double body)
+    {
+        if (reader.OptionalDim("L1") is not Dimension l1)
+        {
+            return null;
+        }
+
+        if (l1.Min < 0)
+        {
+            reader.Issues.Error(reader.DimPath("L1"), "The terminal pull-back can't be negative.");
+            return null;
+        }
+
+        if (2 * (l1.Max + longest) >= body)
+        {
+            reader.Issues.Error(reader.DimPath("L1"), "The pulled-back terminals (2 × (L1 + L)) must be shorter than the body.");
+            return null;
+        }
+
+        if (l1.Max <= 0)
+        {
+            return null;
+        }
+
+        reader.Issues.Info(reader.DimPath("L1"), FormattableString.Invariant($"The terminals are pulled back {l1.Nominal} mm from the body edge: IPC-7351 (2005) has no goals for pulled-back terminals, so the no-lead goals are applied from the terminals' outer ends."));
+        return l1;
+    }
+
+    /// <summary>A row's tip: half the body, less the pull-back.</summary>
+    private static Dimension Tip(Dimension half, Dimension? pullBack) => pullBack is Dimension p ? DimensionMath.Difference(half, p) : half;
 
     /// <summary>The most terminals a dfn may place one by one.</summary>
     public const int MaxPlacedTerminals = 256;
@@ -607,8 +651,14 @@ public sealed class NoLeadFamily : PackageFamily
             return null;
         }
 
+        Dimension? pullBack = PullBack(reader, good.Max(g => g.T.Length.Max), Math.Min(e.Min, d.Min));
+        if (reader.Failed)
+        {
+            return null;
+        }
+
         var rows = good.GroupBy(g => (g.Side, g.T.Length))
-            .Select(g => new LeadRow(g.Key.Side, LeadType.SmallOutlineNoLead, (g.Key.Side is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), g.Key.Length,
+            .Select(g => new LeadRow(g.Key.Side, LeadType.SmallOutlineNoLead, Tip((g.Key.Side is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), pullBack), g.Key.Length,
                 g.First().T.Width, [.. g.Select(x => new Lead(x.Number, x.T.Offset, x.T.Width))]) { Placed = true })
             .ToList();
         return new PackageGeometry(Id, e, d, a.Max, rows)

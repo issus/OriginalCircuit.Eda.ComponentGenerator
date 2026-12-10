@@ -301,6 +301,15 @@ back, a step as deep as the terminal's run, and a chamfer as large as the termin
 warn and ignore both. `body.model`
 replaces the template with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 
+### Pulled-back terminals
+
+In a pull-back QFN or DFN (TI's TQFN, such as RER0016A), the terminals stop short of the body
+edge. Give the pull-back as `L1`, how far the terminals' outer ends sit in from the edge, and `L`
+as the terminal's own length from that end. The lands' toe is measured from the terminals' real
+outer ends, and the body draws them set in. IPC-7351 (2005) has no goals for pulled-back
+terminals, so the no-lead goals are used from those ends, and an info says so. A wettable flank
+can't be cut on pulled-back terminals.
+
 ### Exposed pads
 
 `qfn`, `dfn`, `qfp`, `lga`, `soic` and `sop` take an exposed (thermal) pad, centred under the
