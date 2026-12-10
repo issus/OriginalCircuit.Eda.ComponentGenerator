@@ -135,10 +135,11 @@ public sealed class PinDefinition
 
     /// <summary>
     /// The channel the pin belongs to ("A", "1", a gate driver's phase "U"): each channel is drawn as
-    /// its own part, all laid out alike and in channel order, after part 1, which carries the pins
-    /// that name no channel (the whole device's supplies, references and controls).
+    /// its own part, in channel order, after the device's parts: part 1 for the pins that name no
+    /// channel (the whole device's supplies, references and controls) and any part a pin names with
+    /// placement.part. Channels with the same pins are laid out alike.
     /// </summary>
-    [Description("The channel the pin belongs to (\"A\", \"1\", a gate driver's phase \"U\"): each channel is drawn as its own part, all laid out alike and in channel order, after part 1, which carries the pins that name no channel (the whole device's supplies, references and controls). Not with placement.part.")]
+    [Description("The channel the pin belongs to (\"A\", \"1\", a gate driver's phase \"U\"): each channel is drawn as its own part, in channel order, after the device's parts: part 1 for the pins that name no channel (the whole device's supplies, references and controls) and any part a pin names with placement.part. Channels with the same pins are laid out alike. A pin gives a channel or placement.part, not both.")]
     public string? Channel { get; set; }
 
     /// <summary>The datasheet's pin description.</summary>

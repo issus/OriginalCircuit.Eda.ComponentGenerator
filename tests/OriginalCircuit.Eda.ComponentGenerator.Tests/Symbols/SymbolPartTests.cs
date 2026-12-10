@@ -125,11 +125,54 @@ public class SymbolPartTests
     }
 
     [Fact]
-    public void A_channel_symbol_refuses_placement_part()
+    public void Device_pins_may_take_parts_of_their_own_and_the_channels_follow()
     {
-        object[] pins = [.. s_dualDac, new { number = "8", name = "LDAC", role = "control", placement = new { side = "left", part = 2 } }];
+        // A data bus on part 2: the channels follow on parts 3 and 4.
+        object[] pins =
+        [
+            .. s_dualDac,
+            new { number = "8", name = "D0", role = "io.port", group = "D", index = 0, placement = new { side = "left", part = 2 } },
+            new { number = "9", name = "D1", role = "io.port", group = "D", index = 1, placement = new { side = "left", part = 2 } },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        IReadOnlyList<SymbolPart> parts = r!.Symbol.Parts;
+        Assert.Equal(4, parts.Count);
+        Assert.Equal(["GND", "REF", "VDD"], parts[0].Pins.Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["D0", "D1"], parts[1].Pins.Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Contains(parts[2].Pins, p => p.Name == "VOUTA");
+        Assert.Contains(parts[3].Pins, p => p.Name == "VOUTB_SENSE");
+    }
+
+    [Fact]
+    public void A_pin_naming_both_a_channel_and_a_part_is_refused()
+    {
+        object[] pins = [.. s_dualDac, new { number = "8", name = "LDACA", role = "control.other", channel = "A", placement = new { side = "left", part = 2 } }];
         (SymbolResult? r, IssueList issues) = Generate(pins);
         Assert.Null(r);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "pins[7].placement.part");
+    }
+
+    [Fact]
+    public void Channels_with_other_pins_are_sized_on_their_own()
+    {
+        // Two current-output channels (output and feedback) and two voltage-output ones (output only).
+        object[] pins =
+        [
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "IOUT1_RETURN", role = "analog.out", channel = "1" },
+            new { number = "3", name = "IFB1_SENSE_INPUT", role = "analog.in", channel = "1" },
+            new { number = "4", name = "IOUT2", role = "analog.out", channel = "2" },
+            new { number = "5", name = "IFB2", role = "analog.in", channel = "2" },
+            new { number = "6", name = "VOUT3", role = "analog.out", channel = "3" },
+            new { number = "7", name = "VOUT4", role = "analog.out", channel = "4" },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        IReadOnlyList<SymbolPart> parts = r!.Symbol.Parts;
+        Assert.Equal(5, parts.Count);
+        Assert.Equal(parts[1].Body.Width, parts[2].Body.Width);
+        Assert.Equal(parts[3].Body.Width, parts[4].Body.Width);
+        Assert.True(parts[3].Body.Width < parts[1].Body.Width, $"{parts[3].Body.Width} vs {parts[1].Body.Width}");
     }
 }

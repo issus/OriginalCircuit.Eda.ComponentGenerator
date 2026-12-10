@@ -169,22 +169,27 @@ public static class SymbolGenerator
     }
 
     /// <summary>
-    /// Lays out the parts: hidden pins on the first, at its body edge. Channel parts are drawn
-    /// alike, so each takes the widest one's body width.
+    /// Lays out the parts: hidden pins on the first, at its body edge. Channel parts with the same
+    /// pins are drawn alike, so each takes the widest one's body width.
     /// </summary>
     private static List<SymbolPart> LayoutParts(List<List<PlacedPin>> parts, List<PlacedPin> hidden, SymbolStyle style, bool channelRows, Dictionary<string, int> channelParts)
     {
+        // Channels with the same pins (by side and role) are drawn alike: each such set takes its
+        // widest part's body width. A channel with other pins is sized on its own.
         var channelIds = channelParts.Values.ToHashSet();
+        string PinSet(int i) => string.Join("|", parts[i].Select(p => $"{p.Side}:{p.RoleId}").Order(StringComparer.Ordinal));
         SymbolPart Lay(int i, double minWidth) => Layout(i + 1, parts[i], i == 0 ? hidden : [], style, channelRows, minWidth);
         var laid = Enumerable.Range(0, parts.Count).Select(i => Lay(i, 0)).ToList();
-        double widest = laid.Where(p => channelIds.Contains(p.Id)).Select(p => p.Body.Width).DefaultIfEmpty(0).Max();
-        return Enumerable.Range(0, parts.Count).Select(i => channelIds.Contains(i + 1) && laid[i].Body.Width < widest ? Lay(i, widest) : laid[i]).ToList();
+        var widest = Enumerable.Range(0, parts.Count).Where(i => channelIds.Contains(i + 1))
+            .GroupBy(PinSet, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Max(i => laid[i].Body.Width), StringComparer.Ordinal);
+        return Enumerable.Range(0, parts.Count).Select(i => channelIds.Contains(i + 1) && laid[i].Body.Width < widest[PinSet(i)] ? Lay(i, widest[PinSet(i)]) : laid[i]).ToList();
     }
 
     /// <summary>
-    /// The part each channel takes: channels in natural order from part 2, after the pins that name
-    /// none (from part 1 when every visible pin names one). Empty when no pin names a channel; null,
-    /// with errors, when a pin also gives placement.part.
+    /// The part each channel takes: channels in natural order after the device's parts, which are
+    /// part 1 for the pins that name neither a channel nor a part, and each part a pin names with
+    /// placement.part (from part 1 when there are none). Empty when no pin names a channel; null,
+    /// with errors, when a pin names both.
     /// </summary>
     internal static Dictionary<string, int>? ChannelParts(List<PinDefinition> pins, IssueList issues)
     {
@@ -198,15 +203,16 @@ public static class SymbolGenerator
         bool ok = true;
         for (int i = 0; i < pins.Count; i++)
         {
-            if (pins[i].Placement?.Part is not null)
+            if (pins[i].Placement?.Part is not null && !string.IsNullOrWhiteSpace(pins[i].Channel))
             {
-                issues.Error($"pins[{i}].placement.part", "A symbol drawn in channels takes its parts from them: give each pin a channel, or none for part 1, not placement.part.");
+                issues.Error($"pins[{i}].placement.part", "A pin in a channel goes on its channel's part: give it a channel or placement.part, not both.");
                 ok = false;
             }
         }
 
-        int first = pins.Any(p => !p.Hidden && string.IsNullOrWhiteSpace(p.Channel)) ? 2 : 1;
-        return ok ? channels.Select((c, i) => (c, i)).ToDictionary(x => x.c, x => first + x.i, StringComparer.Ordinal) : null;
+        var device = pins.Where(p => !p.Hidden && string.IsNullOrWhiteSpace(p.Channel)).ToList();
+        int last = Math.Max(device.Any(p => p.Placement?.Part is null) ? 1 : 0, device.Select(p => p.Placement?.Part ?? 0).DefaultIfEmpty(0).Max());
+        return ok ? channels.Select((c, i) => (c, i)).ToDictionary(x => x.c, x => last + 1 + x.i, StringComparer.Ordinal) : null;
     }
 
     /// <summary>Gives each pin its role, drawn name and placement.</summary>
