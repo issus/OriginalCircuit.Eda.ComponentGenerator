@@ -123,6 +123,9 @@ move them. A part counts as a CAN transceiver when a `bus.can` pin is CANH or CA
 controller's CAN TX and RX stay on the right. A role may name the signal (`bus.rs485.ro`) where
 the pin's name doesn't give it. An RS-232 charge pump's capacitor pins and rails (C1+, C1−, C2+,
 C2−, V+, V−) take `power.pump`, grouped at the bottom right.
+A transceiver's symbol is drawn in channel rows, as the `logic` layout draws gates: supplies above,
+then each channel (the number in its pins' names, or their `group`) on its own rows, its logic pins
+level with its line pins (T1IN with T1OUT, R1OUT with R1IN), and the grounds and pump below.
 
 A quick-output-discharge pin (`power.discharge`, QOD) sits directly below the output it
 discharges, so the resistor between them is a short connection, as a bootstrap pin sits above

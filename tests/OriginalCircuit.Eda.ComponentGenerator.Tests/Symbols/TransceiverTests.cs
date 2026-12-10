@@ -109,5 +109,11 @@ public class TransceiverTests
         Assert.All(["T1OUT", "T2OUT", "R1IN", "R2IN"], n => Assert.Equal(SymbolSide.Right, part.Pins.Single(p => p.Name == n).Side));
         Assert.All(["C1+", "C1-", "C2+", "C2-", "V+", "V-"], n => Assert.Equal(SymbolSide.Right, part.Pins.Single(p => p.Name == n).Side));
         Assert.Equal(PinElectrical.Input, part.Pins.Single(p => p.Name == "R1IN").Electrical);
+
+        // Each channel's logic pin is level with its line pin (request 20261211-0220), the supply
+        // above the channels.
+        double Y(string name) => part.Pins.Single(p => p.Name == name).Location.Y;
+        Assert.All(new[] { ("T1IN", "T1OUT"), ("R1OUT", "R1IN"), ("T2IN", "T2OUT"), ("R2OUT", "R2IN") }, pair => Assert.Equal(Y(pair.Item1), Y(pair.Item2), 6));
+        Assert.True(Y("VCC") > Y("T1IN"));
     }
 }

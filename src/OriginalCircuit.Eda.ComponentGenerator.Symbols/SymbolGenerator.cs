@@ -127,6 +127,14 @@ public static class SymbolGenerator
             return null;
         }
 
+        // Channels on their own rows, each input level with its output: the logic layout, and a line
+        // transceiver's automatic one (T1IN level with T1OUT, R1OUT with R1IN; request 20261211-0220).
+        bool channelRows = layout == "logic" || (layout == "auto" && placed.Any(Transceiver));
+        if (channelRows && layout == "auto")
+        {
+            notes.Add("symbol: a line transceiver: each channel's logic pins level with its line pins");
+        }
+
         int maxPerSide = definition.Symbol?.MaxPinsPerSide ?? style.MaxPinsPerSide;
         if (maxPerSide < 4)
         {
@@ -152,7 +160,7 @@ public static class SymbolGenerator
         if (channelParts.Count == 0 && visible.All(p => p.Part is null))
         {
             var hidden = placed.Where(p => p.Pin.Hidden).ToList();
-            double Height(List<PlacedPin> ps) => Layout(1, ps, hidden, style, layout == "logic", 0).Body.Height;
+            double Height(List<PlacedPin> ps) => Layout(1, ps, hidden, style, channelRows, 0).Body.Height;
             if (Height(visible) > maxHeight + 1e-6)
             {
                 var moves = new List<string>();
@@ -167,7 +175,7 @@ public static class SymbolGenerator
         }
 
         var hiddenPins = placed.Where(p => p.Pin.Hidden).ToList();
-        double PartHeight(int i, List<PlacedPin> ps) => Layout(i + 1, ps, i == 0 ? hiddenPins : [], style, layout == "logic", 0).Body.Height;
+        double PartHeight(int i, List<PlacedPin> ps) => Layout(i + 1, ps, i == 0 ? hiddenPins : [], style, channelRows, 0).Body.Height;
         List<SymbolPart> symbolParts;
         for (int perSide = maxPerSide; ; perSide--)
         {
@@ -178,7 +186,7 @@ public static class SymbolGenerator
                 parts = Consolidate(parts, PartHeight, maxHeight, perSide, tried);
             }
 
-            symbolParts = LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, layout == "logic", channelParts);
+            symbolParts = LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts);
             bool fits = symbolParts.All(p => p.Body.Height <= maxHeight + 1e-6);
             if (fits || !canSplit || perSide <= 4)
             {
@@ -743,6 +751,10 @@ public static class SymbolGenerator
     /// </summary>
     private static bool EitherSide(PlacedPin p) =>
         (p.Pin.Electrical ?? p.Role.Electrical) is not (PinElectrical.Input or PinElectrical.Output or PinElectrical.OpenCollector or PinElectrical.OpenEmitter);
+
+    /// <summary>Whether the pin is a line transceiver's (RS-485, RS-232, or CAN's CANH and CANL), which draws the part in channel rows.</summary>
+    private static bool Transceiver(PlacedPin p) =>
+        p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs232", StringComparison.Ordinal) || p.RoleId is "bus.can.h" or "bus.can.l";
 
     /// <summary>
     /// A line-bus pin's signal: the one its role names (bus.can.rx), else its name's (CAN TXD is
