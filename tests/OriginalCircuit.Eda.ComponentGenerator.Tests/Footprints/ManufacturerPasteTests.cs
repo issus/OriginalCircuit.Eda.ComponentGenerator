@@ -50,4 +50,29 @@ public class ManufacturerPasteTests
         Assert.InRange(area, 0.97 * style.ExposedPadPasteCoverage * 4.6 * 4.6, style.ExposedPadPasteCoverage * 4.6 * 4.6);
         Assert.All(windows.Pads.Where(p => p.Designator != "37"), p => Assert.True(p.PasteEnabled));
     }
+
+    [Fact]
+    public void Pads_of_one_number_are_all_added_and_replace_a_lead_s_pad_once()
+    {
+        // TI CDCE6214 (request 20261211-0140): four MP corner pads beside uniform lead pads. Each
+        // had replaced the one before, leaving one.
+        var mfr = Pattern(null);
+        mfr.Pads =
+        [
+            new ManufacturerPad { Number = "37", Width = 4.6, Height = 4.6, ExposedPad = true },
+            new ManufacturerPad { Number = "MP", X = -2.6, Y = 2.6, Width = 0.25, Height = 0.25 },
+            new ManufacturerPad { Number = "MP", X = 2.6, Y = 2.6, Width = 0.25, Height = 0.25 },
+            new ManufacturerPad { Number = "MP", X = 2.6, Y = -2.6, Width = 0.25, Height = 0.25 },
+            new ManufacturerPad { Number = "MP", X = -2.6, Y = -2.6, Width = 0.25, Height = 0.25 },
+            new ManufacturerPad { Number = "1", X = -2.95, Y = 2.0, Width = 0.9, Height = 0.28 },
+        ];
+        var issues = new IssueList();
+        LandPattern lands = LandPatterns.FromManufacturer(Wqfn36(), mfr, new FootprintStyle(), issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(4, lands.Pads.Count(p => p.Designator == "MP"));
+        Assert.Equal(4, lands.Pads.Where(p => p.Designator == "MP").Select(p => p.Centre).Distinct().Count());
+        Pad one = Assert.Single(lands.Pads, p => p.Designator == "1");
+        Assert.Equal(0.9, one.Width, 6);
+        Assert.Equal(36 + 1 + 4, lands.Pads.Count);
+    }
 }

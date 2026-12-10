@@ -840,7 +840,8 @@ and [`examples/st-wlcsp25.json`](../examples/st-wlcsp25.json).
 
 `rowSpacing` is the centre-to-centre distance between the left and right pad rows (C), and
 `rowSpacingY` the distance between the top and bottom rows of a quad package. Explicit `pads`
-replace uniform pads of the same number, or describe the whole pattern: give each pad's
+replace uniform pads of the same number (each uniform pad once: more pads of one number, such as
+four `MP` corner pads, are all added), or describe the whole pattern: give each pad's
 `number`, centre (`x`, `y`), `width` and `height`, and optionally `shape`, `exposedPad`,
 `paste`, `pasteExpansion` and `maskExpansion`. `pasteApertures` draws a windowpane stencil for an
 exposed pad, each aperture a rectangle (`x`, `y`, `width`, `height`); `cornerRatio` rounds its

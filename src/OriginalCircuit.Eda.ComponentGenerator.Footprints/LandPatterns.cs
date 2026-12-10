@@ -674,6 +674,7 @@ public static class LandPatterns
         var offset = new Vec2(mfr.OffsetX ?? 0, mfr.OffsetY ?? 0);
         var paste = new List<FootprintGraphic>();
         var explicitPads = mfr.Pads ?? [];
+        var replaceable = Enumerable.Range(0, pads.Count).ToHashSet();
         for (int i = 0; i < explicitPads.Count; i++)
         {
             ManufacturerPad mp = explicitPads[i];
@@ -724,10 +725,14 @@ public static class LandPatterns
                     paste.AddRange(windows);
                 }
             }
-            int existing = pads.FindIndex(x => x.Designator == mp.Number);
-            if (existing >= 0 && uniform)
+
+            // A pad replaces the uniform pad of its number, once: another of the same number (four MP
+            // corner pads) is added, as are those of a number no lead has.
+            int existing = Enumerable.Range(0, pads.Count).FirstOrDefault(j => replaceable.Contains(j) && pads[j].Designator == mp.Number, -1);
+            if (existing >= 0)
             {
                 pads[existing] = pad;
+                replaceable.Remove(existing);
             }
             else
             {
