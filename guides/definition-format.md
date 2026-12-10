@@ -102,7 +102,7 @@ Bus signals follow a canonical order. SPI stacks CS, SCLK, MOSI, MISO from the t
 without some of them keeps that order (CS, SCLK, MISO on a read-only converter). Name the signal
 in the role (`bus.spi.cs`). A plain `bus.spi` pin takes it from its name, and a select may be
 named CS, CSB, nCS, CS_N, SS, NSS, or FS or SYNC where a frame sync serves as the select, and
-its clock SCK, SCLK, SPC, CLK or SCL. A second SPI port, told apart by the rest of its names
+its clock SCK, SCLK, SPC, CLK or SCL (MICROWIRE's LE and DATA are read as the select and data in). A second SPI port, told apart by the rest of its names
 (`OCS_Aux`, `SDO_Aux`), sits after the first, in the same order. A port takes its name only when
 two or more SPI pins share it: a dual-function select such as `A2_SS` (I2C address bit A2, or the
 SPI select) is the select of the device's one port. A `group` on the SPI pins names the port
@@ -182,7 +182,9 @@ The split moves whole groups, as the layout draws them with gaps between: a port
 sharing a `group`, or one role's pins in a zone. Pins of the same name (one net) are always one
 group. Before a part is added, whole groups of system pins (controls, buses, clocks, status) move from
 the taller side to the shorter while the body, as laid out, gets shorter: a symbol that then fits
-`maxPartHeight` stays one part. I/O ports keep the right side. Supplies, grounds and pins given a `placement.side` stay where they
+`maxPartHeight` stays one part. I/O ports keep the right side. An SPI peripheral's bus
+(`symbol.spi: "peripheral"`) keeps its sides too. The groups of one role (twelve clock outputs in
+pairs) go on one part together when they fit one, rather than filling the rest of part 1. Supplies, grounds and pins given a `placement.side` stay where they
 are. Then power and ground go on part 1, and each other group on the first part with room for it.
 A group taller than a part on its own is split, each net kept whole, and the report says so.
 

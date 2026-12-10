@@ -267,7 +267,8 @@ public static partial class PinClassifier
         _ => null,
     };
 
-    [GeneratedRegex(@"^(?:N|O)?CS(?:B|N)?\d*$|^N?SS\d*$|^NSS\d*$|^SEN$|^F?SYNC(?:N)?$|^FS$", RegexOptions.CultureInvariant)]
+    // LE: MICROWIRE's latch enable, its select (TI LMK03806); read so only on a pin given the SPI role.
+    [GeneratedRegex(@"^(?:N|O)?CS(?:B|N)?\d*$|^N?SS\d*$|^NSS\d*$|^SEN$|^F?SYNC(?:N)?$|^FS$|^LE$", RegexOptions.CultureInvariant)]
     private static partial Regex SpiSelect();
 
     // SCL: a dual I2C/SPI part's clock (Si5327), read so only on a pin given the SPI role.
@@ -277,7 +278,8 @@ public static partial class PinClassifier
     [GeneratedRegex(@"^(?:MOSI|COPI|SIMO)\d*$", RegexOptions.CultureInvariant)]
     private static partial Regex SpiMosi();
 
-    [GeneratedRegex(@"^(?:SDI|DIN|SI)\d*$", RegexOptions.CultureInvariant)]
+    // DATA: MICROWIRE's data in.
+    [GeneratedRegex(@"^(?:SDI|DIN|SI|DATA)\d*$", RegexOptions.CultureInvariant)]
     private static partial Regex SpiSdi();
 
     [GeneratedRegex(@"^(?:MISO|CIPO|SOMI)\d*$", RegexOptions.CultureInvariant)]

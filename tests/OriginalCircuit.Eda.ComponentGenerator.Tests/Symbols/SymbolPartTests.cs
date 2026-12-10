@@ -317,4 +317,55 @@ public class SymbolPartTests
         Assert.Contains(r.Notes, n => n.Contains("so that the symbol fits one part", StringComparison.Ordinal));
         Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
     }
+
+    [Fact]
+    public void An_spi_peripheral_s_bus_keeps_the_left_side_when_split()
+    {
+        // TI LMK03806 (request 20261211-0120): MICROWIRE LE, CLK and DATA on a peripheral stay on
+        // the left, as inputs, however the sides are balanced.
+        object[] pins =
+        [
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "GND", role = "ground" },
+            new { number = "3", name = "LE", role = "bus.spi" },
+            new { number = "4", name = "CLK", role = "bus.spi" },
+            new { number = "5", name = "DATA", role = "bus.spi" },
+            new { number = "6", name = "OUT", role = "clock.out" },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { maxPinsPerSide = 4, spi = "peripheral" });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.All(r!.Symbol.AllPins.Where(p => p.Name is "LE" or "CLK" or "DATA"), p => Assert.Equal(SymbolSide.Left, p.Side));
+    }
+
+    [Fact]
+    public void A_role_s_groups_go_on_one_part_when_they_fit_one()
+    {
+        // TI LMK03806: twelve clock outputs in six pairs. Rather than fill part 1's right side a
+        // pair at a time and leave the rest for part 2, all twelve go on the part with room for them.
+        var pins = new List<object>
+        {
+            new { number = "1", name = "VDD", role = "power.in" },
+            new { number = "2", name = "GND", role = "ground" },
+        };
+        for (int i = 0; i < 14; i++)
+        {
+            pins.Add(new { number = $"{3 + i}", name = $"AIN{i}", role = "analog.in", placement = new { side = "left" } });
+        }
+
+        for (int i = 0; i < 7; i++)
+        {
+            pins.Add(new { number = $"{20 + i}", name = $"STAT{i}", role = "status.out" });
+        }
+
+        for (int i = 0; i < 12; i++)
+        {
+            pins.Add(new { number = $"{30 + i}", name = $"CLKout{i}", role = "clock.out", group = $"CLK{i / 2}" });
+        }
+
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { maxPinsPerSide = 18 });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.True(r!.Symbol.Parts.Count > 1);
+        Assert.Single(Enumerable.Range(0, 12).Select(i => PartOf(r, $"CLKout{i}")).Distinct());
+        Assert.Equal(1, PartOf(r, "STAT0"));
+    }
 }

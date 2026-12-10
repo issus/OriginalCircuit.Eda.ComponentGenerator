@@ -45,6 +45,12 @@ public static class SymbolGenerator
         /// </summary>
         public PinRole? BlockRole { get; init; }
 
+        /// <summary>Whether the pin keeps its side when the sides are balanced: placed on a side by hand, or an SPI peripheral's bus pin.</summary>
+        public bool SideFixed { get; init; }
+
+        /// <summary>Whether balancing may not move the pin to the other side.</summary>
+        public bool Pinned => SideFixed || Pin.Placement?.Side is not null;
+
         /// <summary>The role the pin sorts by: its block's, else the port role when it joins its port.</summary>
         public PinRole SortRole => BlockRole ?? (JoinsPort ? PortRole : Role);
 
@@ -294,7 +300,11 @@ public static class SymbolGenerator
             PortBit? port = pin.Group is { Length: > 0 } g ? new PortBit(g, pin.Index ?? 0) : PinNames.Port(PinNames.Plain(pin.Name));
             // In a symbol drawn in channels, each channel's pins go on its part and the rest on part 1.
             int? part = pin.Placement?.Part ?? (channelParts is not { Count: > 0 } ? null : pin.Channel is { } channel && channelParts.TryGetValue(channel.Trim(), out int n) ? n : 1);
-            result.Add(new PlacedPin(i, pin, role, roleId, DrawnName(pin, names, style), side, zone, part, pin.Placement?.Order, port));
+            result.Add(new PlacedPin(i, pin, role, roleId, DrawnName(pin, names, style), side, zone, part, pin.Placement?.Order, port)
+            {
+                // A peripheral's bus is drawn where its signals put it: balancing doesn't move it.
+                SideFixed = spiPeripheral && roleId.StartsWith(SpiRole, StringComparison.Ordinal),
+            });
         }
 
         return ok ? Bind(SpiPorts(result)) : null;
@@ -404,37 +414,72 @@ public static class SymbolGenerator
         // one role's pins in a zone; pins of one name, one net, are one group). Before another
         // part is added, groups move from the taller side of part 1 to the shorter. Then each side
         // fills its parts: power and ground first so they stay on part 1, then the other groups in
-        // side order, each on the first part with room for it, counting a gap row between groups. A group taller than a part on its own is split, and noted.
+        // side order, each on the first part with room for it, counting a gap row between groups.
+        // A group taller than a part on its own is split, and noted.
         system = Balance(system, parts.Count > 0 ? parts[0] : [], maxPerSide, notes);
         foreach (SymbolSide side in new[] { SymbolSide.Left, SymbolSide.Right })
         {
-            foreach (List<PlacedPin> group in Groups(system.Where(p => p.Side == side)).OrderBy(g => g.Any(Supply) ? 0 : 1))
+            // A role's groups go together (TI LMK03806: twelve clock outputs in pairs), on the
+            // first part with room for them all. A role too tall for any one part starts on a part
+            // of its own and fills on from there, a group at a time; supplies start on part 1.
+            var sets = Groups(system.Where(p => p.Side == side)).OrderBy(g => g.Any(Supply) ? 0 : 1)
+                .GroupBy(g => g[0].SortRole.Id, StringComparer.Ordinal).Select(s => s.ToList()).ToList();
+            foreach (List<List<PlacedPin>> set in sets)
             {
-                int n = 1;
-                if (group.Count > maxPerSide)
+                var all = set.SelectMany(g => g).ToList();
+                int start = 1;
+                if (set.Count > 1)
                 {
-                    while (Part(n).Any(p => p.Side == side))
+                    if (Rows(all) <= maxPerSide)
+                    {
+                        while (Rows(Part(start).Where(p => p.Side == side).Concat(all)) > maxPerSide)
+                        {
+                            start++;
+                        }
+
+                        Part(start).AddRange(all);
+                        continue;
+                    }
+
+                    while (!all.Any(Supply) && Part(start).Any(p => p.Side == side))
+                    {
+                        start++;
+                    }
+                }
+
+                int n = start;
+                foreach (List<PlacedPin> group in set)
+                {
+                    if (set.Count == 1)
+                    {
+                        n = 1;
+                    }
+
+                    if (group.Count > maxPerSide)
+                    {
+                        while (Part(n).Any(p => p.Side == side))
+                        {
+                            n++;
+                        }
+
+                        int first = n;
+                        foreach (List<PlacedPin> chunk in Chunks(group, maxPerSide))
+                        {
+                            Part(n++).AddRange(chunk);
+                        }
+
+                        n--;
+                        notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the {Label(group)} group's {group.Count} pins are more than the {maxPerSide} a side, so it is split over parts {first} to {n}"));
+                        continue;
+                    }
+
+                    while (Rows(Part(n).Where(p => p.Side == side).Concat(group)) > maxPerSide)
                     {
                         n++;
                     }
 
-                    int first = n;
-                    foreach (List<PlacedPin> chunk in Chunks(group, maxPerSide))
-                    {
-                        Part(n++).AddRange(chunk);
-                    }
-
-                    n--;
-                    notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the {Label(group)} group's {group.Count} pins are more than the {maxPerSide} a side, so it is split over parts {first} to {n}"));
-                    continue;
+                    Part(n).AddRange(group);
                 }
-
-                while (Rows(Part(n).Where(p => p.Side == side).Concat(group)) > maxPerSide)
-                {
-                    n++;
-                }
-
-                Part(n).AddRange(group);
             }
         }
 
@@ -446,22 +491,44 @@ public static class SymbolGenerator
         int part = 1;
         SymbolSide fill = SymbolSide.Right;
         int Room(int n, SymbolSide side) => maxPerSide - Part(n).Count(p => p.Side == side) - (Part(n).Any(p => p.Side == side) ? 1 : 0);
-        foreach (List<PlacedPin> group in groups)
+        void MoveOn()
         {
+            // The right side, then the left, then the next part's right side; part 1's left side
+            // carries the system pins.
+            (part, fill) = fill == SymbolSide.Right ? (part, SymbolSide.Left) : (part + 1, SymbolSide.Right);
+            if (fill == SymbolSide.Left && part == 1)
+            {
+                (part, fill) = (2, SymbolSide.Right);
+            }
+        }
+
+        // The groups of one role other than a port's (TI LMK03806: twelve clock outputs in pairs) go
+        // on one side together where they fit one: the side moves on before the first of them if it
+        // hasn't room for all.
+        string SetRole(List<PlacedPin> g) => g[0].Role.Id == PortRoleId ? "" : g[0].Role.Id;
+        for (int k = 0; k < groups.Count; k++)
+        {
+            List<PlacedPin> group = groups[k];
+            string role = SetRole(group);
+            if (role.Length > 0 && (k == 0 || SetRole(groups[k - 1]) != role))
+            {
+                int total = groups.Skip(k).TakeWhile(g => SetRole(g) == role).Sum(g => g.Count);
+                if (total > group.Count && total <= maxPerSide)
+                {
+                    while (Room(part, fill) < total)
+                    {
+                        MoveOn();
+                    }
+                }
+            }
+
             var rest = group;
             while (rest.Count > 0)
             {
                 int room = Room(part, fill);
                 if (room < Math.Min(rest.Count, maxPerSide))
                 {
-                    // Move on: the right side, then the left, then the next part's right side.
-                    (part, fill) = fill == SymbolSide.Right ? (part, SymbolSide.Left) : (part + 1, SymbolSide.Right);
-                    if (fill == SymbolSide.Left && part == 1)
-                    {
-                        // Part 1's left side carries the system pins.
-                        (part, fill) = (2, SymbolSide.Right);
-                    }
-
+                    MoveOn();
                     continue;
                 }
 
@@ -576,7 +643,7 @@ public static class SymbolGenerator
             foreach (SymbolSide from in new[] { SymbolSide.Left, SymbolSide.Right })
             {
                 SymbolSide to = from == SymbolSide.Left ? SymbolSide.Right : SymbolSide.Left;
-                foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == from)).Where(g => g.All(p => !Supply(p) && p.Pin.Placement?.Side is null && p.Role.System && !p.JoinsPort)))
+                foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == from)).Where(g => g.All(p => !Supply(p) && !p.Pinned && p.Role.System && !p.JoinsPort)))
                 {
                     var moving = group.Select(p => p.Index).ToHashSet();
                     var moved = result.Select(p => moving.Contains(p.Index) ? p with { Side = to } : p).ToList();
@@ -604,10 +671,13 @@ public static class SymbolGenerator
     /// <summary>
     /// Moves whole groups of system pins from part 1's taller side to the shorter while that makes
     /// the taller side shorter, until both fit <paramref name="maxPerSide"/> rows: a symbol that
-    /// fits one part balanced is not split. Supplies, grounds and pins placed on a side by hand stay.
+    /// fits one part balanced is not split. The moves stand only if part 1 then fits: a part is
+    /// added anyway otherwise, and the groups keep the sides their roles give. Supplies, grounds
+    /// and pinned pins (placed on a side by hand, an SPI peripheral's bus) stay.
     /// </summary>
     private static List<PlacedPin> Balance(List<PlacedPin> system, List<PlacedPin> fixedOnPart1, int maxPerSide, List<string> notes)
     {
+        var moves = new List<string>();
         int Worst(List<PlacedPin> pins) => Math.Max(
             Rows(fixedOnPart1.Concat(pins).Where(p => p.Side == SymbolSide.Left)),
             Rows(fixedOnPart1.Concat(pins).Where(p => p.Side == SymbolSide.Right)));
@@ -618,7 +688,7 @@ public static class SymbolGenerator
             SymbolSide tall = Rows(fixedOnPart1.Concat(result).Where(p => p.Side == SymbolSide.Left)) >= Rows(fixedOnPart1.Concat(result).Where(p => p.Side == SymbolSide.Right)) ? SymbolSide.Left : SymbolSide.Right;
             SymbolSide other = tall == SymbolSide.Left ? SymbolSide.Right : SymbolSide.Left;
             (List<PlacedPin> Pins, List<PlacedPin> Group, int Worst)? best = null;
-            foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == tall)).Where(g => g.All(p => !Supply(p) && p.Pin.Placement?.Side is null)))
+            foreach (List<PlacedPin> group in Groups(result.Where(p => p.Side == tall)).Where(g => g.All(p => !Supply(p) && !p.Pinned)))
             {
                 var moving = group.Select(p => p.Index).ToHashSet();
                 var moved = result.Select(p => moving.Contains(p.Index) ? p with { Side = other } : p).ToList();
@@ -636,9 +706,15 @@ public static class SymbolGenerator
 
             result = b.Pins;
             worst = b.Worst;
-            notes.Add($"symbol: the {Label(b.Group)} pins are moved to the {other.ToString().ToLowerInvariant()} to balance the sides");
+            moves.Add($"symbol: the {Label(b.Group)} pins are moved to the {other.ToString().ToLowerInvariant()} to balance the sides");
         }
 
+        if (Worst(result) > maxPerSide)
+        {
+            return system;
+        }
+
+        notes.AddRange(moves);
         return result;
     }
 
@@ -660,7 +736,7 @@ public static class SymbolGenerator
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
         .ToList())));
 
-    private const string BootRole = "power.boot", SwitchRole = "power.switch", DischargeRole = "power.discharge", OutputRole = "power.out", SpiRole = "bus.spi";
+    private const string BootRole = "power.boot", SwitchRole = "power.switch", DischargeRole = "power.discharge", OutputRole = "power.out", SpiRole = "bus.spi", PortRoleId = "io.port";
 
     /// <summary>
     /// Puts each quick-output-discharge pin (QOD) directly below the output of its channel that it
