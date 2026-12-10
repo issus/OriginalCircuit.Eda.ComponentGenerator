@@ -85,4 +85,14 @@ public class FootprintNameTests
         Assert.Equal(IssueSeverity.Warning, warning.Severity);
         Assert.Contains("no short form for 'Acme Widget Works'", warning.Message, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("Analog Devices")]
+    [InlineData("Analog Devices Inc.")]
+    [InlineData("Analog Devices, Inc.")]
+    [InlineData("Analog Devices Inc")]
+    public void Analog_Devices_is_one_short_name_however_spelt(string manufacturer)
+    {
+        Assert.Equal("ANALOG DEVICES", new Profile.StyleProfile().Naming.Manufacturers[manufacturer]);
+    }
 }
