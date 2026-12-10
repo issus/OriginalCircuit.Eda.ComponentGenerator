@@ -235,7 +235,13 @@ public sealed class MouldedCapacitorFamily : PackageFamily
             rows = [.. rows.Select(r => r with { InnerGap = gap })];
         }
 
-        return new PackageGeometry(Id, l, w, h.Max, rows) { Standoff = 0, ExposedPads = QuadReading.ExposedPads(reader, rows, l.Nominal, w.Nominal) };
+        IReadOnlyList<ExposedPad> centre = QuadReading.ExposedPads(reader, rows, l.Nominal, w.Nominal);
+        if (reader.Package.ExposedPads is { Count: > 0 } list && list is not [{ Y: 0 }])
+        {
+            reader.Issues.Info($"{reader.Path}.exposedPads", "The 3D model shows a centre terminal only for one exposed pad on the X axis (y 0): it shows none.");
+        }
+
+        return new PackageGeometry(Id, l, w, h.Max, rows) { Standoff = 0, ExposedPads = centre };
     }
 }
 

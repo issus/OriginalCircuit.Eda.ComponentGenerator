@@ -184,7 +184,15 @@ internal static class LeadedBodies
         L = D(p, "L"), W = D(p, "W"), H = D(p, "H"), F = D(p, "F"), S = D(p, "S"),
         Terminations = Str(p, "terminations") == "bottom-only" ? CapacitorTerminations.BottomOnly : CapacitorTerminations.Wraparound,
         TerminationThickness = Opt(p, "c"),
+
+        // A centre terminal (one exposed pad on the X axis): the template's length is along X.
+        CentreTerminalLength = CentrePad(p) is { } centre ? BodyGenerator.ToDim(centre.Width) : null,
+        CentreTerminalWidth = CentrePad(p) is { } across ? BodyGenerator.ToDim(across.Height) : null,
+        CentreTerminalOffset = CentrePad(p) is { X: not 0 } off ? new StepDim(off.X) : null,
     };
+
+    /// <summary>A moulded capacitor's centre terminal: its one exposed pad, when that lies on the X axis.</summary>
+    private static ExposedPadDefinition? CentrePad(PackageDefinition p) => p.ExposedPads is [{ Y: 0 } pad] ? pad : null;
 
     public static PackageTemplate Sot89(PackageDefinition p, string name, Palette palette) => new Sot89
     {

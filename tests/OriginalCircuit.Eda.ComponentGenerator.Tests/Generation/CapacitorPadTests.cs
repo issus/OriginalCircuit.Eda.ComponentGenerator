@@ -121,5 +121,10 @@ public class CapacitorPadTests
         using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
         var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
         Assert.All(library.Components.Cast<PcbComponent>(), c => Assert.Equal(2, c.Pads.Cast<PcbPad>().Count(p => p.Designator == "K")));
+
+        // The 3D body's third terminal lands on the centre pad: no warning that it is off it.
+        Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
+        string report = System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content);
+        Assert.DoesNotContain("shows none", report, StringComparison.Ordinal);
     }
 }
