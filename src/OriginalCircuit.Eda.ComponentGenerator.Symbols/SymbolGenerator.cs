@@ -756,6 +756,10 @@ public static class SymbolGenerator
     private static bool Transceiver(PlacedPin p) =>
         p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs232", StringComparison.Ordinal) || p.RoleId is "bus.can.h" or "bus.can.l";
 
+    /// <summary>Whether the pin is a line transceiver's logic or line pin, placed by its signal.</summary>
+    private static bool TransceiverPin(PlacedPin p) => p.SideFixed
+        && (p.RoleId.StartsWith("bus.can", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs232", StringComparison.Ordinal));
+
     /// <summary>
     /// A line-bus pin's signal: the one its role names (bus.can.rx), else its name's (CAN TXD is
     /// tx), with the side it belongs to on a transceiver. Null when neither gives one.
@@ -1206,8 +1210,10 @@ public static class SymbolGenerator
                 right.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
             }
 
-            left.AddRange(Order(b.Where(p => p.Side == SymbolSide.Left)));
-            right.AddRange(Order(b.Where(p => p.Side == SymbolSide.Right)));
+            // A transceiver's own pins lead, so its logic and line pins pair row for row (TXD with
+            // CANH, RXD with CANL) whatever else the sides carry (VREF, SPLIT below; request 0230).
+            left.AddRange(Order(b.Where(p => p.Side == SymbolSide.Left)).OrderBy(p => TransceiverPin(p) ? 0 : 1));
+            right.AddRange(Order(b.Where(p => p.Side == SymbolSide.Right)).OrderBy(p => TransceiverPin(p) ? 0 : 1));
         }
 
         var sides = pins.Where(p => p.Side is SymbolSide.Left or SymbolSide.Right).ToList();

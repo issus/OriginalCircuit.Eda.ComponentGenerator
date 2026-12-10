@@ -126,6 +126,8 @@ C2−, V+, V−) take `power.pump`, grouped at the bottom right.
 A transceiver's symbol is drawn in channel rows, as the `logic` layout draws gates: supplies above,
 then each channel (the number in its pins' names, or their `group`) on its own rows, its logic pins
 level with its line pins (T1IN with T1OUT, R1OUT with R1IN), and the grounds and pump below.
+Within a channel the transceiver's own pins lead on both sides, so they pair row for row (TXD with
+CANH, RXD with CANL); other pins on either side (VREF, SPLIT, S) follow below them.
 
 A quick-output-discharge pin (`power.discharge`, QOD) sits directly below the output it
 discharges, so the resistor between them is a short connection, as a bootstrap pin sits above

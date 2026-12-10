@@ -27,10 +27,13 @@ public class TransceiverTests
     private static List<string> Side(SymbolPart part, SymbolSide side) =>
         [.. part.Pins.Where(p => p.Side == side).OrderByDescending(p => p.Location.Y).Select(p => p.Name)];
 
-    [Fact]
-    public void A_can_transceiver_s_txd_and_rxd_face_the_controller()
+    [Theory]
+    [InlineData("control.other")]
+    [InlineData("config.mode")]
+    public void A_can_transceiver_s_txd_and_rxd_face_the_controller(string sRole)
     {
-        // NXP TJA1050 (SO8).
+        // NXP TJA1050 (SO8), and SIT1050T with S a mode pin (request 20261211-0230): VREF on the
+        // right had pushed CANH a row below TXD.
         SymbolPart part = One(
         [
             new { number = "1", name = "TXD", role = "bus.can" },
@@ -40,8 +43,12 @@ public class TransceiverTests
             new { number = "5", name = "VREF", role = "analog.out" },
             new { number = "6", name = "CANL", role = "bus.can" },
             new { number = "7", name = "CANH", role = "bus.can" },
-            new { number = "8", name = "S", role = "control.other" },
+            new { number = "8", name = "S", role = sRole },
         ]);
+        double Y(string name) => part.Pins.Single(p => p.Name == name).Location.Y;
+        Assert.Equal(Y("TXD"), Y("CANH"), 6);
+        Assert.Equal(Y("RXD"), Y("CANL"), 6);
+        Assert.True(Y("VREF") < Y("CANL"));
         Assert.Equal(["TXD", "RXD"], Side(part, SymbolSide.Left).Where(n => n is "TXD" or "RXD"));
         Assert.Equal(["CANH", "CANL"], Side(part, SymbolSide.Right).Where(n => n.StartsWith("CAN", StringComparison.Ordinal)));
         Assert.Equal(PinElectrical.Input, part.Pins.Single(p => p.Name == "TXD").Electrical);
