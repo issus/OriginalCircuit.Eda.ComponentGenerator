@@ -260,7 +260,8 @@ public sealed class RadialFamily : PackageFamily
         new("D", "Body diameter"),
         new("A", "Height above the seating plane (body top, including any sleeve)"),
         new("A1", "Standoff: from the seating plane to the body's underside (default 0)", Required: false),
-        new("e", "Lead spacing (F or P on most datasheets)"),
+        new("e", "Lead spacing at the holes (F or P on most datasheets; with formed leads, the formed pitch)"),
+        new("e1", "Formed leads: the lead spacing where the leads leave the can (the bulk pitch, before forming). Needs A1, the can's height above the board; the electrolytic model draws the kink", Required: false),
         new("b", "Lead diameter (d on most datasheets)"),
         new("L", "Lead length below the seating plane, for the 3D model", Required: false),
         new("Hs", "Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length))", Required: false),
@@ -290,11 +291,16 @@ public sealed class RadialFamily : PackageFamily
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), a = reader.Positive("A"), e = reader.Positive("e"), b = reader.Positive("b");
-        Dimension? a1 = reader.OptionalDim("A1"), l = reader.OptionalDim("L"), seal = reader.OptionalDim("Hs");
+        Dimension? a1 = reader.OptionalDim("A1"), l = reader.OptionalDim("L"), seal = reader.OptionalDim("Hs"), bulk = reader.OptionalDim("e1");
         bool polarised = reader.Bool("polarised");
         reader.String("style");
         reader.String("vent");
-        LeadedReading.Positive(reader, ("L", l), ("Hs", seal));
+        LeadedReading.Positive(reader, ("L", l), ("Hs", seal), ("e1", bulk));
+        if (bulk is not null && a1 is null)
+        {
+            reader.Issues.Error(reader.DimPath("A1"), "Formed leads (e1) lift the can off the board: give A1, the height of the can's base above the board.");
+        }
+
         if (a1 is { } s && (s.Min < 0 || s.Nominal >= a.Nominal))
         {
             reader.Issues.Error(reader.DimPath("A1"), "The standoff (A1) must be at least zero and below the height (A).");
@@ -311,7 +317,18 @@ public sealed class RadialFamily : PackageFamily
             return null;
         }
 
-        if (e.Nominal + b.Nominal > d.Nominal)
+        if (bulk is { } formed && b.Nominal >= formed.Nominal)
+        {
+            reader.Issues.Error(reader.DimPath("e1"), "The leads are as thick as their spacing at the can: check b and e1.");
+            return null;
+        }
+
+        if (bulk is not null && !Electrolytic(reader.Package))
+        {
+            reader.Issues.Info(reader.DimPath("e1"), "The plain 3D model draws the leads straight at the holes; the electrolytic style draws the kink.");
+        }
+
+        if ((bulk ?? e).Nominal + b.Nominal > d.Nominal)
         {
             reader.Issues.Warning(reader.DimPath("e"), "The leads leave the body outside its diameter: check e against D.");
         }

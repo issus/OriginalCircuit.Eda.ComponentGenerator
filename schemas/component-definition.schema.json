@@ -2853,7 +2853,11 @@
                   },
                   "e": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Lead spacing (F or P on most datasheets)"
+                    "description": "Lead spacing at the holes (F or P on most datasheets; with formed leads, the formed pitch)"
+                  },
+                  "e1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Formed leads: the lead spacing where the leads leave the can (the bulk pitch, before forming). Needs A1, the can's height above the board; the electrolytic model draws the kink"
                   },
                   "b": {
                     "$ref": "#/$defs/dimension",

@@ -671,6 +671,9 @@ when the rule was used.
     the seal sits up inside the sleeve. `package.body.colour` paints the sleeve and
     `package.body.stripeColour` the stripe. `params.style` is `electrolytic` or `plain` (a plain
     cylinder, the default when not polarised).
+  - Formed leads (Rubycon TA and the like): give `e` as the formed pitch at the holes, `e1` as the
+    pitch where the leads leave the can and `A1` as the can's height above the board. The
+    electrolytic model draws the kink; the plain one draws the leads straight.
   - [`examples/wurth-wcap-atg5-860020672005.json`](../examples/wurth-wcap-atg5-860020672005.json)
     shows a complete radial part.
 - **`axial`.** Cylinders lying on the board, such as resistors and DO-41 diodes.

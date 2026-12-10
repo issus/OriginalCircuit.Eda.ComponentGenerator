@@ -81,4 +81,48 @@ public class RadialElectrolyticTests
         Assert.DoesNotContain(Body(p).Notes, n => n.StartsWith("assumed seal recess", StringComparison.Ordinal));
         Assert.Contains(Body(Can(5)).Notes, n => n.StartsWith("assumed seal recess", StringComparison.Ordinal));
     }
+
+    private static PackageDefinition Formed(double? standoff = 2.5, string parameters = """{ "polarised": true }""")
+    {
+        PackageDefinition p = Can(5, parameters);
+        p.Dims["e"] = Dimension.Tolerance(5.0, 0.5);
+        p.Dims["e1"] = Dimension.Tolerance(2.0, 0.5);
+        if (standoff is double s)
+        {
+            p.Dims["A1"] = s;
+        }
+
+        return p;
+    }
+
+    [Fact]
+    public void Formed_leads_leave_the_can_at_e1_and_reach_the_holes_at_e()
+    {
+        BodyResult formed = Body(Formed());
+        Assert.Equal(-2.5, formed.Terminals.Single(t => t.Name == "1").X, 6);
+        Assert.Equal(2.5, formed.Terminals.Single(t => t.Name == "2").X, 6);
+        Assert.Equal(12.0, formed.Height, 3);
+        Assert.NotEqual(Body(Can(5)).StepText.Split("ADVANCED_FACE").Length, formed.StepText.Split("ADVANCED_FACE").Length);
+
+        var issues = new IssueList();
+        PackageGeometry g = PackageFamilies.Find("radial")!.Describe(Formed(), issues)!;
+        Assert.Equal([-2.5, 2.5], g.Points.Select(p => p.Centre.X));
+        Assert.Equal(2.5, g.Standoff, 6);
+    }
+
+    [Fact]
+    public void Formed_leads_need_the_can_s_height_above_the_board()
+    {
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("radial")!.Describe(Formed(standoff: null), issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.A1");
+    }
+
+    [Fact]
+    public void A_plain_model_says_it_draws_formed_leads_straight()
+    {
+        var issues = new IssueList();
+        Assert.NotNull(PackageFamilies.Find("radial")!.Describe(Formed(parameters: """{ "polarised": true, "style": "plain" }"""), issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Info && i.Path == "package.dims.e1");
+    }
 }

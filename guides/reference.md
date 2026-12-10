@@ -685,7 +685,8 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `D` | yes | Body diameter |
 | `A` | yes | Height above the seating plane (body top, including any sleeve) |
 | `A1` | no | Standoff: from the seating plane to the body's underside (default 0) |
-| `e` | yes | Lead spacing (F or P on most datasheets) |
+| `e` | yes | Lead spacing at the holes (F or P on most datasheets; with formed leads, the formed pitch) |
+| `e1` | no | Formed leads: the lead spacing where the leads leave the can (the bulk pitch, before forming). Needs A1, the can's height above the board; the electrolytic model draws the kink |
 | `b` | yes | Lead diameter (d on most datasheets) |
 | `L` | no | Lead length below the seating plane, for the 3D model |
 | `Hs` | no | Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length)) |
