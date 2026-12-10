@@ -3592,6 +3592,7 @@
                 "obround",
                 "circle",
                 "polygon",
+                "d-shaped",
                 null
               ]
             },
@@ -3639,6 +3640,7 @@
                       "obround",
                       "circle",
                       "polygon",
+                      "d-shaped",
                       null
                     ]
                   },
@@ -3770,6 +3772,7 @@
                 "obround",
                 "circle",
                 "polygon",
+                "d-shaped",
                 null
               ]
             },

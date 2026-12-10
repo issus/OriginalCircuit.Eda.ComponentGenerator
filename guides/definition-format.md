@@ -786,6 +786,11 @@ Uniform pads, the usual case:
 }
 ```
 
+`shape` is `rect`, `roundrect`, `obround`, `circle` or `d-shaped`. A `d-shaped` land is square at
+its outer end and rounded across its inner end, the end toward the body centre, as Skyworks draws
+its QFN lands (Si5332, Si5344). It is written as an Altium custom-shape pad, with the round in 16
+straight steps.
+
 For through-hole parts:
 
 - `drill` gives the uniform pads a plated hole, and `pin1Shape` marks pin 1 (often `rect`).

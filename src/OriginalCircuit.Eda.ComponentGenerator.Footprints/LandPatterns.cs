@@ -692,6 +692,11 @@ public static class LandPatterns
                 SolderMaskExpansion = mp.MaskExpansion,
                 Drill = mp.Drill is double d && d > 0 ? new PadDrill(d) : null,
             };
+            if ((mp.Shape ?? (mp.ExposedPad ? null : mfr.Shape)) == PadShapeName.DShaped)
+            {
+                pad = DShaped(pad);
+            }
+
             if (mp.MaskWidth is double mw && mp.MaskHeight is double mh)
             {
                 (pad, IReadOnlyList<FootprintGraphic> openings) = MaskDefined(pad, mw, mh, mp.Paste ?? true, mp.PasteExpansion ?? 0);
@@ -797,10 +802,51 @@ public static class LandPatterns
     /// <summary>A uniform pad: pin 1 in its own shape if one is given, with the uniform hole if there is one.</summary>
     private static Pad Uniform(PackageGeometry package, string designator, Vec2 centre, double width, double height, PadShape shape, ManufacturerLandPattern mfr, FootprintStyle style)
     {
-        PadShape s = designator == package.Pin1Designator && mfr.Pin1Shape is PadShapeName p1 ? ToShape(p1) : shape;
-        return StyledPad(designator, centre, width, height, style, s, mfr.CornerRatio) with
+        PadShapeName? name = designator == package.Pin1Designator && mfr.Pin1Shape is PadShapeName p1 ? p1 : mfr.Shape;
+        PadShape s = name is PadShapeName n ? ToShape(n) : shape;
+        Pad pad = StyledPad(designator, centre, width, height, style, s, mfr.CornerRatio) with
         {
             Drill = mfr.Drill is double d && d > 0 ? new PadDrill(d) : null,
+        };
+        return name == PadShapeName.DShaped ? DShaped(pad) : pad;
+    }
+
+    /// <summary>
+    /// A D-shaped land, as Skyworks draws its QFN lands (Si5332 Fig 8.2): square at the outer end
+    /// and rounded across the inner end, the end of its longer side toward the body centre. The
+    /// round is a half circle across the shorter side, in 16 straight steps; the pad becomes a
+    /// custom-shape pad of the same extent and rotation.
+    /// </summary>
+    public static Pad DShaped(Pad pad)
+    {
+        ArgumentNullException.ThrowIfNull(pad);
+        bool alongX = pad.Width >= pad.Height;
+        double half = (alongX ? pad.Width : pad.Height) / 2, r = (alongX ? pad.Height : pad.Width) / 2;
+        Vec2 inward = Rotation.FromDegrees(-pad.Rotation).Apply(new Vec2(-pad.Centre.X, -pad.Centre.Y));
+        bool positive = (alongX ? inward.X : inward.Y) >= 0;
+
+        // Anticlockwise in (u along the long side toward the inner end, v across); each mapping
+        // to x, y below is a turn, so the winding holds.
+        const int steps = 16;
+        var uv = new List<(double U, double V)> { (-half, -r) };
+        for (int k = 0; k <= steps; k++)
+        {
+            double a = (-Math.PI / 2) + (Math.PI * k / steps);
+            uv.Add((half - r + (r * Math.Cos(a)), r * Math.Sin(a)));
+        }
+
+        uv.Add((-half, r));
+        Vec2 Map((double U, double V) p) => (alongX, positive) switch
+        {
+            (true, true) => new Vec2(p.U, p.V),
+            (true, false) => new Vec2(-p.U, -p.V),
+            (false, true) => new Vec2(-p.V, p.U),
+            _ => new Vec2(p.V, -p.U),
+        };
+        return pad with
+        {
+            Shape = PadShape.Polygon,
+            Outline = [.. uv.Select(Map).Select(p => new Vec2(Snap.Clean(p.X), Snap.Clean(p.Y)))],
         };
     }
 
@@ -811,6 +857,7 @@ public static class LandPatterns
         PadShapeName.RoundRect => PadShape.RoundedRectangle,
         PadShapeName.Obround => PadShape.Obround,
         PadShapeName.Polygon => PadShape.Polygon,
+        PadShapeName.DShaped => PadShape.Rectangle, // then outlined by DShaped
         _ => PadShape.Circle,
     };
 }

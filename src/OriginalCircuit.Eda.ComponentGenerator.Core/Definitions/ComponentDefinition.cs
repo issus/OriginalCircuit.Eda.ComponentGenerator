@@ -511,6 +511,13 @@ public enum PadShapeName
     /// <summary>A custom outline, for one pad of a manufacturer land pattern (an L-shaped land): give its <c>outline</c>.</summary>
     [JsonStringEnumMemberName("polygon")]
     Polygon,
+
+    /// <summary>
+    /// Square at the outer end and rounded across the inner end (the end toward the body centre),
+    /// as Skyworks draws QFN lands; drawn as a custom-shape pad.
+    /// </summary>
+    [JsonStringEnumMemberName("d-shaped")]
+    DShaped,
 }
 
 /// <summary>One pad of a manufacturer land pattern.</summary>
