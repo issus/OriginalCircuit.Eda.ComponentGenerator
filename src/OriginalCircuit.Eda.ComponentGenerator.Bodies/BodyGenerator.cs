@@ -75,14 +75,14 @@ public static class BodyGenerator
             ComponentModel model;
             try
             {
-                model = factory is not null ? WithPin1Mark(factory(package, modelName, palette), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
+                model = factory is not null ? WithNoLeadOptions(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
             }
             catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && package.ExposedPads is { Count: > 0 })
             {
                 // The template checks a pad list against the terminals more strictly than the
                 // footprint needs (a joined pad must reach its terminals; others mustn't touch).
                 // Rather than lose the body, draw it without the pads and say why.
-                model = WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues).Build(options);
+                model = WithNoLeadOptions(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues).Build(options);
                 issues.Warning("package.exposedPads", $"The 3D body is drawn without its exposed pads: {ex.Message}");
             }
 
@@ -219,6 +219,55 @@ public static class BodyGenerator
         }
 
         return palette;
+    }
+
+    /// <summary>
+    /// The flat no-lead template with package.body.wettableFlank (a step cut out of each
+    /// terminal's outer end) and package.body.cornerLeadChamfer (the row-end terminals' corners
+    /// toward the package corners); a warning on any other body. The template refuses what its
+    /// geometry can't take (a pull-back, a step as deep as the terminal's run, a chamfer as large
+    /// as the terminal), reported as the body's error.
+    /// </summary>
+    private static PackageTemplate WithNoLeadOptions(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        WettableFlank? flank = package.Body?.WettableFlank;
+        double? chamfer = package.Body?.CornerLeadChamfer;
+        if (flank is null && chamfer is null)
+        {
+            return template;
+        }
+
+        if (template is not FlatNoLead noLead)
+        {
+            issues.Warning(flank is not null ? "package.body.wettableFlank" : "package.body.cornerLeadChamfer", $"Only qfn and dfn bodies take wettable flanks and corner-lead chamfers: ignored on the {package.Family} body.");
+            return template;
+        }
+
+        bool ok = true;
+        if (flank is not null && !(flank.Depth > 0 && double.IsFinite(flank.Depth)))
+        {
+            issues.Error("package.body.wettableFlank.depth", "The wettable flank's depth must be greater than zero.");
+            ok = false;
+        }
+
+        if (flank?.Height is double h && !(h > 0 && double.IsFinite(h)))
+        {
+            issues.Error("package.body.wettableFlank.height", "The wettable flank's height must be greater than zero.");
+            ok = false;
+        }
+
+        if (chamfer is double c && !(c > 0 && double.IsFinite(c)))
+        {
+            issues.Error("package.body.cornerLeadChamfer", "The corner-lead chamfer must be greater than zero.");
+            ok = false;
+        }
+
+        return !ok ? template : noLead with
+        {
+            WettableFlankDepth = flank is null ? null : new Dim(flank.Depth),
+            WettableFlankHeight = flank?.Height is double height ? new Dim(height) : null,
+            CornerChamfer = chamfer is double size ? new Dim(size) : null,
+        };
     }
 
     /// <summary>

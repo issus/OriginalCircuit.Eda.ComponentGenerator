@@ -378,6 +378,18 @@ public enum PadCorner
     BottomRight,
 }
 
+/// <summary>A flat no-lead body's wettable-flank step, cut out of each terminal's outer end.</summary>
+public sealed class WettableFlank
+{
+    /// <summary>How far in from the body edge the step reaches, in mm.</summary>
+    [Description("How far in from the body edge the step reaches, in mm.")]
+    public double Depth { get; set; }
+
+    /// <summary>The step's height up from the terminal's underside, in mm (default half the lead frame thickness A3).</summary>
+    [Description("The step's height up from the terminal's underside, in mm (default half the lead frame thickness A3).")]
+    public double? Height { get; set; }
+}
+
 /// <summary>Overrides for how the 3D body looks.</summary>
 public sealed class BodyOptions
 {
@@ -396,6 +408,14 @@ public sealed class BodyOptions
     /// <summary>The pin-1 mark's diameter in mm (the dot moulded or lasered on the top), where the datasheet gives it.</summary>
     [Description("The pin-1 mark's diameter in mm, the dot on the top of an IC, crystal or BGA body, where the datasheet gives it (default: the template's, scaled to the body).")]
     public double? Pin1MarkDiameter { get; set; }
+
+    /// <summary>Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body.</summary>
+    [Description("Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body: a step cut out of each terminal's outer end.")]
+    public WettableFlank? WettableFlank { get; set; }
+
+    /// <summary>A 45\u00B0 chamfer in mm on the corner leads of a flat no-lead body's uniform rows.</summary>
+    [Description("A 45\u00B0 chamfer in mm (along each side) on the corner leads of a qfn or dfn body's uniform rows: the inner-end corner of each row's first and last terminal that faces the package corner.")]
+    public double? CornerLeadChamfer { get; set; }
 
     /// <summary>Whether to build the simplified body (no cosmetic rounds or markings).</summary>
     [Description("Whether to build the simplified body (no cosmetic rounds or markings).")]

@@ -399,6 +399,34 @@
                 "null"
               ]
             },
+            "wettableFlank": {
+              "description": "Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body: a step cut out of each terminal's outer end.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "depth": {
+                  "description": "How far in from the body edge the step reaches, in mm.",
+                  "type": "number"
+                },
+                "height": {
+                  "description": "The step's height up from the terminal's underside, in mm (default half the lead frame thickness A3).",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "cornerLeadChamfer": {
+              "description": "A 45° chamfer in mm (along each side) on the corner leads of a qfn or dfn body's uniform rows: the inner-end corner of each row's first and last terminal that faces the package corner.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
             "simplified": {
               "description": "Whether to build the simplified body (no cosmetic rounds or markings).",
               "type": "boolean"

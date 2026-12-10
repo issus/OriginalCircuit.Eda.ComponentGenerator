@@ -289,7 +289,16 @@ electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe.
 `body.markColour` paints the polarity mark on an SMD aluminium electrolytic's can top (KEMET
 prints it red), leaving the vent as it is. `body.pin1MarkDiameter` (mm) sizes the pin-1
 dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyworks Si5344's
-QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it. `body.model`
+QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
+
+For `qfn` and `dfn` bodies, `body.wettableFlank` draws wettable-flank (step-cut) terminals: `depth`
+is how far in from the body edge the step reaches, and `height` its height up from the
+terminal's underside (default half of `A3`). `body.cornerLeadChamfer` (mm) puts a 45° chamfer on
+the corner leads of the uniform rows: the inner-end corner of each row's first and last terminal,
+the one that faces the package corner (Skyworks QFN-56: `0.17`). Both are for the 3D body only,
+and the land pattern is unaffected. The template refuses a step on terminals that are pulled
+back, a step as deep as the terminal's run, and a chamfer as large as the terminal. Other bodies
+warn and ignore both. `body.model`
 replaces the template with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 
 ### Exposed pads
