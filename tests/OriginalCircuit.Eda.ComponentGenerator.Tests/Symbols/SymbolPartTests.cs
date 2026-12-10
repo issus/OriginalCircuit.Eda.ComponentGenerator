@@ -368,4 +368,73 @@ public class SymbolPartTests
         Assert.Single(Enumerable.Range(0, 12).Select(i => PartOf(r, $"CLKout{i}")).Distinct());
         Assert.Equal(1, PartOf(r, "STAT0"));
     }
+
+    [Fact]
+    public void A_small_leftover_group_joins_an_earlier_part_and_the_control_pins_stay_on_part_1()
+    {
+        // TI LMK05028 (request 20261211-0130): the row count put the mode pins alone on a third
+        // part, and the serial port and status pins after the clock outputs on part 2. As laid out,
+        // part 1 has room for the control interface and HW_SW_CTRL, and part 2 for INSEL.
+        var pins = new List<object>();
+        int number = 1;
+        void Add(string name, string role, string? group = null) =>
+            pins.Add(group is null ? new { number = $"{number++}", name, role } : new { number = $"{number++}", name, role, group });
+        foreach (string s in new[] { "IN0", "IN1", "IN2", "IN3", "XO", "TCXO", "APLL1", "APLL2", "DIG" })
+        {
+            Add($"VDD_{s}", "power.in", "VDD");
+        }
+
+        foreach (string s in new[] { "0", "1", "23", "45", "6", "7" })
+        {
+            Add($"VDDO_{s}", "power.in.io", "VDDO");
+        }
+
+        Add("PDN", "control.enable");
+        Add("GPIO0/SYNCN", "control.other");
+        Add("GND", "ground");
+        Add("GPIO1/SCS", "bus.spi.cs", "SPI");
+        Add("SCL/SCK", "bus.spi.sck", "SPI");
+        Add("SDA/SDI", "bus.spi.mosi", "SPI");
+        Add("GPIO2/SDO", "bus.spi.miso", "SPI");
+        for (int i = 3; i <= 6; i++)
+        {
+            Add($"GPIO{i}", "io.port", "GPIO");
+        }
+
+        Add("STATUS0", "status.out", "STATUS");
+        Add("STATUS1", "status.out", "STATUS");
+        foreach (string s in new[] { "CAP_DIG", "CAP_APLL1", "LF1", "CAP_APLL2", "LF2" })
+        {
+            Add(s, "power.decouple", "CAP");
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            Add($"IN{i}_P", "clock.in", $"IN{i}");
+            Add($"IN{i}_N", "clock.in", $"IN{i}");
+        }
+
+        Add("TCXO_IN", "clock.in", "TCXO");
+        Add("XO_P", "clock.in", "XO");
+        Add("XO_N", "clock.in", "XO");
+        Add("HW_SW_CTRL", "config.mode");
+        foreach (string s in new[] { "0_0", "0_1", "1_0", "1_1" })
+        {
+            Add($"INSEL{s}", "config.mode", "INSEL");
+        }
+
+        for (int i = 0; i < 8; i++)
+        {
+            Add($"OUT{i}_P", "clock.out", $"OUT{i}");
+            Add($"OUT{i}_N", "clock.out", $"OUT{i}");
+        }
+
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { spi = "peripheral" });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(2, r!.Symbol.Parts.Count);
+        Assert.All(r.Symbol.Parts, p => Assert.True(p.Body.Height <= 3000, $"part {p.Id} is {p.Body.Height} mil tall"));
+        Assert.All(new[] { "GPIO1/SCS", "SCL/SCK", "SDA/SDI", "GPIO2/SDO", "STATUS0", "STATUS1", "HW_SW_CTRL", "PDN" }, n => Assert.Equal(1, PartOf(r, n)));
+        Assert.All(new[] { "INSEL0_0", "IN0_P", "XO_N", "OUT0_P", "OUT7_N" }, n => Assert.Equal(2, PartOf(r, n)));
+        Assert.Contains(r.Notes, n => n.Contains("rather than a part of their own", StringComparison.Ordinal));
+    }
 }

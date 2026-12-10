@@ -166,16 +166,28 @@ public static class SymbolGenerator
             }
         }
 
+        var hiddenPins = placed.Where(p => p.Pin.Hidden).ToList();
+        double PartHeight(int i, List<PlacedPin> ps) => Layout(i + 1, ps, i == 0 ? hiddenPins : [], style, layout == "logic", 0).Body.Height;
         List<SymbolPart> symbolParts;
         for (int perSide = maxPerSide; ; perSide--)
         {
             var tried = new List<string>();
             List<List<PlacedPin>> parts = Split(visible, perSide, tried);
+            if (channelParts.Count == 0 && parts.Count > 1)
+            {
+                parts = Consolidate(parts, PartHeight, maxHeight, perSide, tried);
+            }
+
             symbolParts = LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, layout == "logic", channelParts);
             bool fits = symbolParts.All(p => p.Body.Height <= maxHeight + 1e-6);
             if (fits || !canSplit || perSide <= 4)
             {
                 notes.AddRange(tried);
+                if (symbolParts.Count > 1)
+                {
+                    notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: {visible.Count} pins split into {symbolParts.Count} parts (at most {perSide} pins a side)"));
+                }
+
                 if (perSide < maxPerSide)
                 {
                     notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: at most {perSide} pins a side, so that every part is within {maxHeight} mil"));
@@ -539,12 +551,116 @@ public static class SymbolGenerator
         }
 
         parts.RemoveAll(p => p.Count == 0);
-        if (parts.Count > 1)
-        {
-            notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: {pins.Count} pins split into {parts.Count} parts (at most {maxPerSide} pins a side)"));
-        }
 
         return parts;
+    }
+
+    /// <summary>
+    /// Tidies an automatic split by the parts' heights as laid out, which the pin counts only
+    /// estimate: the device's control interface (buses, status and control pins) joins part 1
+    /// where part 1 stays within the height, and a last part whose groups all fit the parts before
+    /// it is folded into them (TI LMK05028: the mode pins alone on a third part). A group goes on
+    /// its own side, or else, for a system group other than a supply, the other side. No side
+    /// takes more than <paramref name="maxPerSide"/> pins. Pins given a part, and the sides of
+    /// pinned pins, stay.
+    /// </summary>
+    private static List<List<PlacedPin>> Consolidate(List<List<PlacedPin>> parts, Func<int, List<PlacedPin>, double> height, double maxHeight, int maxPerSide, List<string> notes)
+    {
+        bool Fits(int i, IEnumerable<PlacedPin> ps)
+        {
+            var pins = ps.ToList();
+            return pins.Count(p => p.Side == SymbolSide.Left) <= maxPerSide && pins.Count(p => p.Side == SymbolSide.Right) <= maxPerSide
+                && height(i, pins) <= maxHeight + 1e-6;
+        }
+        static bool Free(List<PlacedPin> unit) => unit.All(p => p.Part is null);
+        static bool Control(List<PlacedPin> unit) => unit.All(p =>
+            p.Role.Id.StartsWith("bus.", StringComparison.Ordinal) || p.Role.Id.StartsWith("status.", StringComparison.Ordinal) || p.Role.Id.StartsWith("control.", StringComparison.Ordinal));
+        static SymbolSide Other(SymbolSide side) => side == SymbolSide.Left ? SymbolSide.Right : SymbolSide.Left;
+        static string SideName(SymbolSide side) => side.ToString().ToLowerInvariant();
+
+        // A part's groups, a side at a time, with those of one key joined: a bus with pins on both
+        // sides moves whole.
+        static List<List<PlacedPin>> Units(List<PlacedPin> part)
+        {
+            var units = new List<List<PlacedPin>>();
+            foreach (List<PlacedPin> group in Groups(part.Where(p => p.Side == SymbolSide.Left)).Concat(Groups(part.Where(p => p.Side == SymbolSide.Right))))
+            {
+                List<PlacedPin>? same = units.Find(u => u[0].GroupKey == group[0].GroupKey);
+                if (same is null)
+                {
+                    units.Add(group);
+                }
+                else
+                {
+                    same.AddRange(group);
+                }
+            }
+
+            return units;
+        }
+
+        var result = parts.Select(p => p.ToList()).ToList();
+        for (int i = 1; i < result.Count; i++)
+        {
+            foreach (List<PlacedPin> unit in Units(result[i]).Where(u => Free(u) && Control(u)))
+            {
+                if (Fits(0, result[0].Concat(unit)))
+                {
+                    var moving = unit.Select(p => p.Index).ToHashSet();
+                    result[0].AddRange(unit);
+                    result[i].RemoveAll(p => moving.Contains(p.Index));
+                    notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the {Label(unit)} pins go on part 1 with the device's other control pins"));
+                }
+            }
+        }
+
+        result.RemoveAll(p => p.Count == 0);
+        while (result.Count > 1)
+        {
+            int last = result.Count - 1;
+            List<List<PlacedPin>> units = Units(result[last]);
+            if (units.Sum(u => u.Count) != result[last].Count || !units.All(Free))
+            {
+                break;
+            }
+
+            var trial = result.Take(last).Select(p => p.ToList()).ToList();
+            var moves = new List<string>();
+            bool all = true;
+            foreach (List<PlacedPin> unit in units)
+            {
+                bool done = false;
+                foreach (bool flip in unit.All(p => !Supply(p) && !p.Pinned && p.Role.System && !p.JoinsPort) ? new[] { false, true } : [false])
+                {
+                    for (int m = 0; m < last && !done; m++)
+                    {
+                        var moved = flip ? unit.Select(p => p with { Side = Other(p.Side) }).ToList() : unit;
+                        if (Fits(m, trial[m].Concat(moved)))
+                        {
+                            trial[m].AddRange(moved);
+                            moves.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the {Label(unit)} pins go on part {m + 1}'s {SideName(moved[0].Side)} side rather than a part of their own"));
+                            done = true;
+                        }
+                    }
+                }
+
+                if (!done)
+                {
+                    all = false;
+                    break;
+                }
+            }
+
+            if (!all)
+            {
+                break;
+            }
+
+            result = trial;
+            notes.AddRange(moves);
+        }
+
+        return result;
     }
 
     /// <summary>Whether the pin is a supply or a ground, which stays on part 1 where it can.</summary>

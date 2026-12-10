@@ -184,9 +184,14 @@ group. Before a part is added, whole groups of system pins (controls, buses, clo
 the taller side to the shorter while the body, as laid out, gets shorter: a symbol that then fits
 `maxPartHeight` stays one part. I/O ports keep the right side. An SPI peripheral's bus
 (`symbol.spi: "peripheral"`) keeps its sides too. The groups of one role (twelve clock outputs in
-pairs) go on one part together when they fit one, rather than filling the rest of part 1. Supplies, grounds and pins given a `placement.side` stay where they
-are. Then power and ground go on part 1, and each other group on the first part with room for it.
-A group taller than a part on its own is split, each net kept whole, and the report says so.
+pairs) go on one part together when they fit one, rather than filling the rest of part 1.
+Supplies, grounds and pins given a `placement.side` stay where they are. Then power and ground go
+on part 1, and each other group on the first part with room for it. A group taller than a part on
+its own is split, each net kept whole, and the report says so. Last, the parts are checked as laid
+out: the control interface (buses, status and control pins) moves to part 1 where part 1 stays
+within the height, and a last part whose groups fit the parts before it is folded into them
+(a system group may take the other side for this), so that a few pins don't get a part of their
+own.
 
 The split also keeps every part within `maxPartHeight`, counting the gaps between groups: it puts
 fewer pins on a side until each part fits. A part that is still taller, such as one split by hand
