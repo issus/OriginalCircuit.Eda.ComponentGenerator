@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Geometry;
 
@@ -16,6 +17,66 @@ internal static class QuadReading
     public static ParameterSpec ExposedPadNumber { get; } = new("exposedPadNumber", ParameterType.String, "The exposed pad's pin number (default: one more than the last lead)");
 
     public static ParameterSpec ExposedPadChamfer { get; } = new("exposedPadChamfer", ParameterType.Number, "A 45\u00B0 chamfer on the D2 \u00D7 E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular");
+
+    public static ParameterSpec CornerPadSize { get; } = new("cornerPadSize", ParameterType.Number, "Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it");
+
+    public static ParameterSpec CornerPadInset { get; } = new("cornerPadInset", ParameterType.Number, "How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize");
+
+    /// <summary>
+    /// The four corner pads that params.cornerPadSize and cornerPadInset give, numbered MP, at the
+    /// nominal body size (E along X, D along Y): top left, top right, bottom right, bottom left.
+    /// Empty without both. Not checked: <see cref="WithCornerPads"/> checks them.
+    /// </summary>
+    public static List<ExposedPadDefinition> CornerPads(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        static double? Param(PackageDefinition p, string name) =>
+            p.Params is not null && p.Params.TryGetValue(name, out JsonElement v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null;
+        if (Param(package, CornerPadSize.Name) is not double size || Param(package, CornerPadInset.Name) is not double inset
+            || package.Dims is null || !package.Dims.TryGetValue("E", out Dimension e) || !package.Dims.TryGetValue("D", out Dimension d))
+        {
+            return [];
+        }
+
+        double x = (e.Nominal / 2) - inset, y = (d.Nominal / 2) - inset;
+        return [.. new[] { (-x, y), (x, y), (x, -y), (-x, -y) }.Select(c => new ExposedPadDefinition
+        {
+            Number = PackageGeometry.MechanicalDesignator, X = c.Item1, Y = c.Item2, Width = Dimension.Exact(size), Height = Dimension.Exact(size),
+        })];
+    }
+
+    /// <summary>The exposed pads with the corner pads after them, checked; the pads alone, with errors, when the corner pads are wrong.</summary>
+    public static IReadOnlyList<ExposedPad> WithCornerPads(PackageReader reader, IReadOnlyList<ExposedPad> pads, double bodyX, double bodyY)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(pads);
+        bool size = reader.Package.Params?.ContainsKey(CornerPadSize.Name) == true, inset = reader.Package.Params?.ContainsKey(CornerPadInset.Name) == true;
+        if (!size && !inset)
+        {
+            return pads;
+        }
+
+        if (!size || !inset)
+        {
+            reader.Issues.Error(reader.ParamPath(size ? CornerPadInset.Name : CornerPadSize.Name), "Corner pads need both cornerPadSize and cornerPadInset.");
+            return pads;
+        }
+
+        double side = reader.Number(CornerPadSize.Name) ?? double.NaN, centre = reader.Number(CornerPadInset.Name) ?? double.NaN;
+        if (!(side > 0) || side > Math.Min(bodyX, bodyY) / 4)
+        {
+            reader.Issues.Error(reader.ParamPath(CornerPadSize.Name), FormattableString.Invariant($"The corner pads' side must be over 0 and at most a quarter of the body ({Math.Min(bodyX, bodyY) / 4})."));
+            return pads;
+        }
+
+        if (!(centre >= side / 2) || centre > Math.Min(bodyX, bodyY) / 4)
+        {
+            reader.Issues.Error(reader.ParamPath(CornerPadInset.Name), FormattableString.Invariant($"The corner pads' centres must be at least half a pad ({side / 2}) in from the body's sides, so the pads lie within it, and at most a quarter of the body ({Math.Min(bodyX, bodyY) / 4})."));
+            return pads;
+        }
+
+        return [.. pads, .. CornerPads(reader.Package).Select(c => new ExposedPad(c.Number!, new Vec2(c.X, c.Y), c.Width, c.Height))];
+    }
 
     public static int Count(PackageReader reader, string name, int min, int max)
     {
@@ -151,9 +212,9 @@ internal static class QuadReading
                 ok = false;
             }
 
-            if (string.IsNullOrWhiteSpace(number) || !taken.Add(number))
+            if (string.IsNullOrWhiteSpace(number) || (!taken.Add(number) && number != PackageGeometry.MechanicalDesignator))
             {
-                reader.Issues.Error($"{path}.number", $"Pad number '{number}' is empty or already used by a lead or another exposed pad.");
+                reader.Issues.Error($"{path}.number", $"Pad number '{number}' is empty or already used by a lead or another exposed pad (only {PackageGeometry.MechanicalDesignator}, a mechanical pad, may repeat).");
                 ok = false;
             }
 
@@ -359,6 +420,12 @@ public enum NoLeadKind
 /// </summary>
 public sealed class NoLeadFamily : PackageFamily
 {
+    /// <summary>
+    /// The four mechanical corner pads (MP) that a qfn or dfn package's params.cornerPadSize and
+    /// cornerPadInset give, for the 3D body; empty without them.
+    /// </summary>
+    public static IReadOnlyList<ExposedPadDefinition> CornerPads(PackageDefinition package) => QuadReading.CornerPads(package);
+
     /// <inheritdoc/>
     public override bool TakesExposedPads => true;
 
@@ -411,8 +478,8 @@ public sealed class NoLeadFamily : PackageFamily
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind == NoLeadKind.Qfn
-        ? [QuadReading.Nd, QuadReading.Ne, QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
-        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer,
+        ? [QuadReading.Nd, QuadReading.Ne, QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.CornerPadSize, QuadReading.CornerPadInset, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
+        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.CornerPadSize, QuadReading.CornerPadInset,
            new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds)];
 
     /// <inheritdoc/>
@@ -489,7 +556,7 @@ public sealed class NoLeadFamily : PackageFamily
             Tip((r.Key is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), pullBack), l, b, r.Value)).ToList();
         return new PackageGeometry(Id, e, d, a.Max, leadRows)
         {
-            ExposedPads = QuadReading.ExposedPads(reader, leadRows, e.Nominal, d.Nominal),
+            ExposedPads = QuadReading.WithCornerPads(reader, QuadReading.ExposedPads(reader, leadRows, e.Nominal, d.Nominal), e.Nominal, d.Nominal),
         };
     }
 

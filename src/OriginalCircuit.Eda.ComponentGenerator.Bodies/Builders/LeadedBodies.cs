@@ -77,9 +77,26 @@ internal static class LeadedBodies
         return Placed(t, p, withPads);
     }
 
-    private static FlatNoLead Placed(FlatNoLead t, PackageDefinition p, bool withPads) => p.ExposedPads is { Count: > 0 } list
-        ? (withPads ? t with { Pads = [.. list.Select(x => Pad(x, p))] } : t)
-        : t with { D2 = Opt(p, "D2"), E2 = Opt(p, "E2"), PadChamfer = PadChamfer(p) };
+    private static FlatNoLead Placed(FlatNoLead t, PackageDefinition p, bool withPads)
+    {
+        IReadOnlyList<ExposedPadDefinition> corners = OriginalCircuit.Eda.ComponentGenerator.Packages.Families.NoLeadFamily.CornerPads(p);
+        if (p.ExposedPads is { Count: > 0 } list)
+        {
+            return withPads ? t with { Pads = [.. list.Concat(corners).Select(x => Pad(x, p))] } : t;
+        }
+
+        if (corners.Count == 0 || !withPads)
+        {
+            return t with { D2 = Opt(p, "D2"), E2 = Opt(p, "E2"), PadChamfer = PadChamfer(p) };
+        }
+
+        // Corner pads (TI RGE0024P A1-A4): the template takes a pad list or the one D2 x E2 pad, so
+        // the centre pad joins the list, chamfered as params.exposedPadChamfer says.
+        var centre = p.Dims.TryGetValue("D2", out Dimension d2) && p.Dims.TryGetValue("E2", out Dimension e2)
+            ? new ExposedPadDefinition { Width = e2, Height = d2, Chamfer = PadChamfer(p)?.Nominal }
+            : null;
+        return t with { Pads = [.. (centre is null ? corners : [centre, .. corners]).Select(x => Pad(x, p))] };
+    }
 
     /// <summary>The D2 by E2 pad's pin-1 chamfer (params.exposedPadChamfer), when given.</summary>
     private static StepDim? PadChamfer(PackageDefinition p) =>

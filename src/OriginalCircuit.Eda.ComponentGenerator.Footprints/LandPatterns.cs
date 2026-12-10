@@ -215,6 +215,12 @@ public static class LandPatterns
                 issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: the lands of leads {string.Join(", ", met)} run in to join exposed pad {ep.Designator}."));
             }
 
+            if (ep.Designator == PackageGeometry.MechanicalDesignator)
+            {
+                // A mechanical pad (a QFN's corner pads): soldered, connected to nothing.
+                pad = pad with { Role = PadRole.Mechanical };
+            }
+
             exposed.Add(pad);
             paste.AddRange(apertures);
         }
@@ -699,7 +705,7 @@ public static class LandPatterns
                 : StyledPad(mp.Number, anchor, mp.Width, mp.Height, style, padShape, mp.CornerRatio ?? mfr.CornerRatio)) with
             {
                 Rotation = polygon ? 0 : mp.Rotation ?? 0,
-                Role = mp.ExposedPad ? PadRole.ExposedPad : PadRole.Terminal,
+                Role = mp.ExposedPad ? PadRole.ExposedPad : mp.Number == PackageGeometry.MechanicalDesignator ? PadRole.Mechanical : PadRole.Terminal,
                 PasteEnabled = mp.Paste ?? true,
                 PasteExpansion = mp.PasteExpansion,
                 SolderMaskExpansion = mp.MaskExpansion,

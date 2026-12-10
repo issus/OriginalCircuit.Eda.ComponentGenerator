@@ -322,6 +322,15 @@ outer ends, and the body draws them set in. IPC-7351 (2005) has no goals for pul
 terminals, so the no-lead goals are used from those ends, and an info says so. A wettable flank
 can't be cut on pulled-back terminals.
 
+### Corner pads
+
+Some QFNs have small square pads in the four corners of the underside (TI RGE0024P's A1-A4), soldered
+and connected to nothing. Give `cornerPadSize`, each pad's side, and `cornerPadInset`, how far each
+pad's centre sits in from the body's sides (both in `params`; `qfn` and `dfn`). Every IPC pattern then
+has four lands `MP` at those places, as drawn and pasted, and the 3D body has the four pads. In a
+manufacturer pattern, list them as four `pads` numbered `MP`; with uniform pads too, they are all
+added. `MP` may also repeat in `exposedPads`.
+
 ### Exposed pads
 
 `qfn`, `dfn`, `qfp`, `lga`, `soic` and `sop` take an exposed (thermal) pad, centred under the

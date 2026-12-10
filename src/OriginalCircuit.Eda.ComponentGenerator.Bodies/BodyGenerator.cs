@@ -77,7 +77,7 @@ public static class BodyGenerator
             {
                 model = factory is not null ? WithNoLeadOptions(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
             }
-            catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && package.ExposedPads is { Count: > 0 })
+            catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && (package.ExposedPads is { Count: > 0 } || OriginalCircuit.Eda.ComponentGenerator.Packages.Families.NoLeadFamily.CornerPads(package).Count > 0))
             {
                 // The template checks a pad list against the terminals more strictly than the
                 // footprint needs (a joined pad must reach its terminals; others mustn't touch).
