@@ -100,11 +100,22 @@ public static class SymbolGenerator
 
         if (layout is "opamp" or "comparator")
         {
+            foreach (int i in Enumerable.Range(0, pins.Count).Where(i => !string.IsNullOrWhiteSpace(pins[i].Channel)))
+            {
+                issues.Warning($"pins[{i}].channel", $"The {layout} layout draws each amplifier as its own part already: the channel is ignored.");
+            }
+
             IReadOnlyList<SymbolPart>? amplifier = AmplifierLayout.Generate(pins, style, issues, notes);
             return amplifier is null ? null : new SymbolResult(Make(amplifier), notes);
         }
 
-        List<PlacedPin>? placed = Resolve(pins, Enumerable.Range(0, pins.Count), style, issues, notes, logic: layout == "logic", spiPeripheral: definition.Symbol?.Spi == SpiBusRole.Peripheral);
+        Dictionary<string, int>? channelParts = ChannelParts(pins, issues);
+        if (channelParts is null)
+        {
+            return null;
+        }
+
+        List<PlacedPin>? placed = Resolve(pins, Enumerable.Range(0, pins.Count), style, issues, notes, logic: layout == "logic", spiPeripheral: definition.Symbol?.Spi == SpiBusRole.Peripheral, channelParts: channelParts);
         if (placed is null)
         {
             return null;
@@ -117,20 +128,89 @@ public static class SymbolGenerator
             return null;
         }
 
-        List<List<PlacedPin>> parts = Split(placed.Where(p => !p.Pin.Hidden).ToList(), maxPerSide, notes);
-        var symbolParts = new List<SymbolPart>();
-        for (int i = 0; i < parts.Count; i++)
+        double maxHeight = definition.Symbol?.MaxPartHeight ?? style.MaxPartHeightMils;
+        double least = ((style.BodyMarginGrids * 2) + 3) * style.GridMils * style.PinPitchGrids;
+        if (!(maxHeight >= least))
         {
-            // Hidden pins go on the first part, at its body edge.
-            IEnumerable<PlacedPin> hidden = i == 0 ? placed.Where(p => p.Pin.Hidden) : [];
-            symbolParts.Add(Layout(i + 1, parts[i], hidden.ToList(), style, channelRows: layout == "logic"));
+            issues.Error(definition.Symbol?.MaxPartHeight is null ? "symbol" : "symbol.maxPartHeight", FormattableString.Invariant($"The tallest part ({maxHeight} mil) must be at least {least} mil: room for four pins and the body's margins."));
+            return null;
+        }
+
+        // Split by pins a side, then put fewer on a side until every part's body fits the height
+        // (gaps between groups make a side taller than its pin count). Pins given a part keep it.
+        var visible = placed.Where(p => !p.Pin.Hidden).ToList();
+        bool canSplit = visible.Any(p => p.Part is null);
+        List<SymbolPart> symbolParts;
+        for (int perSide = maxPerSide; ; perSide--)
+        {
+            var tried = new List<string>();
+            List<List<PlacedPin>> parts = Split(visible, perSide, tried);
+            symbolParts = LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, layout == "logic", channelParts);
+            bool fits = symbolParts.All(p => p.Body.Height <= maxHeight + 1e-6);
+            if (fits || !canSplit || perSide <= 4)
+            {
+                notes.AddRange(tried);
+                if (perSide < maxPerSide)
+                {
+                    notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: at most {perSide} pins a side, so that every part is within {maxHeight} mil"));
+                }
+
+                break;
+            }
+        }
+
+        foreach (SymbolPart part in symbolParts.Where(p => p.Body.Height > maxHeight + 1e-6))
+        {
+            issues.Warning("symbol", FormattableString.Invariant(
+                $"Part {part.Id} is {Math.Round(part.Body.Height)} mil tall, over the {maxHeight} mil limit (symbol.maxPartHeight): split it with fewer pins a side, channels or placement.part."));
         }
 
         return new SymbolResult(Make(symbolParts), notes);
     }
 
+    /// <summary>
+    /// Lays out the parts: hidden pins on the first, at its body edge. Channel parts are drawn
+    /// alike, so each takes the widest one's body width.
+    /// </summary>
+    private static List<SymbolPart> LayoutParts(List<List<PlacedPin>> parts, List<PlacedPin> hidden, SymbolStyle style, bool channelRows, Dictionary<string, int> channelParts)
+    {
+        var channelIds = channelParts.Values.ToHashSet();
+        SymbolPart Lay(int i, double minWidth) => Layout(i + 1, parts[i], i == 0 ? hidden : [], style, channelRows, minWidth);
+        var laid = Enumerable.Range(0, parts.Count).Select(i => Lay(i, 0)).ToList();
+        double widest = laid.Where(p => channelIds.Contains(p.Id)).Select(p => p.Body.Width).DefaultIfEmpty(0).Max();
+        return Enumerable.Range(0, parts.Count).Select(i => channelIds.Contains(i + 1) && laid[i].Body.Width < widest ? Lay(i, widest) : laid[i]).ToList();
+    }
+
+    /// <summary>
+    /// The part each channel takes: channels in natural order from part 2, after the pins that name
+    /// none (from part 1 when every visible pin names one). Empty when no pin names a channel; null,
+    /// with errors, when a pin also gives placement.part.
+    /// </summary>
+    internal static Dictionary<string, int>? ChannelParts(List<PinDefinition> pins, IssueList issues)
+    {
+        var channels = pins.Where(p => !string.IsNullOrWhiteSpace(p.Channel)).Select(p => p.Channel!.Trim())
+            .Distinct(StringComparer.Ordinal).Order(NaturalComparer.Instance).ToList();
+        if (channels.Count == 0)
+        {
+            return [];
+        }
+
+        bool ok = true;
+        for (int i = 0; i < pins.Count; i++)
+        {
+            if (pins[i].Placement?.Part is not null)
+            {
+                issues.Error($"pins[{i}].placement.part", "A symbol drawn in channels takes its parts from them: give each pin a channel, or none for part 1, not placement.part.");
+                ok = false;
+            }
+        }
+
+        int first = pins.Any(p => !p.Hidden && string.IsNullOrWhiteSpace(p.Channel)) ? 2 : 1;
+        return ok ? channels.Select((c, i) => (c, i)).ToDictionary(x => x.c, x => first + x.i, StringComparer.Ordinal) : null;
+    }
+
     /// <summary>Gives each pin its role, drawn name and placement.</summary>
-    internal static List<PlacedPin>? Resolve(List<PinDefinition> pins, IEnumerable<int> indices, SymbolStyle style, IssueList issues, List<string> notes, bool logic = false, bool spiPeripheral = false)
+    internal static List<PlacedPin>? Resolve(List<PinDefinition> pins, IEnumerable<int> indices, SymbolStyle style, IssueList issues, List<string> notes, bool logic = false, bool spiPeripheral = false, IReadOnlyDictionary<string, int>? channelParts = null)
     {
         // Names may carry Altium overbar markers (PA1/N\R\S\T\): classify and parse them without.
         var names = pins.Select(p => PinNames.Plain(p.Name)).ToList();
@@ -185,7 +265,9 @@ public static class SymbolGenerator
             SymbolSide side = pin.Placement?.Side ?? role.Side;
             SymbolZone zone = pin.Placement?.Zone ?? (pin.Placement is null ? role.Zone : SymbolZone.Middle);
             PortBit? port = pin.Group is { Length: > 0 } g ? new PortBit(g, pin.Index ?? 0) : PinNames.Port(PinNames.Plain(pin.Name));
-            result.Add(new PlacedPin(i, pin, role, roleId, DrawnName(pin, names, style), side, zone, pin.Placement?.Part, pin.Placement?.Order, port));
+            // In a symbol drawn in channels, each channel's pins go on its part and the rest on part 1.
+            int? part = pin.Placement?.Part ?? (channelParts is not { Count: > 0 } ? null : pin.Channel is { } channel && channelParts.TryGetValue(channel.Trim(), out int n) ? n : 1);
+            result.Add(new PlacedPin(i, pin, role, roleId, DrawnName(pin, names, style), side, zone, part, pin.Placement?.Order, port));
         }
 
         return ok ? Bind(result) : null;
@@ -564,7 +646,7 @@ public static class SymbolGenerator
     }
 
     /// <summary>Lays out one part: rows on the pin pitch, body width from the measured names.</summary>
-    internal static SymbolPart Layout(int id, List<PlacedPin> pins, List<PlacedPin> hidden, SymbolStyle style, bool channelRows = false)
+    internal static SymbolPart Layout(int id, List<PlacedPin> pins, List<PlacedPin> hidden, SymbolStyle style, bool channelRows = false, double minWidth = 0)
     {
         double grid = style.GridMils, pitch = style.GridMils * style.PinPitchGrids, length = style.PinLengthMils;
         double em = style.FontSizePoints * style.FontEmMilsPerPoint;
@@ -589,7 +671,7 @@ public static class SymbolGenerator
         double needed = (left > 0 ? left + style.NameMarginMils : 0) + (right > 0 ? right + style.NameMarginMils : 0) + style.CentreGapMils;
         needed = Math.Max(needed, (Math.Max(top.Count, bottom.Count) + 1) * pitch);
         double step = grid * style.BodyWidthStepGrids;
-        double width = Math.Max(style.MinBodyWidthGrids * grid, Math.Ceiling((needed - 1e-6) / step) * step);
+        double width = Math.Max(Math.Max(style.MinBodyWidthGrids * grid, Math.Ceiling((needed - 1e-6) / step) * step), minWidth);
         double half = width / 2;
 
         // Height: the rows, the margins, and the vertical names of top and bottom pins.

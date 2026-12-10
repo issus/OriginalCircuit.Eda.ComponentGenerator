@@ -83,6 +83,7 @@ as hidden component parameters.
 | `electrical` | An explicit electrical type, used when the profile takes types from roles. |
 | `activeLow` | Draws the whole name with an overbar. Names such as `nRESET`, `RESET#` and `~CS` are recognised without it. To bar only part of a name, see [Partly barred names](#partly-barred-names). |
 | `group`, `index` | The port or bus a pin belongs to and its bit (`PA`, `7`). Port names such as PA7, P1_3 and GPIO12 are recognised, also with a function after the bit (`PA19/SWDIO`, `PA0-WKUP`). A group of pins with different roles is a block (see below). |
+| `channel` | The channel the pin belongs to (`A`, `1`, a phase `U`). Each channel is drawn as its own part, laid out alike, in channel order after part 1. Part 1 carries the pins that name no channel. Not with `placement.part`. |
 | `alternateFunctions` | The pin's other functions, one entry each (`["SPI0_CS2", "TIMG14_C1", "ADC0_3 (A3)"]`). They are written to Altium's pin Functions, and the name keeps the name only (`PA24`). A profile with `symbol.alternateFunctionsInName` set also joins them into the name (`PA0/ADC_IN0/TIM2_CH1`), as the v2 library did. |
 | `description` | The pin description. |
 | `hidden` | Hides the pin. |
@@ -163,6 +164,7 @@ space or after another backslash is an error.
 | `footprint` | For a symbol-only request: the existing footprint the symbol links to. When footprints are generated in the same request, the symbol links to all of them instead (the manufacturer pattern current, else IPC nominal). |
 | `footprintLibrary` | A PcbLib holding that footprint, so the pins can be checked against its pads. A path relative to the definition, read by the command line only. The web service takes the library as an upload. |
 | `maxPinsPerSide` | Above this many pins on a side, the symbol is split into parts. The default is 30. |
+| `maxPartHeight` | The tallest a part's body may be, in mil. The default is 3000, about what fits an A4 sheet. |
 | `spi` | `controller` (the default) or `peripheral`: where the SPI pins go (see above). |
 
 When footprints are generated with the symbol, or a footprint library is supplied, every pin
@@ -172,6 +174,16 @@ reported as a warning.
 Large parts are split into a multi-part symbol. Power, ground, configuration, control, clock and
 bus pins stay on part 1; I/O ports fill part 1's right side and then further parts, each port
 kept whole where it fits.
+
+The split also keeps every part within `maxPartHeight`, counting the gaps between groups: it puts
+fewer pins on a side until each part fits. A part that is still taller, such as one split by hand
+with `placement.part`, is reported as a warning.
+
+A part with several alike channels, such as a dual DAC's outputs or a three-phase gate
+driver's phases, can be drawn one channel to a part. Give each channel's pins the same
+`channel`. Part 1 keeps the pins that name no channel, the whole device's supplies, references
+and controls, and each channel follows on its own part, in channel order. The channel parts all
+take the widest one's body width, so they are drawn alike.
 
 ## package
 

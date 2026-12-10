@@ -1,0 +1,135 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Symbols;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Symbols;
+
+/// <summary>
+/// How a symbol is split into parts: no part taller than the height limit (3000 mil by default,
+/// about what fits an A4 sheet, counting the gaps between groups), and one part per channel.
+/// </summary>
+public class SymbolPartTests
+{
+    private static (SymbolResult? Result, IssueList Issues) Generate(IEnumerable<object> pins, object? symbol = null)
+    {
+        var issues = new IssueList();
+        return (SymbolGenerator.Generate(SymbolGeneratorTests.Definition(pins, symbol), new StyleProfile(), issues), issues);
+    }
+
+    /// <summary>
+    /// Seven 4-bit ports and two supplies: 28 pins on the right, under the 30 a side that splits a
+    /// part, but 34 rows with the gaps between ports, a body 3500 mil tall.
+    /// </summary>
+    private static List<object> Ports(object? placement = null)
+    {
+        var pins = new List<object>
+        {
+            new { number = "1", name = "VDD", role = "power.in", placement },
+            new { number = "2", name = "GND", role = "ground", placement },
+        };
+        for (int port = 0; port < 7; port++)
+        {
+            for (int bit = 0; bit < 4; bit++)
+            {
+                pins.Add(new { number = $"{3 + (port * 4) + bit}", name = $"P{(char)('A' + port)}{bit}", role = "io.port", placement });
+            }
+        }
+
+        return pins;
+    }
+
+    [Fact]
+    public void A_part_too_tall_with_its_gaps_is_split_to_fit()
+    {
+        (SymbolResult? tall, IssueList tallIssues) = Generate(Ports(), new { maxPartHeight = 5000 });
+        Assert.False(tallIssues.HasErrors, string.Join("; ", tallIssues.All));
+        Assert.Equal(3500, Assert.Single(tall!.Symbol.Parts).Body.Height, 3);
+
+        (SymbolResult? r, IssueList issues) = Generate(Ports());
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.True(r!.Symbol.Parts.Count > 1);
+        Assert.All(r.Symbol.Parts, p => Assert.True(p.Body.Height <= 3000, $"part {p.Id} is {p.Body.Height} mil tall"));
+        Assert.Equal(30, r.Symbol.AllPins.Count());
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Contains(r.Notes, n => n.Contains("within 3000 mil", StringComparison.Ordinal));
+
+        // A port stays whole: each one's four pins on one part.
+        foreach (char port in "ABCDEFG")
+        {
+            Assert.Single(r.Symbol.Parts, p => p.Pins.Any(x => x.Name.StartsWith($"P{port}", StringComparison.Ordinal)));
+        }
+    }
+
+    [Fact]
+    public void A_part_split_by_hand_and_still_too_tall_is_reported()
+    {
+        (SymbolResult? r, IssueList issues) = Generate(Ports(new { side = "right", part = 1 }));
+        Assert.NotNull(r);
+        Assert.Single(r.Symbol.Parts);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "symbol" && i.Message.Contains("over the 3000 mil limit", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_limit_too_small_for_four_pins_is_refused()
+    {
+        (SymbolResult? r, IssueList issues) = Generate(Ports(), new { maxPartHeight = 400 });
+        Assert.Null(r);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "symbol.maxPartHeight");
+    }
+
+    /// <summary>A dual DAC: the device's supply, ground and reference, then each channel's output and feedback.</summary>
+    private static readonly object[] s_dualDac =
+    [
+        new { number = "1", name = "VDD", role = "power.in" },
+        new { number = "2", name = "GND", role = "ground" },
+        new { number = "3", name = "REF", role = "power.ref" },
+        new { number = "4", name = "VOUTA", role = "analog.out", channel = "A" },
+        new { number = "5", name = "FBA", role = "analog.in", channel = "A" },
+        new { number = "6", name = "VOUTB_SENSE", role = "analog.out", channel = "B" },
+        new { number = "7", name = "FBB", role = "analog.in", channel = "B" },
+    ];
+
+    [Fact]
+    public void Each_channel_is_its_own_part_after_the_device_pins()
+    {
+        (SymbolResult? r, IssueList issues) = Generate(s_dualDac);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        IReadOnlyList<SymbolPart> parts = r!.Symbol.Parts;
+        Assert.Equal(3, parts.Count);
+        Assert.Equal(["GND", "REF", "VDD"], parts[0].Pins.Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["FBA", "VOUTA"], parts[1].Pins.Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["FBB", "VOUTB_SENSE"], parts[2].Pins.Select(p => p.Name).Order(StringComparer.Ordinal));
+
+        // Laid out alike: the same body, each pin where its twin is.
+        Assert.Equal(parts[2].Body, parts[1].Body);
+        Assert.Equal(parts[1].Pins.Select(p => (p.Side, p.Location)), parts[2].Pins.Select(p => (p.Side, p.Location)));
+    }
+
+    [Fact]
+    public void Channels_take_every_part_when_every_pin_names_one_in_natural_order()
+    {
+        object[] pins =
+        [
+            new { number = "1", name = "IN10", role = "analog.in", channel = "10" },
+            new { number = "2", name = "OUT10", role = "analog.out", channel = "10" },
+            new { number = "3", name = "IN2", role = "analog.in", channel = "2" },
+            new { number = "4", name = "OUT2", role = "analog.out", channel = "2" },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(2, r!.Symbol.Parts.Count);
+        Assert.Contains(r.Symbol.Parts[0].Pins, p => p.Name == "IN2");
+        Assert.Contains(r.Symbol.Parts[1].Pins, p => p.Name == "IN10");
+    }
+
+    [Fact]
+    public void A_channel_symbol_refuses_placement_part()
+    {
+        object[] pins = [.. s_dualDac, new { number = "8", name = "LDAC", role = "control", placement = new { side = "left", part = 2 } }];
+        (SymbolResult? r, IssueList issues) = Generate(pins);
+        Assert.Null(r);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "pins[7].placement.part");
+    }
+}

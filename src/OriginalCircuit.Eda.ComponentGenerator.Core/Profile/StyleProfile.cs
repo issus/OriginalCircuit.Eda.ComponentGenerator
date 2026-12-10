@@ -217,6 +217,12 @@ public sealed class SymbolStyle
     /// <summary>The most pins on one side of one part before a symbol is split into parts.</summary>
     public int MaxPinsPerSide { get; set; } = 30;
 
+    /// <summary>
+    /// The tallest a part's body may be, in mils, gaps between groups included: about what fits an A4
+    /// sheet. The automatic split puts fewer pins on a side until every part fits.
+    /// </summary>
+    public double MaxPartHeightMils { get; set; } = 3000;
+
     /// <summary>The smallest body width in grid units.</summary>
     public int MinBodyWidthGrids { get; set; } = 6;
 

@@ -3811,6 +3811,13 @@
               "null"
             ]
           },
+          "channel": {
+            "description": "The channel the pin belongs to (\"A\", \"1\", a gate driver's phase \"U\"): each channel is drawn as its own part, all laid out alike and in channel order, after part 1, which carries the pins that name no channel (the whole device's supplies, references and controls). Not with placement.part.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "description": {
             "description": "The datasheet's pin description.",
             "type": [
@@ -3924,6 +3931,13 @@
           "description": "The most pins on one side of one part before the symbol is split into parts.",
           "type": [
             "integer",
+            "null"
+          ]
+        },
+        "maxPartHeight": {
+          "description": "The tallest a part's body may be, in mil (the profile's default is 3000, about what fits an A4 sheet). The automatic split puts fewer pins on a side until every part fits, counting the gaps between groups; a part still taller, as one split by hand, is reported.",
+          "type": [
+            "number",
             "null"
           ]
         },

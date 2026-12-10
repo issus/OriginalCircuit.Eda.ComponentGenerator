@@ -704,6 +704,10 @@ public sealed class SymbolOptions
     [Description("The most pins on one side of one part before the symbol is split into parts.")]
     public int? MaxPinsPerSide { get; set; }
 
+    /// <summary>The tallest a part's body may be, in mil: the automatic split keeps every part within it.</summary>
+    [Description("The tallest a part's body may be, in mil (the profile's default is 3000, about what fits an A4 sheet). The automatic split puts fewer pins on a side until every part fits, counting the gaps between groups; a part still taller, as one split by hand, is reported.")]
+    public double? MaxPartHeight { get; set; }
+
     /// <summary>The part's side of its SPI bus, which sets where its SPI pins go.</summary>
     [Description("The part's side of its SPI bus: controller (the default: every SPI pin on the right) or peripheral (a slave-only device such as a DAC: select, clock and data in on the left as inputs, data out on the right as an output).")]
     public SpiBusRole? Spi { get; set; }

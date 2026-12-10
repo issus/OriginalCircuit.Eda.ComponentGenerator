@@ -133,6 +133,14 @@ public sealed class PinDefinition
     [Description("The pin's index within its group (bit number, or place in a block), for ordering.")]
     public int? Index { get; set; }
 
+    /// <summary>
+    /// The channel the pin belongs to ("A", "1", a gate driver's phase "U"): each channel is drawn as
+    /// its own part, all laid out alike and in channel order, after part 1, which carries the pins
+    /// that name no channel (the whole device's supplies, references and controls).
+    /// </summary>
+    [Description("The channel the pin belongs to (\"A\", \"1\", a gate driver's phase \"U\"): each channel is drawn as its own part, all laid out alike and in channel order, after part 1, which carries the pins that name no channel (the whole device's supplies, references and controls). Not with placement.part.")]
+    public string? Channel { get; set; }
+
     /// <summary>The datasheet's pin description.</summary>
     [Description("The datasheet's pin description.")]
     public string? Description { get; set; }
