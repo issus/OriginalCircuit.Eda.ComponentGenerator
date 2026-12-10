@@ -89,7 +89,7 @@ public static class BodyGenerator
                 Math.Round(t.Position.X, 6),
                 Math.Round(t.Position.Y, 6))).ToList();
             var notes = new List<string>();
-            notes.AddRange(model.Report.Assumptions.Select(a => $"assumed {a.Name} = {a.Used.ToString("0.####", CultureInfo.InvariantCulture)} mm{(a.Value.Note is string why ? $" ({why})" : "")}"));
+            notes.AddRange(model.Report.Assumptions.Select(a => $"assumed {a.Name} = {a.Used.ToString("0.####", CultureInfo.InvariantCulture)}{Unit(a.Unit)}{(a.Value.Note is string why ? $" ({why})" : "")}"));
             notes.AddRange(model.Report.Degradations.Select(d => $"simplified: {d}"));
             if (LeadedBodies.Missing(package) is string missing)
             {
@@ -211,4 +211,12 @@ public static class BodyGenerator
 
         return palette;
     }
+
+    /// <summary>How a reported dimension's unit follows its value: " mm", "°" or nothing for a count.</summary>
+    private static string Unit(DimensionUnit unit) => unit switch
+    {
+        DimensionUnit.Degree => "°",
+        DimensionUnit.Count => "",
+        _ => " mm",
+    };
 }

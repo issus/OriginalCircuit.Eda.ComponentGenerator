@@ -81,6 +81,13 @@ public class ChipCoilFamilyTests
     }
 
     [Fact]
+    public void Assumed_turns_are_reported_as_a_count()
+    {
+        BodyResult body = BodyGenerator.Generate(Jelf243a("{}"), "X", new IssueList())!;
+        Assert.Contains(body.Notes, n => n.StartsWith("assumed turns = ", StringComparison.Ordinal) && !n.Contains(" mm", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_body_draws_the_turns_asked_for()
     {
         var issues = new IssueList();

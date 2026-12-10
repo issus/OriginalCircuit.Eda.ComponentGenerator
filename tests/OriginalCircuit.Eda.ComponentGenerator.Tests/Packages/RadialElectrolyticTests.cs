@@ -125,4 +125,10 @@ public class RadialElectrolyticTests
         Assert.NotNull(PackageFamilies.Find("radial")!.Describe(Formed(parameters: """{ "polarised": true, "style": "plain" }"""), issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Info && i.Path == "package.dims.e1");
     }
+
+    [Fact]
+    public void An_assumed_angle_is_reported_in_degrees()
+    {
+        Assert.Contains(Body(Can(5)).Notes, n => n.StartsWith("assumed stripe angle = 70\u00B0", StringComparison.Ordinal));
+    }
 }
