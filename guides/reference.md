@@ -507,6 +507,11 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `C` | yes | Overall length over the terminals (X) |
 | `W` | yes | Terminal width |
 | `P` | yes | Gap between the terminals' inner ends: the IPC calculation takes the gap between the lands (S) from it |
+| `Wv` | no | Width of the vent score's arms, for the 3D body (default 0.03 × D, 0.1 to 0.4) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `vent` | string | no | The safety vent stamped into the can's top, on the 3D body: none, cross, y or k (default cross from D 8 up, none below) One of: `none`, `cross`, `y`, `k`. |
 
 ### wound-inductor
 

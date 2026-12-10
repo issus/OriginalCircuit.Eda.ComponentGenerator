@@ -119,6 +119,15 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
         new("C", "Overall length over the terminals (X)"),
         new("W", "Terminal width"),
         new("P", "Gap between the terminals' inner ends: the IPC calculation takes the gap between the lands (S) from it"),
+        new("Wv", "Width of the vent score's arms, for the 3D body (default 0.03 × D, 0.1 to 0.4)", Required: false),
+    ];
+
+    private static readonly string[] s_vents = ["none", "cross", "y", "k"];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("vent", ParameterType.String, "The safety vent stamped into the can's top, on the 3D body: none, cross, y or k (default cross from D 8 up, none below)", Allowed: s_vents),
     ];
 
     /// <inheritdoc/>
@@ -132,6 +141,13 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
     {
         Dimension d = reader.Positive("D"), h = reader.Positive("H"), a = reader.Positive("A");
         Dimension c = reader.Positive("C"), w = reader.Positive("W"), p = reader.Positive("P");
+        Dimension? ventWidth = reader.OptionalDim("Wv");
+        reader.String("vent");
+        if (ventWidth is { Min: <= 0 })
+        {
+            reader.Issues.Error(reader.DimPath("Wv"), "The vent width Wv must be greater than zero.");
+        }
+
         foreach (string name in new[] { "C", "W", "P" })
         {
             reader.WantTolerance(name);

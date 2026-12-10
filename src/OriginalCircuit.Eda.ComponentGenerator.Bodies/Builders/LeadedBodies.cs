@@ -236,6 +236,8 @@ internal static class LeadedBodies
     {
         Name = name,
         D = D(p, "D"), H = D(p, "H"), A = D(p, "A"), C = D(p, "C"), W = D(p, "W"), P = D(p, "P"),
+        Vent = Str(p, "vent") switch { "none" => VentShape.None, "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => null },
+        VentWidth = Opt(p, "Wv"),
     };
 
     public static PackageTemplate WoundInductor(PackageDefinition p, string name, Palette palette) => new WireWoundInductor

@@ -2163,6 +2163,10 @@
                   "P": {
                     "$ref": "#/$defs/dimension",
                     "description": "Gap between the terminals' inner ends: the IPC calculation takes the gap between the lands (S) from it"
+                  },
+                  "Wv": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width of the vent score's arms, for the 3D body (default 0.03 × D, 0.1 to 0.4)"
                   }
                 },
                 "required": [
@@ -2176,7 +2180,18 @@
                 "additionalProperties": false
               },
               "params": {
-                "properties": {},
+                "properties": {
+                  "vent": {
+                    "type": "string",
+                    "description": "The safety vent stamped into the can's top, on the 3D body: none, cross, y or k (default cross from D 8 up, none below)",
+                    "enum": [
+                      "none",
+                      "cross",
+                      "y",
+                      "k"
+                    ]
+                  }
+                },
                 "additionalProperties": false
               }
             }

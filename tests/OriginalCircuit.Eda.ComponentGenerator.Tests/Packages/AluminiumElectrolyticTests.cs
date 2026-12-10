@@ -1,3 +1,4 @@
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
 using OriginalCircuit.Eda.ComponentGenerator.Geometry;
@@ -41,5 +42,40 @@ public class AluminiumElectrolyticTests
     public void A_can_without_a_package_name_takes_the_v2_name_by_plate_and_height()
     {
         Assert.Equal("CAP ALSMD 6.6MM H5.8MM", PackageFamilies.Find("aluminium-electrolytic")!.DefaultPackageName(s_can));
+    }
+
+    private static PackageDefinition Can8(string? vent) => PackageFamilyTests.Package("aluminium-electrolytic", new()
+    {
+        ["D"] = Dimension.Tolerance(8.0, 0.5), ["H"] = Dimension.Tolerance(10.5, 0.5), ["A"] = Dimension.Tolerance(8.3, 0.2),
+        ["C"] = Dimension.Tolerance(9.0, 0.3), ["W"] = Dimension.Range(0.7, 1.1), ["P"] = Dimension.Tolerance(3.1, 0.2),
+    }, vent is null ? null : $$"""{ "vent": "{{vent}}" }""");
+
+    private static int Faces(PackageDefinition p)
+    {
+        var issues = new IssueList();
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        return body.StepText.Split("ADVANCED_FACE").Length;
+    }
+
+    [Fact]
+    public void A_can_from_8_mm_up_has_a_cross_vent_unless_told_otherwise()
+    {
+        int plain = Faces(Can8("none"));
+        Assert.True(Faces(Can8(null)) > plain);
+        Assert.Equal(Faces(Can8(null)), Faces(Can8("cross")));
+        Assert.True(Faces(Can8("y")) > plain);
+        Assert.True(Faces(Can8("k")) > plain);
+
+        // Below 8 mm the top is plain by default.
+        Assert.Equal(Faces(s_can), Faces(PackageFamilyTests.Package("aluminium-electrolytic", new(s_can.Dims), """{ "vent": "none" }""")));
+    }
+
+    [Fact]
+    public void An_unknown_vent_is_refused()
+    {
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("aluminium-electrolytic")!.Describe(Can8("star"), issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.vent");
     }
 }
