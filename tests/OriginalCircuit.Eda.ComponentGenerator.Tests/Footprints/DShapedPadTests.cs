@@ -1,3 +1,4 @@
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
 using OriginalCircuit.Eda.ComponentGenerator.Geometry;
@@ -11,7 +12,7 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Footprints;
 
 /// <summary>
 /// Skyworks' QFN lands (Si5332 Fig 8.2, Si5344): D-shaped, square at the outer end and rounded
-/// across the inner end.
+/// across the inner end; and a pin-1 chamfer on the D2 × E2 exposed pad of the 3D body.
 /// </summary>
 public class DShapedPadTests
 {
@@ -67,4 +68,26 @@ public class DShapedPadTests
         Assert.Equal(-1.55, pin1.PlacedOutline!.Max(p => p.X), 4);
     }
 
+    [Fact]
+    public void The_exposed_pad_s_chamfer_reaches_the_body()
+    {
+        var issues = new IssueList();
+        BodyResult plain = BodyGenerator.Generate(Qfn(), "X", issues)!;
+        BodyResult chamfered = BodyGenerator.Generate(Qfn("""{ "nd": 5, "ne": 5, "exposedPadChamfer": 0.4 }"""), "X", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(plain.StepText, chamfered.StepText);
+
+        PackageGeometry g = PackageFamilyTests.Describe(Qfn("""{ "nd": 5, "ne": 5, "exposedPadChamfer": 0.4 }"""));
+        Assert.Equal(0.4, g.ExposedPads.Single().Chamfer);
+    }
+
+    [Theory]
+    [InlineData(2.5)]
+    [InlineData(0)]
+    public void An_exposed_pad_chamfer_must_fit_the_pad(double chamfer)
+    {
+        var issues = new IssueList();
+        PackageFamilies.Find("qfn")!.Describe(Qfn($$"""{ "nd": 5, "ne": 5, "exposedPadChamfer": {{chamfer.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }"""), issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path.EndsWith("params.exposedPadChamfer", StringComparison.Ordinal));
+    }
 }

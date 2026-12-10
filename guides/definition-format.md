@@ -295,6 +295,9 @@ replaces the template with a body modelled elsewhere: see [Externally modelled b
 body: `D2` is its length along Y and `E2` its width along X. It is numbered one past the last lead
 unless `exposedPadNumber` says otherwise. Thermal-pad small outlines (TI PowerPAD HSOIC and
 HTSSOP, EPAD SO-8, PSOP-8) are `soic` or `sop` with `D2` and `E2`.
+In `qfn` and `dfn`, `params.exposedPadChamfer` (mm) chamfers the `D2` × `E2` pad's pin-1 corner at
+45° on the 3D body. The land stays rectangular. A pad listed in `exposedPads` gives its own
+`chamfer`.
 
 Every land pattern gets the pad at its nominal size, cut back where needed to stay 0.2 mm from
 the lead lands. Only the edges that face a row of lands move: a pad between two rows gets

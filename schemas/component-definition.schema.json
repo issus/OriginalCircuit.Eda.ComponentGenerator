@@ -1439,6 +1439,10 @@
                     "type": "string",
                     "description": "The exposed pad's pin number (default: one more than the last lead)"
                   },
+                  "exposedPadChamfer": {
+                    "type": "number",
+                    "description": "A 45° chamfer on the D2 × E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular"
+                  },
                   "kind": {
                     "type": "string",
                     "description": "The package family name, for the 3D model",
@@ -1544,6 +1548,10 @@
                   "exposedPadNumber": {
                     "type": "string",
                     "description": "The exposed pad's pin number (default: one more than the last lead)"
+                  },
+                  "exposedPadChamfer": {
+                    "type": "number",
+                    "description": "A 45° chamfer on the D2 × E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular"
                   },
                   "kind": {
                     "type": "string",

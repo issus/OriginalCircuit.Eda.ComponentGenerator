@@ -78,7 +78,11 @@ internal static class LeadedBodies
 
     private static FlatNoLead Placed(FlatNoLead t, PackageDefinition p, bool withPads) => p.ExposedPads is { Count: > 0 } list
         ? (withPads ? t with { Pads = [.. list.Select(x => Pad(x, p))] } : t)
-        : t with { D2 = Opt(p, "D2"), E2 = Opt(p, "E2") };
+        : t with { D2 = Opt(p, "D2"), E2 = Opt(p, "E2"), PadChamfer = PadChamfer(p) };
+
+    /// <summary>The D2 by E2 pad's pin-1 chamfer (params.exposedPadChamfer), when given.</summary>
+    private static StepDim? PadChamfer(PackageDefinition p) =>
+        p.Params is not null && p.Params.TryGetValue("exposedPadChamfer", out System.Text.Json.JsonElement c) && c.ValueKind == System.Text.Json.JsonValueKind.Number ? new StepDim(c.GetDouble()) : null;
 
     /// <summary>
     /// The filled places of uniform rows with omitted places, as placed terminals: each a b × L

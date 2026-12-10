@@ -15,6 +15,8 @@ internal static class QuadReading
 
     public static ParameterSpec ExposedPadNumber { get; } = new("exposedPadNumber", ParameterType.String, "The exposed pad's pin number (default: one more than the last lead)");
 
+    public static ParameterSpec ExposedPadChamfer { get; } = new("exposedPadChamfer", ParameterType.Number, "A 45\u00B0 chamfer on the D2 \u00D7 E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular");
+
     public static int Count(PackageReader reader, string name, int min, int max)
     {
         int n = reader.Int(name, -1);
@@ -49,9 +51,16 @@ internal static class QuadReading
     public static IReadOnlyList<ExposedPad> ExposedPads(PackageReader reader, IReadOnlyList<LeadRow> rows, double bodyX, double bodyY)
     {
         Dimension? d2 = reader.OptionalDim("D2"), e2 = reader.OptionalDim("E2");
+        double? chamfer = reader.Package.Params?.ContainsKey(ExposedPadChamfer.Name) == true ? reader.Number(ExposedPadChamfer.Name) : null;
         var leads = rows.SelectMany(r => r.Leads.Select(l => l.Designator)).ToList();
         if (reader.Package.ExposedPads is { Count: > 0 } list)
         {
+            if (chamfer is not null)
+            {
+                reader.Issues.Error(reader.ParamPath(ExposedPadChamfer.Name), "exposedPadChamfer chamfers the D2 \u00D7 E2 pad: give each listed pad its own chamfer in exposedPads.");
+                return [];
+            }
+
             if (d2 is not null || e2 is not null)
             {
                 reader.Issues.Error(reader.DimPath(d2 is not null ? "D2" : "E2"), "Give the exposed pads either as D2 and E2 or as exposedPads, not both.");
@@ -69,6 +78,11 @@ internal static class QuadReading
 
         if (d2 is null && e2 is null)
         {
+            if (chamfer is not null)
+            {
+                reader.Issues.Error(reader.ParamPath(ExposedPadChamfer.Name), "exposedPadChamfer needs an exposed pad: give D2 and E2.");
+            }
+
             return [];
         }
 
@@ -84,8 +98,14 @@ internal static class QuadReading
             return [];
         }
 
+        if (chamfer is double c && !(c > 0 && c < Math.Min(d2.Value.Nominal, e2.Value.Nominal)))
+        {
+            reader.Issues.Error(reader.ParamPath(ExposedPadChamfer.Name), "The exposed pad's chamfer must be over 0 and less than its shorter side.");
+            return [];
+        }
+
         string number = reader.String("exposedPadNumber") ?? (leads.Count + 1).ToString(CultureInfo.InvariantCulture);
-        return [new ExposedPad(number, Vec2.Zero, e2.Value, d2.Value)];
+        return [new ExposedPad(number, Vec2.Zero, e2.Value, d2.Value) { Chamfer = chamfer ?? 0, ChamferCorner = PadCorner.TopLeft }];
     }
 
     /// <summary>The pads of an <c>exposedPads</c> list, each checked to lie within the body.</summary>
@@ -390,8 +410,8 @@ public sealed class NoLeadFamily : PackageFamily
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind == NoLeadKind.Qfn
-        ? [QuadReading.Nd, QuadReading.Ne, QuadReading.Omit, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
-        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber,
+        ? [QuadReading.Nd, QuadReading.Ne, QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
+        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer,
            new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds)];
 
     /// <inheritdoc/>

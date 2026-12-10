@@ -307,6 +307,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `ne` | integer | yes | Leads on each of the top and bottom sides (JEDEC NE) |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+| `exposedPadChamfer` | number | no | A 45° chamfer on the D2 × E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular |
 | `kind` | string | no | The package family name, for the 3D model One of: `QFN`, `VQFN`, `WQFN`, `UQFN`, `TQFN`, `MLF`. |
 
 ### dfn
@@ -333,6 +334,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `pinsPerSide` | integer | no | Terminal places on each side, including empty places (required unless package.terminals is given) |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+| `exposedPadChamfer` | number | no | A 45° chamfer on the D2 × E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular |
 | `kind` | string | no | The package family name, for the 3D model One of: `DFN`, `SON`, `VSON`, `WSON`, `USON`, `TDFN`, `UDFN`. |
 
 ### sod
