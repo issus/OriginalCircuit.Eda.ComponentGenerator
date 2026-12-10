@@ -389,6 +389,10 @@ public sealed class BodyOptions
     [Description("The polarity stripe's colour as #RRGGBB, on a radial electrolytic's sleeve (default light grey).")]
     public string? StripeColour { get; set; }
 
+    /// <summary>The polarity mark's colour as #RRGGBB, on an SMD aluminium electrolytic's can top.</summary>
+    [Description("The polarity mark's colour as #RRGGBB, on an SMD aluminium electrolytic's can top (default dark; KEMET prints it red).")]
+    public string? MarkColour { get; set; }
+
     /// <summary>Whether to build the simplified body (no cosmetic rounds or markings).</summary>
     [Description("Whether to build the simplified body (no cosmetic rounds or markings).")]
     public bool Simplified { get; set; }

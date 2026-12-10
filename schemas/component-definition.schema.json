@@ -385,6 +385,13 @@
                 "null"
               ]
             },
+            "markColour": {
+              "description": "The polarity mark's colour as #RRGGBB, on an SMD aluminium electrolytic's can top (default dark; KEMET prints it red).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "simplified": {
               "description": "Whether to build the simplified body (no cosmetic rounds or markings).",
               "type": "boolean"
@@ -2143,7 +2150,7 @@
             ]
           },
           "then": {
-            "description": "Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends.",
+            "description": "Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends. An anti-vibration can (params.antiVibration) stands on a taller holder with four dummy terminals, one each side of each terminal: J their span.",
             "properties": {
               "dims": {
                 "properties": {
@@ -2157,7 +2164,11 @@
                   },
                   "A": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Seat plate side (square)"
+                    "description": "Seat plate width across the terminals (Y); its side when square"
+                  },
+                  "B": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Seat plate length along the terminals (X), when not square (default A). Anti-vibration plates are often longer: KEMET's H"
                   },
                   "C": {
                     "$ref": "#/$defs/dimension",
@@ -2174,6 +2185,26 @@
                   "Wv": {
                     "$ref": "#/$defs/dimension",
                     "description": "Width of the vent score's arms, for the 3D body (default 0.03 × D, 0.1 to 0.4)"
+                  },
+                  "J": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Anti-vibration: the dummy terminals' span, outer edge to outer edge across the pair beside one terminal (Y). The lands are this wide, so they take the dummies too"
+                  },
+                  "Wd": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Anti-vibration: each dummy terminal's width (Y), for the 3D body (default from J, 0.15 clear of the terminal)"
+                  },
+                  "Ld": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Anti-vibration: each dummy terminal's length along the terminals (X), for the 3D body (default 0.07 × B, at least 0.5)"
+                  },
+                  "Sd": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Anti-vibration: the gap between the inner ends of the dummies at the two ends (X), for the 3D body (default 0.8 × B less two dummy lengths)"
+                  },
+                  "Hh": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Anti-vibration: the holder's corner posts' height above the board, for the 3D body (default 0.4 × H)"
                   }
                 },
                 "required": [
@@ -2197,6 +2228,10 @@
                       "y",
                       "k"
                     ]
+                  },
+                  "antiVibration": {
+                    "type": "boolean",
+                    "description": "The anti-vibration form: a taller holder with corner posts and four dummy terminals, soldered but unconnected (needs J)"
                   }
                 },
                 "additionalProperties": false

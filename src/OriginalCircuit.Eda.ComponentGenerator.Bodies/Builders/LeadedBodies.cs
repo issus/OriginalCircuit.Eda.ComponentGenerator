@@ -238,6 +238,15 @@ internal static class LeadedBodies
         D = D(p, "D"), H = D(p, "H"), A = D(p, "A"), C = D(p, "C"), W = D(p, "W"), P = D(p, "P"),
         Vent = Str(p, "vent") switch { "none" => VentShape.None, "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => null },
         VentWidth = Opt(p, "Wv"),
+        B = Opt(p, "B"),
+
+        // The anti-vibration form: its holder and four dummy terminals, J wide over each pair.
+        AntiVibration = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p),
+        DummySpan = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "J") : null,
+        DummyWidth = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "Wd") : null,
+        DummyLength = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "Ld") : null,
+        DummyGap = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "Sd") : null,
+        HolderHeight = Packages.Families.AluminiumElectrolyticFamily.AntiVibration(p) ? Opt(p, "Hh") : null,
     };
 
     public static PackageTemplate WoundInductor(PackageDefinition p, string name, Palette palette) => new WireWoundInductor

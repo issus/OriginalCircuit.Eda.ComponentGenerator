@@ -275,7 +275,9 @@ end instead.
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. The colour paints the
 moulding whatever the template's default: epoxy, a resistor's overcoat, ceramic, ferrite, and a
 tantalum capacitor's yellow (`#1C1C1C` for a black MnO2 part such as Vishay TMCP), and a radial
-electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe. `body.model`
+electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe.
+`body.markColour` paints the polarity mark on an SMD aluminium electrolytic's can top (KEMET
+prints it red), leaving the vent as it is. `body.model`
 replaces the template with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 
 ### Exposed pads
@@ -524,6 +526,25 @@ stay under the flanges. A coil's default name, `INDWW 0402_1005 - 0.6MM`, is kep
 multilayer chip inductor's (`chip-inductor`, `IND …`). The 3D model's terminals stay under the
 flanges, and its wire ends aren't run out to them.
 [`examples/chip-coil-1005.json`](../examples/chip-coil-1005.json) shows a complete part.
+
+### SMD aluminium electrolytics (V-chips)
+
+`aluminium-electrolytic` is a can on a seat plate, with a flat terminal out of each side and pin 1
+(positive) on the left. `A` is the plate across the terminals, and `B` its length along them when
+it isn't square. `C` is the length over the terminals, `W` their width and `P` the gap between
+their inner ends.
+
+- **Anti-vibration form.** Set `params.antiVibration` for the anti-vibration version (KEMET code
+  V, Panasonic, Nichicon, Würth). The can stands in a taller holder with posts at its corners,
+  and has four dummy terminals, one either side of each terminal's outer end. They are soldered
+  but not connected.
+  - `J` (required) is the dummies' span across one pair (KEMET's J).
+  - The dummies sit too close to the terminal for lands of their own, so each land is made `J`
+    wide and takes them as well. The pads stay 1 and 2.
+  - `Wd`, `Ld`, `Sd` and `Hh` set the dummies' width, length and gap, and the holder's post
+    height. They are for the 3D model only, which assumes them when left out.
+- **Naming.** The default name ends " AV": "CAP ALSMD 10.3X10.8 H10.4 AV" for KEMET A783 MN (a
+  plate 10.3 across and 10.8 along is named without units, to fit Altium's 31 characters).
 
 ### Ball grid arrays
 

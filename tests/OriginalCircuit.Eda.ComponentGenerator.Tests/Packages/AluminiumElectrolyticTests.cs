@@ -78,4 +78,80 @@ public class AluminiumElectrolyticTests
         Assert.Null(PackageFamilies.Find("aluminium-electrolytic")!.Describe(Can8("star"), issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.vent");
     }
+
+    // KEMET A783 MN (anti-vibration φ10 × 10.4): plate 10.3 across, 10.8 along; C 11.2, P 4.6, J 3.2.
+    private static PackageDefinition AntiVibration(string parameters = """{ "antiVibration": true }""", bool span = true)
+    {
+        PackageDefinition p = PackageFamilyTests.Package("aluminium-electrolytic", new()
+        {
+            ["D"] = Dimension.Tolerance(10.0, 0.5), ["H"] = Dimension.Tolerance(10.4, 0.5), ["A"] = Dimension.Tolerance(10.3, 0.2),
+            ["B"] = Dimension.Tolerance(10.8, 0.2), ["C"] = Dimension.Tolerance(11.2, 0.2), ["W"] = Dimension.Range(0.9, 1.2),
+            ["P"] = Dimension.Tolerance(4.6, 0.2),
+        }, parameters);
+        if (span)
+        {
+            p.Dims["J"] = Dimension.Tolerance(3.2, 0.2);
+        }
+
+        return p;
+    }
+
+    [Fact]
+    public void An_anti_vibration_can_s_lands_span_its_dummy_terminals()
+    {
+        var issues = new IssueList();
+        PackageDefinition p = AntiVibration();
+        PackageGeometry g = PackageFamilies.Find("aluminium-electrolytic")!.Describe(p, issues)!;
+        Assert.Equal(10.8, g.BodyLength.Nominal, 6);
+        Assert.Equal(10.3, g.BodyWidth.Nominal, 6);
+        BodyResult body = BodyGenerator.Generate(p, "X", issues)!;
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+
+        // The dummies come back as terminals D1 to D4, each on a land; the pads stay 1 and 2.
+        List<BodyTerminal> dummies = [.. body.Terminals.Where(t => t.Dummy)];
+        Assert.Equal(4, dummies.Count);
+        foreach (Footprint f in results.Select(r => r.Footprint))
+        {
+            Assert.Equal(["1", "2"], f.Pads.Select(x => x.Designator).Order(StringComparer.Ordinal));
+            Assert.All(f.Pads, x => Assert.True(x.Height >= 3.2, $"{f.Name}: pad {x.Designator} is {x.Height} across"));
+            Assert.All(dummies, t => Assert.Contains(f.Pads, x => x.Bounds.Contains(new Vec2(t.X, t.Y), 1e-3)));
+        }
+    }
+
+    [Fact]
+    public void An_anti_vibration_can_is_named_apart()
+    {
+        Assert.Equal("CAP ALSMD 10.3X10.8 H10.4 AV", PackageFamilies.Find("aluminium-electrolytic")!.DefaultPackageName(AntiVibration()));
+    }
+
+    [Fact]
+    public void An_anti_vibration_can_needs_its_dummy_span()
+    {
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("aluminium-electrolytic")!.Describe(AntiVibration(span: false), issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.J");
+    }
+
+    [Fact]
+    public void Dummy_dims_on_a_plain_can_are_ignored_with_a_warning()
+    {
+        var issues = new IssueList();
+        Assert.NotNull(PackageFamilies.Find("aluminium-electrolytic")!.Describe(AntiVibration("{}"), issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.dims.J");
+        Assert.DoesNotContain(BodyGenerator.Generate(AntiVibration("{}"), "X", issues)!.Terminals, t => t.Dummy);
+    }
+
+    [Fact]
+    public void The_polarity_mark_takes_its_own_colour()
+    {
+        var issues = new IssueList();
+        PackageDefinition red = Can8(null);
+        red.Body = new BodyOptions { MarkColour = "#C0282D" };
+        Assert.NotEqual(BodyGenerator.Generate(Can8(null), "X", issues)!.StepText, BodyGenerator.Generate(red, "X", issues)!.StepText);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        red.Body = new BodyOptions { MarkColour = "red" };
+        BodyGenerator.Generate(red, "X", issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.body.markColour");
+    }
 }

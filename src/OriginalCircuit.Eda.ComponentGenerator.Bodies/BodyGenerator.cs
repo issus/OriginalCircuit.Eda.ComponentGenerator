@@ -14,7 +14,11 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Bodies;
 /// <param name="Name">The pin number.</param>
 /// <param name="X">The contact centroid X, in IPC zero orientation.</param>
 /// <param name="Y">The contact centroid Y.</param>
-public sealed record BodyTerminal(string Name, double X, double Y);
+public sealed record BodyTerminal(string Name, double X, double Y)
+{
+    /// <summary>Whether it is a dummy terminal (soldered, not connected), which needs copper under it but no pad of its own.</summary>
+    public bool Dummy { get; init; }
+}
 
 /// <summary>A generated 3D body.</summary>
 /// <param name="ModelName">The model's name (also its file name without extension).</param>
@@ -87,7 +91,7 @@ public static class BodyGenerator
             var terminals = model.Terminals.Select(t => new BodyTerminal(
                 names.GetValueOrDefault(t.Name, t.Name),
                 Math.Round(t.Position.X, 6),
-                Math.Round(t.Position.Y, 6))).ToList();
+                Math.Round(t.Position.Y, 6)) { Dummy = t.Function == "dummy" }).ToList();
             var notes = new List<string>();
             notes.AddRange(model.Report.Assumptions.Select(a => $"assumed {a.Name} = {a.Used.ToString("0.####", CultureInfo.InvariantCulture)}{Unit(a.Unit)}{(a.Value.Note is string why ? $" ({why})" : "")}"));
             notes.AddRange(model.Report.Degradations.Select(d => $"simplified: {d}"));
@@ -207,6 +211,11 @@ public static class BodyGenerator
         if (Colour(package.Body?.StripeColour, "package.body.stripeColour", "polarity stripe") is Appearance stripe)
         {
             palette = palette with { SleeveStripe = stripe };
+        }
+
+        if (Colour(package.Body?.MarkColour, "package.body.markColour", "polarity mark") is Appearance mark)
+        {
+            palette = palette with { PolarityMark = mark };
         }
 
         return palette;

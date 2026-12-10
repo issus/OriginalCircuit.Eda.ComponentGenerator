@@ -95,31 +95,54 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
 
     /// <summary>
     /// "CAP ALSMD 6.6MM H5.4MM": the seat plate's side and the nominal height, as the v2 library
-    /// names its V-chip footprints, so every series of one can size shares a footprint.
+    /// names its V-chip footprints, so every series of one can size shares a footprint. An
+    /// anti-vibration can ends " AV"; a plate longer than it is wide gives both sides without the
+    /// units ("CAP ALSMD 10.3X10.8 H10.4 AV"), so the name and its -L/-N/-M suffix stay within
+    /// the 31 characters Altium keeps.
     /// </summary>
     public override string? DefaultPackageName(PackageDefinition package)
     {
         ArgumentNullException.ThrowIfNull(package);
-        return package.Dims.TryGetValue("A", out Dimension a) && package.Dims.TryGetValue("H", out Dimension h)
-            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"CAP ALSMD {a.Nominal:0.0#}MM H{h.Nominal:0.0#}MM")
-            : null;
+        if (!package.Dims.TryGetValue("A", out Dimension a) || !package.Dims.TryGetValue("H", out Dimension h))
+        {
+            return null;
+        }
+
+        string av = AntiVibration(package) ? " AV" : "";
+        return package.Dims.TryGetValue("B", out Dimension b) && Math.Abs(b.Nominal - a.Nominal) > 1e-9
+            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"CAP ALSMD {a.Nominal:0.0#}X{b.Nominal:0.0#} H{h.Nominal:0.0#}{av}")
+            : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"CAP ALSMD {a.Nominal:0.0#}MM H{h.Nominal:0.0#}MM{av}");
+    }
+
+    /// <summary>Whether the package asks for the anti-vibration form (params.antiVibration).</summary>
+    public static bool AntiVibration(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Params is not null && package.Params.TryGetValue("antiVibration", out System.Text.Json.JsonElement e) && e.ValueKind == System.Text.Json.JsonValueKind.True;
     }
 
     /// <inheritdoc/>
     public override string Description =>
         "Can on a square seat plate with a flat terminal out of each side. Draw it with the terminals at the left and right, pin 1 (positive) on the left. " +
-        "D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends.";
+        "D the can diameter, H the height, A the plate side, C the length over the terminals, W the terminal width, P the gap between the terminals' inner ends. " +
+        "An anti-vibration can (params.antiVibration) stands on a taller holder with four dummy terminals, one each side of each terminal: J their span.";
 
     /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
     [
         new("D", "Can diameter"),
         new("H", "Overall height"),
-        new("A", "Seat plate side (square)"),
+        new("A", "Seat plate width across the terminals (Y); its side when square"),
+        new("B", "Seat plate length along the terminals (X), when not square (default A). Anti-vibration plates are often longer: KEMET's H", Required: false),
         new("C", "Overall length over the terminals (X)"),
         new("W", "Terminal width"),
         new("P", "Gap between the terminals' inner ends: the IPC calculation takes the gap between the lands (S) from it"),
         new("Wv", "Width of the vent score's arms, for the 3D body (default 0.03 × D, 0.1 to 0.4)", Required: false),
+        new("J", "Anti-vibration: the dummy terminals' span, outer edge to outer edge across the pair beside one terminal (Y). The lands are this wide, so they take the dummies too", Required: false),
+        new("Wd", "Anti-vibration: each dummy terminal's width (Y), for the 3D body (default from J, 0.15 clear of the terminal)", Required: false),
+        new("Ld", "Anti-vibration: each dummy terminal's length along the terminals (X), for the 3D body (default 0.07 × B, at least 0.5)", Required: false),
+        new("Sd", "Anti-vibration: the gap between the inner ends of the dummies at the two ends (X), for the 3D body (default 0.8 × B less two dummy lengths)", Required: false),
+        new("Hh", "Anti-vibration: the holder's corner posts' height above the board, for the 3D body (default 0.4 × H)", Required: false),
     ];
 
     private static readonly string[] s_vents = ["none", "cross", "y", "k"];
@@ -128,6 +151,7 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("vent", ParameterType.String, "The safety vent stamped into the can's top, on the 3D body: none, cross, y or k (default cross from D 8 up, none below)", Allowed: s_vents),
+        new("antiVibration", ParameterType.Boolean, "The anti-vibration form: a taller holder with corner posts and four dummy terminals, soldered but unconnected (needs J)"),
     ];
 
     /// <inheritdoc/>
@@ -143,6 +167,19 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
         Dimension c = reader.Positive("C"), w = reader.Positive("W"), p = reader.Positive("P");
         Dimension? ventWidth = reader.OptionalDim("Wv");
         reader.String("vent");
+        Dimension? plate = reader.OptionalDim("B"), span = reader.OptionalDim("J");
+        bool antiVibration = reader.Bool("antiVibration");
+        LeadedReading.Positive(reader, ("B", plate), ("J", span), ("Wd", reader.OptionalDim("Wd")), ("Ld", reader.OptionalDim("Ld")), ("Sd", reader.OptionalDim("Sd")), ("Hh", reader.OptionalDim("Hh")));
+        if (antiVibration && span is null)
+        {
+            reader.Issues.Error(reader.DimPath("J"), "An anti-vibration can needs J, the span of the dummy terminals beside each terminal: the lands are made that wide.");
+        }
+
+        foreach (string name in new[] { "J", "Wd", "Ld", "Sd", "Hh" }.Where(n => !antiVibration && reader.Package.Dims.ContainsKey(n)))
+        {
+            reader.Issues.Warning(reader.DimPath(name), $"{name} is for the anti-vibration form, which params.antiVibration does not ask for: it is ignored.");
+        }
+
         if (ventWidth is { Min: <= 0 })
         {
             reader.Issues.Error(reader.DimPath("Wv"), "The vent width Wv must be greater than zero.");
@@ -164,14 +201,22 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
             return null;
         }
 
+        if (antiVibration && span is { } j && j.Nominal <= w.Nominal)
+        {
+            reader.Issues.Error(reader.DimPath("J"), "The dummy terminals' span J must be wider than the terminal (W): they sit either side of it.");
+            return null;
+        }
+
         Dimension terminal = DimensionMath.Difference(c, p).Scale(0.5);
 
         // IPC-7351 (2005) has no table for V-chip terminals; they lie flat on the board and stand
         // out from under the plate, so Table 3-12 (flat lug) is used. The terminal length is derived
         // from C and P, so the S stack (L and 2 × T) would count C's tolerance twice; P is the gap
         // between the terminals itself, so S is taken from it (Smin = P min, Smax at most P max).
-        IReadOnlyList<LeadRow> rows = [.. TwoTerminal.Rows(LeadType.FlatLug, c.Scale(0.5), terminal, w).Select(r => r with { InnerGap = p })];
-        return new PackageGeometry(Id, a, a, h.Max, rows) { Standoff = 0 };
+        // An anti-vibration can's dummy terminals sit 0.15 or so either side of each terminal's outer
+        // end, too close for lands of their own: as the makers draw it, each land spans them, J wide.
+        IReadOnlyList<LeadRow> rows = [.. TwoTerminal.Rows(LeadType.FlatLug, c.Scale(0.5), terminal, (antiVibration && span is { } wide ? wide : w)).Select(r => r with { InnerGap = p })];
+        return new PackageGeometry(Id, plate ?? a, a, h.Max, rows) { Standoff = 0 };
     }
 }
 

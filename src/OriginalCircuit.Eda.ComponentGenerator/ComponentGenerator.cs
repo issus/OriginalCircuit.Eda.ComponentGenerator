@@ -515,6 +515,18 @@ public sealed class ComponentGenerator
             foreach (BodyTerminal t in body.Terminals)
             {
                 Vec2 at = rotation.Apply(new Vec2(t.X, t.Y));
+                if (t.Dummy)
+                {
+                    // A dummy terminal is soldered but unconnected: it needs copper under it, any land.
+                    Vec2 on = rotation.Apply(new Vec2(t.X, t.Y));
+                    if (!r.Footprint.Pads.Any(p => p.Bounds.Contains(on, 1e-3)))
+                    {
+                        issues.Warning("package", $"{r.Footprint.Name}: the 3D body's dummy terminal {t.Name} contact at {on} is on no land.");
+                    }
+
+                    continue;
+                }
+
                 var pads = r.Footprint.Pads.Where(p => p.Designator == t.Name).ToList();
                 if (pads.Count == 0)
                 {
