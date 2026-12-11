@@ -502,4 +502,41 @@ public class SymbolPartTests
         Assert.Equal(PartOf(r, "DCLKout8"), PartOf(r, "SDCLKout13*"));
         Assert.Contains(r.Notes, n => n.Contains("spread over 2 parts", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void A_full_part_1_moves_its_secondary_supplies_on_and_keeps_grounds_with_supplies()
+    {
+        // STM32F779 (request 20261211-0710): VDD, VCAP and VSS on part 1's left, too many for it;
+        // VSS had gone to part 2 while VCAP stayed.
+        var pins = new List<object>();
+        int n = 0;
+        string Next() => (++n).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        for (int i = 0; i < 8; i++)
+        {
+            pins.Add(new { number = Next(), name = "VDD", role = "power.in" });
+        }
+
+        pins.Add(new { number = Next(), name = "VCAP_1", role = "power.core" });
+        pins.Add(new { number = Next(), name = "VCAP_2", role = "power.core" });
+        pins.Add(new { number = Next(), name = "VDDA", role = "power.in.analog" });
+        for (int i = 0; i < 12; i++)
+        {
+            pins.Add(new { number = Next(), name = "VSS", role = "ground" });
+        }
+
+        foreach (string port in new[] { "PA", "PB", "PC" })
+        {
+            for (int i = 0; i < 16; i++)
+            {
+                pins.Add(new { number = Next(), name = $"{port}{i}", role = "io.port", group = port, index = i });
+            }
+        }
+
+        (SymbolResult? r, IssueList issues) = Generate(pins, new { maxPinsPerSide = 22 });
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        int Part(string name) => r!.Symbol.Parts.First(p => p.Pins.Any(x => x.Name == name)).Id;
+        Assert.Equal(1, Part("VDD"));
+        Assert.Equal(1, Part("VSS"));
+        Assert.NotEqual(1, Part("VCAP_1"));
+    }
 }

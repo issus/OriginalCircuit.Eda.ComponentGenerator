@@ -472,8 +472,11 @@ public static class SymbolGenerator
             // A role's groups go together (TI LMK03806: twelve clock outputs in pairs), on the
             // first part with room for them all. A role too tall for any one part starts on a part
             // of its own; spread evenly over as few sides as hold it, whole groups, each side its own
-            // (TI LMK04828: 28 clock outputs in fours). Supplies start on part 1 and fill on.
-            var sets = Groups(system.Where(p => p.Side == side)).OrderBy(g => g.Any(Supply) ? 0 : 1)
+            // (TI LMK04828: 28 clock outputs in fours). Supplies start on part 1 and fill on: the main
+            // supplies and grounds first, so they stay together, then the secondary ones (VCAP, VDDA,
+            // VSSA, VDDIO), which move on first when part 1 is full (STM32F779: VSS had gone to part 2
+            // while VCAP stayed; request 20261211-0710).
+            var sets = Groups(system.Where(p => p.Side == side)).OrderBy(g => !g.Any(Supply) ? 2 : g.All(p => p.Role.Id is "power.in" or "ground") ? 0 : 1)
                 .GroupBy(g => g[0].SortRole.Id, StringComparer.Ordinal).Select(s => s.ToList()).ToList();
             foreach (List<List<PlacedPin>> set in sets)
             {
