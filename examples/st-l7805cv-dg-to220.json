@@ -3,7 +3,7 @@
   "outputs": ["pcblib", "step"],
   "part": {
     "manufacturer": "STMicroelectronics",
-    "partNumber": "L7805CV",
+    "partNumber": "L7805CV-DG",
     "description": "Positive voltage regulator, 5 V 1.5 A, TO-220 (dual gauge), vertical through-hole",
     "category": "Leaded - TO"
   },

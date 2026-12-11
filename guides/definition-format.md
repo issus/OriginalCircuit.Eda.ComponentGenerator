@@ -847,7 +847,7 @@ when the rule was used.
     section `b` × `c`.
   - The symbol's designator defaults to the profile's `IC`, as for every family; give
     `symbol.designatorPrefix` (`Q`) for a transistor.
-  - [`examples/st-l7805cv-to220.json`](../examples/st-l7805cv-to220.json) shows a complete
+  - [`examples/st-l7805cv-dg-to220.json`](../examples/st-l7805cv-dg-to220.json) shows a complete
     TO-220 part.
 - **`dip`.** Dual in-line packages (PDIP, JEDEC MS-001 and MS-011), with the letters of the
   JEDEC drawings: `D` and `E1` the body, `A2` its thickness on the standoff `A1`, `e` the pitch,

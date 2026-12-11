@@ -14,7 +14,7 @@ public class To220HouseRuleTests
 {
     private static string Definition()
     {
-        var definition = (JsonObject)JsonNode.Parse(File.ReadAllText(TestPaths.Example("st-l7805cv-to220.json")))!;
+        var definition = (JsonObject)JsonNode.Parse(File.ReadAllText(TestPaths.Example("st-l7805cv-dg-to220.json")))!;
         definition["outputs"] = new JsonArray("pcblib");
         definition.Remove("landPatterns");
         return definition.ToJsonString();
