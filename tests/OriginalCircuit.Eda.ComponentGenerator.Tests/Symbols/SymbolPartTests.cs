@@ -539,4 +539,28 @@ public class SymbolPartTests
         Assert.Equal(1, Part("VSS"));
         Assert.NotEqual(1, Part("VCAP_1"));
     }
+
+    [Fact]
+    public void Pins_of_one_name_stay_together_within_a_role()
+    {
+        // STM32U5 VFBGA (request 20261211-2215): VDDSMPS on H1-H4 had landed between the VDDCORE
+        // balls G7 and H6, as one role's pins sorted by ball.
+        object[] pins =
+        [
+            new { number = "G7", name = "VDDCORE", role = "power.in" },
+            new { number = "H1", name = "VDDSMPS", role = "power.in" },
+            new { number = "H2", name = "VDDSMPS", role = "power.in" },
+            new { number = "H3", name = "VDDSMPS", role = "power.in" },
+            new { number = "H4", name = "VDDSMPS", role = "power.in" },
+            new { number = "H6", name = "VDDCORE", role = "power.in" },
+            new { number = "J1", name = "VSS", role = "ground" },
+            new { number = "J2", name = "PA0", role = "io.port", group = "PA", index = 0 },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        List<string> down = [.. r!.Symbol.Parts.SelectMany(p => p.Pins).Where(p => p.Name.StartsWith("VDD", StringComparison.Ordinal))
+            .OrderByDescending(p => p.Location.Y).Select(p => p.Name)];
+        int last = down.LastIndexOf("VDDCORE"), firstSmps = down.IndexOf("VDDSMPS");
+        Assert.True(last < firstSmps || down.IndexOf("VDDCORE") > down.LastIndexOf("VDDSMPS"), string.Join(", ", down));
+    }
 }

@@ -1020,7 +1020,14 @@ public static class SymbolGenerator
     /// order, bit and number. Port pins with another role sort with their port (<see cref="PlacedPin.JoinsPort"/>),
     /// so a port reads in bit order down its side: PA0, PA19 (SWDIO), PA20 (SWCLK), PA24.
     /// </summary>
-    internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins) => DischargeBesideOutput(BootAboveSwitch(Pairs(pins
+    internal static IEnumerable<PlacedPin> Order(IEnumerable<PlacedPin> pins)
+    {
+        // Pins of one name stay together, at their name's first number: STM32U5 VDDSMPS (H1-H4) had
+        // landed between the VDDCORE balls G7 and H6 (request 20261211-2215).
+        List<PlacedPin> list = [.. pins];
+        Dictionary<string, string> first = list.GroupBy(p => p.Pin.Name ?? "", StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(p => p.Pin.Number).Min(NaturalComparer.Instance)!, StringComparer.Ordinal);
+        return DischargeBesideOutput(BootAboveSwitch(Pairs(list
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
         .ThenBy(p => p.SortRole.Rank)
@@ -1030,8 +1037,10 @@ public static class SymbolGenerator
         .ThenBy(p => p.JoinsPort || p.BlockRole is not null ? 0 : Roles.BusOrder(p.RoleId))
         .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? 0)
         .ThenBy(p => p.BlockRole is null ? 0 : p.Role.Rank)
+        .ThenBy(p => first[p.Pin.Name ?? ""], NaturalComparer.Instance)
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
         .ToList())));
+    }
 
     private const string BootRole = "power.boot", SwitchRole = "power.switch", DischargeRole = "power.discharge", OutputRole = "power.out", SpiRole = "bus.spi", PortRoleId = "io.port";
 
