@@ -535,6 +535,10 @@ public sealed class ManufacturerLandPattern
     [Description("The shape of pin 1's uniform pad when it differs (through-hole parts often mark pin 1 with a square pad).")]
     public PadShapeName? Pin1Shape { get; set; }
 
+    /// <summary>The uniform pads' solder mask expansion, where the drawing gives one (default the profile's).</summary>
+    [Description("The uniform pads' solder mask expansion, where the drawing gives one (ST VFBGA178: Dsm 0.470 over Dpad 0.40 is 0.035; default the profile's). An explicit pad's own maskExpansion wins.")]
+    public double? MaskExpansion { get; set; }
+
     /// <summary>Added to every explicit pad's and paste aperture's X: moves the drawing's origin (often pin 1 or a datum) to the body centre. Uniform pads sit at the package's own terminals.</summary>
     [Description("Added to every explicit pad's and paste aperture's X: moves the drawing's origin (often pin 1 or a datum) to the body centre. Uniform pads sit at the package's own terminals.")]
     public double? OffsetX { get; set; }

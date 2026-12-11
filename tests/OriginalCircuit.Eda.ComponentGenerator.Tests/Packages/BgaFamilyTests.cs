@@ -277,4 +277,20 @@ public class BgaFamilyTests
         p.Dims["b"] = 0.36;
         Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.b");
     }
+
+    [Fact]
+    public void A_uniform_manufacturer_pattern_carries_its_mask_expansion()
+    {
+        // ST VFBGA178 (DS14791 Table 135; request 20261211-2215): Dpad 0.40, Dsm 0.470.
+        (PackageGeometry? g, _) = Describe(Ufbga64());
+        var issues = new IssueList();
+        var mfr = new ManufacturerLandPattern { PadWidth = 0.40, MaskExpansion = 0.035 };
+        Footprint f = FootprintGenerator.Generate(g!, "X", mfr, Rotation.None, new StyleProfile(), issues).Single(r => r.Footprint.Variant == FootprintVariant.Manufacturer).Footprint;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.All(f.Pads, p => Assert.Equal(0.035, p.SolderMaskExpansion));
+
+        Footprint plain = FootprintGenerator.Generate(g!, "X", new ManufacturerLandPattern { PadWidth = 0.40 }, Rotation.None, new StyleProfile(), new IssueList())
+            .Single(r => r.Footprint.Variant == FootprintVariant.Manufacturer).Footprint;
+        Assert.All(plain.Pads, p => Assert.NotEqual(0.035, p.SolderMaskExpansion));
+    }
 }

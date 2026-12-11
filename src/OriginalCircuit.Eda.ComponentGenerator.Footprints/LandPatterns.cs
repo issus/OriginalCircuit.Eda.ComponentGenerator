@@ -876,9 +876,11 @@ public static class LandPatterns
     {
         PadShapeName? name = designator == package.Pin1Designator && mfr.Pin1Shape is PadShapeName p1 ? p1 : mfr.Shape;
         PadShape s = name is PadShapeName n ? ToShape(n) : shape;
-        Pad pad = StyledPad(designator, centre, width, height, style, s, mfr.CornerRatio) with
+        Pad styled = StyledPad(designator, centre, width, height, style, s, mfr.CornerRatio);
+        Pad pad = styled with
         {
             Drill = mfr.Drill is double d && d > 0 ? new PadDrill(d) : null,
+            SolderMaskExpansion = mfr.MaskExpansion ?? styled.SolderMaskExpansion,
         };
         return name == PadShapeName.DShaped ? DShaped(pad) : pad;
     }
