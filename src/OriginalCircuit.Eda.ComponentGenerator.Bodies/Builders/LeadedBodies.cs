@@ -254,6 +254,7 @@ internal static class LeadedBodies
         ExitHeight = Opt(p, "A2"),
         LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.5, "typical power package lead frame"),
         TabWidth = D(p, "b3"), TabProtrusion = D(p, "L3"), TabLength = D(p, "D1"),
+        TabEndWidth = Opt(p, "b4"),
         TabThickness = Opt(p, "c2") ?? StepDim.Assumed(0.5, "typical power package tab"),
         Leads = Int(p, "leads"),
         CutLead = Int(p, "cutLead") is > 0 and var cut ? cut : null,

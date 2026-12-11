@@ -80,4 +80,24 @@ public class PowerTabLeadLengthTests
         Assert.Equal(["1", "2", "3", "4", "5", "6"], body.Terminals.Select(t => t.Name).Distinct().Order(StringComparer.Ordinal));
         Assert.DoesNotContain(body.Notes, n => n.Contains("exit height", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void The_body_chamfers_the_tab_end_to_b4()
+    {
+        PackageDefinition p = DdPak();
+        p.Dims["b4"] = 6.502;
+        var issues = new IssueList();
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains(body.Notes, n => n.Contains("tab chamfer angle", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_chamfer_longer_than_the_tab_stands_out_is_refused()
+    {
+        PackageDefinition p = DdPak();
+        p.Dims["L3"] = 0.1;
+        p.Dims["b4"] = 5.0;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.b4");
+    }
 }

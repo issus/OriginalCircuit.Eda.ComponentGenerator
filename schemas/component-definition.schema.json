@@ -2125,7 +2125,7 @@
                   },
                   "b4": {
                     "$ref": "#/$defs/dimension",
-                    "description": "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square)"
+                    "description": "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square; the corners are chamfered at 15° to the end edge)"
                   },
                   "L3": {
                     "$ref": "#/$defs/dimension",

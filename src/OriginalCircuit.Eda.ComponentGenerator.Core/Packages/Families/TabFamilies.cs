@@ -204,7 +204,7 @@ public sealed class PowerTabFamily : PackageFamily
         new("L", "Foot length (JEDEC L)"),
         new("b3", "Tab width (Y; E1 on some drawings)"),
         new("c2", "Tab thickness (for the 3D body)", Required: false),
-        new("b4", "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square)", Required: false),
+        new("b4", "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square; the corners are chamfered at 15° to the end edge)", Required: false),
         new("L3", "How far the tab stands out of the body"),
         new("D1", "Length of the tab's exposed underside, from its end inwards"),
     ];
@@ -280,6 +280,14 @@ public sealed class PowerTabFamily : PackageFamily
         if (reader.OptionalDim("b4") is { } end && (end.Min <= 0 || end.Nominal > b3.Nominal + 1e-9))
         {
             reader.Issues.Error(reader.DimPath("b4"), "The tab's end width b4 must be wider than zero and no wider than the tab (b3).");
+            return null;
+        }
+
+        // The body chamfers the tab's corners at 15° to the end edge (LTC DD-Pak), back from its end:
+        // the chamfers must stay out of the moulding.
+        if (reader.OptionalDim("b4") is { } narrowed && (b3.Nominal - narrowed.Nominal) / 2 * Math.Tan(15 * Math.PI / 180) > l3.Nominal + 1e-9)
+        {
+            reader.Issues.Error(reader.DimPath("b4"), "The tab's chamfers, at 15° from b3 down to b4, would run back further than the tab stands out (L3).");
             return null;
         }
 
