@@ -65,10 +65,70 @@ public static class Names
         {
             ["mfr"] = Manufacturer(definition.Part.Manufacturer, naming),
             ["name"] = package.Name,
-            ["code"] = package.Code,
+            ["code"] = Code(package, naming),
             ["partNumber"] = definition.Part.PartNumber,
             ["pinout"] = pinout,
         });
+    }
+
+    /// <summary>
+    /// The package code as names write it: in its short form when the profile shortens codes and the
+    /// definition doesn't keep it verbatim (request 20261211-0515). Null without a code.
+    /// </summary>
+    public static string? Code(PackageDefinition package, NamingStyle naming)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        ArgumentNullException.ThrowIfNull(naming);
+        if (string.IsNullOrWhiteSpace(package.Code))
+        {
+            return null;
+        }
+
+        string code = package.Code.Trim();
+        return naming.ShortenCodes && package.CodeVerbatim != true ? ShortCode(code) : code;
+    }
+
+    /// <summary>The fewest digits a number in a drawing code has for its leading zeros to be dropped.</summary>
+    public const int MinShortenedDigits = 4;
+
+    /// <summary>
+    /// A drawing code's short form: each number of four or more digits that follows a separator
+    /// (-, _, . or a space) and runs to the next separator or the end loses its leading zeros,
+    /// keeping one 0 for an all-zero number: POD-00000098 is POD-98, PO-00009 is PO-9. The code's first part and numbers inside
+    /// letters keep their zeros (STM 0015988, TI DRC0010K), as they may be part of the code itself,
+    /// and so do shorter numbers: JEDEC outlines are always written with three digits (MS-001, MO-220).
+    /// </summary>
+    public static string ShortCode(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        static bool Separator(char c) => c is '-' or '_' or '.' or ' ';
+        var sb = new StringBuilder(code.Length);
+        int i = 0;
+        while (i < code.Length)
+        {
+            int end = i;
+            while (end < code.Length && !Separator(code[end]))
+            {
+                end++;
+            }
+
+            string part = code[i..end];
+            if (i > 0 && part.Length >= MinShortenedDigits && part.All(char.IsAsciiDigit))
+            {
+                part = part.TrimStart('0');
+                part = part.Length == 0 ? "0" : part;
+            }
+
+            sb.Append(part);
+            if (end < code.Length)
+            {
+                sb.Append(code[end]);
+            }
+
+            i = end + 1;
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>
@@ -116,7 +176,7 @@ public static class Names
             ["mfr"] = Manufacturer(definition.Part.Manufacturer, naming),
             ["partNumber"] = definition.Part.PartNumber,
             ["name"] = definition.Package?.Name,
-            ["code"] = definition.Package?.Code,
+            ["code"] = definition.Package is { } p ? Code(p, naming) : null,
         });
         return name.Length == 0 ? null : name;
     }

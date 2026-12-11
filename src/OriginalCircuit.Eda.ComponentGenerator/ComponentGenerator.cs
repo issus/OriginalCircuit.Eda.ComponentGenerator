@@ -366,6 +366,14 @@ public sealed class ComponentGenerator
             return null;
         }
 
+        // Names write the drawing code short (POD-00000098 as POD-98; request 20261211-0515): the
+        // description and the report keep it whole, so the drawing can still be found.
+        string? fullCode = package.Code?.Trim() is { Length: > 0 } asGiven && Names.Code(package, _profile.Naming) != asGiven ? asGiven : null;
+        if (fullCode is not null)
+        {
+            report.Add($"name: drawing code {fullCode} written {Names.Code(package, _profile.Naming)} in names (package.codeVerbatim keeps it as given)");
+        }
+
         // The 3D body is the same whatever the pads are called, so its name leaves the pinout out.
         string modelName = Names.FootprintBase(definition, family, _profile.Naming, withPinout: false) ?? baseName;
 
@@ -438,7 +446,7 @@ public sealed class ComponentGenerator
         string size = string.Create(CultureInfo.InvariantCulture, $"{geometry.BodyLength.Nominal:0.##} x {geometry.BodyWidth.Nominal:0.##} x {geometry.Height:0.##} mm");
         var footprints = results.Select(r => r.Footprint with
         {
-            Description = $"{family.Title}, {size}, {(r.HouseRule ? "house through-hole rule from the lead size" : VariantText(r.Footprint.Variant))}",
+            Description = $"{family.Title}, {size}, {(r.HouseRule ? "house through-hole rule from the lead size" : VariantText(r.Footprint.Variant))}{(fullCode is null ? "" : $", drawing {fullCode}")}",
         }).ToList();
         foreach (FootprintResult r in results)
         {

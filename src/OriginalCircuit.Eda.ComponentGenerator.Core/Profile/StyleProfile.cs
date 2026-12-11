@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "10";
+    public string Version { get; set; } = "11";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -295,6 +295,13 @@ public sealed class NamingStyle
 
     /// <summary>The symbol name template: {mfr}, {partNumber}, {name}, {code}.</summary>
     public string SymbolTemplate { get; set; } = "{mfr} {partNumber} {name}";
+
+    /// <summary>
+    /// Whether names write a package code in its short form: leading zeros dropped from each
+    /// number of four or more digits after a separator (POD-00000098 is POD-98), so the name fits the 31 characters Altium
+    /// keeps. A definition keeps its code as given with package.codeVerbatim.
+    /// </summary>
+    public bool ShortenCodes { get; set; } = true;
 
     /// <summary>
     /// The suffix appended to the footprint base name for each variant: the IPC-7351 naming

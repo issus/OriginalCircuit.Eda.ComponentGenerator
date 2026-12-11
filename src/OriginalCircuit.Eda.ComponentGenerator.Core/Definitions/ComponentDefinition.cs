@@ -110,6 +110,10 @@ public sealed class PackageDefinition
     [Description("The manufacturer's package code (\"DBV0006A\", \"SOT108-1\").")]
     public string? Code { get; set; }
 
+    /// <summary>Whether names write the code exactly as given, rather than in its short form (the profile's naming.shortenCodes).</summary>
+    [Description("Whether names write the code exactly as given (true), rather than in its short form: by default leading zeros are dropped from a number of four or more digits after a separator, so POD-00000098 is written POD-98 (JEDEC MS-001 keeps its zeros). The full code stays in the description, report and manifest. Give true for a code whose zeros matter.")]
+    public bool? CodeVerbatim { get; set; }
+
     /// <summary>An explicit footprint base name, overriding the profile's naming template.</summary>
     [Description("An explicit footprint base name, overriding the profile's naming template.")]
     public string? FootprintName { get; set; }

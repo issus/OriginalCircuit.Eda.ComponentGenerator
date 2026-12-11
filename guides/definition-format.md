@@ -273,6 +273,14 @@ gives `TI SOT-23-5 DBV0005A`. The three IPC density levels add the IPC-7351 dens
 `TI SOT-23-5 DBV0005A-L`, `-N` and `-M` (least, nominal, most). The manufacturer pattern has no
 suffix. `footprintName` overrides the template.
 
+Names write the code in its short form: a number of four or more digits after a separator (`-`,
+`_`, `.` or a space) drops its leading zeros, so MaxLinear's `POD-00000098` is written `POD-98`
+and AOS's `PO-00009` `PO-9`. An all-zero number keeps one `0`. Shorter numbers, the code's first
+part and digits inside letters keep their zeros (JEDEC `MS-001`, TI `DRC0010K`). The footprint
+description ends with the full code (`, drawing POD-00000098`) and the report says how it was
+written. Give `"codeVerbatim": true` to keep a code whose zeros matter exactly as given; a
+profile turns shortening off with `naming.shortenCodes: false`.
+
 Altium keeps at most 31 characters of a footprint name, so every name must fit: the base name may
 be at most 29 characters, or 31 if only the manufacturer pattern is generated. A longer name is
 refused at `package.name` (or `package.footprintName`), with the room the base name has.
