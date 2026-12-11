@@ -363,6 +363,7 @@ public sealed class NamingStyle
         ["KOA Speer Electronics"] = "KOA",
         ["KOA"] = "KOA",
         ["KYOCERA AVX"] = "KYOCERA AVX",
+        ["Bourns"] = "BOURNS",
     };
 }
 
