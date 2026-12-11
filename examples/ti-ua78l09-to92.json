@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["schlib", "pcblib", "step"],
+  "part": {
+    "manufacturer": "Texas Instruments",
+    "partNumber": "UA78L09ACLPR",
+    "description": "Positive-voltage linear regulator, 9 V fixed, 100 mA, TO-92 (LP, formed leads)",
+    "category": "Power - LDO"
+  },
+  "pins": [
+    { "number": "1", "name": "OUTPUT", "role": "power.out" },
+    { "number": "2", "name": "COMMON", "role": "ground" },
+    { "number": "3", "name": "INPUT", "role": "power.in" }
+  ],
+  "package": {
+    "family": "to-92",
+    "name": "TO-92-3",
+    "code": "LP0003A",
+    "dims": {
+      "E": { "min": 4.44, "max": 5.21 },
+      "D": { "min": 3.17, "max": 4.19 },
+      "A": { "min": 4.32, "max": 5.34 },
+      "A1": { "max": 4.0 },
+      "E1": { "min": 3.43, "max": 4.83 },
+      "D1": { "min": 2.03, "max": 2.67 },
+      "e": { "min": 1.14, "nom": 1.27, "max": 1.40 },
+      "e1": { "min": 2.4, "nom": 2.6, "max": 2.9 },
+      "b": { "min": 0.38, "max": 0.55 },
+      "c": { "min": 0.35, "max": 0.43 },
+      "L": { "min": 12.7 }
+    },
+    "params": { "leads": 3, "form": "formed" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "TI LP0003A 4215214/C 04/2025, example board layout, formed lead option: 0.9 mm holes, 1.4 mm pads at 2.6 mm pitch, pin 1 square",
+      "padWidth": 1.4,
+      "padLength": 1.4,
+      "drill": 0.9,
+      "shape": "circle",
+      "pin1Shape": "rect"
+    }
+  },
+  "orientation": { "rotation": 0 }
+}

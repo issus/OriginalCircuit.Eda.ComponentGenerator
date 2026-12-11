@@ -3295,7 +3295,7 @@
                   },
                   "A1": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Height of the body's underside above the board: where formed leads seat it (TI LP0003A: 4 max; default 0)"
+                    "description": "Height of the body's underside above the board: where formed leads seat it (TI LP0003A: 4 max; default 0 for straight leads, 3 for formed ones)"
                   },
                   "E1": {
                     "$ref": "#/$defs/dimension",

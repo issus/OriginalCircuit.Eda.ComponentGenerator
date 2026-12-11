@@ -109,4 +109,27 @@ public class To92Tests
         p.Dims[name] = value;
         Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == $"package.dims.{name}");
     }
+
+    [Fact]
+    public void The_body_stands_on_formed_leads_at_the_pads()
+    {
+        var issues = new IssueList();
+        Bodies.BodyResult body = Assert.IsType<Bodies.BodyResult>(Bodies.BodyGenerator.Generate(Lp0003a(), "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(["1", "2", "3"], body.Terminals.Select(t => t.Name).Distinct().Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Formed_leads_without_A1_seat_the_body_3_mm_up_as_the_model_does()
+    {
+        PackageDefinition p = Lp0003a();
+        p.Dims.Remove("A1");
+        (PackageGeometry? g, IssueList issues) = Describe(p);
+        Assert.Equal(3.0, g!.Standoff, 6);
+        Assert.Contains(issues.All, i => i.Path == "package.dims.A1" && i.Severity == IssueSeverity.Info);
+
+        PackageDefinition straight = Lp0003a("""{ }""", formed: false);
+        straight.Dims.Remove("A1");
+        Assert.Equal(0, Describe(straight).Geometry!.Standoff, 6);
+    }
 }

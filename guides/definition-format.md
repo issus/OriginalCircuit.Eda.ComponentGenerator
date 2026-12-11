@@ -855,7 +855,7 @@ when the rule was used.
   - Seen from above, the leads run along X with pin 1 on the left and the flat face toward −Y.
     The origin is the body's plan centre.
   - `E` is the width across the flat face, `D` the depth from the flat face to the round back,
-    and `A` the body's height. `A1` is how high formed leads seat the body (default 0).
+    and `A` the body's height. `A1` is how high formed leads seat the body (default 0 for straight leads, 3 for formed ones).
   - `E1` is the flat face's width where it is narrower than `E`. `D1` places the lead row in from
     the round back (default `E`/2).
   - `e` is the pitch where the leads leave the body. With `"form": "formed"`, the outer leads
@@ -865,7 +865,8 @@ when the rule was used.
   - Without `landPatterns.manufacturer`, the through-hole rule sizes the holes from `b` × `c`.
     Straight leads at 1.27 mm are too close for the rule's pads, so give the manufacturer's
     pattern for them.
-  - The 3D body is not drawn yet: there is no TO-92 template.
+  - [`examples/ti-ua78l09-to92.json`](../examples/ti-ua78l09-to92.json) shows a complete TO-92
+    part with formed leads.
 - **`dip`.** Dual in-line packages (PDIP, JEDEC MS-001 and MS-011), with the letters of the
   JEDEC drawings: `D` and `E1` the body, `A2` its thickness on the standoff `A1`, `e` the pitch,
   `eA` the row spacing (7.62 or 15.24), `b` the lead below the shoulder, `b1` the shoulder (`b2`

@@ -261,6 +261,16 @@ internal static class LeadedBodies
         TabPin = Str(p, "tabPin"),
     };
 
+    /// <summary>A TO-92 (to-92): e1 is the formed leads' pitch between neighbours, as the template reads it.</summary>
+    public static PackageTemplate To92(PackageDefinition p, string name, Palette palette) => new To92
+    {
+        Name = name,
+        E = D(p, "E"), D = D(p, "D"), A = D(p, "A"), A1 = Opt(p, "A1"), E1 = Opt(p, "E1"), D1 = Opt(p, "D1"),
+        Pitch = D(p, "e"), FormedPitch = Str(p, "form") == "formed" ? Opt(p, "e1") : null,
+        LeadWidth = D(p, "b"), LeadThickness = D(p, "c"), L = D(p, "L"),
+        Leads = Int(p, "leads") is > 0 and var leads ? leads : 3,
+    };
+
     public static PackageTemplate ChipArray(PackageDefinition p, string name, Palette palette) => new ChipArray
     {
         Name = name,

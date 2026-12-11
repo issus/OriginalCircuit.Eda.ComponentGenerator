@@ -1,0 +1,10 @@
+SchLib components=1
+
+component AllPinCount=3 AreaColor=11599871 Color=128 Comment="=Part Number" ComponentType=Standard CurrentPartId=1 Description="Positive-voltage linear regulator, 9 V fixed, 100 mA, TO-92 (LP, formed leads)" Designator=IC? DesignatorPrefix=IC? DisplayModeCount=1 LibReference="TI UA78L09ACLPR TO-92-3" LibraryPath=* Name="TI UA78L09ACLPR TO-92-3" OwnerPartId=-1 PartCount=1 PartIdLocked=True SheetPartFileName=* SourceLibraryName=* TargetFileName=*
+  pin Designator=3 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(-15.24,0) Name=INPUT Orientation=Left OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=2 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(-15.24,-5.08) Name=COMMON Orientation=Left OwnerPartId=1 ShowDesignator=True ShowName=True
+  pin Designator=1 ElectricalType=Passive FormalType=1 IsNotAccessible=True Length=7.62 Location=(15.24,0) Name=OUTPUT Orientation=Right OwnerPartId=1 ShowDesignator=True ShowName=True
+  rectangle Color=128 Corner1=(-15.24,-7.62) Corner2=(15.24,2.54) FillColor=11599871 IsFilled=True IsNotAccessible=True LineWidth=Smallest OwnerPartId=1
+  parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 IsReadOnly=True IsVisible=True Justification=BottomLeft Location=(-15.24,3.81) Name=Designator NameIsReadOnly=True OwnerPartId=-1 ReadOnlyState=Name Value=IC?
+  parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 Justification=BottomLeft Location=(-15.24,-11.43) Name=Comment OwnerPartId=-1 ReadOnlyState=None Value="=Part Number"
+  implementation IndexInSheet=-1 IsCurrent=True ModelName="TI TO-92-3 LP0003A" ModelType=PCBLIB OwnerIndex=7

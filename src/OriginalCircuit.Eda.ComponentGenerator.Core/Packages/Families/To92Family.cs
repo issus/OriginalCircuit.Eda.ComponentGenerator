@@ -16,6 +16,9 @@ public sealed class To92Family : PackageFamily
     /// <summary>The segments the round back is drawn with.</summary>
     private const int BackSegments = 16;
 
+    /// <summary>How high formed leads seat the body when the drawing doesn't say (the STEP template's default).</summary>
+    private const double FormedSeat = 3.0;
+
     private static readonly string[] s_forms = ["straight", "formed"];
 
     /// <inheritdoc/>
@@ -45,7 +48,7 @@ public sealed class To92Family : PackageFamily
         new("E", "Body width, across the flat face and along the row of leads (X)"),
         new("D", "Body depth, from the flat face to the round back (Y)"),
         new("A", "Body height, from its underside to its top"),
-        new("A1", "Height of the body's underside above the board: where formed leads seat it (TI LP0003A: 4 max; default 0)", Required: false),
+        new("A1", "Height of the body's underside above the board: where formed leads seat it (TI LP0003A: 4 max; default 0 for straight leads, 3 for formed ones)", Required: false),
         new("E1", "Width of the flat face, where it is narrower than E (TI LP0003A: 3.43 min; default E)", Required: false),
         new("D1", "From the round back to the row of leads (TI LP0003A: 2.03-2.67; default E/2, the leads under the round back's centre)", Required: false),
         new("e", "Lead pitch where the leads leave the body"),
@@ -123,10 +126,17 @@ public sealed class To92Family : PackageFamily
             .Select(i => new PointTerminal((i + 1).ToString(CultureInfo.InvariantCulture), new Vec2(Math.Round((i - ((leads - 1) / 2.0)) * step, 6), y)))
             .ToList();
 
-        return new PackageGeometry(Id, e, d, (a1?.Nominal ?? 0) + a.Max, [])
+        // Formed leads seat the body: 3 mm unless given, as the 3D template assumes.
+        double seat = a1?.Nominal ?? (form == "formed" ? FormedSeat : 0);
+        if (a1 is null && form == "formed")
+        {
+            reader.Issues.Info(reader.DimPath("A1"), $"No A1: formed leads are taken to seat the body {PackageReader.F(FormedSeat)} mm above the board.");
+        }
+
+        return new PackageGeometry(Id, e, d, seat + a.Max, [])
         {
             Points = points,
-            Standoff = a1?.Nominal ?? 0,
+            Standoff = seat,
             HoleLead = new LeadSection(b, c),
             Outline = Outline(e.Nominal, d.Nominal, flat),
         };
