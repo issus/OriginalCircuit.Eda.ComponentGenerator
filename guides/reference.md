@@ -553,6 +553,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `style` | string | no | shielded (default) or unshielded One of: `shielded`, `unshielded`. |
+| `terminations` | string | no | How the terminals sit, for the IPC fillets: wraparound (up the end faces, toe fillets as a chip's; the shielded default) or bottom-only (under the body only, IPC-7351 Table 3-8; the unshielded default). Bourns SRN's semi-shielded drum has bottom-only terminals One of: `wraparound`, `bottom-only`. |
 
 ### lga
 

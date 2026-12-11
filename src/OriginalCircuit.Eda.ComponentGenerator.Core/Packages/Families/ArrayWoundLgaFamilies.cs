@@ -274,6 +274,7 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
 public sealed class WoundInductorFamily : PackageFamily
 {
     private static readonly string[] s_styles = ["shielded", "unshielded"];
+    private static readonly string[] s_terminations = ["wraparound", "bottom-only"];
 
     /// <inheritdoc/>
     public override string Id => "wound-inductor";
@@ -300,6 +301,7 @@ public sealed class WoundInductorFamily : PackageFamily
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("style", ParameterType.String, "shielded (default) or unshielded", Allowed: s_styles),
+        new("terminations", ParameterType.String, "How the terminals sit, for the IPC fillets: wraparound (up the end faces, toe fillets as a chip's; the shielded default) or bottom-only (under the body only, IPC-7351 Table 3-8; the unshielded default). Bourns SRN's semi-shielded drum has bottom-only terminals", Allowed: s_terminations),
     ];
 
     /// <inheritdoc/>
@@ -330,7 +332,9 @@ public sealed class WoundInductorFamily : PackageFamily
 
         // A shielded part's terminals run up its end faces and take a toe fillet like a chip's
         // (IPC-7351 (2005) Table 3-5); a drum core's lie under its base plate (Table 3-8, bottom only).
-        LeadType type = reader.String("style", "shielded") == "unshielded" ? LeadType.BottomOnly : LeadType.Chip;
+        // terminations sets it apart from the style (Bourns SRN; request 20261212-0030).
+        string terminations = reader.String("terminations") ?? (reader.String("style", "shielded") == "unshielded" ? "bottom-only" : "wraparound");
+        LeadType type = terminations == "bottom-only" ? LeadType.BottomOnly : LeadType.Chip;
         return new PackageGeometry(Id, l, w, h.Max, TwoTerminal.Rows(type, l.Scale(0.5), t, b)) { Polarised = false, Standoff = 0 };
     }
 }
