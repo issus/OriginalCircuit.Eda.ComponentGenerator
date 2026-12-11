@@ -2965,6 +2965,10 @@
                     "type": "integer",
                     "description": "Columns of balls in the full matrix (1, 2, 3, …)"
                   },
+                  "staggered": {
+                    "type": "boolean",
+                    "description": "A staggered (hexagonal) array: give the grid at the stagger's half pitch, and only alternate places hold balls, chequerboard fashion, A1 included (ST WLCSP68 B0JP: 15 rows A-R by 9 columns)"
+                  },
                   "omit": {
                     "type": "array",
                     "items": {

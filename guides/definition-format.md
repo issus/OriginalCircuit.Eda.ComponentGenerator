@@ -680,6 +680,9 @@ with ball A1 at the top left:
   drawing may letter them the other way round, so check it against the top view.
 - `params.rows` and `params.columns` give the full matrix. `omit` lists the empty places, as
   names (`"E5"`) or rectangles (`"D4:K11"`).
+- `staggered: true` describes a staggered (hexagonal) array: give the grid at the stagger's half
+  pitch (`e` across the columns, `eD` down the rows), and balls sit only at alternate places,
+  chequerboard fashion from A1 (A1, A3, …, B2, B4, …). `b` is checked against the nearest ball.
 - The grid is centred on the body. Where the drawing places it off centre, `F` gives column 1's
   centre from the body's left edge and `G` row A's centre from its top edge (ST's F and G); the
   footprint's origin stays at the body centre, so the pads move with the balls.

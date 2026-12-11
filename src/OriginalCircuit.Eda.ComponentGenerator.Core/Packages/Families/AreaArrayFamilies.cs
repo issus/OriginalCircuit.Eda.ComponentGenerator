@@ -51,6 +51,7 @@ public sealed class BgaFamily : PackageFamily
     [
         new("rows", ParameterType.Integer, "Rows of balls in the full matrix (A, B, C, …)", Required: true),
         new("columns", ParameterType.Integer, "Columns of balls in the full matrix (1, 2, 3, …)", Required: true),
+        new("staggered", ParameterType.Boolean, "A staggered (hexagonal) array: give the grid at the stagger's half pitch, and only alternate places hold balls, chequerboard fashion, A1 included (ST WLCSP68 B0JP: 15 rows A-R by 9 columns)"),
         new("omit", ParameterType.StringList, "Empty ball places: names (\"E5\") or rectangles of places from one corner to the other (\"D4:K11\")"),
         new("kind", ParameterType.String, "The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level)", Allowed: ["moulded", "wafer-level"]),
         new("terminals", ParameterType.String, "The terminals: solder balls (ball, the default) or copper pillars (pillar: rounded-square posts, as TI's PowerWCSP); a pillar part takes the manufacturer's land pattern", Allowed: ["ball", "pillar"]),
@@ -151,9 +152,13 @@ public sealed class BgaFamily : PackageFamily
             return null;
         }
 
-        if (b.Nominal >= Math.Min(ex, ey))
+        // A staggered array's nearest balls are a row and a column apart, diagonally, or two rows or
+        // two columns apart (request 20261211-2215: ST B0JP's 0.175 rows hold balls 0.35 apart).
+        bool staggered = reader.Bool("staggered");
+        double nearest = staggered ? Math.Min(Math.Min(2 * ex, 2 * ey), Math.Sqrt((ex * ex) + (ey * ey))) : Math.Min(ex, ey);
+        if (b.Nominal >= nearest)
         {
-            reader.Issues.Error(reader.DimPath("b"), "The balls are as wide as the pitch: check b and e.");
+            reader.Issues.Error(reader.DimPath("b"), staggered ? "The balls are as wide as the distance to their nearest neighbours: check b, e and eD." : "The balls are as wide as the pitch: check b and e.");
             return null;
         }
 
@@ -185,7 +190,7 @@ public sealed class BgaFamily : PackageFamily
         {
             for (int c = 0; c < columns; c++)
             {
-                if (omitted.Contains((r, c)))
+                if (omitted.Contains((r, c)) || (staggered && (r + c) % 2 != 0))
                 {
                     continue;
                 }

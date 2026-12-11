@@ -42,6 +42,7 @@ internal static class AreaArrayBodies
             Rows = Int(p, "rows"),
             Columns = Int(p, "columns"),
             Omit = Strings(p, "omit") is { Count: > 0 } omit ? omit : null,
+            Staggered = p.Params is not null && p.Params.TryGetValue("staggered", out JsonElement staggered) && staggered.ValueKind == JsonValueKind.True,
             TerminalShape = Str(p, "terminals") == "pillar" ? BgaTerminalShape.Pillar : BgaTerminalShape.Ball,
             PillarCornerRadius = p.Dims.TryGetValue("R", out Dimension radius) ? BodyGenerator.ToDim(radius) : null,
             FirstColumnOffset = p.Dims.TryGetValue("F", out Dimension f) ? BodyGenerator.ToDim(f) : null,

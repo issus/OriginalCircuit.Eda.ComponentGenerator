@@ -231,4 +231,50 @@ public class BgaFamilyTests
         p.Dims["A2"] = 0.9;
         Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.A2");
     }
+
+    /// <summary>
+    /// ST WLCSP68 B0JP (DS14861 Table 137; request 20261211-2215): 68 balls staggered on a 15-row
+    /// by 9-column half-pitch grid, rows 0.175 and columns 0.30375 apart, nearest balls 0.35 apart.
+    /// </summary>
+    private static PackageDefinition B0jp() => PackageFamilyTests.Package("bga", new()
+    {
+        ["D"] = 3.11, ["E"] = 3.17, ["A"] = new Dimension(null, null, 0.58), ["A1"] = 0.175,
+        ["b"] = Dimension.Tolerance(0.23, 0.03), ["e"] = 0.30375, ["eD"] = 0.175,
+    }, """{ "rows": 15, "columns": 9, "staggered": true, "kind": "wafer-level" }""");
+
+    [Fact]
+    public void A_staggered_array_holds_balls_at_alternate_places_from_A1()
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(B0jp());
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(68, g!.Points.Count);
+        Assert.Contains(g.Points, x => x.Designator == "A1");
+        Assert.Contains(g.Points, x => x.Designator == "B2");
+        Assert.DoesNotContain(g.Points, x => x.Designator is "A2" or "B1");
+        Assert.Contains(g.Points, x => x.Designator == "R9");
+    }
+
+    [Fact]
+    public void A_staggered_array_gets_ipc_lands_and_a_body()
+    {
+        (PackageGeometry? g, _) = Describe(B0jp());
+        var issues = new IssueList();
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(g!, "X", null, Rotation.None, new StyleProfile(), issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(3, results.Count);
+        Assert.All(results, r => Assert.Equal(68, r.Footprint.Pads.Count));
+
+        var bodyIssues = new IssueList();
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(B0jp(), "X", bodyIssues));
+        Assert.False(bodyIssues.HasErrors, string.Join("; ", bodyIssues.All));
+        Assert.Equal(68, body.Terminals.Select(t => t.Name).Distinct().Count());
+    }
+
+    [Fact]
+    public void A_staggered_array_still_refuses_balls_wider_than_their_neighbours_distance()
+    {
+        PackageDefinition p = B0jp();
+        p.Dims["b"] = 0.36;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.b");
+    }
 }
