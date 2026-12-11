@@ -272,7 +272,8 @@ remaining leads are numbered in sequence, skipping the empty places.
 `name` and `code` make the footprint name: `{manufacturer} {name} {code}`, so the example above
 gives `TI SOT-23-5 DBV0005A`. The three IPC density levels add the IPC-7351 density letter:
 `TI SOT-23-5 DBV0005A-L`, `-N` and `-M` (least, nominal, most). The manufacturer pattern has no
-suffix. `footprintName` overrides the template.
+suffix. A code the name already says, as the whole name or its last part (Toshiba `WCSP4F` coded
+`WCSP4F`), is left out rather than repeated. `footprintName` overrides the template.
 
 Names write the code in its short form: a number of four or more digits after a separator (`-`,
 `_`, `.` or a space) drops its leading zeros, so MaxLinear's `POD-00000098` is written `POD-98`

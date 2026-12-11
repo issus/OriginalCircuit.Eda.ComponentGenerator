@@ -86,7 +86,7 @@ public static class Names
         {
             ["mfr"] = Manufacturer(definition.Part.Manufacturer, naming),
             ["name"] = package.Name,
-            ["code"] = Code(package, naming),
+            ["code"] = NameCode(package, naming),
             ["partNumber"] = definition.Part.PartNumber,
             ["pinout"] = pinout,
         });
@@ -107,6 +107,33 @@ public static class Names
 
         string code = package.Code.Trim();
         return naming.ShortenCodes && package.CodeVerbatim != true ? ShortCode(code) : code;
+    }
+
+    /// <summary>
+    /// The code as a name joins it to the package name: left out when the name already says it, as
+    /// the same text or at its end after a separator (Toshiba "WCSP4F" coded WCSP4F; request
+    /// 20261211-0640), so the name doesn't read "TOSHIBA WCSP4F WCSP4F".
+    /// </summary>
+    private static string? NameCode(PackageDefinition package, NamingStyle naming)
+    {
+        string? code = Code(package, naming);
+        string? name = package.Name?.Trim();
+        if (code is null || string.IsNullOrEmpty(name))
+        {
+            return code;
+        }
+
+        foreach (string written in new[] { code, package.Code!.Trim() })
+        {
+            if (name.Equals(written, StringComparison.OrdinalIgnoreCase)
+                || (name.Length > written.Length && name.EndsWith(written, StringComparison.OrdinalIgnoreCase)
+                    && name[name.Length - written.Length - 1] is ' ' or '-' or '_' or '.'))
+            {
+                return null;
+            }
+        }
+
+        return code;
     }
 
     /// <summary>The fewest digits a number in a drawing code has for its leading zeros to be dropped.</summary>
@@ -197,7 +224,7 @@ public static class Names
             ["mfr"] = Manufacturer(definition.Part.Manufacturer, naming),
             ["partNumber"] = definition.Part.PartNumber,
             ["name"] = definition.Package?.Name,
-            ["code"] = definition.Package is { } p ? Code(p, naming) : null,
+            ["code"] = definition.Package is { } p ? NameCode(p, naming) : null,
         });
         return name.Length == 0 ? null : name;
     }

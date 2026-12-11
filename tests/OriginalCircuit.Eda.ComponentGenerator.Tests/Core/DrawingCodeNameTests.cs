@@ -79,4 +79,29 @@ public class DrawingCodeNameTests
         Assert.True(result.Success, string.Join("\n", result.Issues));
         Assert.Contains("SOT-223-3 PO-00009", result.File(GeneratedFileKind.PcbLib)!.Name, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// A code the package name already says is left out (request 20261211-0640: Toshiba's WCSP4F
+    /// is named and coded "WCSP4F", which made "TOSHIBA WCSP4F WCSP4F").
+    /// </summary>
+    [Theory]
+    [InlineData("WCSP4F", "WCSP4F", "MAXLINEAR WCSP4F-N")]
+    [InlineData("wcsp4f", "WCSP4F", "MAXLINEAR wcsp4f-N")]
+    [InlineData("SOT-89-5", "SOT-89-5", "MAXLINEAR SOT-89-5-N")]
+    [InlineData("TO-252 PO-00009", "PO-00009", "MAXLINEAR TO-252 PO-00009-N")]
+    [InlineData("TO-252 PO-9", "PO-00009", "MAXLINEAR TO-252 PO-9-N")]
+    [InlineData("SOT-223-3", "POD-00000098", "MAXLINEAR SOT-223-3 POD-98-N")]
+    [InlineData("XWCSP4F", "WCSP4F", "MAXLINEAR XWCSP4F WCSP4F-N")]
+    public async Task A_code_the_package_name_already_says_is_not_repeated(string name, string code, string expected)
+    {
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(Sot223(p =>
+        {
+            p["name"] = name;
+            p["code"] = code;
+        }).ToJsonString());
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
+        var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
+        Assert.Contains(library.Components.Cast<PcbComponent>(), c => c.Name == expected);
+    }
 }
