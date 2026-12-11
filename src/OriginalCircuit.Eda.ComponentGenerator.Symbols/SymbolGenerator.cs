@@ -129,7 +129,9 @@ public static class SymbolGenerator
 
         // Channels on their own rows, each input level with its output: the logic layout, and a line
         // transceiver's automatic one (T1IN level with T1OUT, R1OUT with R1IN; request 20261211-0220).
-        bool channelRows = layout == "logic" || (layout == "auto" && placed.Any(Transceiver));
+        // Only where the bus pins are a good share of the signals: a microcontroller's MIPI DSI lanes
+        // (bus.lvds) or CAN controller pins don't make it a transceiver (request 20261211-0710).
+        bool channelRows = layout == "logic" || (layout == "auto" && placed.Any(Transceiver) && TransceiverShare(placed) >= MinTransceiverShare);
         if (channelRows && layout == "auto")
         {
             notes.Add("symbol: a line transceiver: each channel's logic pins level with its line pins");
@@ -755,6 +757,19 @@ public static class SymbolGenerator
     /// <summary>Whether the pin is a line transceiver's (RS-485, LVDS, RS-232, or CAN's CANH and CANL), which draws the part in channel rows.</summary>
     private static bool Transceiver(PlacedPin p) =>
         p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.lvds", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.rs232", StringComparison.Ordinal) || p.RoleId is "bus.can.h" or "bus.can.l";
+
+    /// <summary>The share of a part's signal pins that must be line-bus pins for it to be drawn as a line transceiver.</summary>
+    internal const double MinTransceiverShare = 1.0 / 3;
+
+    /// <summary>
+    /// The share of the signal pins (not supplies or grounds) that are line-bus pins: about half or
+    /// more on a transceiver (CAN: TXD, RXD, CANH, CANL of six), a few percent on a microcontroller.
+    /// </summary>
+    private static double TransceiverShare(IReadOnlyList<PlacedPin> placed)
+    {
+        int signals = placed.Count(p => !Supply(p));
+        return signals == 0 ? 0 : (double)placed.Count(p => !Supply(p) && (Transceiver(p) || TransceiverPin(p))) / signals;
+    }
 
     /// <summary>Whether the pin is a line transceiver's logic or line pin, placed by its signal.</summary>
     private static bool TransceiverPin(PlacedPin p) => p.SideFixed

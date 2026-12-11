@@ -159,4 +159,33 @@ public class TransceiverTests
 
         Assert.True(Y("1B") > Y("2D"));
     }
+
+    [Fact]
+    public void A_microcontroller_s_lvds_lanes_do_not_make_it_a_transceiver()
+    {
+        // STM32F779 (request 20261211-0710): six MIPI DSI lanes as bus.lvds among two 16-pin ports
+        // had stacked the ports in channel rows, one above the other.
+        var pins = new List<object>();
+        int n = 0;
+        foreach (string port in new[] { "PA", "PB" })
+        {
+            for (int i = 0; i < 16; i++)
+            {
+                pins.Add(new { number = (++n).ToString(System.Globalization.CultureInfo.InvariantCulture), name = $"{port}{i}", role = "io.port", group = port, index = i });
+            }
+        }
+
+        foreach (string lane in new[] { "DSI_D0P", "DSI_D0N", "DSI_D1P", "DSI_D1N", "DSI_CKP", "DSI_CKN" })
+        {
+            pins.Add(new { number = (++n).ToString(System.Globalization.CultureInfo.InvariantCulture), name = lane, role = "bus.lvds" });
+        }
+
+        pins.Add(new { number = (++n).ToString(System.Globalization.CultureInfo.InvariantCulture), name = "VDD", role = "power.in" });
+        pins.Add(new { number = (++n).ToString(System.Globalization.CultureInfo.InvariantCulture), name = "VSS", role = "ground" });
+
+        var issues = new IssueList();
+        SymbolResult? r = SymbolGenerator.Generate(SymbolGeneratorTests.Definition(pins, null), new StyleProfile(), issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(r!.Notes, x => x.Contains("line transceiver", StringComparison.Ordinal));
+    }
 }
