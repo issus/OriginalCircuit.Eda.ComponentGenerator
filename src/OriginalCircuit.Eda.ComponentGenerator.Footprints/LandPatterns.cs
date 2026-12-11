@@ -904,6 +904,7 @@ public static class LandPatterns
         {
             Drill = mfr.Drill is double d && d > 0 ? new PadDrill(d) : null,
             SolderMaskExpansion = mfr.MaskExpansion ?? styled.SolderMaskExpansion,
+            PasteExpansion = mfr.PasteExpansion ?? styled.PasteExpansion,
         };
         return name == PadShapeName.DShaped ? DShaped(pad) : pad;
     }

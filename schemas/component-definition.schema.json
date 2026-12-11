@@ -4042,6 +4042,13 @@
                 "null"
               ]
             },
+            "pasteExpansion": {
+              "description": "The uniform pads' paste (stencil) expansion, where the drawing gives a stencil opening apart from the pad, negative for a reduced opening (ST WLCSP-68 B0JP: a 0.275 opening over Dpad 0.200 is 0.0375; default the profile's). An explicit pad's own pasteExpansion wins.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
             "offsetX": {
               "description": "Added to every explicit pad's and paste aperture's X: moves the drawing's origin (often pin 1 or a datum) to the body centre. Uniform pads sit at the package's own terminals.",
               "type": [

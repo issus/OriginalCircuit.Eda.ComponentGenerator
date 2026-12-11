@@ -543,6 +543,10 @@ public sealed class ManufacturerLandPattern
     [Description("The uniform pads' solder mask expansion, where the drawing gives one (ST VFBGA178: Dsm 0.470 over Dpad 0.40 is 0.035; default the profile's). An explicit pad's own maskExpansion wins.")]
     public double? MaskExpansion { get; set; }
 
+    /// <summary>The uniform pads' paste (stencil) expansion, where the drawing gives one (default the profile's).</summary>
+    [Description("The uniform pads' paste (stencil) expansion, where the drawing gives a stencil opening apart from the pad, negative for a reduced opening (ST WLCSP-68 B0JP: a 0.275 opening over Dpad 0.200 is 0.0375; default the profile's). An explicit pad's own pasteExpansion wins.")]
+    public double? PasteExpansion { get; set; }
+
     /// <summary>Added to every explicit pad's and paste aperture's X: moves the drawing's origin (often pin 1 or a datum) to the body centre. Uniform pads sit at the package's own terminals.</summary>
     [Description("Added to every explicit pad's and paste aperture's X: moves the drawing's origin (often pin 1 or a datum) to the body centre. Uniform pads sit at the package's own terminals.")]
     public double? OffsetX { get; set; }

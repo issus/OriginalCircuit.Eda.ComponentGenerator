@@ -175,7 +175,7 @@ public static class DefinitionValidator
     {
         const string path = "landPatterns.manufacturer";
         CheckNumbers(issues, path, ("padLength", mfr.PadLength), ("padWidth", mfr.PadWidth), ("rowSpacing", mfr.RowSpacing), ("rowSpacingY", mfr.RowSpacingY),
-            ("cornerRatio", mfr.CornerRatio), ("rotation", mfr.Rotation), ("drill", mfr.Drill), ("offsetX", mfr.OffsetX), ("offsetY", mfr.OffsetY), ("maskExpansion", mfr.MaskExpansion));
+            ("cornerRatio", mfr.CornerRatio), ("rotation", mfr.Rotation), ("drill", mfr.Drill), ("offsetX", mfr.OffsetX), ("offsetY", mfr.OffsetY), ("maskExpansion", mfr.MaskExpansion), ("pasteExpansion", mfr.PasteExpansion));
         if (mfr.Pads is { Count: > MaxPins } || mfr.PasteApertures is { Count: > MaxPins } || mfr.Vias is { Count: > MaxPins })
         {
             issues.Error(path, $"At most {MaxPins} pads, {MaxPins} paste apertures and {MaxPins} vias are supported.");

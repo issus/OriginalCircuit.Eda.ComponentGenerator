@@ -945,6 +945,10 @@ For through-hole parts:
 For a ball grid, `padWidth` alone is the land diameter (Dpad), placed at every ball:
 `{ "padWidth": 0.28 }`. See [`examples/st-ufbga64-a019.json`](../examples/st-ufbga64-a019.json)
 and [`examples/st-wlcsp25.json`](../examples/st-wlcsp25.json).
+Where the drawing gives the mask opening (Dsm) or stencil opening apart from Dpad, `maskExpansion`
+and `pasteExpansion` set them for every uniform pad: ST WLCSP-68 B0JP's Dpad 0.200, Dsm 0.275 and
+0.275 stencil are `{ "padWidth": 0.200, "maskExpansion": 0.0375, "pasteExpansion": 0.0375 }`. An
+explicit pad's own values win. They apply to any uniform pattern, not only a ball grid.
 
 `rowSpacing` is the centre-to-centre distance between the left and right pad rows (C), and
 `rowSpacingY` the distance between the top and bottom rows of a quad package. Explicit `pads`
