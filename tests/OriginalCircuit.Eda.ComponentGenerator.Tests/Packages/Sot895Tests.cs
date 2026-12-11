@@ -126,4 +126,68 @@ public class Sot895Tests
         p.Dims["R"] = radius;
         Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.R");
     }
+
+    /// <summary>
+    /// Nisshinbo SOT-89-5 (PE-SOT-89-5-180326 p.1; request 20261211-0600): leads 1-3 stand out
+    /// 1.0 ± 0.2, leads 4 and 5 on the tab side 0.85, over E = 4.35 ± 0.1.
+    /// </summary>
+    private static PackageDefinition Nisshinbo()
+    {
+        PackageDefinition p = PackageFamilyTests.Package("sot-89", new()
+        {
+            ["D"] = Dimension.Tolerance(4.5, 0.1), ["E1"] = Dimension.Tolerance(2.5, 0.1), ["E"] = Dimension.Tolerance(4.35, 0.1), ["A"] = Dimension.Tolerance(1.5, 0.1),
+            ["e"] = 1.5, ["b"] = Dimension.Tolerance(0.42, 0.1), ["b1"] = Dimension.Tolerance(0.47, 0.1), ["b2"] = Dimension.Tolerance(1.6, 0.2),
+            ["c"] = Dimension.Tolerance(0.4, 0.1), ["L"] = Dimension.Tolerance(1.0, 0.2), ["L3"] = 0.85, ["b3"] = Dimension.Tolerance(0.4, 0.3),
+        }, """{ "tabSideLeads": true }""");
+        return p;
+    }
+
+    [Fact]
+    public void Each_side_stands_out_its_own_length_over_the_span_E()
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(Nisshinbo());
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        LeadRow left = g!.Rows.Single(r => r.Side == PackageSide.Left);
+        LeadRow right = g.Rows.Single(r => r.Side == PackageSide.Right && !r.IsTab);
+        LeadRow tab = g.Rows.Single(r => r.IsTab);
+
+        // Half E, moved 0.075 towards the longer leads: 2.25 and 2.1, each with half E's tolerance,
+        // so each row's span (twice its tip) has E's ± 0.1, not E1 + 2L's 4.0 to 5.0.
+        Assert.Equal(2.25, left.TipDistance.Nominal, 6);
+        Assert.Equal(0.1, left.TipDistance.Max - left.TipDistance.Min, 6);
+        Assert.Equal(2.1, right.TipDistance.Nominal, 6);
+        Assert.Equal(0.1, right.TipDistance.Max - right.TipDistance.Min, 6);
+        Assert.Equal(0.85, right.TerminalLength.Nominal, 6);
+        Assert.Equal(1.0, left.TerminalLength.Nominal, 6);
+
+        // The tab runs out to the tab-side leads' tips (L2 defaults to L3).
+        Assert.Equal(1.25 + 0.85, tab.TipDistance.Nominal, 6);
+    }
+
+    [Fact]
+    public void The_tab_side_lands_are_sized_for_their_shorter_leads()
+    {
+        (Footprint f, IssueList issues) = Footprints(Nisshinbo())[1];
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Pad one = f.Pads.Single(p => p.Designator == "1"), five = f.Pads.Single(p => p.Designator == "5");
+
+        // Each land reaches past its own lead tips, less far under the body than E1 + 2L's
+        // tolerance stack made them (N was 2.5 long, 0.85 under the body).
+        Assert.True(one.Bounds.Min.X < -2.25 && five.Bounds.Max.X > 2.1);
+        Assert.True(one.Bounds.Max.X < -1.25 + 0.85 - 0.1, $"pad 1 reaches {one.Bounds.Max.X} under the body");
+        Assert.True(one.Width < 2.5 - 0.1, $"pad 1 is {one.Width} long");
+        Assert.True(five.Width < one.Width, $"pad 5 is {five.Width} long, pad 1 {one.Width}");
+    }
+
+    [Theory]
+    [InlineData("L3", 0.85, """{ }""")]
+    [InlineData("b3", 2.0, """{ "tabSideLeads": true }""")]
+    [InlineData("b3", 0.0, """{ "tabSideLeads": true }""")]
+    public void A_wrong_tab_side_stand_out_or_stub_width_is_refused(string name, double value, string parameters)
+    {
+        PackageDefinition p = Sot895(parameters, stub: parameters.Contains("tabSide", StringComparison.Ordinal));
+        p.Dims[name] = value;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == $"package.dims.{name}");
+    }
 }

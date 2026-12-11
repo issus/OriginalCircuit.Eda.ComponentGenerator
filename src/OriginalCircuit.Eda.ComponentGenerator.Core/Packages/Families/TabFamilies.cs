@@ -43,15 +43,17 @@ public sealed class Sot89Family : PackageFamily
         new("c", "Lead thickness (for the 3D body)", Required: false),
         new("L", "How far the leads stand out of the body"),
         new("L1", "The tab land's contact length from the tab end inwards, including the paddle under the body (default: the tab protrusion plus three quarters of E1)", Required: false),
-        new("L2", "How far the tab stands out of the body, with leads on the tab side (default L)", Required: false),
+        new("L2", "How far the tab stands out of the body, with leads on the tab side (default L3)", Required: false),
+        new("L3", "How far the tab-side leads stand out of the body, with leads on the tab side (default L; Nisshinbo SOT-89-5: 0.85 against L 1.0)", Required: false),
         new("R", "The radius of the tab's two outer corners in plan, for the 3D body (Diodes SOT89-5: R0.2; default square)", Required: false),
+        new("b3", "The width of the tab beyond the body edge, where it steps down to a stub, for the 3D body (Nisshinbo SOT-89-5: 0.4 against b2 1.6; default b2)", Required: false),
     ];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("leads", ParameterType.Integer, "Number of leads (odd; the centre one carries the tab); default 3"),
-        new("tabSideLeads", ParameterType.Boolean, "Two more leads on the tab side, either side of the tab and opposite the outer leads, numbered on counter-clockwise (SOT-89-5: 4 at the bottom right, 5 at the top right). E is then the overall length over the leads; the tab stands out L2. Three leads only"),
+        new("tabSideLeads", ParameterType.Boolean, "Two more leads on the tab side, either side of the tab and opposite the outer leads, numbered on counter-clockwise (SOT-89-5: 4 at the bottom right, 5 at the top right). E is then the overall length over the leads, and sets their tip-to-tip span; they stand out L3 (default L), the tab L2 (default L3). Three leads only"),
     ];
 
     /// <inheritdoc/>
@@ -90,13 +92,39 @@ public sealed class Sot89Family : PackageFamily
             return null;
         }
 
-        Dimension leadTip = DimensionMath.Sum(e1.Scale(0.5), l);
-        Dimension tabTip = tabSide ? DimensionMath.Sum(e1.Scale(0.5), stub ?? l) : DimensionMath.Difference(e, leadTip);
-        Dimension protrusion = DimensionMath.Difference(tabTip, e1.Scale(0.5));
-        if (tabSide && Math.Abs(e.Nominal - (2 * leadTip.Nominal)) > 0.1 + 1e-9)
+        Dimension? opposite = reader.OptionalDim("L3");
+        if (opposite is not null && !tabSide)
         {
-            reader.Issues.Warning(reader.DimPath("E"), FormattableString.Invariant($"E ({e.Nominal}) is not E1 + 2 × L ({Math.Round(2 * leadTip.Nominal, 3)}): with leads on both sides E is the length over them. The lands use E1 and L."));
+            reader.Issues.Error(reader.DimPath("L3"), "L3 is the tab-side leads' stand-out: give tabSideLeads.");
+            return null;
         }
+
+        if (reader.OptionalDim("b3") is { } narrow && (narrow.Min <= 0 || narrow.Nominal > b2.Nominal + 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("b3"), "The tab's stub (b3) must be wider than zero and no wider than the tab (b2).");
+            return null;
+        }
+
+        Dimension l3 = opposite ?? l;
+        Dimension leadTip = DimensionMath.Sum(e1.Scale(0.5), l), tabSideTip = leadTip;
+        if (tabSide)
+        {
+            // The leads on both sides set the tip-to-tip span, E, known far better than E1 + L + L3
+            // stacked (Nisshinbo SOT-89-5: 4.35 ± 0.1 against 4.0 to 5.0; request 20261211-0600). Each
+            // side's tip is half E, moved by half the difference in stand-out, so the two rows' spans
+            // (twice their tips) have E's tolerance.
+            double shift = (l.Nominal - l3.Nominal) / 2;
+            leadTip = DimensionMath.Sum(e.Scale(0.5), Dimension.Exact(shift));
+            tabSideTip = DimensionMath.Sum(e.Scale(0.5), Dimension.Exact(-shift));
+            double stacked = e1.Nominal + l.Nominal + l3.Nominal;
+            if (Math.Abs(e.Nominal - stacked) > 0.1 + 1e-9)
+            {
+                reader.Issues.Warning(reader.DimPath("E"), FormattableString.Invariant($"E ({e.Nominal}) is not E1 + L + L3 ({Math.Round(stacked, 3)}): with leads on both sides E is the length over them. The lands take their span from E."));
+            }
+        }
+
+        Dimension tabTip = tabSide ? DimensionMath.Sum(e1.Scale(0.5), stub ?? l3) : DimensionMath.Difference(e, leadTip);
+        Dimension protrusion = DimensionMath.Difference(tabTip, e1.Scale(0.5));
 
         if (protrusion.Nominal <= 0)
         {
@@ -131,7 +159,7 @@ public sealed class Sot89Family : PackageFamily
         if (tabSide)
         {
             // Opposite leads 3 and 1, numbered on up the right side.
-            rows.Add(new LeadRow(PackageSide.Right, LeadType.FlatLug, leadTip, l, b, [new Lead("4", -pitch.Nominal), new Lead("5", pitch.Nominal)]));
+            rows.Add(new LeadRow(PackageSide.Right, LeadType.FlatLug, tabSideTip, l3, b, [new Lead("4", -pitch.Nominal), new Lead("5", pitch.Nominal)]));
         }
 
         return new PackageGeometry(Id, e1, d, a.Max, rows) { Standoff = 0 };

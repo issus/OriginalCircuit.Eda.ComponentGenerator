@@ -2015,11 +2015,19 @@
                   },
                   "L2": {
                     "$ref": "#/$defs/dimension",
-                    "description": "How far the tab stands out of the body, with leads on the tab side (default L)"
+                    "description": "How far the tab stands out of the body, with leads on the tab side (default L3)"
+                  },
+                  "L3": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "How far the tab-side leads stand out of the body, with leads on the tab side (default L; Nisshinbo SOT-89-5: 0.85 against L 1.0)"
                   },
                   "R": {
                     "$ref": "#/$defs/dimension",
                     "description": "The radius of the tab's two outer corners in plan, for the 3D body (Diodes SOT89-5: R0.2; default square)"
+                  },
+                  "b3": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The width of the tab beyond the body edge, where it steps down to a stub, for the 3D body (Nisshinbo SOT-89-5: 0.4 against b2 1.6; default b2)"
                   }
                 },
                 "required": [
@@ -2043,7 +2051,7 @@
                   },
                   "tabSideLeads": {
                     "type": "boolean",
-                    "description": "Two more leads on the tab side, either side of the tab and opposite the outer leads, numbered on counter-clockwise (SOT-89-5: 4 at the bottom right, 5 at the top right). E is then the overall length over the leads; the tab stands out L2. Three leads only"
+                    "description": "Two more leads on the tab side, either side of the tab and opposite the outer leads, numbered on counter-clockwise (SOT-89-5: 4 at the bottom right, 5 at the top right). E is then the overall length over the leads, and sets their tip-to-tip span; they stand out L3 (default L), the tab L2 (default L3). Three leads only"
                   }
                 },
                 "additionalProperties": false

@@ -445,13 +445,15 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | How far the leads stand out of the body |
 | `L1` | no | The tab land's contact length from the tab end inwards, including the paddle under the body (default: the tab protrusion plus three quarters of E1) |
-| `L2` | no | How far the tab stands out of the body, with leads on the tab side (default L) |
+| `L2` | no | How far the tab stands out of the body, with leads on the tab side (default L3) |
+| `L3` | no | How far the tab-side leads stand out of the body, with leads on the tab side (default L; Nisshinbo SOT-89-5: 0.85 against L 1.0) |
 | `R` | no | The radius of the tab's two outer corners in plan, for the 3D body (Diodes SOT89-5: R0.2; default square) |
+| `b3` | no | The width of the tab beyond the body edge, where it steps down to a stub, for the 3D body (Nisshinbo SOT-89-5: 0.4 against b2 1.6; default b2) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `leads` | integer | no | Number of leads (odd; the centre one carries the tab); default 3 |
-| `tabSideLeads` | boolean | no | Two more leads on the tab side, either side of the tab and opposite the outer leads, numbered on counter-clockwise (SOT-89-5: 4 at the bottom right, 5 at the top right). E is then the overall length over the leads; the tab stands out L2. Three leads only |
+| `tabSideLeads` | boolean | no | Two more leads on the tab side, either side of the tab and opposite the outer leads, numbered on counter-clockwise (SOT-89-5: 4 at the bottom right, 5 at the top right). E is then the overall length over the leads, and sets their tip-to-tip span; they stand out L3 (default L), the tab L2 (default L3). Three leads only |
 
 ### power-tab
 
