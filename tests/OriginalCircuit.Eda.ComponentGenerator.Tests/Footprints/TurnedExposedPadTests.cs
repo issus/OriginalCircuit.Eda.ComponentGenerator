@@ -216,4 +216,67 @@ public class TurnedExposedPadTests
             Assert.All(c.Pads.Cast<PcbPad>(), p => Assert.Single(c.GetCustomPadShapes(p)));
         }
     }
+
+    /// <summary>
+    /// Toshiba DFN5B (TCR8BM datasheet Rev.5.0.A pp.13-14; request 20261212-0030): a 0.63 square
+    /// turned 45°, with a 0.20 wide stem running 0.18 out from its corner toward pins 3 and 4.
+    /// </summary>
+    private static PackageDefinition Dfn5b(double stemX = 0.4355, double stemLength = 0.18)
+    {
+        PackageDefinition p = PackageFamilyTests.Package("dfn", new()
+        {
+            ["D"] = Dimension.Tolerance(1.20, 0.05), ["E"] = Dimension.Tolerance(1.20, 0.05), ["A"] = Dimension.Range(0.35, 0.40), ["A1"] = 0,
+        });
+        TerminalDefinition Pin(TerminalSide side, double offset, string number) => new()
+        {
+            Side = side, Offset = offset, Number = number, Width = Dimension.Tolerance(0.30, 0.05), Length = Dimension.Tolerance(0.30, 0.05),
+        };
+        p.Terminals = [Pin(TerminalSide.Top, -0.40, "1"), Pin(TerminalSide.Bottom, -0.40, "2"), Pin(TerminalSide.Bottom, 0.40, "3"), Pin(TerminalSide.Top, 0.40, "4")];
+        p.ExposedPads =
+        [
+            new ExposedPadDefinition
+            {
+                Number = "5", Width = Dimension.Tolerance(0.63, 0.05), Height = Dimension.Tolerance(0.63, 0.05), Rotation = 45,
+                Tabs = [new PadTabDefinition { X = stemX, Y = 0, Width = Dimension.Exact(stemLength), Height = Dimension.Exact(0.20) }],
+            },
+        ];
+        return p;
+    }
+
+    [Fact]
+    public void A_turned_pad_takes_a_tab_square_to_the_body()
+    {
+        (IReadOnlyList<FootprintResult> results, IssueList issues) = Generate(Dfn5b());
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        foreach (Footprint f in results.Select(r => r.Footprint))
+        {
+            List<Pad> five = [.. f.Pads.Where(p => p.Designator == "5")];
+            Assert.Equal(2, five.Count);
+            Pad stem = five.Single(p => p.Shape != PadShape.Polygon);
+            Assert.Equal(PadRole.ExposedPad, stem.Role);
+            Assert.True(stem.Bounds.Max.X > 0.52, $"{f.Variant}: the stem reaches {stem.Bounds.Max.X}");
+            Assert.True(Polygon2.Overlaps(five.Single(p => p.Shape == PadShape.Polygon).PlacedOutline!, stem.Bounds.Corners));
+            foreach (Pad lead in f.Pads.Where(p => p.Designator != "5"))
+            {
+                Assert.True(Polygon2.Distance(lead.PlacedOutline ?? lead.Bounds.Corners, stem.Bounds.Corners) >= Style.MinExposedPadSpacing - 1e-6, $"{f.Variant}: lead {lead.Designator} is too close to the stem");
+            }
+        }
+
+        var bodyIssues = new IssueList();
+        // The body takes the stem one piece with the pad. (Toshiba's exact stem, its inner corners
+        // on the diamond's edges, waits on the STEP union; this one starts 0.01 further in.)
+        BodyResult? body = BodyGenerator.Generate(Dfn5b(0.4305, 0.19), "X", bodyIssues);
+        Assert.False(bodyIssues.HasErrors, string.Join("; ", bodyIssues.All));
+        Assert.True(body is not null, string.Join("; ", bodyIssues.All));
+    }
+
+    [Fact]
+    public void A_tab_clear_of_the_turned_pad_is_refused()
+    {
+        // At x 0.55 the stem (0.46-0.64) starts beyond the diamond's corner (0.4455).
+        var issues = new IssueList();
+        PackageFamilies.Find("dfn")!.Describe(Dfn5b(0.55), issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path.Contains(".tabs[0]", StringComparison.Ordinal));
+    }
 }

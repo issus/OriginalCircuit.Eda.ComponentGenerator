@@ -284,20 +284,25 @@ internal static class QuadReading
     private static List<Rect2>? Tabs(PackageReader reader, string path, ExposedPadDefinition p, double bodyX, double bodyY)
     {
         List<PadTabDefinition> list = p.Tabs!;
-        if (p.IsTurned())
-        {
-            reader.Issues.Error($"{path}.tabs", "A turned pad takes no tabs.");
-            return null;
-        }
-
         if (list.Count > MaxTabs)
         {
             reader.Issues.Error($"{path}.tabs", $"At most {MaxTabs} tabs are supported on one pad.");
             return null;
         }
 
+        // A turned pad's tabs stay square to the body (Toshiba DFN5B's stem; request
+        // 20261212-0030): one meets the pad where it overlaps the turned outline.
         (Dimension sizeX, Dimension sizeY) = p.SquareSize();
-        var pieces = new List<Rect2> { Rect2.Centred(new Vec2(p.X, p.Y), sizeX.Nominal, sizeY.Nominal) };
+        bool turned = p.IsTurned();
+        double turn = (p.Rotation ?? 0) * Math.PI / 180;
+        IReadOnlyList<Vec2> outline = [.. Rect2.Centred(Vec2.Zero, p.Width.Nominal, p.Height.Nominal).Corners
+            .Select(c => new Vec2(p.X + (c.X * Math.Cos(turn)) - (c.Y * Math.Sin(turn)), p.Y + (c.X * Math.Sin(turn)) + (c.Y * Math.Cos(turn))))];
+        var pieces = new List<Rect2>();
+        if (!turned)
+        {
+            pieces.Add(Rect2.Centred(new Vec2(p.X, p.Y), sizeX.Nominal, sizeY.Nominal));
+        }
+
         bool ok = true;
         for (int k = 0; k < list.Count; k++)
         {
@@ -331,9 +336,11 @@ internal static class QuadReading
             }
 
             Rect2 r = Rect2.Centred(new Vec2(t.X, t.Y), t.Width.Nominal, t.Height.Nominal);
-            if (!pieces.Any(q => Meets(q, r)))
+            if (!pieces.Any(q => Meets(q, r)) && !(turned && Polygon2.Overlaps(outline, r.Corners)))
             {
-                reader.Issues.Error(at, "The tab must share an edge with the pad or one of its earlier tabs: they are one piece of copper.");
+                reader.Issues.Error(at, turned
+                    ? "The tab must overlap the turned pad or share an edge with one of its earlier tabs: they are one piece of copper."
+                    : "The tab must share an edge with the pad or one of its earlier tabs: they are one piece of copper.");
                 ok = false;
                 continue;
             }
@@ -341,7 +348,7 @@ internal static class QuadReading
             pieces.Add(r);
         }
 
-        return ok ? pieces[1..] : null;
+        return ok ? pieces[(turned ? 0 : 1)..] : null;
     }
 
     /// <summary>Whether two rectangles overlap or share a length of edge (meeting only at a corner is not enough).</summary>

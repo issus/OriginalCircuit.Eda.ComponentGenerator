@@ -184,7 +184,7 @@ public class QfnTabTests
     [InlineData("""[ { "x": 0, "y": 1.3, "width": 0.75, "height": 0.2 } ]""", "", "package.exposedPads[0].tabs[0]")]
     [InlineData("""[ { "x": 0, "y": 1.4, "width": 0.75, "height": 0.75 } ]""", "", "package.exposedPads[0].tabs[0]")]
     [InlineData("""[ { "x": 0, "y": 1.1875, "width": 0, "height": 0.325 } ]""", "", "package.exposedPads[0].tabs[0].width")]
-    [InlineData(Tabs, """, "rotation": 45""", "package.exposedPads[0].tabs")]
+    [InlineData("""[ { "x": 0, "y": 1.6, "width": 0.2, "height": 0.2 } ]""", """, "rotation": 45""", "package.exposedPads[0].tabs[0]")]
     public void Wrong_tabs_are_refused(string tabs, string pad, string path)
     {
         var issues = new IssueList();

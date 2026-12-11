@@ -173,7 +173,10 @@ public static class LandPatterns
         {
             if (ep.Turned)
             {
-                exposed.Add(TurnedPadLand(ep, pads, style, pattern.Variant.Id(), issues));
+                // A turned pad's tabs (Toshiba DFN5B's stem; request 20261212-0030) keep clear of the
+                // lead lands as they are cut back beside the pad.
+                Pad turned = TurnedPadLand(ep, pads, style, pattern.Variant.Id(), issues);
+                exposed.AddRange(WithTabs(ep, turned, [.. pads, .. exposed], paste, style, pattern.Variant.Id(), issues));
                 continue;
             }
 
@@ -222,41 +225,50 @@ public static class LandPatterns
                 pad = pad with { Role = PadRole.Mechanical };
             }
 
-            var pieces = new List<Pad> { pad };
             paste.AddRange(apertures);
-
-            // The pad's tabs (tie-bar tabs out to the body edge; request 20261211-0250): one piece
-            // of copper with it, so they carry its designator and keep clear of the lead lands and
-            // the other exposed pads, but not of their own pad.
-            foreach (Rect2 tab in ep.Tabs)
-            {
-                var piece = new ExposedPad(ep.Designator, tab.Centre, Dimension.Exact(tab.Width), Dimension.Exact(tab.Height));
-                (Pad land, IReadOnlyList<FootprintGraphic> tabPaste) = ExposedPadLand(piece, others, style, snap: false);
-                if (land.Width <= 1e-6 || land.Height <= 1e-6)
-                {
-                    issues?.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}) has no room beside the lead lands, so it has no land: check the tab and the land pattern."));
-                    continue;
-                }
-
-                if (Math.Abs(land.Width - tab.Width) > 1e-6 || Math.Abs(land.Height - tab.Height) > 1e-6)
-                {
-                    issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}) reduced from {Snap.Clean(tab.Width)} x {Snap.Clean(tab.Height)} to {land.Width} x {land.Height} to keep {style.MinExposedPadSpacing} mm from the other lands."));
-                }
-
-                if (!pieces.Any(q => Meets(q.Bounds, land.Bounds)))
-                {
-                    issues?.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}), cut back to keep clear of the lead lands, no longer meets the pad's land: check the land pattern."));
-                }
-
-                pieces.Add(land with { Role = pad.Role });
-                paste.AddRange(tabPaste);
-            }
-
-            exposed.AddRange(pieces);
+            exposed.AddRange(WithTabs(ep, pad, others, paste, style, pattern.Variant.Id(), issues));
         }
 
         pads.AddRange(exposed);
         return new LandPattern(pads, paste);
+    }
+
+    /// <summary>
+    /// An exposed pad's land with its tabs' lands (tie-bar tabs out to the body edge, request
+    /// 20261211-0250; a turned pad's stem, request 20261212-0030). The tabs are one piece of copper
+    /// with the pad, so they carry its designator and keep clear of the lead lands and the other
+    /// exposed pads (<paramref name="others"/>), but not of their own pad.
+    /// </summary>
+    private static List<Pad> WithTabs(ExposedPad ep, Pad pad, List<Pad> others, List<FootprintGraphic> paste, FootprintStyle style, string variant, IssueList? issues)
+    {
+        var pieces = new List<Pad> { pad };
+        foreach (Rect2 tab in ep.Tabs)
+        {
+            var piece = new ExposedPad(ep.Designator, tab.Centre, Dimension.Exact(tab.Width), Dimension.Exact(tab.Height));
+            (Pad land, IReadOnlyList<FootprintGraphic> tabPaste) = ExposedPadLand(piece, others, style, snap: false);
+            if (land.Width <= 1e-6 || land.Height <= 1e-6)
+            {
+                issues?.Warning("package", FormattableString.Invariant($"{variant}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}) has no room beside the lead lands, so it has no land: check the tab and the land pattern."));
+                continue;
+            }
+
+            if (Math.Abs(land.Width - tab.Width) > 1e-6 || Math.Abs(land.Height - tab.Height) > 1e-6)
+            {
+                issues?.Info("package", FormattableString.Invariant($"{variant}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}) reduced from {Snap.Clean(tab.Width)} x {Snap.Clean(tab.Height)} to {land.Width} x {land.Height} to keep {style.MinExposedPadSpacing} mm from the other lands."));
+            }
+
+            // A turned pad's land is its own outline, so a tab must overlap that, not its bounds;
+            // tabs square to the body meet the pad or each other along an edge.
+            if (!pieces.Where((q, k) => k == 0 && ep.Turned ? Polygon2.Overlaps(q.PlacedOutline ?? q.Bounds.Corners, land.Bounds.Corners) : Meets(q.Bounds, land.Bounds)).Any())
+            {
+                issues?.Warning("package", FormattableString.Invariant($"{variant}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}), cut back to keep clear of the lead lands, no longer meets the pad's land: check the land pattern."));
+            }
+
+            pieces.Add(land with { Role = pad.Role });
+            paste.AddRange(tabPaste);
+        }
+
+        return pieces;
     }
 
     /// <summary>
@@ -266,6 +278,8 @@ public static class LandPatterns
     /// the cut keeps the side of the line away from the pad, so every point left is at least the
     /// spacing from the pad (the pad lies wholly on its own side of each of its edges). The edge
     /// chosen is the one that leaves the most land. A cut land becomes a polygon pad.
+    /// The pad's tabs (Toshiba DFN5B's stem) keep their size the same way: the lead lands are cut
+    /// back from each tab as from the pad.
     /// </summary>
     private static Pad TurnedPadLand(ExposedPad ep, List<Pad> pads, FootprintStyle style, string variant, IssueList? issues)
     {
@@ -282,48 +296,57 @@ public static class LandPatterns
         };
 
         var cut = new List<string>();
+        IReadOnlyList<Vec2>[] copper = [outline, .. ep.Tabs.Select(t => t.Corners)];
         for (int i = 0; i < pads.Count; i++)
         {
-            IReadOnlyList<Vec2> shape = pads[i].PlacedOutline ?? pads[i].Bounds.Corners;
-            if (Polygon2.Distance(shape, outline) >= style.MinExposedPadSpacing - 1e-9)
+            double original = Math.Abs(Polygon2.SignedArea(pads[i].PlacedOutline ?? pads[i].Bounds.Corners));
+            foreach (IReadOnlyList<Vec2> piece in copper)
             {
-                continue;
-            }
-
-            IReadOnlyList<Vec2> best = [];
-            for (int k = 0; k < outline.Count; k++)
-            {
-                Vec2 a = outline[k], b = outline[(k + 1) % outline.Count], edge = b - a;
-                var normal = new Vec2(edge.Y / edge.Length, -edge.X / edge.Length);
-                IReadOnlyList<Vec2> kept = Polygon2.ClipHalfPlane(shape, normal, Vec2.Dot(normal, a) + style.MinExposedPadSpacing);
-                if (Math.Abs(Polygon2.SignedArea(kept)) > Math.Abs(Polygon2.SignedArea(best)))
+                IReadOnlyList<Vec2> shape = pads[i].PlacedOutline ?? pads[i].Bounds.Corners;
+                if (Polygon2.Distance(shape, piece) >= style.MinExposedPadSpacing - 1e-9)
                 {
-                    best = kept;
+                    continue;
+                }
+
+                IReadOnlyList<Vec2> best = [];
+                for (int k = 0; k < piece.Count; k++)
+                {
+                    Vec2 a = piece[k], b = piece[(k + 1) % piece.Count], edge = b - a;
+                    var normal = new Vec2(edge.Y / edge.Length, -edge.X / edge.Length);
+                    IReadOnlyList<Vec2> kept = Polygon2.ClipHalfPlane(shape, normal, Vec2.Dot(normal, a) + style.MinExposedPadSpacing);
+                    if (Math.Abs(Polygon2.SignedArea(kept)) > Math.Abs(Polygon2.SignedArea(best)))
+                    {
+                        best = kept;
+                    }
+                }
+
+                double after = Math.Abs(Polygon2.SignedArea(best));
+                if (after < 1e-6)
+                {
+                    issues?.Error("package", FormattableString.Invariant($"{variant}: lead {pads[i].Designator}'s land has no room left beside turned exposed pad {ep.Designator}: check the pad and terminal dimensions, or give the manufacturer's land pattern."));
+                    break;
+                }
+
+                var points = best.Select(p => new Vec2(Snap.Clean(p.X), Snap.Clean(p.Y))).ToList();
+                Vec2 anchor = Polygon2.ContainsStrictly(points, pads[i].Centre, 1e-4) ? pads[i].Centre : Polygon2.Centroid(points);
+                anchor = new Vec2(Snap.Clean(anchor.X), Snap.Clean(anchor.Y));
+                Rect2 box = Rect2.Bounding(points);
+                pads[i] = pads[i] with
+                {
+                    Shape = PadShape.Polygon,
+                    Centre = anchor,
+                    Outline = [.. points.Select(p => new Vec2(Snap.Clean(p.X - anchor.X), Snap.Clean(p.Y - anchor.Y)))],
+                    Width = Snap.Clean(box.Width),
+                    Height = Snap.Clean(box.Height),
+                    Rotation = 0,
+                };
+                if (!cut.Contains(pads[i].Designator))
+                {
+                    cut.Add(pads[i].Designator);
                 }
             }
 
-            double before = Math.Abs(Polygon2.SignedArea(shape)), after = Math.Abs(Polygon2.SignedArea(best));
-            if (after < 1e-6)
-            {
-                issues?.Error("package", FormattableString.Invariant($"{variant}: lead {pads[i].Designator}'s land has no room left beside turned exposed pad {ep.Designator}: check the pad and terminal dimensions, or give the manufacturer's land pattern."));
-                continue;
-            }
-
-            var points = best.Select(p => new Vec2(Snap.Clean(p.X), Snap.Clean(p.Y))).ToList();
-            Vec2 anchor = Polygon2.ContainsStrictly(points, pads[i].Centre, 1e-4) ? pads[i].Centre : Polygon2.Centroid(points);
-            anchor = new Vec2(Snap.Clean(anchor.X), Snap.Clean(anchor.Y));
-            Rect2 box = Rect2.Bounding(points);
-            pads[i] = pads[i] with
-            {
-                Shape = PadShape.Polygon,
-                Centre = anchor,
-                Outline = [.. points.Select(p => new Vec2(Snap.Clean(p.X - anchor.X), Snap.Clean(p.Y - anchor.Y)))],
-                Width = Snap.Clean(box.Width),
-                Height = Snap.Clean(box.Height),
-                Rotation = 0,
-            };
-            cut.Add(pads[i].Designator);
-            if (after < before / 2)
+            if (cut.Contains(pads[i].Designator) && Math.Abs(Polygon2.SignedArea(pads[i].PlacedOutline!)) < original / 2)
             {
                 issues?.Warning("package", FormattableString.Invariant($"{variant}: lead {pads[i].Designator}'s land, cut back to keep clear of turned exposed pad {ep.Designator}, keeps less than half its area: check the land pattern, or give the manufacturer's."));
             }

@@ -90,6 +90,35 @@ public static class Polygon2
     }
 
     /// <summary>
+    /// Whether two convex outlines share some area (the separating-axis test): outlines that only
+    /// touch, along an edge or at a point, do not.
+    /// </summary>
+    public static bool Overlaps(IReadOnlyList<Vec2> a, IReadOnlyList<Vec2> b)
+    {
+        foreach (IReadOnlyList<Vec2> shape in new[] { a, b })
+        {
+            for (int k = 0; k < shape.Count; k++)
+            {
+                Vec2 edge = shape[(k + 1) % shape.Count] - shape[k];
+                if (edge.Length < 1e-12)
+                {
+                    continue;
+                }
+
+                var axis = new Vec2(-edge.Y / edge.Length, edge.X / edge.Length);
+                double aMin = a.Min(p => Vec2.Dot(axis, p)), aMax = a.Max(p => Vec2.Dot(axis, p));
+                double bMin = b.Min(p => Vec2.Dot(axis, p)), bMax = b.Max(p => Vec2.Dot(axis, p));
+                if (Math.Min(aMax, bMax) - Math.Max(aMin, bMin) <= 1e-9)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// The gap between two polygons: the distance between their nearest points, or zero when they
     /// overlap or one lies inside the other.
     /// </summary>
