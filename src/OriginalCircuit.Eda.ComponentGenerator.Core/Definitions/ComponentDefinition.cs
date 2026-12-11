@@ -368,8 +368,12 @@ public sealed class CornerDefinition
     public CornerShape Shape { get; set; }
 
     /// <summary>The chamfer along each side, or the radius.</summary>
-    [Description("The chamfer along each side, or the radius.")]
+    [Description("The chamfer along each side (along X when sizeY is given), or the radius.")]
     public double Size { get; set; }
+
+    /// <summary>A chamfer's leg along Y, where it differs from the one along X (Size).</summary>
+    [Description("A chamfer's leg along Y, where it differs from the one along X (size): Toshiba DFN4D's terminals are cut 0.14 along X by 0.08 along Y. Chamfers only.")]
+    public double? SizeY { get; set; }
 }
 
 /// <summary>How a corner of a terminal or exposed pad is shaped.</summary>

@@ -204,7 +204,8 @@ public sealed class PowerTabFamily : PackageFamily
         new("L", "Foot length (JEDEC L)"),
         new("b3", "Tab width (Y; E1 on some drawings)"),
         new("c2", "Tab thickness (for the 3D body)", Required: false),
-        new("b4", "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square; the corners are chamfered at 15° to the end edge)", Required: false),
+        new("E2", "The tab's width where it leaves the body, where it is wider than its exposed underside b3, for the 3D body (TI KTT: about the body's width, 9.65-10.67, against b3 6.22; default b3)", Required: false),
+        new("b4", "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default E2, square; the corners are chamfered at 15° to the end edge)", Required: false),
         new("L3", "How far the tab stands out of the body"),
         new("D1", "Length of the tab's exposed underside, from its end inwards"),
         new("L2", "How far a cut lead's stub stands out of the body, for the 3D body (ST D2PAK: 1.30-1.75; default 1 mm or less)", Required: false),
@@ -278,17 +279,26 @@ public sealed class PowerTabFamily : PackageFamily
             return null;
         }
 
-        if (reader.OptionalDim("b4") is { } end && (end.Min <= 0 || end.Nominal > b3.Nominal + 1e-9))
+        // The tab plate (E2) may be wider than its exposed underside (b3), up to the body's width
+        // (TI KTT; request 20261211-2215); the end chamfer narrows from the plate.
+        Dimension plate = reader.OptionalDim("E2") ?? b3;
+        if (reader.OptionalDim("E2") is { } wide && (wide.Nominal < b3.Nominal - 1e-9 || wide.Nominal > e.Nominal + 1e-9))
         {
-            reader.Issues.Error(reader.DimPath("b4"), "The tab's end width b4 must be wider than zero and no wider than the tab (b3).");
+            reader.Issues.Error(reader.DimPath("E2"), "The tab plate E2 must be at least as wide as its exposed underside (b3) and no wider than the body (E).");
+            return null;
+        }
+
+        if (reader.OptionalDim("b4") is { } end && (end.Min <= 0 || end.Nominal > plate.Nominal + 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("b4"), "The tab's end width b4 must be wider than zero and no wider than the tab (E2, else b3).");
             return null;
         }
 
         // The body chamfers the tab's corners at 15° to the end edge (LTC DD-Pak), back from its end:
         // the chamfers must stay out of the moulding.
-        if (reader.OptionalDim("b4") is { } narrowed && (b3.Nominal - narrowed.Nominal) / 2 * Math.Tan(15 * Math.PI / 180) > l3.Nominal + 1e-9)
+        if (reader.OptionalDim("b4") is { } narrowed && (plate.Nominal - narrowed.Nominal) / 2 * Math.Tan(15 * Math.PI / 180) > l3.Nominal + 1e-9)
         {
-            reader.Issues.Error(reader.DimPath("b4"), "The tab's chamfers, at 15° from b3 down to b4, would run back further than the tab stands out (L3).");
+            reader.Issues.Error(reader.DimPath("b4"), "The tab's chamfers, at 15° from the tab's width down to b4, would run back further than the tab stands out (L3).");
             return null;
         }
 

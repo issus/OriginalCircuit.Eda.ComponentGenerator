@@ -388,6 +388,14 @@ internal static class QuadReading
                 ok = false;
             }
 
+            if (c.SizeY is double legY && (c.Shape != CornerShape.Chamfer || !double.IsFinite(legY) || legY <= 0 || legY >= height - 1e-9 || c.Size >= width - 1e-9))
+            {
+                reader.Issues.Error($"{path}.corners[{i}].sizeY", c.Shape != CornerShape.Chamfer
+                    ? "sizeY is a chamfer's leg along Y: a round corner or a notch has one size."
+                    : "A chamfer's legs must be greater than zero and less than the sides they run along: size along X, sizeY along Y.");
+                ok = false;
+            }
+
             if (!seen.Add(c.Corner))
             {
                 reader.Issues.Error($"{path}.corners[{i}].corner", "That corner is already shaped (by chamfer or an earlier entry).");
@@ -396,14 +404,16 @@ internal static class QuadReading
         }
 
         // Two shaped corners on one edge must leave some of it straight.
+        // Edges along X take the chamfers' X legs (size), edges along Y their Y legs (sizeY, else size).
         var sizes = (corners ?? []).GroupBy(c => c.Corner).ToDictionary(g => g.Key, g => g.First().Size);
-        foreach ((PadCorner a, PadCorner b, double edge) in new[]
+        var legsY = (corners ?? []).GroupBy(c => c.Corner).ToDictionary(g => g.Key, g => g.First().SizeY ?? g.First().Size);
+        foreach ((PadCorner a, PadCorner b, double edge, Dictionary<PadCorner, double> legs) in new[]
         {
-            (PadCorner.TopLeft, PadCorner.TopRight, width), (PadCorner.BottomLeft, PadCorner.BottomRight, width),
-            (PadCorner.TopLeft, PadCorner.BottomLeft, height), (PadCorner.TopRight, PadCorner.BottomRight, height),
+            (PadCorner.TopLeft, PadCorner.TopRight, width, sizes), (PadCorner.BottomLeft, PadCorner.BottomRight, width, sizes),
+            (PadCorner.TopLeft, PadCorner.BottomLeft, height, legsY), (PadCorner.TopRight, PadCorner.BottomRight, height, legsY),
         })
         {
-            if (ok && sizes.TryGetValue(a, out double sa) && sizes.TryGetValue(b, out double sb) && sa + sb >= edge - 1e-9)
+            if (ok && legs.TryGetValue(a, out double sa) && legs.TryGetValue(b, out double sb) && sa + sb >= edge - 1e-9)
             {
                 reader.Issues.Error($"{path}.corners", FormattableString.Invariant($"The shaped corners {a} and {b} ({sa} + {sb}) meet along their {edge} edge: they must leave some of it straight."));
                 ok = false;

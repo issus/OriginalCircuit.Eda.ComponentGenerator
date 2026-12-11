@@ -259,8 +259,15 @@
                       ]
                     },
                     "size": {
-                      "description": "The chamfer along each side, or the radius.",
+                      "description": "The chamfer along each side (along X when sizeY is given), or the radius.",
                       "type": "number"
+                    },
+                    "sizeY": {
+                      "description": "A chamfer's leg along Y, where it differs from the one along X (size): Toshiba DFN4D's terminals are cut 0.14 along X by 0.08 along Y. Chamfers only.",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     }
                   },
                   "additionalProperties": false
@@ -2124,9 +2131,13 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Tab thickness (for the 3D body)"
                   },
+                  "E2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The tab's width where it leaves the body, where it is wider than its exposed underside b3, for the 3D body (TI KTT: about the body's width, 9.65-10.67, against b3 6.22; default b3)"
+                  },
                   "b4": {
                     "$ref": "#/$defs/dimension",
-                    "description": "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square; the corners are chamfered at 15° to the end edge)"
+                    "description": "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default E2, square; the corners are chamfered at 15° to the end edge)"
                   },
                   "L3": {
                     "$ref": "#/$defs/dimension",

@@ -476,7 +476,8 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `L` | yes | Foot length (JEDEC L) |
 | `b3` | yes | Tab width (Y; E1 on some drawings) |
 | `c2` | no | Tab thickness (for the 3D body) |
-| `b4` | no | The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square; the corners are chamfered at 15° to the end edge) |
+| `E2` | no | The tab's width where it leaves the body, where it is wider than its exposed underside b3, for the 3D body (TI KTT: about the body's width, 9.65-10.67, against b3 6.22; default b3) |
+| `b4` | no | The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default E2, square; the corners are chamfered at 15° to the end edge) |
 | `L3` | yes | How far the tab stands out of the body |
 | `D1` | yes | Length of the tab's exposed underside, from its end inwards |
 | `L2` | no | How far a cut lead's stub stands out of the body, for the 3D body (ST D2PAK: 1.30-1.75; default 1 mm or less) |

@@ -131,4 +131,31 @@ public class PowerTabLeadLengthTests
         p.Dims["L2"] = value;
         Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.L2");
     }
+
+    [Fact]
+    public void E2_widens_the_tab_plate_beyond_its_exposed_underside()
+    {
+        // TI KTT (request 20261211-2215): the tab leaves the body about its full width; b3 is the
+        // exposed underside only and still sizes the land.
+        PackageDefinition p = DdPak();
+        p.Dims["E2"] = 9.8;
+        p.Dims["b4"] = 8.0;
+        (PackageGeometry? g, IssueList issues) = Describe(p);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(7.62, g!.Rows.Single(r => r.IsTab).TerminalWidth.Nominal, 6);
+
+        var bodyIssues = new IssueList();
+        Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", bodyIssues));
+        Assert.False(bodyIssues.HasErrors, string.Join("; ", bodyIssues.All));
+    }
+
+    [Theory]
+    [InlineData(7.0)]
+    [InlineData(11.0)]
+    public void A_plate_narrower_than_b3_or_wider_than_the_body_is_refused(double width)
+    {
+        PackageDefinition p = DdPak();
+        p.Dims["E2"] = width;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.E2");
+    }
 }

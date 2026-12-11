@@ -166,7 +166,7 @@ internal static class LeadedBodies
             CornerShape.Round => LandCornerShape.Round,
             CornerShape.Notch => LandCornerShape.Notch,
             _ => LandCornerShape.Chamfer,
-        }, x.Size)));
+        }, x.Size) { SizeY = x.Shape == CornerShape.Chamfer ? x.SizeY : null }));
         return list.Count > 0 ? list : null;
     }
 
@@ -255,6 +255,7 @@ internal static class LeadedBodies
         LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.5, "typical power package lead frame"),
         TabWidth = D(p, "b3"), TabProtrusion = D(p, "L3"), TabLength = D(p, "D1"),
         TabEndWidth = Opt(p, "b4"),
+        TabPlateWidth = Opt(p, "E2"),
         TabThickness = Opt(p, "c2") ?? StepDim.Assumed(0.5, "typical power package tab"),
         Leads = Int(p, "leads"),
         CutLead = Int(p, "cutLead") is > 0 and var cut ? cut : null,
