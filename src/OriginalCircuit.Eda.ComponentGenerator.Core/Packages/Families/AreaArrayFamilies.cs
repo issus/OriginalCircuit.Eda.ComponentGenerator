@@ -52,6 +52,7 @@ public sealed class BgaFamily : PackageFamily
         new("rows", ParameterType.Integer, "Rows of balls in the full matrix (A, B, C, …)", Required: true),
         new("columns", ParameterType.Integer, "Columns of balls in the full matrix (1, 2, 3, …)", Required: true),
         new("staggered", ParameterType.Boolean, "A staggered (hexagonal) array: give the grid at the stagger's half pitch, and only alternate places hold balls, chequerboard fashion, A1 included (ST WLCSP68 B0JP: 15 rows A-R by 9 columns)"),
+        new("staggerStart", ParameterType.String, "With staggered: the corner place that holds row A's first ball, A1 (the default) or A2, where row A sits on the even columns and A1 is empty (ST WLCSP-208 B0KC)", Allowed: ["A1", "A2"]),
         new("omit", ParameterType.StringList, "Empty ball places: names (\"E5\") or rectangles of places from one corner to the other (\"D4:K11\")"),
         new("kind", ParameterType.String, "The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level)", Allowed: ["moulded", "wafer-level"]),
         new("terminals", ParameterType.String, "The terminals: solder balls (ball, the default) or copper pillars (pillar: rounded-square posts, as TI's PowerWCSP); a pillar part takes the manufacturer's land pattern", Allowed: ["ball", "pillar"]),
@@ -155,6 +156,14 @@ public sealed class BgaFamily : PackageFamily
         // A staggered array's nearest balls are a row and a column apart, diagonally, or two rows or
         // two columns apart (request 20261211-2215: ST B0JP's 0.175 rows hold balls 0.35 apart).
         bool staggered = reader.Bool("staggered");
+        string start = reader.String("staggerStart") ?? "A1";
+        if (reader.String("staggerStart") is not null && !staggered)
+        {
+            reader.Issues.Error(reader.ParamPath("staggerStart"), "staggerStart is where a staggered array's chequerboard starts: give staggered: true.");
+            return null;
+        }
+
+        int phase = start == "A2" ? 1 : 0;
         double nearest = staggered ? Math.Min(Math.Min(2 * ex, 2 * ey), Math.Sqrt((ex * ex) + (ey * ey))) : Math.Min(ex, ey);
         if (b.Nominal >= nearest)
         {
@@ -190,7 +199,7 @@ public sealed class BgaFamily : PackageFamily
         {
             for (int c = 0; c < columns; c++)
             {
-                if (omitted.Contains((r, c)) || (staggered && (r + c) % 2 != 0))
+                if (omitted.Contains((r, c)) || (staggered && (r + c) % 2 != phase))
                 {
                     continue;
                 }
@@ -215,7 +224,7 @@ public sealed class BgaFamily : PackageFamily
             return null;
         }
 
-        if (!balls.Any(x => x.Designator == "A1"))
+        if (!balls.Any(x => x.Designator == "A1") && phase == 0)
         {
             reader.Issues.Warning(reader.ParamPath("omit"), "Ball A1 is omitted: the pin-1 mark is placed at the A1 corner.");
         }

@@ -293,4 +293,39 @@ public class BgaFamilyTests
             .Single(r => r.Footprint.Variant == FootprintVariant.Manufacturer).Footprint;
         Assert.All(plain.Pads, p => Assert.NotEqual(0.035, p.SolderMaskExpansion));
     }
+
+    /// <summary>
+    /// ST WLCSP-208 B0KC (DS14102 Rev 5 §6.5; request 20261212-0030): 208 balls staggered on 16 rows
+    /// by 26 half-pitch columns, row A on the even columns, so A1 is empty and A2 is the corner ball.
+    /// </summary>
+    private static PackageDefinition B0kc(string parameters = """{ "rows": 16, "columns": 26, "staggered": true, "staggerStart": "A2", "kind": "wafer-level" }""") =>
+        PackageFamilyTests.Package("bga", new()
+        {
+            ["D"] = Dimension.Tolerance(5.6, 0.02), ["E"] = Dimension.Tolerance(5.8, 0.02), ["A"] = new Dimension(null, null, 0.58), ["A1"] = 0.17,
+            ["b"] = Dimension.Tolerance(0.23, 0.03), ["e"] = 0.175, ["eD"] = 0.3031,
+        }, parameters);
+
+    [Fact]
+    public void A_staggered_array_can_start_at_A2()
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(B0kc());
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Equal(208, g!.Points.Count);
+        Assert.Contains(g.Points, x => x.Designator == "A2");
+        Assert.Contains(g.Points, x => x.Designator == "B1");
+        Assert.DoesNotContain(g.Points, x => x.Designator is "A1" or "B2");
+
+        var bodyIssues = new IssueList();
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(B0kc(), "X", bodyIssues));
+        Assert.False(bodyIssues.HasErrors, string.Join("; ", bodyIssues.All));
+        Assert.Equal(g.Points.Select(x => x.Designator).Order(StringComparer.Ordinal), body.Terminals.Select(t => t.Name).Distinct().Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_stagger_start_needs_a_staggered_array()
+    {
+        Assert.Contains(Describe(B0kc("""{ "rows": 16, "columns": 26, "staggerStart": "A2" }""")).Issues.All,
+            i => i.Severity == IssueSeverity.Error && i.Path == "package.params.staggerStart");
+    }
 }

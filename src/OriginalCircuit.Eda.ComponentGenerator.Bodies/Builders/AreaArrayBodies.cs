@@ -41,13 +41,31 @@ internal static class AreaArrayBodies
             RowPitch = p.Dims.TryGetValue("eD", out Dimension rowPitch) ? BodyGenerator.ToDim(rowPitch) : null,
             Rows = Int(p, "rows"),
             Columns = Int(p, "columns"),
-            Omit = Strings(p, "omit") is { Count: > 0 } omit ? omit : null,
-            Staggered = p.Params is not null && p.Params.TryGetValue("staggered", out JsonElement staggered) && staggered.ValueKind == JsonValueKind.True,
+            // The template's chequerboard starts at A1; one starting at A2 (ST B0KC) is the plain grid
+            // with the A1 phase's places omitted.
+            Omit = Omitted(p) is { Count: > 0 } omit ? omit : null,
+            Staggered = Staggered(p) && Str(p, "staggerStart") != "A2",
             TerminalShape = Str(p, "terminals") == "pillar" ? BgaTerminalShape.Pillar : BgaTerminalShape.Ball,
             PillarCornerRadius = p.Dims.TryGetValue("R", out Dimension radius) ? BodyGenerator.ToDim(radius) : null,
             FirstColumnOffset = p.Dims.TryGetValue("F", out Dimension f) ? BodyGenerator.ToDim(f) : null,
             FirstRowOffset = p.Dims.TryGetValue("G", out Dimension g) ? BodyGenerator.ToDim(g) : null,
         };
+    }
+
+    private static bool Staggered(PackageDefinition p) =>
+        p.Params is not null && p.Params.TryGetValue("staggered", out JsonElement staggered) && staggered.ValueKind == JsonValueKind.True;
+
+    private static List<string> Omitted(PackageDefinition p)
+    {
+        List<string> omit = Strings(p, "omit");
+        if (Staggered(p) && Str(p, "staggerStart") == "A2")
+        {
+            int rows = Int(p, "rows"), columns = Int(p, "columns");
+            omit.AddRange(Enumerable.Range(0, rows).SelectMany(r => Enumerable.Range(0, columns).Where(c => (r + c) % 2 == 0)
+                .Select(c => BgaFamily.RowName(r) + (c + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        }
+
+        return omit;
     }
 
     private static int Int(PackageDefinition p, string key) =>

@@ -684,6 +684,8 @@ with ball A1 at the top left:
 - `staggered: true` describes a staggered (hexagonal) array: give the grid at the stagger's half
   pitch (`e` across the columns, `eD` down the rows), and balls sit only at alternate places,
   chequerboard fashion from A1 (A1, A3, …, B2, B4, …). `b` is checked against the nearest ball.
+  `staggerStart: "A2"` starts it on the other phase, where row A sits on the even columns and
+  A1 is empty (A2, A4, …, B1, B3, …; ST WLCSP-208 B0KC).
 - The grid is centred on the body. Where the drawing places it off centre, `F` gives column 1's
   centre from the body's left edge and `G` row A's centre from its top edge (ST's F and G); the
   footprint's origin stays at the body centre, so the pads move with the balls.

@@ -697,6 +697,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `rows` | integer | yes | Rows of balls in the full matrix (A, B, C, …) |
 | `columns` | integer | yes | Columns of balls in the full matrix (1, 2, 3, …) |
 | `staggered` | boolean | no | A staggered (hexagonal) array: give the grid at the stagger's half pitch, and only alternate places hold balls, chequerboard fashion, A1 included (ST WLCSP68 B0JP: 15 rows A-R by 9 columns) |
+| `staggerStart` | string | no | With staggered: the corner place that holds row A's first ball, A1 (the default) or A2, where row A sits on the even columns and A1 is empty (ST WLCSP-208 B0KC) One of: `A1`, `A2`. |
 | `omit` | string list | no | Empty ball places: names ("E5") or rectangles of places from one corner to the other ("D4:K11") |
 | `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level) One of: `moulded`, `wafer-level`. |
 | `terminals` | string | no | The terminals: solder balls (ball, the default) or copper pillars (pillar: rounded-square posts, as TI's PowerWCSP); a pillar part takes the manufacturer's land pattern One of: `ball`, `pillar`. |
