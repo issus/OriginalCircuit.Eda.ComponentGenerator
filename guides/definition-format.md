@@ -58,7 +58,8 @@ problem (`pins[3].role`, `package.dims.E`).
 ```
 
 `manufacturer` is written in names in its short form ("Texas Instruments" → "TI"); the style
-profile holds the table. `category` becomes part of the file names
+profile holds the table. A trailing company suffix doesn't hide an entry: "Monolithic Power Systems,
+Inc." finds "Monolithic Power Systems" (MPS), as do Inc., Corp., Ltd., Co., Ltd., LLC, GmbH and AG. `category` becomes part of the file names
 (`SCH - POWER - LDO - TI TLV75533PDBV SOT-23-5.SchLib`). `parameters` are added to the symbol
 as hidden component parameters.
 
