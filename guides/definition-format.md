@@ -786,9 +786,10 @@ The examples show each mounting:
 ### Through-hole parts and connectors
 
 IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
-`to-220`, `dip` and `custom` families have one footprint: the manufacturer's land pattern, with no
-IPC density levels. A `landPatterns.manufacturer` is required, except for `dip`, `to-220`, `radial`
-and `axial`, which fall back on the profile's through-hole rule. The rule takes the hole from the lead:
+`to-220`, `to-92`, `dip` and `custom` families have one footprint: the manufacturer's land
+pattern, with no IPC density levels. A `landPatterns.manufacturer` is required, except for
+`dip`, `to-220`, `to-92`, `radial` and `axial`, which fall back on the profile's through-hole
+rule. The rule takes the hole from the lead:
 its largest diameter (a round lead) or diagonal (a flat one) plus 0.30 mm. The pad is the hole
 plus a 0.35 mm ring on each side, both rounded up to 0.05 mm, with pin 1 square. The report says
 when the rule was used.
@@ -849,6 +850,22 @@ when the rule was used.
     `symbol.designatorPrefix` (`Q`) for a transistor.
   - [`examples/st-l7805cv-dg-to220.json`](../examples/st-l7805cv-dg-to220.json) shows a complete
     TO-220 part.
+- **`to-92`.** TO-92 (JEDEC TO-226) parts: a D-shaped body, flat face and round back, on two or
+  three leads in a row.
+  - Seen from above, the leads run along X with pin 1 on the left and the flat face toward −Y.
+    The origin is the body's plan centre.
+  - `E` is the width across the flat face, `D` the depth from the flat face to the round back,
+    and `A` the body's height. `A1` is how high formed leads seat the body (default 0).
+  - `E1` is the flat face's width where it is narrower than `E`. `D1` places the lead row in from
+    the round back (default `E`/2).
+  - `e` is the pitch where the leads leave the body. With `"form": "formed"`, the outer leads
+    splay out to `e1` at the board; `straight` (the default) keeps them at `e`.
+  - The silkscreen and assembly outlines follow the D shape, with pin 1's flat-face corner
+    chamfered.
+  - Without `landPatterns.manufacturer`, the through-hole rule sizes the holes from `b` × `c`.
+    Straight leads at 1.27 mm are too close for the rule's pads, so give the manufacturer's
+    pattern for them.
+  - The 3D body is not drawn yet: there is no TO-92 template.
 - **`dip`.** Dual in-line packages (PDIP, JEDEC MS-001 and MS-011), with the letters of the
   JEDEC drawings: `D` and `E1` the body, `A2` its thickness on the standoff `A1`, `e` the pitch,
   `eA` the row spacing (7.62 or 15.24), `b` the lead below the shoulder, `b1` the shoulder (`b2`

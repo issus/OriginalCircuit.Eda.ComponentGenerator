@@ -114,6 +114,7 @@
             "radial",
             "axial",
             "to-220",
+            "to-92",
             "pin-header",
             "dip",
             "chip-led",
@@ -3257,6 +3258,98 @@
                       "type": "integer"
                     },
                     "description": "Empty lead places, numbered from the top as if every place were filled (TO-220AC: [2])"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "to-92"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "A D-shaped moulded body, flat face and round back, on two or three leads in a row. Seen from above the leads run along X with pin 1 on the left and the flat face toward -Y. Straight leads stand at the pitch e; formed leads splay out to e1 at the board. The footprint is the manufacturer's (landPatterns.manufacturer), or else the profile's through-hole rule from the lead section b × c.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body width, across the flat face and along the row of leads (X)"
+                  },
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body depth, from the flat face to the round back (Y)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body height, from its underside to its top"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height of the body's underside above the board: where formed leads seat it (TI LP0003A: 4 max; default 0)"
+                  },
+                  "E1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width of the flat face, where it is narrower than E (TI LP0003A: 3.43 min; default E)"
+                  },
+                  "D1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "From the round back to the row of leads (TI LP0003A: 2.03-2.67; default E/2, the leads under the round back's centre)"
+                  },
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead pitch where the leads leave the body"
+                  },
+                  "e1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead pitch at the board with formed leads (TI LP0003A: 2.4-2.9)"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead width"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead thickness"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead length, from the body's underside to the lead ends"
+                  }
+                },
+                "required": [
+                  "E",
+                  "D",
+                  "A",
+                  "e",
+                  "b",
+                  "c",
+                  "L"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "leads": {
+                    "type": "integer",
+                    "description": "Number of leads: 3 (default) or 2"
+                  },
+                  "form": {
+                    "type": "string",
+                    "description": "straight (default): the leads run down at the pitch e; formed: the outer leads splay out to e1 at the board",
+                    "enum": [
+                      "straight",
+                      "formed"
+                    ]
                   }
                 },
                 "additionalProperties": false

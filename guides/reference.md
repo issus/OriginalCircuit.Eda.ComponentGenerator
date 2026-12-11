@@ -41,6 +41,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`radial`](#radial) | Radial leaded (through-hole) |
 | [`axial`](#axial) | Axial leaded (through-hole) |
 | [`to-220`](#to-220) | TO-220 / TO-247 (vertical through-hole) |
+| [`to-92`](#to-92) | TO-92 / TO-226 (through-hole, leads in line) |
 | [`pin-header`](#pin-header) | Pin header (through-hole) |
 | [`dip`](#dip) | DIP / PDIP (dual in-line, through-hole) |
 | [`chip-led`](#chip-led) | Chip LED |
@@ -767,6 +768,31 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 |---|---|---|---|
 | `pins` | integer | no | Lead places, including empty ones (default 3) |
 | `omit` | integer list | no | Empty lead places, numbered from the top as if every place were filled (TO-220AC: [2]) |
+
+### to-92
+
+TO-92 / TO-226 (through-hole, leads in line). A D-shaped moulded body, flat face and round back, on two or three leads in a row. Seen from above the leads run along X with pin 1 on the left and the flat face toward -Y. Straight leads stand at the pitch e; formed leads splay out to e1 at the board. The footprint is the manufacturer's (landPatterns.manufacturer), or else the profile's through-hole rule from the lead section b × c.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `E` | yes | Body width, across the flat face and along the row of leads (X) |
+| `D` | yes | Body depth, from the flat face to the round back (Y) |
+| `A` | yes | Body height, from its underside to its top |
+| `A1` | no | Height of the body's underside above the board: where formed leads seat it (TI LP0003A: 4 max; default 0) |
+| `E1` | no | Width of the flat face, where it is narrower than E (TI LP0003A: 3.43 min; default E) |
+| `D1` | no | From the round back to the row of leads (TI LP0003A: 2.03-2.67; default E/2, the leads under the round back's centre) |
+| `e` | yes | Lead pitch where the leads leave the body |
+| `e1` | no | Lead pitch at the board with formed leads (TI LP0003A: 2.4-2.9) |
+| `b` | yes | Lead width |
+| `c` | yes | Lead thickness |
+| `L` | yes | Lead length, from the body's underside to the lead ends |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `leads` | integer | no | Number of leads: 3 (default) or 2 |
+| `form` | string | no | straight (default): the leads run down at the pitch e; formed: the outer leads splay out to e1 at the board One of: `straight`, `formed`. |
 
 ### pin-header
 
