@@ -2925,6 +2925,14 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Row pitch along Y, when it differs from e"
                   },
+                  "F": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "From the body's left edge to column 1's centre, where the grid is off centre (ST WLCSP: F; default centred)"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "From the body's top edge (row A's side) to row A's centre, where the grid is off centre (ST WLCSP-180: G 0.477; default centred)"
+                  },
                   "R": {
                     "$ref": "#/$defs/dimension",
                     "description": "A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners)"

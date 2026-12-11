@@ -184,4 +184,35 @@ public class BgaFamilyTests
         Assert.Contains("'die'", wafer.StepText, StringComparison.Ordinal);
         Assert.DoesNotContain("substrate", wafer.StepText, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void F_and_G_place_the_grid_off_the_body_centre()
+    {
+        // Request 20261211-0710: ST gives the first row and column from the body's edges.
+        PackageDefinition p = Ufbga64();
+        p.Dims["F"] = 0.8;
+        p.Dims["G"] = 0.72;
+        (PackageGeometry? g, IssueList issues) = Describe(p);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        PointTerminal a1 = g!.Points.Single(x => x.Designator == "A1"), h8 = g.Points.Single(x => x.Designator == "H8");
+        Assert.Equal(-2.5 + 0.8, a1.Centre.X, 6);
+        Assert.Equal(2.5 - 0.72, a1.Centre.Y, 6);
+        Assert.Equal(-1.7 + 3.5, h8.Centre.X, 6);
+        Assert.Equal(1.78 - 3.5, h8.Centre.Y, 6);
+
+        var bodyIssues = new IssueList();
+        Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", bodyIssues));
+        Assert.False(bodyIssues.HasErrors, string.Join("; ", bodyIssues.All));
+    }
+
+    [Theory]
+    [InlineData("F", 0.1)]
+    [InlineData("F", 1.4)]
+    [InlineData("G", 0.1)]
+    public void An_offset_putting_balls_off_the_body_is_refused(string name, double value)
+    {
+        PackageDefinition p = Ufbga64();
+        p.Dims[name] = value;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == $"package.dims.{name}");
+    }
 }

@@ -40,6 +40,8 @@ public sealed class BgaFamily : PackageFamily
         new("b", "Ball diameter, or a pillar's side (terminals: pillar)"),
         new("e", "Ball pitch"),
         new("eD", "Row pitch along Y, when it differs from e", Required: false),
+        new("F", "From the body's left edge to column 1's centre, where the grid is off centre (ST WLCSP: F; default centred)", Required: false),
+        new("G", "From the body's top edge (row A's side) to row A's centre, where the grid is off centre (ST WLCSP-180: G 0.477; default centred)", Required: false),
         new("R", "A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners)", Required: false),
     ];
 
@@ -149,6 +151,23 @@ public sealed class BgaFamily : PackageFamily
             return null;
         }
 
+        // The grid is centred on the body unless F or G places its first column or row from the
+        // body's edge (ST WLCSP-180: G 0.477 against a centred 0.4475; request 20261211-0710).
+        Dimension? f = reader.OptionalDim("F"), g = reader.OptionalDim("G");
+        double x0 = f is { } fromLeft ? (-e.Nominal / 2) + fromLeft.Nominal : -((columns - 1) / 2.0) * ex;
+        double y0 = g is { } fromTop ? (d.Nominal / 2) - fromTop.Nominal : ((rows - 1) / 2.0) * ey;
+        if (f is not null && (x0 - (b.Nominal / 2) < (-e.Nominal / 2) - 1e-9 || x0 + ((columns - 1) * ex) + (b.Nominal / 2) > (e.Nominal / 2) + 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("F"), "F puts balls outside the body: the grid, F from its left edge, must fit within E.");
+            return null;
+        }
+
+        if (g is not null && (y0 + (b.Nominal / 2) > (d.Nominal / 2) + 1e-9 || y0 - ((rows - 1) * ey) - (b.Nominal / 2) < (-d.Nominal / 2) - 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("G"), "G puts balls outside the body: the grid, G from its top edge, must fit within D.");
+            return null;
+        }
+
         HashSet<(int, int)>? omitted = Omitted(reader, rows, columns);
         if (omitted is null)
         {
@@ -165,8 +184,10 @@ public sealed class BgaFamily : PackageFamily
                     continue;
                 }
 
-                // A1 at the top left: rows run down (−Y), columns right (+X), centred on the body.
-                var centre = new Vec2((c - ((columns - 1) / 2.0)) * ex, (((rows - 1) / 2.0) - r) * ey);
+                // A1 at the top left: rows run down (−Y), columns right (+X).
+                var centre = f is null && g is null
+                    ? new Vec2((c - ((columns - 1) / 2.0)) * ex, (((rows - 1) / 2.0) - r) * ey)
+                    : new Vec2(x0 + (c * ex), y0 - (r * ey));
                 balls.Add(new PointTerminal(RowName(r) + (c + 1).ToString(CultureInfo.InvariantCulture), new Vec2(Math.Round(centre.X, 6), Math.Round(centre.Y, 6))));
             }
         }

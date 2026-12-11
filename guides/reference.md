@@ -685,6 +685,8 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Ball diameter, or a pillar's side (terminals: pillar) |
 | `e` | yes | Ball pitch |
 | `eD` | no | Row pitch along Y, when it differs from e |
+| `F` | no | From the body's left edge to column 1's centre, where the grid is off centre (ST WLCSP: F; default centred) |
+| `G` | no | From the body's top edge (row A's side) to row A's centre, where the grid is off centre (ST WLCSP-180: G 0.477; default centred) |
 | `R` | no | A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners) |
 
 | Parameter | Type | Required | Meaning |

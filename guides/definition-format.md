@@ -680,6 +680,9 @@ with ball A1 at the top left:
   drawing may letter them the other way round, so check it against the top view.
 - `params.rows` and `params.columns` give the full matrix. `omit` lists the empty places, as
   names (`"E5"`) or rectangles (`"D4:K11"`).
+- The grid is centred on the body. Where the drawing places it off centre, `F` gives column 1's
+  centre from the body's left edge and `G` row A's centre from its top edge (ST's F and G); the
+  footprint's origin stays at the body centre, so the pads move with the balls.
 - `kind: "wafer-level"` models a bare die (WLCSP, DSBGA) instead of a moulded package on a
   substrate.
 - `terminals: "pillar"` stands the part on copper pillars instead of solder balls, as TI's
