@@ -35,6 +35,7 @@ internal static class AreaArrayBodies
             E = BodyGenerator.ToDim(p.Dims["E"]),
             A = BodyGenerator.ToDim(p.Dims["A"]),
             A1 = a1,
+            A2 = p.Dims.TryGetValue("A2", out Dimension a2) ? BodyGenerator.ToDim(a2) : null,
             BallDiameter = BodyGenerator.ToDim(p.Dims["b"]),
             Pitch = BodyGenerator.ToDim(p.Dims["e"]),
             RowPitch = p.Dims.TryGetValue("eD", out Dimension rowPitch) ? BodyGenerator.ToDim(rowPitch) : null,

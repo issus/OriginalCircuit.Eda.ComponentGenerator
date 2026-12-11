@@ -258,6 +258,7 @@ internal static class LeadedBodies
         TabThickness = Opt(p, "c2") ?? StepDim.Assumed(0.5, "typical power package tab"),
         Leads = Int(p, "leads"),
         CutLead = Int(p, "cutLead") is > 0 and var cut ? cut : null,
+        StubLength = Opt(p, "L2"),
         TabPin = Str(p, "tabPin"),
     };
 

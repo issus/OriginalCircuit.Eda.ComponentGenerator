@@ -215,4 +215,20 @@ public class BgaFamilyTests
         p.Dims[name] = value;
         Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == $"package.dims.{name}");
     }
+
+    [Fact]
+    public void A2_sets_the_body_thickness_apart_from_the_balls()
+    {
+        // ST VFBGA (DS14791 Table 133; request 20261211-2215): A 1.00 max, A1 0.21, A2 0.51-0.62.
+        PackageDefinition p = Ufbga64();
+        p.Dims["A"] = new Dimension(null, null, 1.0);
+        p.Dims["A1"] = 0.21;
+        p.Dims["A2"] = Dimension.Range(0.51, 0.62);
+        var issues = new IssueList();
+        Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+
+        p.Dims["A2"] = 0.9;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.A2");
+    }
 }

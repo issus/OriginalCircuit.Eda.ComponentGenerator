@@ -37,6 +37,7 @@ public sealed class BgaFamily : PackageFamily
         new("E", "Body width along X (the columns' direction)"),
         new("A", "Seated height (maximum)"),
         new("A1", "Ball height: from the seating plane to the package underside (a pillar's height; required for pillars)", Required: false),
+        new("A2", "Body thickness (substrate and mould), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1)", Required: false),
         new("b", "Ball diameter, or a pillar's side (terminals: pillar)"),
         new("e", "Ball pitch"),
         new("eD", "Row pitch along Y, when it differs from e", Required: false),
@@ -119,6 +120,11 @@ public sealed class BgaFamily : PackageFamily
         if (radius is { } corner && (!pillars || corner.Min < 0 || corner.Max > (b.Nominal / 2) + 1e-9))
         {
             reader.Issues.Error(reader.DimPath("R"), pillars ? "The pillar's corner radius must lie between 0 and half its side (b)." : "R is a pillar's corner radius: give terminals: pillar, or leave R out.");
+        }
+
+        if (reader.OptionalDim("A2") is { } body && (body.Min <= 0 || body.Nominal + (a1?.Nominal ?? 0) > a.Max + 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("A2"), "The body's thickness A2 must be above zero, and A1 + A2 no more than the seated height A.");
         }
 
         reader.WantTolerance("b");

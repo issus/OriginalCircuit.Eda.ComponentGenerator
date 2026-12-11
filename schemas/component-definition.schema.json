@@ -2135,6 +2135,10 @@
                   "D1": {
                     "$ref": "#/$defs/dimension",
                     "description": "Length of the tab's exposed underside, from its end inwards"
+                  },
+                  "L2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "How far a cut lead's stub stands out of the body, for the 3D body (ST D2PAK: 1.30-1.75; default 1 mm or less)"
                   }
                 },
                 "required": [
@@ -2912,6 +2916,10 @@
                   "A1": {
                     "$ref": "#/$defs/dimension",
                     "description": "Ball height: from the seating plane to the package underside (a pillar's height; required for pillars)"
+                  },
+                  "A2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body thickness (substrate and mould), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1)"
                   },
                   "b": {
                     "$ref": "#/$defs/dimension",

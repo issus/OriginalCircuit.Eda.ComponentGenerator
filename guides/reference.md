@@ -479,6 +479,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b4` | no | The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square; the corners are chamfered at 15° to the end edge) |
 | `L3` | yes | How far the tab stands out of the body |
 | `D1` | yes | Length of the tab's exposed underside, from its end inwards |
+| `L2` | no | How far a cut lead's stub stands out of the body, for the 3D body (ST D2PAK: 1.30-1.75; default 1 mm or less) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -682,6 +683,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `E` | yes | Body width along X (the columns' direction) |
 | `A` | yes | Seated height (maximum) |
 | `A1` | no | Ball height: from the seating plane to the package underside (a pillar's height; required for pillars) |
+| `A2` | no | Body thickness (substrate and mould), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1) |
 | `b` | yes | Ball diameter, or a pillar's side (terminals: pillar) |
 | `e` | yes | Ball pitch |
 | `eD` | no | Row pitch along Y, when it differs from e |

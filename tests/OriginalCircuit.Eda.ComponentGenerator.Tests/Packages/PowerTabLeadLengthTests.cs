@@ -100,4 +100,35 @@ public class PowerTabLeadLengthTests
         p.Dims["b4"] = 5.0;
         Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.b4");
     }
+
+    private static PackageDefinition Dpak(string parameters = """{ "leads": 3, "cutLead": 2 }""") =>
+        PackageFamilyTests.Package("power-tab", new()
+        {
+            ["D"] = Dimension.Range(5.97, 6.22), ["E"] = Dimension.Range(6.35, 6.73), ["H"] = Dimension.Range(9.4, 10.4), ["A"] = Dimension.Range(2.18, 2.38),
+            ["e"] = 2.285, ["b"] = Dimension.Range(0.64, 0.89), ["L"] = Dimension.Range(0.9, 1.5),
+            ["b3"] = Dimension.Range(5.21, 5.46), ["L3"] = Dimension.Range(0.89, 1.27), ["D1"] = Dimension.Range(4.95, 5.46),
+        }, parameters);
+
+    [Fact]
+    public void L2_sets_a_cut_lead_s_stub_length()
+    {
+        // ST D2PAK type A (DS0422 Table 23; request 20261211-2215): L2 1.30-1.75.
+        PackageDefinition p = Dpak();
+        p.Dims["L2"] = Dimension.Range(1.30, 1.75);
+        var issues = new IssueList();
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(body.Notes, n => n.Contains("stub length", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("""{ "leads": 3 }""", 1.5)]
+    [InlineData("""{ "leads": 3, "cutLead": 2 }""", 0.0)]
+    [InlineData("""{ "leads": 3, "cutLead": 2 }""", 5.0)]
+    public void A_stub_length_without_a_cut_lead_or_out_of_range_is_refused(string parameters, double value)
+    {
+        PackageDefinition p = Dpak(parameters);
+        p.Dims["L2"] = value;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.L2");
+    }
 }
