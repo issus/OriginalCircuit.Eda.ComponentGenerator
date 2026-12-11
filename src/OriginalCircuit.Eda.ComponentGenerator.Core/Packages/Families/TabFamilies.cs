@@ -187,14 +187,16 @@ public sealed class PowerTabFamily : PackageFamily
     /// <inheritdoc/>
     public override string Description =>
         "Gull-wing leads on one side and a heat-sink tab on the other. Draw it with the leads on the left (place 1 at the top) and the tab on the right. " +
-        "D is the body length from the lead side to the tab side, H the overall length from lead tips to tab end, L3 how far the tab stands out of the body, D1 the tab's exposed underside.";
+        "D is the body length from the lead side to the tab side, H the overall length from lead tips to tab end (or L1 the leads' length from the body), L3 how far the tab stands out of the body, D1 the tab's exposed underside.";
 
     /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
     [
         new("D", "Body length from the lead side to the tab side (X)"),
         new("E", "Body width along the row of leads (Y)"),
-        new("H", "Overall length from the lead tips to the tab end (X)"),
+        new("H", "Overall length from the lead tips to the tab end (X). Give H or L1", Required: false),
+        new("L1", "The leads' length from the body edge to their tips, instead of H, where the drawing gives that (LTC DD-Pak: .143 +.012/-.020 in). The lead tips are then D/2 + L1 from the centre", Required: false),
+        new("A2", "Height of the leads' centre line where they leave the body, for the 3D body (LTC DD-Pak: .095-.115 in; default 40 % of A)", Required: false),
         new("A", "Height (maximum)"),
         new("e", "Lead pitch"),
         new("b", "Lead width"),
@@ -202,6 +204,7 @@ public sealed class PowerTabFamily : PackageFamily
         new("L", "Foot length (JEDEC L)"),
         new("b3", "Tab width (Y; E1 on some drawings)"),
         new("c2", "Tab thickness (for the 3D body)", Required: false),
+        new("b4", "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square)", Required: false),
         new("L3", "How far the tab stands out of the body"),
         new("D1", "Length of the tab's exposed underside, from its end inwards"),
     ];
@@ -218,10 +221,17 @@ public sealed class PowerTabFamily : PackageFamily
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
     {
-        Dimension d = reader.Positive("D"), e = reader.Positive("E"), h = reader.Positive("H"), a = reader.Positive("A");
+        Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+        Dimension? h = reader.OptionalDim("H") is null ? null : reader.Positive("H");
+        Dimension? l1 = reader.OptionalDim("L1") is null ? null : reader.Positive("L1");
+        if ((h is null) == (l1 is null))
+        {
+            reader.Issues.Error(reader.DimPath(h is null ? "H" : "L1"), h is null ? "Give H, the overall length, or L1, the leads' length from the body." : "Give H or L1, not both.");
+        }
+
         Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), l = reader.Positive("L");
         Dimension b3 = reader.Positive("b3"), l3 = reader.Positive("L3"), d1 = reader.Positive("D1");
-        foreach (string name in new[] { "H", "b", "L", "D1" })
+        foreach (string name in new[] { "H", "L1", "b", "L", "D1" })
         {
             reader.WantTolerance(name);
         }
@@ -246,7 +256,9 @@ public sealed class PowerTabFamily : PackageFamily
         }
 
         Dimension tabTip = DimensionMath.Sum(d.Scale(0.5), l3);
-        Dimension leadTip = DimensionMath.Difference(h, tabTip);
+        // From L1 the tips carry half D's tolerance and L1's; from H, D's would count twice (H â D/2 â L3;
+        // LTC DWG 05-08-1461, request 20261211-0620).
+        Dimension leadTip = l1 is { } fromBody ? DimensionMath.Sum(d.Scale(0.5), fromBody) : DimensionMath.Difference(h!.Value, tabTip);
         if (leadTip.Nominal <= d.Nominal / 2)
         {
             reader.Issues.Error(reader.DimPath("H"), "H must exceed D + L3: the leads must stand out of the body.");
@@ -256,6 +268,18 @@ public sealed class PowerTabFamily : PackageFamily
         if (d1.Nominal > tabTip.Nominal * 2)
         {
             reader.Issues.Error(reader.DimPath("D1"), "The tab's exposed underside D1 must fit within the body and tab.");
+            return null;
+        }
+
+        if (reader.OptionalDim("A2") is { } exit && (exit.Min <= 0 || exit.Max >= a.Nominal))
+        {
+            reader.Issues.Error(reader.DimPath("A2"), "The leads' exit height A2 must be above the seating plane and below the top of the body (A).");
+            return null;
+        }
+
+        if (reader.OptionalDim("b4") is { } end && (end.Min <= 0 || end.Nominal > b3.Nominal + 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("b4"), "The tab's end width b4 must be wider than zero and no wider than the tab (b3).");
             return null;
         }
 

@@ -457,7 +457,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
 ### power-tab
 
-DPAK / D²PAK (TO-252 / TO-263). Gull-wing leads on one side and a heat-sink tab on the other. Draw it with the leads on the left (place 1 at the top) and the tab on the right. D is the body length from the lead side to the tab side, H the overall length from lead tips to tab end, L3 how far the tab stands out of the body, D1 the tab's exposed underside.
+DPAK / D²PAK (TO-252 / TO-263). Gull-wing leads on one side and a heat-sink tab on the other. Draw it with the leads on the left (place 1 at the top) and the tab on the right. D is the body length from the lead side to the tab side, H the overall length from lead tips to tab end (or L1 the leads' length from the body), L3 how far the tab stands out of the body, D1 the tab's exposed underside.
 
 orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
@@ -465,7 +465,9 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 |---|---|---|
 | `D` | yes | Body length from the lead side to the tab side (X) |
 | `E` | yes | Body width along the row of leads (Y) |
-| `H` | yes | Overall length from the lead tips to the tab end (X) |
+| `H` | no | Overall length from the lead tips to the tab end (X). Give H or L1 |
+| `L1` | no | The leads' length from the body edge to their tips, instead of H, where the drawing gives that (LTC DD-Pak: .143 +.012/-.020 in). The lead tips are then D/2 + L1 from the centre |
+| `A2` | no | Height of the leads' centre line where they leave the body, for the 3D body (LTC DD-Pak: .095-.115 in; default 40 % of A) |
 | `A` | yes | Height (maximum) |
 | `e` | yes | Lead pitch |
 | `b` | yes | Lead width |
@@ -473,6 +475,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `L` | yes | Foot length (JEDEC L) |
 | `b3` | yes | Tab width (Y; E1 on some drawings) |
 | `c2` | no | Tab thickness (for the 3D body) |
+| `b4` | no | The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default b3, square) |
 | `L3` | yes | How far the tab stands out of the body |
 | `D1` | yes | Length of the tab's exposed underside, from its end inwards |
 

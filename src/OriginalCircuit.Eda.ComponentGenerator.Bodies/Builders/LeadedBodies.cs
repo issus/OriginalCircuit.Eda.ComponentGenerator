@@ -247,8 +247,11 @@ internal static class LeadedBodies
     {
         Name = name,
         Kind = Str(p, "kind") ?? "TO-252",
-        D = D(p, "D"), E = D(p, "E"), H = D(p, "H"), A = D(p, "A"), Pitch = D(p, "e"),
+        D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), Pitch = D(p, "e"),
+        // Given L1 (the leads' length from the body) for H, the template's H is D + L1 + L3.
+        H = Opt(p, "H") ?? new StepDim(p.Dims["D"].Nominal + p.Dims["L1"].Nominal + p.Dims["L3"].Nominal),
         LeadWidth = D(p, "b"), L = D(p, "L"),
+        ExitHeight = Opt(p, "A2"),
         LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.5, "typical power package lead frame"),
         TabWidth = D(p, "b3"), TabProtrusion = D(p, "L3"), TabLength = D(p, "D1"),
         TabThickness = Opt(p, "c2") ?? StepDim.Assumed(0.5, "typical power package tab"),

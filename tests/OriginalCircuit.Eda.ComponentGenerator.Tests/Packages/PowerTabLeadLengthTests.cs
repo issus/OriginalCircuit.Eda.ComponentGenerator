@@ -1,0 +1,83 @@
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
+
+/// <summary>
+/// power-tab with the leads' length from the body (L1) in place of the overall length H, a lead
+/// exit height (A2) and a tab end width (b4): the LTC 5-lead DD-Pak, LTC DWG 05-08-1461 Rev F
+/// (request 20261211-0620). Inch values from the drawing, in mm.
+/// </summary>
+public class PowerTabLeadLengthTests
+{
+    private static PackageDefinition DdPak()
+    {
+        PackageDefinition p = PackageFamilyTests.Package("power-tab", new()
+        {
+            ["D"] = Dimension.Range(8.382, 9.398), ["E"] = Dimension.Range(9.906, 10.541), ["A"] = Dimension.Range(4.191, 4.572),
+            ["e"] = 1.702, ["b"] = Dimension.Range(0.711, 0.965), ["c"] = Dimension.Range(0.330, 0.584), ["L"] = Dimension.Tolerance(1.270, 0.305),
+            ["b3"] = 7.620, ["c2"] = Dimension.Range(1.143, 1.397), ["L3"] = 1.524, ["D1"] = Dimension.Tolerance(7.696, 0.1),
+            ["L1"] = new Dimension(3.124, 3.632, 3.937),
+        }, """{ "leads": 5, "tabPin": "6", "kind": "TO-263" }""");
+        return p;
+    }
+
+    private static (PackageGeometry? Geometry, IssueList Issues) Describe(PackageDefinition p)
+    {
+        var issues = new IssueList();
+        return (PackageFamilies.Find("power-tab")!.Describe(p, issues), issues);
+    }
+
+    [Fact]
+    public void The_lead_tips_are_L1_from_the_body_with_half_D_tolerance()
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(DdPak());
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Dimension tip = g!.Rows.Single(r => r.Side == PackageSide.Left).TipDistance;
+
+        // D/2 + L1: 4.445 + 3.632, from 4.191 + 3.124 to 4.699 + 3.937.
+        Assert.Equal(8.077, tip.Nominal, 6);
+        Assert.Equal(7.315, tip.Min, 6);
+        Assert.Equal(8.636, tip.Max, 6);
+    }
+
+    [Fact]
+    public void H_and_L1_are_one_or_the_other()
+    {
+        PackageDefinition both = DdPak();
+        both.Dims["H"] = Dimension.Range(13.538, 14.351);
+        Assert.Contains(Describe(both).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.L1");
+
+        PackageDefinition neither = DdPak();
+        neither.Dims.Remove("L1");
+        Assert.Contains(Describe(neither).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.H");
+    }
+
+    [Theory]
+    [InlineData("A2", 4.6)]
+    [InlineData("A2", 0.0)]
+    [InlineData("b4", 8.0)]
+    [InlineData("b4", 0.0)]
+    public void An_exit_height_or_tab_end_out_of_range_is_refused(string name, double value)
+    {
+        PackageDefinition p = DdPak();
+        p.Dims[name] = value;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == $"package.dims.{name}");
+    }
+
+    [Fact]
+    public void The_body_builds_from_L1_with_the_leads_leaving_at_A2()
+    {
+        PackageDefinition p = DdPak();
+        p.Dims["A2"] = Dimension.Range(2.413, 2.921);
+        var issues = new IssueList();
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(["1", "2", "3", "4", "5", "6"], body.Terminals.Select(t => t.Name).Distinct().Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(body.Notes, n => n.Contains("exit height", StringComparison.Ordinal));
+    }
+}
