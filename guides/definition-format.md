@@ -787,8 +787,8 @@ The examples show each mounting:
 
 IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
 `to-220`, `dip` and `custom` families have one footprint: the manufacturer's land pattern, with no
-IPC density levels. A `landPatterns.manufacturer` is required, except for `dip`, `radial` and
-`axial`, which fall back on the profile's through-hole rule. The rule takes the hole from the lead:
+IPC density levels. A `landPatterns.manufacturer` is required, except for `dip`, `to-220`, `radial`
+and `axial`, which fall back on the profile's through-hole rule. The rule takes the hole from the lead:
 its largest diameter (a round lead) or diagonal (a flat one) plus 0.30 mm. The pad is the hole
 plus a 0.35 mm ring on each side, both rounded up to 0.05 mm, with pin 1 square. The report says
 when the rule was used.
@@ -843,6 +843,10 @@ when the rule was used.
   - `J1` places the leads from the tab's back (to their back faces).
   - `L1` is the shoulder height the body sits at, and `L` is the full lead length.
   - `omit` leaves out lead places, for example `[2]` for TO-220AC.
+  - Without `landPatterns.manufacturer` the through-hole rule sizes the holes from the lead
+    section `b` × `c`.
+  - The symbol's designator defaults to the profile's `IC`, as for every family; give
+    `symbol.designatorPrefix` (`Q`) for a transistor.
   - [`examples/st-l7805cv-to220.json`](../examples/st-l7805cv-to220.json) shows a complete
     TO-220 part.
 - **`dip`.** Dual in-line packages (PDIP, JEDEC MS-001 and MS-011), with the letters of the

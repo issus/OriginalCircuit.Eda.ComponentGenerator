@@ -497,13 +497,16 @@ public sealed class To220Family : PackageFamily
     public override string Description =>
         "Power packages standing on the board: a moulded body on a metal tab with a mounting hole, and a row of leads out of the bottom. " +
         "Seen from above the leads run down Y with pin 1 at the top and the tab's back toward +X. J1 is the distance from the tab's back to the leads. " +
-        "The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth, padLength and drill.";
+        "The footprint is the manufacturer's (landPatterns.manufacturer with padWidth, padLength and drill), or else the profile's through-hole rule from the lead section b × c.";
 
     /// <inheritdoc/>
     public override string DesignatorPrefix => "Q";
 
     /// <inheritdoc/>
     public override string? ManufacturerOnly => Coverage.ThroughHole;
+
+    /// <inheritdoc/>
+    public override bool HasHouseLandPattern => true;
 
     /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
@@ -594,7 +597,9 @@ public sealed class To220Family : PackageFamily
             points.Add(new PointTerminal((++pin).ToString(CultureInfo.InvariantCulture), new Vec2(x, Math.Round(y, 6))));
         }
 
-        return new PackageGeometry(Id, a, e, l1.Nominal + d.Max, []) { Points = points, Standoff = l1.Nominal };
+        // Without the manufacturer's land pattern the house through-hole rule sizes the holes from the
+        // lead section, as for DIP (request 20261211-0650: ST gives no hole pattern for its TO-220s).
+        return new PackageGeometry(Id, a, e, l1.Nominal + d.Max, []) { Points = points, Standoff = l1.Nominal, HoleLead = new LeadSection(b, c) };
     }
 }
 

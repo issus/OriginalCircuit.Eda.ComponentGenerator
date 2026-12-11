@@ -742,7 +742,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
 ### to-220
 
-TO-220 / TO-247 (vertical through-hole). Power packages standing on the board: a moulded body on a metal tab with a mounting hole, and a row of leads out of the bottom. Seen from above the leads run down Y with pin 1 at the top and the tab's back toward +X. J1 is the distance from the tab's back to the leads. The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth, padLength and drill.
+TO-220 / TO-247 (vertical through-hole). Power packages standing on the board: a moulded body on a metal tab with a mounting hole, and a row of leads out of the bottom. Seen from above the leads run down Y with pin 1 at the top and the tab's back toward +X. J1 is the distance from the tab's back to the leads. The footprint is the manufacturer's (landPatterns.manufacturer with padWidth, padLength and drill), or else the profile's through-hole rule from the lead section b × c.
 
 orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
