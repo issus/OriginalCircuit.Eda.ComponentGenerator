@@ -22,8 +22,29 @@ public static class Names
             return null;
         }
 
-        return naming.Manufacturers.TryGetValue(manufacturer.Trim(), out string? shortName) ? shortName : manufacturer.Trim().ToUpperInvariant();
+        return ShortForm(manufacturer.Trim(), naming) ?? manufacturer.Trim().ToUpperInvariant();
     }
+
+    /// <summary>
+    /// The profile's short form for a manufacturer: its own entry, else the entry for the name without
+    /// a trailing company suffix ("Monolithic Power Systems Inc." and ", Inc." find "Monolithic Power
+    /// Systems"; request 20261211-0610). Null when the profile has none.
+    /// </summary>
+    private static string? ShortForm(string manufacturer, NamingStyle naming)
+    {
+        if (naming.Manufacturers.TryGetValue(manufacturer, out string? shortName))
+        {
+            return shortName;
+        }
+
+        string bare = s_companySuffix.Replace(manufacturer, "");
+        return bare.Length > 0 && bare != manufacturer && naming.Manufacturers.TryGetValue(bare, out shortName) ? shortName : null;
+    }
+
+    /// <summary>A company suffix at the end of a name, with the comma or space before it.</summary>
+    private static readonly System.Text.RegularExpressions.Regex s_companySuffix = new(
+        @"(?:,?\s+(?:Inc\.?|Incorporated|Corp\.?|Corporation|Ltd\.?|Limited|Co\.,?\s*Ltd\.?|Pte\.?\s*Ltd\.?|LLC|L\.L\.C\.|GmbH|AG|S\.A\.|B\.V\.|N\.V\.|plc|K\.K\.))+$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     /// <summary>
     /// Whether names would spell out a long manufacturer name: one of several words with no
@@ -33,7 +54,7 @@ public static class Names
     public static bool LacksShortForm(string? manufacturer, NamingStyle naming)
     {
         ArgumentNullException.ThrowIfNull(naming);
-        return !string.IsNullOrWhiteSpace(manufacturer) && !naming.Manufacturers.ContainsKey(manufacturer.Trim())
+        return !string.IsNullOrWhiteSpace(manufacturer) && ShortForm(manufacturer.Trim(), naming) is null
             && manufacturer.Trim().Contains(' ', StringComparison.Ordinal);
     }
 
