@@ -190,4 +190,25 @@ public class Sot895Tests
         p.Dims[name] = value;
         Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == $"package.dims.{name}");
     }
+
+    [Fact]
+    public void The_body_takes_the_shorter_tab_side_leads_and_the_tab_stub()
+    {
+        // The template used L for the tab-side leads too and refused 1.0 > E − E1 − L (0.85).
+        PackageDefinition p = Nisshinbo();
+        p.Dims["R"] = 0.1;
+        var issues = new IssueList();
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(["1", "2", "3", "4", "5"], body.Terminals.Select(t => t.Name).Distinct().Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(body.Notes, n => n.Contains("tab protrusion", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_tab_radius_must_fit_the_stub()
+    {
+        PackageDefinition p = Nisshinbo();
+        p.Dims["R"] = 0.3;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.R");
+    }
 }

@@ -138,9 +138,11 @@ public sealed class Sot89Family : PackageFamily
             return null;
         }
 
-        if (reader.OptionalDim("R") is { } radius && (radius.Min < 0 || radius.Max >= b2.Nominal / 2))
+        // The radius rounds the tab's outer corners: the stub's, where the tab steps down to one (b3).
+        double rounded = reader.OptionalDim("b3")?.Nominal ?? b2.Nominal;
+        if (reader.OptionalDim("R") is { } radius && (radius.Min < 0 || radius.Max >= rounded / 2))
         {
-            reader.Issues.Error(reader.DimPath("R"), "The tab's corner radius must be at least zero and less than half the tab width b2.");
+            reader.Issues.Error(reader.DimPath("R"), "The tab's corner radius must be at least zero and less than half the tab width (b2, or the stub's b3).");
             return null;
         }
 

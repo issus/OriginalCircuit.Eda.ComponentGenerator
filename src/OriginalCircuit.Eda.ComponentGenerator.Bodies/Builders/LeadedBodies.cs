@@ -225,7 +225,9 @@ internal static class LeadedBodies
         LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.4, "typical SOT-89 lead frame"),
         Leads = Int(p, "leads") is > 0 and var n ? n : 3,
         TabSideLeads = Bool(p, "tabSideLeads", false) ? 2 : 0,
-        TabProtrusion = Opt(p, "L2"),
+        TabProtrusion = Opt(p, "L2") ?? Opt(p, "L3"),
+        TabSideLeadLength = Opt(p, "L3"),
+        TabStubWidth = Opt(p, "b3"),
         TabCornerRadius = Opt(p, "R"),
     };
 
