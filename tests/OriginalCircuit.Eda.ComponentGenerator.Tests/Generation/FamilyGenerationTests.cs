@@ -104,6 +104,11 @@ public class FamilyGenerationTests
             ["L"] = Dimension.Tolerance(5.2, 0.2), ["W"] = Dimension.Tolerance(5.2, 0.2), ["H"] = new Dimension(null, null, 3.0),
             ["b"] = Dimension.Tolerance(1.8, 0.2), ["T"] = Dimension.Tolerance(1.2, 0.2),
         }, """{ "style": "unshielded" }"""),
+        ["wound-inductor-semi-shielded"] = () => PackageFamilyTests.Package("wound-inductor", new()
+        {
+            ["L"] = Dimension.Tolerance(6.0, 0.2), ["W"] = Dimension.Tolerance(6.0, 0.2), ["H"] = new Dimension(null, null, 4.5),
+            ["b"] = Dimension.Tolerance(6.0, 0.2), ["T"] = Dimension.Tolerance(1.75, 0.1),
+        }, """{ "style": "semi-shielded" }"""),
         ["lga"] = () => PackageFamilyTests.Package("lga", new()
         {
             ["D"] = Dimension.Tolerance(3.0, 0.1), ["E"] = Dimension.Tolerance(3.0, 0.1), ["A"] = new Dimension(null, null, 0.86), ["e"] = 0.5,

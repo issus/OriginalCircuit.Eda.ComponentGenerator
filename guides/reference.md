@@ -538,7 +538,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
 ### wound-inductor
 
-Wire-wound power inductor. Power inductor with a terminal under each end, shielded (ferrite block) or unshielded (drum core). Draw it with the terminals at the left and right. L the length over the terminals, W the width, H the height, b the terminal width, T the terminal length under the body from each end.
+Wire-wound power inductor. Power inductor with a terminal under each end, shielded (ferrite block), unshielded (drum core) or semi-shielded (a drum with round-cornered square flanges and the winding sealed in resin between them, as Bourns SRN). Draw it with the terminals at the left and right. L the length over the terminals, W the width, H the height, b the terminal width, T the terminal length under the body from each end.
 
 Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
@@ -549,11 +549,16 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `H` | yes | Height (maximum) |
 | `b` | yes | Terminal width |
 | `T` | yes | Terminal length under the body, from each end |
+| `R` | no | Semi-shielded: the radius about the centre that rounds the flanges' corners, between half the longer side and half the diagonal (Bourns SRN6045: about 3.4 on a 6.0 square), for the 3D body |
+| `H1` | no | Semi-shielded: the bottom flange's height, for the 3D body (default 0.30 H) |
+| `H2` | no | Semi-shielded: the top flange's height, for the 3D body (default 0.22 H) |
+| `S` | no | Semi-shielded: the width of the wire slot in the middle of each terminal side, for the 3D body (default none) |
+| `S1` | no | Semi-shielded: the wire slot's depth, for the 3D body (default the smaller of 0.3 and 0.2 W; needs S) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
-| `style` | string | no | shielded (default) or unshielded One of: `shielded`, `unshielded`. |
-| `terminations` | string | no | How the terminals sit, for the IPC fillets: wraparound (up the end faces, toe fillets as a chip's; the shielded default) or bottom-only (under the body only, IPC-7351 Table 3-8; the unshielded default). Bourns SRN's semi-shielded drum has bottom-only terminals One of: `wraparound`, `bottom-only`. |
+| `style` | string | no | shielded (default), unshielded or semi-shielded One of: `shielded`, `unshielded`, `semi-shielded`. |
+| `terminations` | string | no | How the terminals sit, for the IPC fillets: wraparound (up the end faces, toe fillets as a chip's; the shielded default) or bottom-only (under the body only, IPC-7351 Table 3-8; the unshielded and semi-shielded default) One of: `wraparound`, `bottom-only`. |
 
 ### lga
 

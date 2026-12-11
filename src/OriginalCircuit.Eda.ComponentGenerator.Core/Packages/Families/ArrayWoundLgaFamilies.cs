@@ -273,7 +273,7 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
 /// </summary>
 public sealed class WoundInductorFamily : PackageFamily
 {
-    private static readonly string[] s_styles = ["shielded", "unshielded"];
+    private static readonly string[] s_styles = ["shielded", "unshielded", "semi-shielded"];
     private static readonly string[] s_terminations = ["wraparound", "bottom-only"];
 
     /// <inheritdoc/>
@@ -284,7 +284,7 @@ public sealed class WoundInductorFamily : PackageFamily
 
     /// <inheritdoc/>
     public override string Description =>
-        "Power inductor with a terminal under each end, shielded (ferrite block) or unshielded (drum core). Draw it with the terminals at the left and right. " +
+        "Power inductor with a terminal under each end, shielded (ferrite block), unshielded (drum core) or semi-shielded (a drum with round-cornered square flanges and the winding sealed in resin between them, as Bourns SRN). Draw it with the terminals at the left and right. " +
         "L the length over the terminals, W the width, H the height, b the terminal width, T the terminal length under the body from each end.";
 
     /// <inheritdoc/>
@@ -295,13 +295,18 @@ public sealed class WoundInductorFamily : PackageFamily
         new("H", "Height (maximum)"),
         new("b", "Terminal width"),
         new("T", "Terminal length under the body, from each end"),
+        new("R", "Semi-shielded: the radius about the centre that rounds the flanges' corners, between half the longer side and half the diagonal (Bourns SRN6045: about 3.4 on a 6.0 square), for the 3D body", Required: false),
+        new("H1", "Semi-shielded: the bottom flange's height, for the 3D body (default 0.30 H)", Required: false),
+        new("H2", "Semi-shielded: the top flange's height, for the 3D body (default 0.22 H)", Required: false),
+        new("S", "Semi-shielded: the width of the wire slot in the middle of each terminal side, for the 3D body (default none)", Required: false),
+        new("S1", "Semi-shielded: the wire slot's depth, for the 3D body (default the smaller of 0.3 and 0.2 W; needs S)", Required: false),
     ];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
-        new("style", ParameterType.String, "shielded (default) or unshielded", Allowed: s_styles),
-        new("terminations", ParameterType.String, "How the terminals sit, for the IPC fillets: wraparound (up the end faces, toe fillets as a chip's; the shielded default) or bottom-only (under the body only, IPC-7351 Table 3-8; the unshielded default). Bourns SRN's semi-shielded drum has bottom-only terminals", Allowed: s_terminations),
+        new("style", ParameterType.String, "shielded (default), unshielded or semi-shielded", Allowed: s_styles),
+        new("terminations", ParameterType.String, "How the terminals sit, for the IPC fillets: wraparound (up the end faces, toe fillets as a chip's; the shielded default) or bottom-only (under the body only, IPC-7351 Table 3-8; the unshielded and semi-shielded default)", Allowed: s_terminations),
     ];
 
     /// <inheritdoc/>
@@ -333,9 +338,76 @@ public sealed class WoundInductorFamily : PackageFamily
         // A shielded part's terminals run up its end faces and take a toe fillet like a chip's
         // (IPC-7351 (2005) Table 3-5); a drum core's lie under its base plate (Table 3-8, bottom only).
         // terminations sets it apart from the style (Bourns SRN; request 20261212-0030).
-        string terminations = reader.String("terminations") ?? (reader.String("style", "shielded") == "unshielded" ? "bottom-only" : "wraparound");
+        if (!SemiShieldedDims(reader, l, w, h))
+        {
+            return null;
+        }
+
+        string terminations = reader.String("terminations") ?? (reader.String("style", "shielded") == "shielded" ? "wraparound" : "bottom-only");
         LeadType type = terminations == "bottom-only" ? LeadType.BottomOnly : LeadType.Chip;
         return new PackageGeometry(Id, l, w, h.Max, TwoTerminal.Rows(type, l.Scale(0.5), t, b)) { Polarised = false, Standoff = 0 };
+    }
+
+    /// <summary>
+    /// Checks the semi-shielded body's optional dims (R, H1, H2, S, S1; request 20261212-0030),
+    /// which no other style takes.
+    /// </summary>
+    private static bool SemiShieldedDims(PackageReader reader, Dimension l, Dimension w, Dimension h)
+    {
+        string[] names = ["R", "H1", "H2", "S", "S1"];
+        if (reader.String("style", "shielded") != "semi-shielded")
+        {
+            foreach (string name in names.Where(n => reader.OptionalDim(n) is not null))
+            {
+                reader.Issues.Error(reader.DimPath(name), $"{name} shapes the semi-shielded body: give style semi-shielded, or leave it out.");
+            }
+
+            return names.All(n => reader.OptionalDim(n) is null);
+        }
+
+        bool ok = true;
+        foreach (string name in names)
+        {
+            if (reader.OptionalDim(name) is { } d && !(d.Min > 0))
+            {
+                reader.Issues.Error(reader.DimPath(name), $"{name} must be greater than zero.");
+                ok = false;
+            }
+        }
+
+        double halfLong = Math.Max(l.Nominal, w.Nominal) / 2, halfDiagonal = Math.Sqrt((l.Nominal * l.Nominal) + (w.Nominal * w.Nominal)) / 2;
+        if (ok && reader.OptionalDim("R") is { } r && (r.Nominal <= halfLong + 1e-9 || r.Nominal >= halfDiagonal - 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("R"), FormattableString.Invariant($"The flanges' corner radius R must lie between half the longer side ({halfLong}) and half the diagonal ({Math.Round(halfDiagonal, 4)}), or it rounds nothing or everything."));
+            ok = false;
+        }
+
+        double bottom = reader.OptionalDim("H1")?.Nominal ?? 0.30 * h.Max, top = reader.OptionalDim("H2")?.Nominal ?? 0.22 * h.Max;
+        if (ok && bottom + top >= h.Max - 1e-9)
+        {
+            reader.Issues.Error(reader.DimPath(reader.OptionalDim("H1") is null ? "H2" : "H1"), "The two flanges (H1 + H2) must leave room for the waist between them, under H.");
+            ok = false;
+        }
+
+        if (ok && reader.OptionalDim("S1") is not null && reader.OptionalDim("S") is null)
+        {
+            reader.Issues.Error(reader.DimPath("S1"), "S1 is the wire slot's depth: give its width S too.");
+            ok = false;
+        }
+
+        if (ok && reader.OptionalDim("S") is { } s && s.Nominal >= w.Nominal - 1e-9)
+        {
+            reader.Issues.Error(reader.DimPath("S"), "The wire slot S must be narrower than the body (W).");
+            ok = false;
+        }
+
+        if (ok && reader.OptionalDim("S1") is { } depth && depth.Nominal >= l.Nominal / 4)
+        {
+            reader.Issues.Error(reader.DimPath("S1"), "The wire slot's depth S1 must be less than a quarter of L.");
+            ok = false;
+        }
+
+        return ok;
     }
 }
 
