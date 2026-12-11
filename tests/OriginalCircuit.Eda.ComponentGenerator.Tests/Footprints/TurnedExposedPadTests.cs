@@ -221,7 +221,7 @@ public class TurnedExposedPadTests
     /// Toshiba DFN5B (TCR8BM datasheet Rev.5.0.A pp.13-14; request 20261212-0030): a 0.63 square
     /// turned 45°, with a 0.20 wide stem running 0.18 out from its corner toward pins 3 and 4.
     /// </summary>
-    private static PackageDefinition Dfn5b(double stemX = 0.4355, double stemLength = 0.18)
+    private static PackageDefinition Dfn5b(double stemX = 0.4355)
     {
         PackageDefinition p = PackageFamilyTests.Package("dfn", new()
         {
@@ -237,7 +237,7 @@ public class TurnedExposedPadTests
             new ExposedPadDefinition
             {
                 Number = "5", Width = Dimension.Tolerance(0.63, 0.05), Height = Dimension.Tolerance(0.63, 0.05), Rotation = 45,
-                Tabs = [new PadTabDefinition { X = stemX, Y = 0, Width = Dimension.Exact(stemLength), Height = Dimension.Exact(0.20) }],
+                Tabs = [new PadTabDefinition { X = stemX, Y = 0, Width = Dimension.Exact(0.18), Height = Dimension.Exact(0.20) }],
             },
         ];
         return p;
@@ -264,9 +264,8 @@ public class TurnedExposedPadTests
         }
 
         var bodyIssues = new IssueList();
-        // The body takes the stem one piece with the pad. (Toshiba's exact stem, its inner corners
-        // on the diamond's edges, waits on the STEP union; this one starts 0.01 further in.)
-        BodyResult? body = BodyGenerator.Generate(Dfn5b(0.4305, 0.19), "X", bodyIssues);
+        // The body takes the stem one piece with the pad, its inner corners on the diamond's edges.
+        BodyResult? body = BodyGenerator.Generate(Dfn5b(), "X", bodyIssues);
         Assert.False(bodyIssues.HasErrors, string.Join("; ", bodyIssues.All));
         Assert.True(body is not null, string.Join("; ", bodyIssues.All));
     }
