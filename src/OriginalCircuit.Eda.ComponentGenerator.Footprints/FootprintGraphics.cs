@@ -26,7 +26,7 @@ public static class FootprintGraphics
         ArgumentNullException.ThrowIfNull(style);
         var graphics = new List<FootprintGraphic>();
         graphics.AddRange(Silkscreen(package, pads, SilkscreenStyle(package, style)));
-        graphics.AddRange(Assembly(package, style));
+        graphics.AddRange(Assembly(package, pads, style));
         graphics.AddRange(Closed(FootprintLayer.TopCourtyard, CourtyardRect(package, pads, courtyardExcess, style, snapCourtyard).Corners, style.CourtyardLineWidth));
         graphics.AddRange(package.Round
             ? [Circle(FootprintLayer.TopComponentOutline, package.BodyRect.Width / 2, style.ComponentOutlineLineWidth)]
@@ -74,22 +74,40 @@ public static class FootprintGraphics
         yield return new FootprintLine(FootprintLayer.TopComponentCenter, new Vec2(0, -half), new Vec2(0, half), w);
     }
 
-    private static IEnumerable<FootprintGraphic> Assembly(PackageGeometry package, FootprintStyle style)
+    private static IEnumerable<FootprintGraphic> Assembly(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style)
     {
         Rect2 body = package.BodyRect;
         IReadOnlyList<Vec2> outline = BodyOutline(package);
         if (package.Polarised && package.Outline is null && !package.Round)
         {
-            // Pin 1 is at the top left in IPC zero orientation: chamfer that corner.
+            // Chamfer the corner at pin 1: the top left in IPC zero orientation, unless pad 1 is elsewhere.
             double c = Snap.Clean(Math.Min(style.AssemblyPin1ChamferMax, style.AssemblyPin1ChamferRatio * Math.Min(body.Width, body.Height)));
             outline =
             [
                 new Vec2(body.Min.X, body.Max.Y - c), body.Min, new Vec2(body.Max.X, body.Min.Y), body.Max, new Vec2(body.Min.X + c, body.Max.Y),
             ];
-            if (MarkOnRight(package))
+            if (TwoEnded(package))
             {
-                // The cathode of an LED numbered anode first is at the right: chamfer that end.
-                outline = [.. outline.Select(v => new Vec2(-v.X, v.Y)).Reverse()];
+                if (MarkOnRight(package))
+                {
+                    // The cathode of an LED numbered anode first is at the right: chamfer that end.
+                    outline = [.. outline.Select(v => new Vec2(-v.X, v.Y)).Reverse()];
+                }
+            }
+            else if ((pads.FirstOrDefault(p => p.Designator == package.Pin1Designator) ?? pads.FirstOrDefault(p => p.Designator == "1")) is Pad pin1)
+            {
+                // The corner nearest pad 1, as the silkscreen chamfer takes it: pin 1 need not be at
+                // the top left (Diodes PowerDI5's cathode tab; request 20261212-2230).
+                Vec2 corner = body.Corners.OrderBy(k => (k - pin1.Centre).Length).ThenBy(k => k.X).ThenByDescending(k => k.Y).First();
+                if (corner.X > body.Centre.X)
+                {
+                    outline = [.. outline.Select(v => new Vec2((2 * body.Centre.X) - v.X, v.Y)).Reverse()];
+                }
+
+                if (corner.Y < body.Centre.Y)
+                {
+                    outline = [.. outline.Select(v => new Vec2(v.X, (2 * body.Centre.Y) - v.Y)).Reverse()];
+                }
             }
         }
 

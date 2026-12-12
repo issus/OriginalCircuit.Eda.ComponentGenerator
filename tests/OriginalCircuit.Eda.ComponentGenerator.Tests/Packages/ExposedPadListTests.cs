@@ -272,12 +272,13 @@ public class ExposedPadListTests
         return await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
     }
 
-    [Fact]
-    public void A_wide_tab_s_land_that_overlaps_its_pad_is_joined_without_a_warning()
+    /// <summary>
+    /// Diodes PowerDI5 as a dfn (request 20261212-2230): the cathode tab (pin 1) on the right, 1.78 wide
+    /// and 0.85 long, runs into the 3.55 × 3.05 pad at x 0.63, so their lands overlap; two anode
+    /// leads on the left.
+    /// </summary>
+    private static PackageDefinition PowerDi5()
     {
-        // Diodes PowerDI5 as a dfn (request 20261212-2230): the cathode tab, 1.78 wide and 0.85 long,
-        // runs into the 3.55 × 3.05 pad at x 0.63, so their lands overlap. The tab's land is taller
-        // than it is long.
         PackageDefinition p = PackageFamilyTests.Package("dfn", new()
         {
             ["D"] = new Dimension(3.90, 3.966, 4.05), ["E"] = new Dimension(6.40, 6.51, 6.60), ["A"] = new Dimension(1.05, 1.10, 1.15),
@@ -288,6 +289,16 @@ public class ExposedPadListTests
         };
         p.Terminals = [T(TerminalSide.Right, 0, "1", 1.78), T(TerminalSide.Left, 0.92, "2", 0.89), T(TerminalSide.Left, -0.92, "3", 0.89)];
         p.ExposedPads = [new ExposedPadDefinition { Number = "4", Width = Dimension.Exact(3.55), Height = Dimension.Exact(3.05), X = 0.63, Joins = ["1"] }];
+        return p;
+    }
+
+    [Fact]
+    public void A_wide_tab_s_land_that_overlaps_its_pad_is_joined_without_a_warning()
+    {
+        // Diodes PowerDI5 as a dfn (request 20261212-2230): the cathode tab, 1.78 wide and 0.85 long,
+        // runs into the 3.55 × 3.05 pad at x 0.63, so their lands overlap. The tab's land is taller
+        // than it is long.
+        PackageDefinition p = PowerDi5();
         var issues = new IssueList();
         PackageGeometry g = PackageFamilyTests.Describe(p, issues);
         foreach (FootprintVariant v in new[] { FootprintVariant.IpcLeast, FootprintVariant.IpcNominal, FootprintVariant.IpcMost })
@@ -296,5 +307,17 @@ public class ExposedPadListTests
         }
 
         Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning && i.Message.Contains("does not face", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_assembly_chamfer_is_at_the_corner_nearest_pad_1()
+    {
+        // Pad 1 is the tab on the right at y 0: the top-right corner, as the silkscreen chamfer takes it.
+        var issues = new IssueList();
+        PackageGeometry g = PackageFamilyTests.Describe(PowerDi5(), issues);
+        Footprint f = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues)[0].Footprint;
+        FootprintLine chamfer = f.On(FootprintLayer.TopAssembly).OfType<FootprintLine>()
+            .Single(l => Math.Abs(l.Start.X - l.End.X) > 1e-6 && Math.Abs(l.Start.Y - l.End.Y) > 1e-6);
+        Assert.True(chamfer.Start.X > 0 && chamfer.End.X > 0 && chamfer.Start.Y > 0 && chamfer.End.Y > 0, $"{chamfer.Start} → {chamfer.End}");
     }
 }
