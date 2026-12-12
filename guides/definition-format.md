@@ -320,7 +320,15 @@ whose toes reach further out is left off. Pin 1 of a polarised part gets two mar
   nearest pin 1. Where pin 1's pad covers that corner, the chamfer moves along the edge to just
   past the pad. It never moves past pin 1's pad, and it shrinks to clear the pads. Because it is
   under the part, a neighbouring part can't hide it even when it sits right against pin 1. A
-  round body, and a body whose pads leave no room, gets only the dot.
+  body whose pads leave no room gets only the dot.
+
+A polarised round body (a `radial` can) gets neither. Its cathode side, where the sleeve's stripe
+is, gets a filled segment under the body instead. The segment is the area between the body
+circle and a chord across the line through the leads. The chord sits the silkscreen-to-pad
+clearance plus half the line width beyond the farthest reach of any pad that way. The cathode is
+pin 2, the negative lead. The assembly layer draws the same chord. When the segment would be
+shallower than the profile's `silkscreenCathodeSegmentMinDepth` (0.3 mm), the pin-1 dot marks
+the part instead, and there is no chord.
 
 A polarised two-terminal part (a tantalum capacitor, a diode) gets a bold bar across its pin-1
 end instead.

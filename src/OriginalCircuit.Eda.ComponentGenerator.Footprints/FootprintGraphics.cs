@@ -114,6 +114,12 @@ public static class FootprintGraphics
         if (package.Round)
         {
             yield return Circle(FootprintLayer.TopAssembly, body.Width / 2, style.AssemblyLineWidth);
+            if (CathodeChord(package, pads, style) is (Vec2 toward, double distance))
+            {
+                // The silkscreen's cathode chord, so the assembly drawing shows the polarity too.
+                IReadOnlyList<Vec2> segment = CircularSegment(body.Width / 2, toward, distance);
+                yield return new FootprintLine(FootprintLayer.TopAssembly, segment[0], segment[^1], style.AssemblyLineWidth);
+            }
         }
         else
         {
@@ -208,6 +214,14 @@ public static class FootprintGraphics
                     yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(a), Clean(b), w);
                 }
             }
+        }
+
+        // A polarised round body (a radial can): a filled segment on the cathode side, under the body,
+        // as the stripe sits on the sleeve, in place of the pin-1 dot (request 20261212-2330).
+        if (CathodeChord(package, pads, style) is (Vec2 toward, double distance))
+        {
+            yield return new FootprintPolygon(FootprintLayer.TopSilkscreen, CircularSegment(body.Width / 2, toward, distance));
+            yield break;
         }
 
         // Pin 1: a dot outside the body, and a filled chamfer under it where one fits clear of the pads.
@@ -411,6 +425,42 @@ public static class FootprintGraphics
         return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(centre), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
     }
 
+
+    /// <summary>
+    /// The chord that bounds a polarised round body's cathode segment (request 20261212-2330): the
+    /// direction from the body's centre towards the cathode pad, and the chord's distance from the
+    /// centre along it. The chord is perpendicular to the line through the leads, at the silkscreen
+    /// clearance (plus half the line width) beyond every pad's farthest reach that way. Null when the
+    /// part isn't a polarised round body, or the segment would be shallower than the profile's
+    /// minimum depth; the pin-1 dot marks it then.
+    /// </summary>
+    private static (Vec2 Toward, double Distance)? CathodeChord(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style)
+    {
+        if (!package.Round || !package.Polarised || pads.FirstOrDefault(p => p.Designator == (package.PolarityDesignator ?? "1")) is not Pad cathode || cathode.Centre.Length < 1e-6)
+        {
+            return null;
+        }
+
+        Vec2 toward = cathode.Centre * (1 / cathode.Centre.Length);
+        double reach = pads.SelectMany(p => p.Bounds.Corners).Max(c => Vec2.Dot(c, toward));
+        double distance = Snap.Clean(reach + style.SilkscreenToPadClearance + (style.SilkscreenLineWidth / 2));
+        double depth = (package.BodyRect.Width / 2) - distance;
+        return depth < style.SilkscreenCathodeSegmentMinDepth - 1e-9 ? null : (toward, distance);
+    }
+
+    /// <summary>
+    /// A circular segment of a circle of <paramref name="radius"/> about the origin: the arc beyond a
+    /// chord <paramref name="distance"/> from the centre towards <paramref name="toward"/>, as points
+    /// from one end of the chord round to the other, no more than 0.005 mm off the arc.
+    /// </summary>
+    private static IReadOnlyList<Vec2> CircularSegment(double radius, Vec2 toward, double distance)
+    {
+        double centre = Math.Atan2(toward.Y, toward.X), half = Math.Acos(Math.Clamp(distance / radius, -1, 1));
+        double step = 2 * Math.Acos(1 - Math.Min(0.005 / radius, 1));
+        int n = Math.Max(8, (int)Math.Ceiling(2 * half / step));
+        n += n % 2; // even, so a point lies on the lead line
+        return [.. Enumerable.Range(0, n + 1).Select(i => centre - half + (2 * half * i / n)).Select(a => Clean(new Vec2(radius * Math.Cos(a), radius * Math.Sin(a))))];
+    }
     private static IReadOnlyList<Vec2> CounterClockwise(IReadOnlyList<Vec2> p)
     {
         double turn = ((p[1].X - p[0].X) * (p[2].Y - p[0].Y)) - ((p[1].Y - p[0].Y) * (p[2].X - p[0].X));

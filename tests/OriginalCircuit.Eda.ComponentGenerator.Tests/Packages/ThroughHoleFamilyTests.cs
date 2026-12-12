@@ -242,13 +242,12 @@ public class ThroughHoleFamilyTests
         Pad p1 = f.Pads.Single(p => p.Designator == "1");
         Assert.Equal((1.5, 2.0, 0.8), (p1.Width, p1.Height, p1.Drill!.Diameter));
 
-        // Silkscreen: a circle on the body (5 mm nominal) and a pin-1 dot outside it, level with pin 1.
-        // A round body has no corner for the chamfer.
-        Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>(), a => a.Centre == Vec2.Zero && a.Radius == 2.5);
-        Footprints.MarkingTests.AssertPin1Marks(Describe(Radial()), f, chamfer: false);
-        FootprintArc dot = f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>().Single(a => a.Radius < 1);
-        Assert.Equal(p1.Centre.Y, dot.Centre.Y, 6);
-        Assert.True(dot.Centre.X < -2.5, $"{dot.Centre}");
+        // Silkscreen: a circle on the body (5 mm nominal) and, being polarised, a filled cathode
+        // segment beyond pad 2 (request 20261212-2330) in place of the pin-1 dot.
+        FootprintArc circle = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
+        Assert.Equal((Vec2.Zero, 2.5), (circle.Centre, circle.Radius));
+        FootprintPolygon segment = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());
+        Assert.All(segment.Points, v => Assert.True(v.X > f.Pads.Single(p => p.Designator == "2").Bounds.Max.X, $"{v}"));
         Assert.Contains(f.On(FootprintLayer.TopAssembly), g => g is FootprintArc { Radius: 2.5 });
     }
 

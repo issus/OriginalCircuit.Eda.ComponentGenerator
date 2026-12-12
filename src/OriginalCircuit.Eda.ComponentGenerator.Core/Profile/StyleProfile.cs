@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "15";
+    public string Version { get; set; } = "16";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -179,6 +179,13 @@ public sealed class FootprintStyle
 
     /// <summary>The silkscreen pin-1 dot's diameter: outside the body, beyond pin 1's pad.</summary>
     public double SilkscreenPin1DotDiameter { get; set; } = 0.40;
+
+    /// <summary>
+    /// The shallowest cathode segment worth drawing on a polarised round body (a radial can): the
+    /// filled segment between the body circle and a chord just clear of the cathode pad. Shallower,
+    /// the pin-1 dot marks the part instead (request 20261212-2330).
+    /// </summary>
+    public double SilkscreenCathodeSegmentMinDepth { get; set; } = 0.30;
 
     /// <summary>
     /// The largest leg of the filled pin-1 chamfer: a right triangle under the body, hanging from

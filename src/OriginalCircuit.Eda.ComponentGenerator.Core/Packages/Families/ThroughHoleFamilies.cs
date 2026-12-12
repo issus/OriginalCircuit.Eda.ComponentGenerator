@@ -368,6 +368,8 @@ public sealed class RadialFamily : PackageFamily
             Standoff = a1?.Nominal ?? 0,
             Polarised = polarised,
             Round = true,
+            // The negative lead, which the sleeve's stripe sits over, is pin 2.
+            PolarityDesignator = polarised ? "2" : null,
         };
     }
 }
