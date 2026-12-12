@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": { "manufacturer": "Diodes", "description": "PowerDI5 flat-lead power package: two anode leads, a cathode tab joined to its exposed pad", "category": "Diodes - Power" },
+  "package": {
+    "family": "flat-lead",
+    "name": "PowerDI5",
+    "dims": {
+      "D": { "min": 3.90, "nom": 3.966, "max": 4.05 },
+      "E1": { "min": 5.27, "nom": 5.37, "max": 5.47 },
+      "E": { "min": 6.40, "nom": 6.51, "max": 6.60 },
+      "A": { "min": 1.05, "nom": 1.10, "max": 1.15 },
+      "c": { "min": 0.33, "nom": 0.381, "max": 0.43 }
+    },
+    "params": { "draft": 10 },
+    "terminals": [
+      { "number": "1", "side": "right", "offset": 0, "width": { "min": 1.70, "nom": 1.78, "max": 1.88 }, "length": { "min": 0.75, "nom": 0.85, "max": 0.95 } },
+      { "number": "2", "side": "left", "offset": 0.92, "width": { "min": 0.80, "nom": 0.89, "max": 0.99 }, "length": { "min": 0.75, "nom": 0.85, "max": 0.95 } },
+      { "number": "3", "side": "left", "offset": -0.92, "width": { "min": 0.80, "nom": 0.89, "max": 0.99 }, "length": { "min": 0.75, "nom": 0.85, "max": 0.95 } }
+    ],
+    "exposedPads": [
+      { "number": "4", "width": 3.55, "height": 3.05, "x": 0.63, "joins": ["1"] }
+    ],
+    "pinout": { "1": "K", "2": "A", "3": "A", "4": "K" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Diodes PowerDI5 suggested pad layout (DS39577 Rev.3-2, p.4): one cathode land over the tab and the exposed pad",
+      "shape": "rect",
+      "pads": [
+        { "number": "2", "x": -2.862, "y": 0.92, "width": 1.40, "height": 1.39 },
+        { "number": "3", "x": -2.862, "y": -0.92, "width": 1.40, "height": 1.39 },
+        { "numbers": ["4", "1"], "x": 1.12, "y": 0, "width": 4.86, "height": 3.36, "exposedPad": true }
+      ]
+    }
+  },
+  "orientation": { "rotation": 0 }
+}

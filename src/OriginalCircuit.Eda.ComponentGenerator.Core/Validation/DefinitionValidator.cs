@@ -211,6 +211,18 @@ public static class DefinitionValidator
                 }
             }
 
+            if (p.Numbers is { } many)
+            {
+                if (many.Count is < 2 or > MaxPins || many.Any(string.IsNullOrWhiteSpace) || many.Distinct(StringComparer.Ordinal).Count() != many.Count)
+                {
+                    issues.Error($"{pp}.numbers", "numbers gives one land several pad numbers: two or more, none empty or repeated.");
+                }
+                else if (p.Number.Length > 0 && p.Number != many[0])
+                {
+                    issues.Error($"{pp}.number", "Give the land's numbers in numbers, or one number in number, not both.");
+                }
+            }
+
             ValidatePolygonPad(p, pp, issues);
         }
 

@@ -616,6 +616,18 @@ public sealed class ManufacturerPad
     [Description("The pad number (\"1\", \"EP\").")]
     public string Number { get; set; } = "";
 
+    /// <summary>Several pad numbers for one land, in place of number.</summary>
+    [Description("Several pad numbers for one land, in place of number: one piece of copper written once for each (Diodes PowerDI5's cathode land covers its tab, 1, and its exposed pad, 4: [\"1\", \"4\"]). The paste opening goes with the first only.")]
+    public List<string>? Numbers { get; set; }
+
+    /// <summary>A copy carrying one number (a shallow copy: its lists are shared).</summary>
+    public ManufacturerPad WithNumber(string number)
+    {
+        var copy = (ManufacturerPad)MemberwiseClone();
+        copy.Number = number;
+        return copy;
+    }
+
     /// <summary>The centre X.</summary>
     [Description("The centre X.")]
     public double X { get; set; }

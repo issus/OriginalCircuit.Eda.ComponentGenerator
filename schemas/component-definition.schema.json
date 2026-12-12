@@ -91,6 +91,7 @@
             "sop",
             "sot-23",
             "sot-flat-lead",
+            "flat-lead",
             "sot-143",
             "sot-223",
             "qfp",
@@ -1144,6 +1145,103 @@
             "required": [
               "params"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "flat-lead"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Flat leads standing out of the left and right ends of a moulding, flush with its underside, their exposed undersides running in under it. Draw it with the leads at the left and right. E1 is the moulding along X, D along Y, E the overall length over the lead tips, L each lead's exposed underside from its tip (so it runs L − (E − E1)/2 in under the moulding). Give leftLeads and rightLeads at pitch e (b the left leads' width, b2 the right's), or place the terminals one by one with package.terminals (left and right sides only). An exposed pad (D2 and E2, or package.exposedPads) may join a lead or tab it is one piece with.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Moulding length along Y"
+                  },
+                  "E1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Moulding length along X, between the lead ends"
+                  },
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Overall length over the lead tips (X)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Seated height (maximum)"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Standoff from the seating plane to the moulding's underside (default 0: flush with the leads)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead frame thickness (for the 3D body)"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Each lead's exposed underside, from its tip (required unless package.terminals is given)"
+                  },
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead pitch (with more than one lead on a side)"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The left leads' width (required unless package.terminals is given)"
+                  },
+                  "b2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The right leads' width, a tab's (default b)"
+                  },
+                  "D2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Exposed pad length along Y, centred"
+                  },
+                  "E2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Exposed pad width along X, centred"
+                  }
+                },
+                "required": [
+                  "D",
+                  "E1",
+                  "E",
+                  "A"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "leftLeads": {
+                    "type": "integer",
+                    "description": "Leads on the left side (required unless package.terminals is given)"
+                  },
+                  "rightLeads": {
+                    "type": "integer",
+                    "description": "Leads on the right side (required unless package.terminals is given)"
+                  },
+                  "exposedPadNumber": {
+                    "type": "string",
+                    "description": "The exposed pad's pin number (default: one more than the last lead)"
+                  },
+                  "draft": {
+                    "type": "number",
+                    "description": "The draft of the moulding's sides in degrees, for the 3D body (Diodes PowerDI5: 10)"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
           }
         },
         {
@@ -3895,6 +3993,16 @@
                   "number": {
                     "description": "The pad number (\"1\", \"EP\").",
                     "type": "string"
+                  },
+                  "numbers": {
+                    "description": "Several pad numbers for one land, in place of number: one piece of copper written once for each (Diodes PowerDI5's cathode land covers its tab, 1, and its exposed pad, 4: [\"1\", \"4\"]). The paste opening goes with the first only.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
                   },
                   "x": {
                     "description": "The centre X.",

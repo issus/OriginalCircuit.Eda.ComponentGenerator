@@ -1,0 +1,177 @@
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Footprints;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
+
+/// <summary>
+/// The flat-lead family (request 20261212-2230): Diodes PowerDI5 (DS39577 Rev.3-2 p.4; PowerDI-5
+/// Package Information Rev.2026-02-06): a 5.37 × 3.966 moulding, two anode leads 0.89 wide at
+/// pitch 1.84 on one side, a 1.78 cathode tab on the other, each standing out 0.57 with 0.85 of
+/// exposed underside, and the tab one piece with a 3.55 × 3.05 exposed pad at x 0.63.
+/// </summary>
+public class FlatLeadFamilyTests
+{
+    private static Dictionary<string, Dimension> Dims() => new()
+    {
+        ["D"] = new Dimension(3.90, 3.966, 4.05), ["E1"] = new Dimension(5.27, 5.37, 5.47), ["E"] = new Dimension(6.40, 6.51, 6.60),
+        ["A"] = new Dimension(1.05, 1.10, 1.15), ["c"] = new Dimension(0.33, 0.381, 0.43),
+    };
+
+    /// <summary>PowerDI5 with its terminals placed: the cathode tab is pin 1, on the right.</summary>
+    internal static PackageDefinition PowerDi5()
+    {
+        PackageDefinition p = PackageFamilyTests.Package("flat-lead", Dims(), """{ "draft": 10 }""");
+        TerminalDefinition T(TerminalSide side, double offset, string number, Dimension width) => new()
+        {
+            Side = side, Offset = offset, Number = number, Width = width, Length = new Dimension(0.75, 0.85, 0.95),
+        };
+        p.Terminals =
+        [
+            T(TerminalSide.Right, 0, "1", new Dimension(1.70, 1.78, 1.88)),
+            T(TerminalSide.Left, 0.92, "2", new Dimension(0.80, 0.89, 0.99)),
+            T(TerminalSide.Left, -0.92, "3", new Dimension(0.80, 0.89, 0.99)),
+        ];
+        p.ExposedPads = [new ExposedPadDefinition { Number = "4", Width = Dimension.Exact(3.55), Height = Dimension.Exact(3.05), X = 0.63, Joins = ["1"] }];
+        p.Pinout = new() { ["1"] = "K", ["2"] = "A", ["3"] = "A", ["4"] = "K" };
+        return p;
+    }
+
+    private static (PackageGeometry? Geometry, IssueList Issues) Describe(PackageDefinition p)
+    {
+        var issues = new IssueList();
+        return (PackageFamilies.Find("flat-lead")!.Describe(p, issues), issues);
+    }
+
+    [Fact]
+    public void PowerDI5_has_flat_lug_leads_standing_out_of_its_moulding()
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(PowerDi5());
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(5.37, g!.BodyRect.Width, 6);
+        Assert.Equal(3.966, g.BodyRect.Height, 6);
+        Assert.All(g.Rows, r => Assert.Equal(LeadType.FlatLug, r.LeadType));
+        Assert.All(g.Rows, r => Assert.Equal(3.255, r.TipDistance.Nominal, 6));
+        Assert.Equal(["1", "2", "3"], g.AllLeads.Select(x => x.Lead.Designator).Order(StringComparer.Ordinal));
+        ExposedPad pad = Assert.Single(g.ExposedPads);
+        Assert.Equal("4", pad.Designator);
+        Assert.Equal(["1"], pad.Joins);
+        Assert.Equal(0.63, pad.Centre.X, 6);
+    }
+
+    [Fact]
+    public void The_lands_reach_beyond_the_leads_and_in_under_the_moulding_and_the_outlines_follow_it()
+    {
+        var issues = new IssueList();
+        PackageGeometry g = PackageFamilies.Find("flat-lead")!.Describe(PowerDi5(), issues)!;
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        foreach (Footprint f in results.Select(r => r.Footprint))
+        {
+            Pad anode = f.Pads.Single(p => p.Designator == "2");
+            Assert.True(anode.Bounds.Min.X < -3.255, $"{f.Variant}: the toe stops at {anode.Bounds.Min.X}");
+            Assert.True(anode.Bounds.Max.X > -2.685, $"{f.Variant}: the heel stops at {anode.Bounds.Max.X}, short of the moulding");
+            Rect2 assembly = Rect2.Bounding(f.On(FootprintLayer.TopAssembly).OfType<FootprintLine>().SelectMany(l => new[] { l.Start, l.End }));
+            Assert.Equal(5.37, assembly.Width, 3);
+        }
+    }
+
+    [Fact]
+    public void The_body_draws_the_moulding_leads_and_joined_pad()
+    {
+        var issues = new IssueList();
+        BodyResult? body = BodyGenerator.Generate(PowerDi5(), "X", issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.True(body is not null, string.Join("; ", issues.All));
+        Assert.Equal(["1", "2", "3", "4"], body!.Terminals.Select(t => t.Name).Distinct().Order(StringComparer.Ordinal));
+        Assert.Equal(1.10, body.Height, 2);
+        Assert.DoesNotContain(body.Notes, n => n.StartsWith("simplified", StringComparison.Ordinal));
+        BodyTerminal tab = body.Terminals.First(t => t.Name == "1");
+        Assert.True(tab.X > 2.685, $"the tab's contact is at {tab.X}");
+        Assert.All(body.Terminals.Where(t => t.Name is "2" or "3"), t => Assert.True(t.X < -2.685, $"anode {t.Name}'s contact is at {t.X}"));
+    }
+
+    [Fact]
+    public void Uniform_rows_number_down_the_left_and_up_the_right()
+    {
+        Dictionary<string, Dimension> dims = Dims();
+        dims["e"] = 1.84;
+        dims["b"] = new Dimension(0.80, 0.89, 0.99);
+        dims["b2"] = new Dimension(1.70, 1.78, 1.88);
+        dims["L"] = new Dimension(0.75, 0.85, 0.95);
+        (PackageGeometry? g, IssueList issues) = Describe(PackageFamilyTests.Package("flat-lead", dims, """{ "leftLeads": 2, "rightLeads": 1 }"""));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        var leads = g!.AllLeads.ToDictionary(x => x.Lead.Designator);
+        Assert.Equal((PackageSide.Left, 0.92), (leads["1"].Row.Side, leads["1"].Lead.Offset));
+        Assert.Equal((PackageSide.Left, -0.92), (leads["2"].Row.Side, leads["2"].Lead.Offset));
+        Assert.Equal((PackageSide.Right, 0.0), (leads["3"].Row.Side, leads["3"].Lead.Offset));
+        Assert.Equal(1.78, (leads["3"].Lead.Width ?? leads["3"].Row.TerminalWidth).Nominal, 6);
+    }
+
+    [Theory]
+    [InlineData("E", "package.dims.E")]
+    [InlineData("short", "package.terminals[1].length")]
+    [InlineData("top", "package.terminals[0].side")]
+    public void Wrong_inputs_are_refused(string what, string path)
+    {
+        PackageDefinition p = PowerDi5();
+        switch (what)
+        {
+            case "E": p.Dims["E"] = 5.3; break;
+            case "short": p.Terminals![1].Length = Dimension.Tolerance(0.40, 0.05); break;
+            case "top": p.Terminals![0].Side = TerminalSide.Top; break;
+        }
+
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    /// <summary>Diodes' suggested pad layout (DS39577 p.4): two anode lands, one cathode land over the tab and the pad.</summary>
+    internal static ManufacturerLandPattern DiodesLands() => new()
+    {
+        Shape = PadShapeName.Rect,
+        Pads =
+        [
+            new ManufacturerPad { Number = "2", X = -2.862, Y = 0.92, Width = 1.40, Height = 1.39 },
+            new ManufacturerPad { Number = "3", X = -2.862, Y = -0.92, Width = 1.40, Height = 1.39 },
+            new ManufacturerPad { Numbers = ["4", "1"], X = 1.12, Y = 0, Width = 4.86, Height = 3.36, ExposedPad = true },
+        ],
+    };
+
+    [Fact]
+    public void One_manufacturer_land_can_carry_several_pad_numbers()
+    {
+        var issues = new IssueList();
+        PackageGeometry g = PackageFamilies.Find("flat-lead")!.Describe(PowerDi5(), issues)!;
+        Footprint m = FootprintGenerator.Generate(g, "X", DiodesLands(), Rotation.None, new StyleProfile(), issues)
+            .Single(r => r.Footprint.Variant == FootprintVariant.Manufacturer).Footprint;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(["1", "2", "3", "4"], m.Pads.Select(p => p.Designator).Order(StringComparer.Ordinal));
+        Pad cathode = m.Pads.Single(p => p.Designator == "4"), tab = m.Pads.Single(p => p.Designator == "1");
+        Assert.Equal((cathode.Centre, cathode.Width, cathode.Height), (tab.Centre, tab.Width, tab.Height));
+        Assert.False(tab.PasteEnabled);
+    }
+
+    [Theory]
+    [InlineData(new[] { "4" }, "")]
+    [InlineData(new[] { "4", "4" }, "")]
+    [InlineData(new[] { "4", "1" }, "1")]
+    public void Wrong_land_numbers_are_refused(string[] numbers, string number)
+    {
+        var definition = new ComponentDefinition
+        {
+            Outputs = [OutputKind.PcbLib],
+            Part = new PartInfo { Manufacturer = "Diodes", PartNumber = "X" },
+            Package = new PackageDefinition { Family = "flat-lead" },
+            LandPatterns = new LandPatternsDefinition { Manufacturer = new ManufacturerLandPattern { Pads = [new ManufacturerPad { Number = number, Numbers = [.. numbers], Width = 1, Height = 1 }] } },
+        };
+        var issues = new IssueList();
+        DefinitionValidator.Validate(definition, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path.StartsWith("landPatterns.manufacturer.pads[0].number", StringComparison.Ordinal));
+    }
+}

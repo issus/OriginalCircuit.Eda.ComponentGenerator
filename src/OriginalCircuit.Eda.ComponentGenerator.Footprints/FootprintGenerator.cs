@@ -76,7 +76,7 @@ public static class FootprintGenerator
             }
 
             CheckSizes(results, issues);
-            CheckClearances(results, style, pinout, issues);
+            CheckClearances(package, results, style, pinout, issues);
             CheckHoles(package, results, rotation, issues);
             return results;
         }
@@ -96,7 +96,7 @@ public static class FootprintGenerator
         }
 
         CheckSizes(results, issues);
-        CheckClearances(results, style, pinout, issues);
+        CheckClearances(package, results, style, pinout, issues);
         CheckHoles(package, results, rotation, issues);
         return results;
     }
@@ -325,11 +325,16 @@ public static class FootprintGenerator
         };
     }
 
-    private static void CheckClearances(IReadOnlyList<FootprintResult> results, FootprintStyle style, IReadOnlyDictionary<string, string>? pinout, IssueList issues)
+    private static void CheckClearances(PackageGeometry package, IReadOnlyList<FootprintResult> results, FootprintStyle style, IReadOnlyDictionary<string, string>? pinout, IssueList issues)
     {
         // Pads are compared by the names they will carry: a tab joined to its exposed pad and renamed
         // alike through the pinout is one piece of copper with it (request 20261211-0250).
         string Named(Pad p) => pinout?.GetValueOrDefault(p.Designator)?.Trim() ?? p.Designator;
+
+        // A lead and the exposed pad it joins are one piece of copper whatever the pinout calls them
+        // (Diodes PowerDI5's cathode tab and pad; request 20261212-2230).
+        var joined = package.ExposedPads.SelectMany(ep => ep.Joins.Select(j => (ep.Designator, j))).ToHashSet();
+        bool Joined(Pad a, Pad b) => joined.Contains((a.Designator, b.Designator)) || joined.Contains((b.Designator, a.Designator));
         foreach (Footprint fp in results.Select(r => r.Footprint))
         {
             // Sweep along X: once a pad starts clear of pad i, so do all after it (area arrays have thousands of pads).
@@ -341,7 +346,7 @@ public static class FootprintGenerator
                 for (int j = i + 1; j < pads.Count && pads[j].Pad.Bounds.Min.X - pads[i].Pad.Bounds.Max.X < style.MinPadSpacing; j++)
                 {
                     (Pad first, Pad second) = pads[i].Index < pads[j].Index ? (pads[i].Pad, pads[j].Pad) : (pads[j].Pad, pads[i].Pad);
-                    if (Named(first) == Named(second))
+                    if (Named(first) == Named(second) || Joined(first, second))
                     {
                         // Lands of one terminal (a lead and its tab) may touch.
                         continue;

@@ -607,6 +607,34 @@ outer face. A PLCC follows IPC-7351's zero orientation for chip carriers: pin 1 
 of the top side, numbered counter-clockwise, so `ne` must be odd. These families have no 3D body
 yet: ask for `pcblib` without `step`.
 
+### Flat-lead power packages
+
+`flat-lead` covers power packages whose flat leads and tabs stand out of the left and right ends
+of a moulding, flush with its underside, with their exposed undersides running in under it:
+Diodes PowerDI-123 and PowerDI5, Nexperia CFP3 and CFP5, Vishay SMPC. Draw the part with the
+leads at the left and right:
+
+- `E1` is the moulding along X and `D` along Y. `E` is the overall length over the lead tips.
+- `L` is each lead's exposed underside, measured from its tip. It must reach the moulding, so it
+  is at least the stand-out, (`E` − `E1`)/2.
+- `A` is the seated height. `A1` is the moulding's standoff (default 0, flush with the leads).
+  `c` (lead frame thickness) and `params.draft` (the moulding's side draft in degrees) shape the
+  3D model only.
+
+For evenly spaced leads, give `params.leftLeads` and `params.rightLeads`, `e` (pitch), `b` (the
+left leads' width) and `b2` (the right leads' width, default `b`). Pin 1 is at the top of the
+left side, numbered down the left and up the right. For anything else, such as a tab that is
+pin 1, place each lead in `package.terminals` (side `left` or `right`, `offset`, `width`,
+`length`) and leave out `e`, `b`, `b2`, `L` and the lead counts. The 3D model numbers the leads
+in that order.
+
+An exposed pad (`D2` and `E2`, or `package.exposedPads`) may sit off centre. Its `joins` lists the lead
+or tab it is one piece with. Name both alike through `package.pinout`. The IPC lands use
+IPC-7351 (2005) Table 3-12 (flat lug leads): the toe beyond the lead tip, the heel in under the
+moulding. The 3D model draws one exposed pad, square and plain, joined to its leads.
+[`examples/diodes-powerdi5.json`](../examples/diodes-powerdi5.json) shows a PowerDI5: two anode
+leads and a cathode tab that is pin 1, joined to the exposed pad.
+
 ### Crystals and oscillators
 
 `crystal-2` (a pad across each end) and `crystal-4` (a pad in each corner) cover ceramic SMD
@@ -962,6 +990,14 @@ corners, as on a pad (the radius as a fraction of the shorter side, up to 0.5 fo
 "profile"` to give it the profile's windowpane array instead, as the IPC patterns have. A pad with
 its own `paste`, `pasteExpansion` or mask-defined opening keeps those. [`examples/ti-vson-10-drc0010k.json`](../examples/ti-vson-10-drc0010k.json) and
 [`examples/diodes-sot-89.json`](../examples/diodes-sot-89.json) show both.
+
+One land may carry several pad numbers, as when a datasheet draws one cathode land over a tab and
+the exposed pad it is joined to. Give `numbers` (two or more) in place of `number`. The land is
+written once for each number, with the same copper, and only the first gets the paste opening:
+
+```json
+{ "numbers": ["4", "1"], "x": 1.12, "y": 0, "width": 4.86, "height": 3.36, "exposedPad": true }
+```
 
 Some thermal lands are solder-mask-defined: the copper is larger than the mask opening over it.
 TI's PowerPAD lands are drawn this way. Give the pad's copper as `width` and `height`, and the

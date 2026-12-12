@@ -757,6 +757,13 @@ public static class LandPatterns
         {
             ManufacturerPad mp = explicitPads[i];
             string p = $"{path}.pads[{i}]";
+            if (mp.Numbers is [string firstNumber, ..])
+            {
+                // One land for several pad numbers (request 20261212-2230): drawn for the first, then
+                // copied for the others below.
+                mp = mp.WithNumber(firstNumber);
+            }
+
             if (string.IsNullOrWhiteSpace(mp.Number))
             {
                 issues.Error($"{p}.number", "A pad needs a number.");
@@ -806,15 +813,26 @@ public static class LandPatterns
 
             // A pad replaces the uniform pad of its number, once: another of the same number (four MP
             // corner pads) is added, as are those of a number no lead has.
-            int existing = Enumerable.Range(0, pads.Count).FirstOrDefault(j => replaceable.Contains(j) && pads[j].Designator == mp.Number, -1);
-            if (existing >= 0)
+            // A land of several numbers is one piece of copper written once for each; the paste
+            // opening goes with the first only.
+            IEnumerable<Pad> copies = [pad, .. (explicitPads[i].Numbers ?? []).Skip(1).Select(n => pad with
             {
-                pads[existing] = pad;
-                replaceable.Remove(existing);
-            }
-            else
+                Designator = n,
+                PasteEnabled = false,
+                Role = n == PackageGeometry.MechanicalDesignator ? PadRole.Mechanical : pad.Role,
+            })];
+            foreach (Pad each in copies)
             {
-                pads.Add(pad);
+                int existing = Enumerable.Range(0, pads.Count).FirstOrDefault(j => replaceable.Contains(j) && pads[j].Designator == each.Designator, -1);
+                if (existing >= 0)
+                {
+                    pads[existing] = each;
+                    replaceable.Remove(existing);
+                }
+                else
+                {
+                    pads.Add(each);
+                }
             }
         }
 

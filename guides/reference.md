@@ -18,6 +18,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`sop`](#sop) | SOP / SSOP / TSSOP / MSOP / TSOP-II |
 | [`sot-23`](#sot-23) | SOT-23 / SC-70 / SC-88 |
 | [`sot-flat-lead`](#sot-flat-lead) | Flat-lead SOT (SOT-563, SOT-723, SOT-23F) |
+| [`flat-lead`](#flat-lead) | Flat-lead power package (PowerDI, CFP, SMPC) |
 | [`sot-143`](#sot-143) | SOT-143 / SOT-343 |
 | [`sot-223`](#sot-223) | SOT-223 |
 | [`qfp`](#qfp) | QFP / LQFP / TQFP |
@@ -210,6 +211,34 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOT-563`, `SOT-666`, `SOT-723`, `SOT-23F`, `SC-89`, `SOT-FL`. |
+
+### flat-lead
+
+Flat-lead power package (PowerDI, CFP, SMPC). Flat leads standing out of the left and right ends of a moulding, flush with its underside, their exposed undersides running in under it. Draw it with the leads at the left and right. E1 is the moulding along X, D along Y, E the overall length over the lead tips, L each lead's exposed underside from its tip (so it runs L − (E − E1)/2 in under the moulding). Give leftLeads and rightLeads at pitch e (b the left leads' width, b2 the right's), or place the terminals one by one with package.terminals (left and right sides only). An exposed pad (D2 and E2, or package.exposedPads) may join a lead or tab it is one piece with.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Moulding length along Y |
+| `E1` | yes | Moulding length along X, between the lead ends |
+| `E` | yes | Overall length over the lead tips (X) |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff from the seating plane to the moulding's underside (default 0: flush with the leads) |
+| `c` | no | Lead frame thickness (for the 3D body) |
+| `L` | no | Each lead's exposed underside, from its tip (required unless package.terminals is given) |
+| `e` | no | Lead pitch (with more than one lead on a side) |
+| `b` | no | The left leads' width (required unless package.terminals is given) |
+| `b2` | no | The right leads' width, a tab's (default b) |
+| `D2` | no | Exposed pad length along Y, centred |
+| `E2` | no | Exposed pad width along X, centred |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `leftLeads` | integer | no | Leads on the left side (required unless package.terminals is given) |
+| `rightLeads` | integer | no | Leads on the right side (required unless package.terminals is given) |
+| `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+| `draft` | number | no | The draft of the moulding's sides in degrees, for the 3D body (Diodes PowerDI5: 10) |
 
 ### sot-143
 

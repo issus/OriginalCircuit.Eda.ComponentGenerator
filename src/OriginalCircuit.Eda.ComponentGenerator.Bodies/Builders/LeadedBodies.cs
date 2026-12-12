@@ -18,6 +18,47 @@ internal static class LeadedBodies
 
     public static PackageTemplate SotFlat(PackageDefinition p, string name, Palette palette) => Dual(new SotFlatLead { Kind = Str(p, "kind") ?? "SOT-FL" }, p, name, 0.12);
 
+    /// <summary>
+    /// A flat-lead power package (request 20261212-2230): the STEP library's flat-lead dual-row
+    /// template with each lead placed (the template numbers them in list order: placed terminals as
+    /// listed, uniform rows by number) and its exposed pad off centre, one piece with the leads it
+    /// joins. The template's L is how far a lead runs in under the moulding: the exposed underside
+    /// less the stand-out.
+    /// </summary>
+    public static PackageTemplate FlatLead(PackageDefinition p, string name, Palette palette)
+    {
+        Packages.PackageGeometry g = Packages.PackageFamilies.Find("flat-lead")!.Describe(p, new Validation.IssueList())!;
+        List<(Packages.LeadRow Row, Packages.Lead Lead)> ordered = p.Terminals is { Count: > 0 } placed
+            ? [.. g.AllLeads.OrderBy(x => placed.FindIndex(t => (t.Number ?? (placed.IndexOf(t) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)) == x.Lead.Designator))]
+            : [.. g.AllLeads.OrderBy(x => int.Parse(x.Lead.Designator, System.Globalization.CultureInfo.InvariantCulture))];
+        double standOut = (p.Dims["E"].Nominal - p.Dims["E1"].Nominal) / 2;
+        double length = g.Rows.Max(r => r.TerminalLength.Nominal);
+        Packages.ExposedPad? pad = g.ExposedPads.FirstOrDefault();
+        var number = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i < ordered.Count; i++)
+        {
+            number[ordered[i].Lead.Designator] = i + 1;
+        }
+
+        return new SotFlatLead
+        {
+            Kind = "FLAT-LEAD",
+            Name = name,
+            D = D(p, "D"), E1 = D(p, "E1"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1") ?? new StepDim(0),
+            Pitch = new StepDim(1),
+            LeadWidth = BodyGenerator.ToDim(ordered[0].Lead.Width ?? ordered[0].Row.TerminalWidth),
+            LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.25, "typical power lead frame thickness"),
+            L = new StepDim(Math.Max(0.01, length - standOut)),
+            Leads = [.. ordered.Select(x => new LeadPlacement(x.Row.Side == PlaceSide.Left ? PackageSide.Left : PackageSide.Right, x.Lead.Offset, BodyGenerator.ToDim(x.Lead.Width ?? x.Row.TerminalWidth)))],
+            Draft = p.Params is not null && p.Params.TryGetValue("draft", out JsonElement draft) && draft.TryGetDouble(out double degrees) ? new StepDim(degrees) : null,
+            E2 = pad is null ? null : BodyGenerator.ToDim(pad.Width),
+            D2 = pad is null ? null : BodyGenerator.ToDim(pad.Height),
+            PadX = pad is null ? null : new StepDim(pad.Centre.X),
+            PadY = pad is null ? null : new StepDim(pad.Centre.Y),
+            PadJoins = pad is { Joins.Count: > 0 } ? [.. pad.Joins.Select(j => number[j])] : null,
+        };
+    }
+
     public static PackageTemplate Sot143(PackageDefinition p, string name, Palette palette) => Common(new Sot143
     {
         Pitch1 = D(p, "e1"),
@@ -345,6 +386,10 @@ internal static class LeadedBodies
     public static string? Missing(PackageDefinition p) => p switch
     {
         { Family: "qfn" or "dfn" } => null,
+        { Family: "flat-lead", ExposedPads.Count: > 1 } => "the body draws the first exposed pad only: the STEP flat-lead template takes one (the footprints have them all)",
+        { Family: "flat-lead" } when p.ExposedPads?.Any(x => x.IsTurned() || x.Tabs is { Count: > 0 } || x.Chamfer is not null || x.Corners is { Count: > 0 }) == true =>
+            "the exposed pad is drawn square and plain: the STEP flat-lead template takes no turn, tabs, chamfer or corners (the footprints have them)",
+        { Family: "flat-lead" } => null,
         { ExposedPads: { } listed } when listed.Any(x => x.Tabs is { Count: > 0 }) =>
             $"the exposed pads' tabs aren't drawn: the STEP {p.Family} template's pads are rectangles (the footprints have them)",
         { ExposedPads.Count: > 0 } when Centred(p) is null =>
