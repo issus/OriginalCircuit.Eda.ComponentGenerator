@@ -271,4 +271,30 @@ public class ExposedPadListTests
         definition["package"]!["name"] = "DFN";
         return await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
     }
+
+    [Fact]
+    public void A_wide_tab_s_land_that_overlaps_its_pad_is_joined_without_a_warning()
+    {
+        // Diodes PowerDI5 as a dfn (request 20261212-2230): the cathode tab, 1.78 wide and 0.85 long,
+        // runs into the 3.55 × 3.05 pad at x 0.63, so their lands overlap. The tab's land is taller
+        // than it is long.
+        PackageDefinition p = PackageFamilyTests.Package("dfn", new()
+        {
+            ["D"] = new Dimension(3.90, 3.966, 4.05), ["E"] = new Dimension(6.40, 6.51, 6.60), ["A"] = new Dimension(1.05, 1.10, 1.15),
+        });
+        TerminalDefinition T(TerminalSide side, double offset, string number, double width) => new()
+        {
+            Side = side, Offset = offset, Number = number, Width = Dimension.Tolerance(width, 0.09), Length = Dimension.Tolerance(0.85, 0.1),
+        };
+        p.Terminals = [T(TerminalSide.Right, 0, "1", 1.78), T(TerminalSide.Left, 0.92, "2", 0.89), T(TerminalSide.Left, -0.92, "3", 0.89)];
+        p.ExposedPads = [new ExposedPadDefinition { Number = "4", Width = Dimension.Exact(3.55), Height = Dimension.Exact(3.05), X = 0.63, Joins = ["1"] }];
+        var issues = new IssueList();
+        PackageGeometry g = PackageFamilyTests.Describe(p, issues);
+        foreach (FootprintVariant v in new[] { FootprintVariant.IpcLeast, FootprintVariant.IpcNominal, FootprintVariant.IpcMost })
+        {
+            LandPatterns.FromIpc(g, IpcCalculator.Calculate(g, v, Style, IpcDataSet.Ipc7351_2005, issues), Style, issues);
+        }
+
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning && i.Message.Contains("does not face", StringComparison.Ordinal));
+    }
 }

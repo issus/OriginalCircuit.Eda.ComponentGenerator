@@ -427,7 +427,17 @@ public static class LandPatterns
     private static Pad? JoinedLand(Pad lead, Pad exposed)
     {
         Rect2 l = lead.Bounds, e = exposed.Bounds;
-        bool alongX = Math.Abs(lead.Centre.X - e.Centre.X) > e.Width / 2 && lead.Width >= lead.Height;
+        // Lands that already overlap are one piece of copper (Diodes PowerDI5's tab, 0.18 into its
+        // pad; request 20261212-2230).
+        if (Math.Min(l.Max.X, e.Max.X) - Math.Max(l.Min.X, e.Min.X) > 1e-9 && Math.Min(l.Max.Y, e.Max.Y) - Math.Max(l.Min.Y, e.Min.Y) > 1e-9)
+        {
+            return lead;
+        }
+
+        // A land beside the pad (within its height) runs in along X whatever its shape: a wide tab's
+        // land is taller than it is long.
+        bool besideY = Math.Abs(lead.Centre.Y - e.Centre.Y) <= e.Height / 2;
+        bool alongX = Math.Abs(lead.Centre.X - e.Centre.X) > e.Width / 2 && (lead.Width >= lead.Height || besideY);
         bool alongY = !alongX && Math.Abs(lead.Centre.Y - e.Centre.Y) > e.Height / 2;
         Rect2 run;
         if (alongX && l.Max.Y > e.Min.Y + 1e-9 && l.Min.Y < e.Max.Y - 1e-9)
