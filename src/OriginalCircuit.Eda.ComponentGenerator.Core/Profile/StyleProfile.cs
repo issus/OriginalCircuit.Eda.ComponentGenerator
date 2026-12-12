@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "14";
+    public string Version { get; set; } = "15";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -64,6 +64,9 @@ public sealed class StyleProfile
 /// <summary>Footprint style.</summary>
 public sealed class FootprintStyle
 {
+    /// <summary>A shallow copy, for a style changed for one part (its lists are shared).</summary>
+    public FootprintStyle Copy() => (FootprintStyle)MemberwiseClone();
+
     /// <summary>The IPC-7351 data set used for fillet goals ("ipc-7351-2005").</summary>
     public string IpcDataSet { get; set; } = "ipc-7351-2005";
 
@@ -133,6 +136,33 @@ public sealed class FootprintStyle
 
     /// <summary>The clearance from silkscreen to pad copper (allowing for the solder mask opening).</summary>
     public double SilkscreenToPadClearance { get; set; } = 0.20;
+
+    /// <summary>
+    /// The clearance from silkscreen to pad copper on the smallest parts, those whose body is no
+    /// longer than <see cref="SilkscreenSmallPartMaxLength"/> (EIA 0201 and smaller): the house
+    /// rule keeps their silkscreen within 0.10 mm of the pads.
+    /// </summary>
+    public double SilkscreenSmallPartPadClearance { get; set; } = 0.10;
+
+    /// <summary>
+    /// The longest body (its longer side, nominal) that takes <see cref="SilkscreenSmallPartPadClearance"/>:
+    /// 0.70 takes an EIA 0201 (0.60 long) and smaller, but not an 0402 (1.0).
+    /// </summary>
+    public double SilkscreenSmallPartMaxLength { get; set; } = 0.70;
+
+    /// <summary>
+    /// The two-terminal families whose silkscreen bars along the body's long edges sit at the pad
+    /// clearance from the pads when the body edge is further out (a pattern narrower than the
+    /// body), rather than on the body edge: the house rule for chip resistors and MLCCs.
+    /// </summary>
+    public List<string> SilkscreenPadGapFamilies { get; set; } = ["chip-resistor", "chip-capacitor"];
+
+    /// <summary>
+    /// How far inside the body <see cref="SilkscreenPadGapFamilies"/>' bars may move to sit at the pad
+    /// clearance. A body edge further out than that (a large part on a much narrower pattern, as a
+    /// high-voltage 1808) keeps its bars on the body, which they then follow.
+    /// </summary>
+    public double SilkscreenPadGapMaxInset { get; set; } = 0.30;
 
     /// <summary>The shortest silkscreen segment worth drawing; shorter pieces are dropped.</summary>
     public double SilkscreenMinSegment { get; set; } = 0.20;

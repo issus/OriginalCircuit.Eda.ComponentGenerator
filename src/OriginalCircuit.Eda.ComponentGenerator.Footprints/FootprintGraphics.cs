@@ -25,7 +25,7 @@ public static class FootprintGraphics
         ArgumentNullException.ThrowIfNull(pads);
         ArgumentNullException.ThrowIfNull(style);
         var graphics = new List<FootprintGraphic>();
-        graphics.AddRange(Silkscreen(package, pads, style));
+        graphics.AddRange(Silkscreen(package, pads, SilkscreenStyle(package, style)));
         graphics.AddRange(Assembly(package, style));
         graphics.AddRange(Closed(FootprintLayer.TopCourtyard, CourtyardRect(package, pads, courtyardExcess, style, snapCourtyard).Corners, style.CourtyardLineWidth));
         graphics.AddRange(package.Round
@@ -118,6 +118,24 @@ public static class FootprintGraphics
         };
     }
 
+    /// <summary>
+    /// The style the silkscreen is drawn with: the profile's, with the small-part pad clearance on a
+    /// part whose body is no longer than the profile's small-part length (EIA 0201 and smaller;
+    /// request 20261212-2100), wherever silkscreen keeps clear of the pads.
+    /// </summary>
+    private static FootprintStyle SilkscreenStyle(PackageGeometry package, FootprintStyle style)
+    {
+        Rect2 body = package.BodyRect;
+        if (Math.Max(body.Width, body.Height) > style.SilkscreenSmallPartMaxLength + 1e-9)
+        {
+            return style;
+        }
+
+        FootprintStyle small = style.Copy();
+        small.SilkscreenToPadClearance = Math.Min(style.SilkscreenToPadClearance, style.SilkscreenSmallPartPadClearance);
+        return small;
+    }
+
     private static IEnumerable<FootprintGraphic> Silkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style)
     {
         double w = style.SilkscreenLineWidth;
@@ -190,6 +208,8 @@ public static class FootprintGraphics
     /// edges, or where the pads leave too little of them, lines just clear of the pads along the
     /// body's length; the body's ends where they are clear; and on a polarised part a bold bar across
     /// the pin-1 (left) end, on the body's end or, where pad 1 covers that, beyond pad 1.
+    /// A chip resistor's or MLCC's long-edge bars move in to the pad clearance from the pads where
+    /// the body edge is further out (the profile's pad-gap families).
     /// </summary>
     private static IEnumerable<FootprintGraphic> TwoEndedSilkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, List<Rect2> keepouts, FootprintStyle style, string mark)
     {
@@ -204,6 +224,22 @@ public static class FootprintGraphics
         {
             top = keepouts.Where(k => k.Min.X < body.Max.X && k.Max.X > body.Min.X).Select(k => k.Max.Y).Append(top).Max();
             bottom = keepouts.Where(k => k.Min.X < body.Max.X && k.Max.X > body.Min.X).Select(k => k.Min.Y).Append(bottom).Min();
+        }
+
+        // A chip resistor's or MLCC's bars sit at the pad clearance from the pads where the body edge
+        // is further out, inside the body if need be (the house rule; request 20261212-2100).
+        if (style.SilkscreenPadGapFamilies.Contains(package.Family, StringComparer.Ordinal) && pads.All(p => p.Drill is null))
+        {
+            double gap = style.SilkscreenToPadClearance + (w / 2), atTop = pads.Max(p => p.Bounds.Max.Y) + gap, atBottom = pads.Min(p => p.Bounds.Min.Y) - gap;
+            if (top > atTop && top - atTop <= style.SilkscreenPadGapMaxInset + 1e-9)
+            {
+                top = atTop;
+            }
+
+            if (bottom < atBottom && atBottom - bottom <= style.SilkscreenPadGapMaxInset + 1e-9)
+            {
+                bottom = atBottom;
+            }
         }
 
         // The polarity bar, on the body's pin-1 end if it is clear there, else beyond pad 1.
