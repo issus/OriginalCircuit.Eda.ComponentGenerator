@@ -143,6 +143,11 @@ public static class SymbolGenerator
             notes.Add("symbol: a line transceiver: each channel's logic pins level with its line pins");
         }
 
+        if (channelRows)
+        {
+            WarnSplitChannels(placed, issues);
+        }
+
         int maxPerSide = definition.Symbol?.MaxPinsPerSide ?? style.MaxPinsPerSide;
         if (maxPerSide < 4)
         {
@@ -1316,6 +1321,24 @@ public static class SymbolGenerator
             [SymbolSide.Left] = (left, Column(sides.Where(p => p.Side == SymbolSide.Left && p.Zone == SymbolZone.Lower), gap).Bottom),
             [SymbolSide.Right] = (right, Column(sides.Where(p => p.Side == SymbolSide.Right && p.Zone == SymbolZone.Lower), gap).Bottom),
         };
+    }
+
+    /// <summary>
+    /// Warns where the pins' groups split a transceiver's channels so that some hold only logic pins and
+    /// others only line pins: the line pins are then drawn apart from the logic pins they pair with
+    /// (BL3085 with group LOGIC on RO, RE, DE, DI and BUS on A, B; request 20261213-1700).
+    /// </summary>
+    private static void WarnSplitChannels(List<PlacedPin> placed, IssueList issues)
+    {
+        var own = placed.Where(p => TransceiverPin(p) && p.Side is SymbolSide.Left or SymbolSide.Right && !p.Pin.Hidden).ToList();
+        var channels = own.GroupBy(Channel).ToList();
+        bool logicOnly = channels.Any(c => c.All(p => p.Side == SymbolSide.Left)), lineOnly = channels.Any(c => c.All(p => p.Side == SymbolSide.Right));
+        var grouped = own.Where(p => p.Pin.Group is { Length: > 0 }).ToList();
+        if (logicOnly && lineOnly && grouped.Count > 0)
+        {
+            string groups = string.Join(", ", grouped.Select(p => p.Pin.Group!.Trim()).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+            issues.Warning($"pins[{grouped[0].Index}].group", $"The groups ({groups}) split the transceiver's logic pins from its line pins: a group is a channel here, so the line pins are drawn apart from the logic pins they pair with. Leave the groups out, or give each channel's logic and line pins one group.");
+        }
     }
 
     /// <summary>A logic pin's channel: its group, or the first number in its name.</summary>

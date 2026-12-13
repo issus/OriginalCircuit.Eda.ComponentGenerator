@@ -94,6 +94,56 @@ public class TransceiverTests
         Assert.Equal(PinElectrical.Output, part.Pins.Single(p => p.Name == "R").Electrical);
     }
 
+    private static IssueList Issues(IEnumerable<object> pins)
+    {
+        var issues = new IssueList();
+        var profile = new StyleProfile();
+        profile.Symbol.PinElectricalTypes = "role";
+        SymbolGenerator.Generate(SymbolGeneratorTests.Definition(pins, null), profile, issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        return issues;
+    }
+
+    [Fact]
+    public void Groups_that_split_an_rs485_transceiver_s_logic_from_its_line_are_warned_of()
+    {
+        // BL3085 as first drawn by hand (request 20261213-1700): LOGIC on RO, RE, DE, DI and BUS on A, B.
+        IssueList issues = Issues(
+        [
+            new { number = "1", name = "RO", role = "bus.rs485.ro", group = "LOGIC" },
+            new { number = "2", name = "RE", role = "bus.rs485.re", group = "LOGIC", activeLow = true },
+            new { number = "3", name = "DE", role = "bus.rs485.de", group = "LOGIC" },
+            new { number = "4", name = "DI", role = "bus.rs485.di", group = "LOGIC" },
+            new { number = "5", name = "GND", role = "ground" },
+            new { number = "6", name = "A", role = "bus.rs485.a", group = "BUS" },
+            new { number = "7", name = "B", role = "bus.rs485.b", group = "BUS" },
+            new { number = "8", name = "VCC", role = "power.in" },
+        ]);
+        Issue warning = Assert.Single(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Equal("pins[0].group", warning.Path);
+        Assert.Contains("BUS, LOGIC", warning.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Groups_that_keep_each_channel_whole_are_not_warned_of()
+    {
+        // A dual transceiver: each channel's group holds its logic and line pins.
+        IssueList issues = Issues(
+        [
+            new { number = "1", name = "RO1", role = "bus.rs485.ro", group = "CH1" },
+            new { number = "2", name = "DI1", role = "bus.rs485.di", group = "CH1" },
+            new { number = "3", name = "A1", role = "bus.rs485.a", group = "CH1" },
+            new { number = "4", name = "B1", role = "bus.rs485.b", group = "CH1" },
+            new { number = "5", name = "RO2", role = "bus.rs485.ro", group = "CH2" },
+            new { number = "6", name = "DI2", role = "bus.rs485.di", group = "CH2" },
+            new { number = "7", name = "A2", role = "bus.rs485.a", group = "CH2" },
+            new { number = "8", name = "B2", role = "bus.rs485.b", group = "CH2" },
+            new { number = "9", name = "GND", role = "ground" },
+            new { number = "10", name = "VCC", role = "power.in" },
+        ]);
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+    }
+
     [Fact]
     public void A_full_duplex_rs485_transceiver_keeps_its_enables_below_the_data_pins()
     {
