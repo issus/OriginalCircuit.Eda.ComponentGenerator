@@ -99,6 +99,7 @@ public static partial class PinClassifier
         R(@"USB_?VBUS", "bus.usb.vbus", 0.9),
         R(@"CANH|CAN_?H", "bus.can.h", 0.95),
         R(@"CANL|CAN_?L", "bus.can.l", 0.95),
+        R(@"LIN", "bus.lin.lin", 0.9),
         R(@"BCLK|BCK|LRCLK|LRCK|WCLK|FSYNC|SDOUT|SDIN|ASDOUT|DACDAT|ADCDAT|DACLRC|ADCLRC|I2S_?\w+", "bus.i2s", 0.8),
 
         // Analog.
@@ -203,6 +204,7 @@ public static partial class PinClassifier
         bool spi = names.Overlaps(["SCK", "SCLK", "MOSI", "MISO", "SDI", "SDO", "COPI", "CIPO"]);
         bool regulator = names.Overlaps(["SW", "LX", "SW1", "LX1", "SW2", "LX2", "PH", "FB", "FB1", "VFB", "PGND"]);
         bool can = names.Overlaps(["CANH", "CANL"]);
+        bool lin = names.Contains("LIN");
         bool ldo = names.Contains("IN") && names.Contains("OUT") && !names.Overlaps(["VIN", "VOUT", "VDD", "VCC"]);
         bool i2s = names.Overlaps(["LRCLK", "LRCK", "BCLK", "BCK", "WCLK"]);
         return n switch
@@ -215,6 +217,10 @@ public static partial class PinClassifier
             "SDO" or "DOUT" when spi => new("bus.spi.sdo", 0.9, "data out beside SPI pins"),
             "TXD" or "TX" when can => new("bus.can.tx", 0.9, "TXD on a CAN transceiver"),
             "RXD" or "RX" when can => new("bus.can.rx", 0.9, "RXD on a CAN transceiver"),
+            "TXD" or "TX" when lin => new("bus.lin.tx", 0.9, "TXD on a LIN transceiver"),
+            "RXD" or "RX" when lin => new("bus.lin.rx", 0.9, "RXD on a LIN transceiver"),
+            "INH" when lin => new("bus.lin.inh", 0.9, "INH on a LIN transceiver"),
+            "WAKE" or "WK" when lin => new("bus.lin.wake", 0.85, "WAKE on a LIN transceiver"),
             "IN" when ldo => new("power.in", 0.85, "IN beside OUT on a regulator"),
             "OUT" when ldo => new("power.out", 0.85, "OUT beside IN on a regulator"),
             "IN" => new("signal.in", 0.6, "IN as a plain input"),
@@ -256,6 +262,15 @@ public static partial class PinClassifier
                     "RXD" or "RX" or "R" or "RXD1" => ("rx", true, PinElectrical.Output),
                     "CANH" or "H" => ("h", false, PinElectrical.Bidirectional),
                     "CANL" or "L" => ("l", false, PinElectrical.Bidirectional),
+                    _ => null,
+                },
+                "lin" => t switch
+                {
+                    "TXD" or "TX" => ("tx", true, PinElectrical.Input),
+                    "RXD" or "RX" => ("rx", true, PinElectrical.Output),
+                    "LIN" or "BUS" => ("lin", false, PinElectrical.Bidirectional),
+                    "INH" => ("inh", false, PinElectrical.Output),
+                    "WAKE" or "WK" or "NWAKE" => ("wake", true, PinElectrical.Input),
                     _ => null,
                 },
                 "rs485" or "lvds" => t switch

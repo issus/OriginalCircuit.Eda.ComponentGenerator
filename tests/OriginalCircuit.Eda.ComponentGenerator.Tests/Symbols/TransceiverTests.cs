@@ -170,6 +170,95 @@ public class TransceiverTests
         Assert.Equal(2 * pitch, Y("B") - Y("R\\E\\"), 6);
     }
 
+    private static double Y(SymbolPart part, string name) => part.Pins.Single(p => p.Name == name).Location.Y;
+
+    [Fact]
+    public void A_can_transceiver_s_split_follows_a_gap_below_canh_and_canl()
+    {
+        // NXP TJA1042 (SO8; request 20261213-2000).
+        SymbolPart part = One(
+        [
+            new { number = "1", name = "TXD", role = "bus.can" },
+            new { number = "2", name = "GND", role = "ground" },
+            new { number = "3", name = "VCC", role = "power.in" },
+            new { number = "4", name = "RXD", role = "bus.can" },
+            new { number = "5", name = "SPLIT", role = "analog.out" },
+            new { number = "6", name = "CANL", role = "bus.can" },
+            new { number = "7", name = "CANH", role = "bus.can" },
+            new { number = "8", name = "STB", role = "config.mode" },
+        ]);
+        double pitch = Y(part, "CANH") - Y(part, "CANL");
+        Assert.Equal((Y(part, "CANH"), Y(part, "CANL")), (Y(part, "TXD"), Y(part, "RXD")));
+        Assert.Equal(2 * pitch, Y(part, "CANL") - Y(part, "SPLIT"), 6);
+    }
+
+    [Fact]
+    public void A_lin_transceiver_pairs_txd_and_rxd_with_lin_and_its_enable_under_the_supply()
+    {
+        // onsemi NCV7321 (SOIC-8; request 20261213-2000): VBB, EN; TxD, RxD; WAKE; GND. LIN, then INH.
+        SymbolPart part = One(
+        [
+            new { number = "1", name = "RxD", role = "bus.lin" },
+            new { number = "2", name = "EN", role = "control.enable" },
+            new { number = "3", name = "WAKE", role = "bus.lin" },
+            new { number = "4", name = "TxD", role = "bus.lin" },
+            new { number = "5", name = "GND", role = "ground" },
+            new { number = "6", name = "LIN", role = "bus.lin" },
+            new { number = "7", name = "VBB", role = "power.in" },
+            new { number = "8", name = "INH", role = "bus.lin" },
+        ]);
+        Assert.Equal(["VBB", "EN", "TxD", "RxD", "WAKE", "GND"], Side(part, SymbolSide.Left));
+        Assert.Equal(["LIN", "INH"], Side(part, SymbolSide.Right));
+        double pitch = Y(part, "TxD") - Y(part, "RxD");
+        Assert.Equal(pitch, Y(part, "VBB") - Y(part, "EN"), 6);
+        Assert.Equal(2 * pitch, Y(part, "EN") - Y(part, "TxD"), 6);
+        Assert.Equal(2 * pitch, Y(part, "RxD") - Y(part, "WAKE"), 6);
+        Assert.Equal(Y(part, "TxD"), Y(part, "LIN"), 6);
+        Assert.Equal(2 * pitch, Y(part, "LIN") - Y(part, "INH"), 6);
+        Assert.Equal(PinElectrical.Input, part.Pins.Single(p => p.Name == "TxD").Electrical);
+        Assert.Equal(PinElectrical.Output, part.Pins.Single(p => p.Name == "RxD").Electrical);
+    }
+
+    [Fact]
+    public void A_lin_transceiver_s_pins_are_read_from_their_names()
+    {
+        // NXP TJA1027 with no roles given but the supply's and ground's.
+        SymbolPart part = One(
+        [
+            new { number = "1", name = "RXD", role = (string?)null },
+            new { number = "2", name = "SLP_N", role = (string?)"control.enable" },
+            new { number = "4", name = "TXD", role = (string?)null },
+            new { number = "5", name = "GND", role = (string?)"ground" },
+            new { number = "6", name = "LIN", role = (string?)null },
+            new { number = "7", name = "VBAT", role = (string?)"power.in" },
+        ]);
+        Assert.Equal(["7", "2", "4", "1", "5"], part.Pins.Where(p => p.Side == SymbolSide.Left).OrderByDescending(p => p.Location.Y).Select(p => p.Number));
+        Assert.Equal(["LIN"], Side(part, SymbolSide.Right));
+    }
+
+    [Fact]
+    public void An_lvds_channel_has_its_enable_on_top_and_its_data_pins_together()
+    {
+        // One SN65LVDM051 channel (request 20261213-2000): DE, a gap, D and R; Y, Z, A, B level with D.
+        SymbolPart part = One(
+        [
+            new { number = "15", name = "D", role = "bus.lvds" },
+            new { number = "4", name = "DE", role = "bus.lvds" },
+            new { number = "3", name = "R", role = "bus.lvds" },
+            new { number = "14", name = "Y", role = "bus.lvds" },
+            new { number = "13", name = "Z", role = "bus.lvds" },
+            new { number = "2", name = "A", role = "bus.lvds" },
+            new { number = "1", name = "B", role = "bus.lvds" },
+            new { number = "16", name = "VCC", role = "power.in" },
+            new { number = "8", name = "GND", role = "ground" },
+        ]);
+        Assert.Equal(["DE", "D", "R"], Side(part, SymbolSide.Left).Where(n => n is not ("VCC" or "GND")));
+        Assert.Equal(["Y", "Z", "A", "B"], Side(part, SymbolSide.Right));
+        double pitch = Y(part, "D") - Y(part, "R");
+        Assert.Equal(2 * pitch, Y(part, "DE") - Y(part, "D"), 6);
+        Assert.Equal((Y(part, "D"), Y(part, "R")), (Y(part, "Y"), Y(part, "Z")));
+    }
+
     [Fact]
     public void An_rs232_transceiver_has_its_drivers_and_receivers_split_by_side()
     {

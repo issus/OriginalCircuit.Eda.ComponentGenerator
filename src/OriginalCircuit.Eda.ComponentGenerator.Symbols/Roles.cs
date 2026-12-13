@@ -32,7 +32,8 @@ public static class Roles
         new("power.ref", "Reference voltage input (VREF, REFIN)", SymbolSide.Left, SymbolZone.Upper, 15, PinElectrical.Power),
 
         // Left, middle: controls, inputs and clocks.
-        new("control.enable", "Enable or shutdown (EN, SHDN, CE)", SymbolSide.Left, SymbolZone.Middle, 20, PinElectrical.Input),
+        new("control.enable", "Enable or shutdown (EN, SHDN, CE); one that enables, sleeps or shuts down the whole chip (EN, CE, SHDN, STB, SLP, SLEEP, PD, ENABLE, with or without an active-low N) goes directly under the supplies", SymbolSide.Left, SymbolZone.Middle, 20, PinElectrical.Input),
+        new("control.enable.chip", "Whole-chip enable, standby, sleep or shutdown whatever its name, drawn directly under the supplies", SymbolSide.Left, SymbolZone.Middle, 20, PinElectrical.Input),
         new("control.reset", "Reset (RST, NRST, MR)", SymbolSide.Left, SymbolZone.Middle, 21, PinElectrical.Input),
         new("control.other", "Other control input (WAKE, LATCH, LE)", SymbolSide.Left, SymbolZone.Middle, 22, PinElectrical.Input),
         new("signal.in", "Digital input", SymbolSide.Left, SymbolZone.Middle, 30, PinElectrical.Input),
@@ -71,6 +72,7 @@ public static class Roles
         new("bus.uart", "UART (TX, RX, RTS, CTS)", SymbolSide.Right, SymbolZone.Middle, 53, PinElectrical.Bidirectional),
         new("bus.usb", "USB (D+, D−, VBUS, ID)", SymbolSide.Right, SymbolZone.Middle, 54, PinElectrical.Bidirectional),
         new("bus.can", "CAN (CANH, CANL, TXD, RXD); on a transceiver (a part with CANH or CANL) TXD and RXD are the logic side, on the left", SymbolSide.Right, SymbolZone.Middle, 55, PinElectrical.Bidirectional),
+        new("bus.lin", "LIN transceiver: TXD and RXD on the left as one pair, LIN on the right level with TXD; INH on the right and WAKE on the left, each after a gap", SymbolSide.Right, SymbolZone.Middle, 55, PinElectrical.Bidirectional),
         new("bus.rs485", "RS-485 or RS-422 transceiver: the line (A, B, Y, Z) on the right, A above B; the logic side (RO, RE, DE, DI) on the left", SymbolSide.Right, SymbolZone.Middle, 58, PinElectrical.Bidirectional),
         new("bus.rs232", "RS-232 transceiver: the line (TxOUT, RxIN) on the right; the logic side (TxIN, RxOUT) on the left", SymbolSide.Right, SymbolZone.Middle, 59, PinElectrical.Bidirectional),
         new("bus.lvds", "LVDS or another differential line driver or receiver (LVPECL, CML): the line pairs (Y, Z driven; A, B received) on the right, positive above negative; the logic side (D or DI, R or RO, DE, RE) on the left, each driver input level with its pair", SymbolSide.Right, SymbolZone.Middle, 60, PinElectrical.Bidirectional),
@@ -99,6 +101,7 @@ public static class Roles
         ["uart"] = ["tx", "rx", "rts", "cts", "dtr", "dsr", "dcd", "ri"],
         ["usb"] = ["vbus", "dp", "dm", "id"],
         ["can"] = ["tx", "rx", "h", "l"],
+        ["lin"] = ["tx", "rx", "lin", "inh", "wake"],
         ["rs485"] = ["ro", "di", "re", "de", "a", "b", "y", "z"], // data, then enables (request 20261213-1500)
         ["lvds"] = ["ro", "re", "de", "di", "a", "b", "y", "z"],
         ["rs232"] = ["tin", "rout", "tout", "rin"],

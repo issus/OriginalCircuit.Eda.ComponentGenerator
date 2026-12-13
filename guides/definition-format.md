@@ -102,6 +102,10 @@ status signals on the right. Pins are grouped by role, port and bus with a gap b
 Supplies and grounds sort by name: a family (VddRF1 to VddRF5) together, in natural number order
 (VDD9 before VDD10), the families in the order of their first pin number, and pins of one name
 together. Output, switch, bootstrap, discharge and pump pins follow their channel instead.
+A pin that enables, sleeps or shuts down the whole chip is the next pin below the supplies, with
+no gap: a `control.enable` named EN, CE, SHDN, STB, SLP, SLEEP, PD or ENABLE (with an active-low N
+or B too: nSLEEP, STB_N, SHDN_N, PDN, ENB), or any pin given `control.enable.chip`. Numbered and
+function enables (EN1, ENOSC, an RS-485 DE) keep their places.
 Bus signals follow a canonical order. SPI stacks CS, SCLK, MOSI, MISO from the top; a part
 without some of them keeps that order (CS, SCLK, MISO on a read-only converter). Name the signal
 in the role (`bus.spi.cs`). A plain `bus.spi` pin takes it from its name, and a select may be
@@ -119,7 +123,8 @@ bottom of the stack, so the port is drawn as one group. A pin's own `placement` 
 still wins.
 
 A line transceiver reads from the controller on the left to the line on the right. Give the line
-pins and the logic pins the bus's role: `bus.can` (TXD, RXD, CANH, CANL), `bus.rs485` (RO or R,
+pins and the logic pins the bus's role: `bus.can` (TXD, RXD, CANH, CANL), `bus.lin` (TXD, RXD, LIN,
+INH, WAKE), `bus.rs485` (RO or R,
 RE, DE, DI or D, and A, B, Y, Z; RS-422 too), `bus.lvds` (LVDS and other differential line drivers
 and receivers, such as LVPECL and CML, read as `bus.rs485`) or `bus.rs232` (T1IN, R1OUT, T1OUT,
 R1IN; DIN and ROUT also read). A channel number before or after the signal (1D, 2Y, RO1) is read
@@ -133,6 +138,11 @@ C2−, V+, V−) take `power.pump`, grouped at the bottom right.
 An RS-485 transceiver's logic side draws its data pins together (RO, then DI), level with the
 line, and its enables (RE, then DE) as a group of their own below them, a gap between. A pin given
 a `placement` stays where it is put.
+A transceiver's own pins lead each side, its logic pins level with its line pins; the side's other
+pins follow a gap: SPLIT or VREF below CANH and CANL, WAKE below a LIN transceiver's TXD and RXD,
+INH below LIN. A LIN transceiver draws TXD above RXD on the left, LIN level with TXD on the right.
+An LVDS channel with its own enables draws them on top, then a gap, then D and R together, level
+with Y and Z, A and B below.
 A transceiver's symbol is drawn in channel rows, as the `logic` layout draws gates: supplies above,
 then each channel (the number in its pins' names, or their `group`) on its own rows, its logic pins
 level with its line pins (T1IN with T1OUT, R1OUT with R1IN), and the grounds and pump below.
