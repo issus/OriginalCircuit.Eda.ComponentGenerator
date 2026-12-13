@@ -1,4 +1,5 @@
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
 
@@ -235,8 +236,16 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
             ];
         }
 
-        return new PackageGeometry(Id, plate ?? a, a, h.Max, rows) { Standoff = 0, MechanicalRows = mechanical };
+        // The seat plate seen from above, its two positive (pin 1, left) corners chamfered as the 3D
+        // body has them (OriginalCircuit.Mech.STEP AluminiumElectrolytic: 12 % of A), and the can on it
+        // (request 20261213-2100).
+        double sx = (plate ?? a).Nominal / 2, sy = a.Nominal / 2, k = PlateChamferRatio * a.Nominal;
+        IReadOnlyList<Vec2> outline = [new(-sx + k, -sy), new(sx, -sy), new(sx, sy), new(-sx + k, sy), new(-sx, sy - k), new(-sx, -sy + k)];
+        return new PackageGeometry(Id, plate ?? a, a, h.Max, rows) { Standoff = 0, MechanicalRows = mechanical, Outline = outline, CanDiameter = d.Nominal };
     }
+
+    /// <summary>The chamfers on the seat plate's positive corners, as a fraction of its side A: the 3D template's default (OriginalCircuit.Mech.STEP AluminiumElectrolytic.PlateChamfer).</summary>
+    public const double PlateChamferRatio = 0.12;
 
     /// <summary>An anti-vibration can's dummy terminals: each one's width (Y) and length (X), the span across a pair (Y) and the gap between the pairs' inner ends (X).</summary>
     public sealed record DummyTerminals(Dimension Width, Dimension Length, Dimension Span, Dimension Gap);

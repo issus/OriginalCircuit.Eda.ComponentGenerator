@@ -741,6 +741,13 @@ flanges, and its wire ends aren't run out to them.
 it isn't square. `C` is the length over the terminals, `W` their width and `P` the gap between
 their inner ends.
 
+- **Silkscreen.** The seat plate's outline, with both positive corners chamfered (12 % of `A`, as
+  the 3D model has them), and the can's circle (`D`) inside it. Each line is centred on the
+  body's edge and broken clear of the pads, so nothing reaches past the plate by more than half a
+  line width. The negative side is marked by a filled segment of the can, from a tenth of its
+  radius out, where the model prints the can's top dark. It is cut back to the pad clearance,
+  and a sliver narrower than a line is left out. There is no separate polarity bar. The assembly
+  layer draws the chamfered plate and the can.
 - **Anti-vibration form.** Set `params.antiVibration` for the anti-vibration version (KEMET code
   V, Panasonic, Nichicon, Würth). The can stands in a taller holder with posts at its corners,
   and has four dummy terminals, one either side of each terminal's outer end. They are soldered

@@ -38,6 +38,58 @@ public class AluminiumElectrolyticTests
         Assert.Equal(1.2, Math.Round(two.Centre.X - (two.Width / 2) - (one.Centre.X + (one.Width / 2)), 3), 3);
     }
 
+    private static Footprint Nominal(PackageDefinition p)
+    {
+        var issues = new IssueList();
+        PackageGeometry g = PackageFamilies.Find("aluminium-electrolytic")!.Describe(p, issues)!;
+        Footprint n = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues).Select(r => r.Footprint).Single(f => f.Variant == FootprintVariant.IpcNominal);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        return n;
+    }
+
+    [Fact]
+    public void The_silkscreen_draws_the_seat_plate_the_can_and_the_negative_mark()
+    {
+        // Request 20261213-2100 (Nichicon UWT): the plate (6.6 square) with both positive corners
+        // chamfered (12 % of A, as the 3D body), the can (φ6.3) inside it, and a filled segment
+        // on the negative side (pin 2, right); no bold bar, nothing outside the plate.
+        var style = new StyleProfile().Footprint;
+        Footprint n = Nominal(s_can);
+        var lines = n.On(FootprintLayer.TopSilkscreen).OfType<FootprintLine>().ToList();
+        Assert.All(lines, l => Assert.Equal(style.SilkscreenLineWidth, l.Width, 6));
+        Assert.All(lines.SelectMany(l => new[] { l.Start, l.End }), v => Assert.True(Math.Abs(v.X) <= 3.3 + 1e-6 && Math.Abs(v.Y) <= 3.3 + 1e-6, $"{v} is outside the plate"));
+
+        // The chamfers: diagonal lines at the positive (left) end only, 0.792 along each edge.
+        var diagonal = lines.Where(l => Math.Abs(l.Start.X - l.End.X) > 1e-6 && Math.Abs(l.Start.Y - l.End.Y) > 1e-6).ToList();
+        Assert.Equal(2, diagonal.Count);
+        Assert.All(diagonal, l => Assert.Equal(0.792, Math.Abs(l.Start.X - l.End.X), 3));
+        Assert.All(diagonal, l => Assert.True(l.Start.X < 0 && l.End.X < 0));
+
+        // The can: arcs of its radius, broken at the pads.
+        Assert.All(n.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>(), a => Assert.Equal(3.15, a.Radius, 6));
+        Assert.NotEmpty(n.On(FootprintLayer.TopSilkscreen).OfType<FootprintArc>());
+
+        // The mark: filled, inside the can, from a tenth of its radius out on the negative side, clear of the pads.
+        var fill = n.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>().ToList();
+        Assert.NotEmpty(fill);
+        Assert.All(fill.SelectMany(p => p.Points), v => Assert.True(v.X >= 0.315 - 1e-6 && v.Length <= 3.15 + 1e-6, $"{v} is outside the mark"));
+        foreach (Pad pad in n.Pads)
+        {
+            Rect2 keep = pad.Bounds.Inflate(style.SilkscreenToPadClearance - 1e-6);
+            Assert.All(fill.SelectMany(p => p.Points), v => Assert.False(v.X > keep.Min.X && v.X < keep.Max.X && v.Y > keep.Min.Y && v.Y < keep.Max.Y, $"{v} is within pad {pad.Designator}'s clearance"));
+        }
+    }
+
+    [Fact]
+    public void The_assembly_layer_draws_the_chamfered_plate_and_the_can()
+    {
+        Footprint n = Nominal(s_can);
+        var lines = n.On(FootprintLayer.TopAssembly).OfType<FootprintLine>().ToList();
+        Assert.Equal(6, lines.Count);
+        Assert.Equal(2, lines.Count(l => Math.Abs(l.Start.X - l.End.X) > 1e-6 && Math.Abs(l.Start.Y - l.End.Y) > 1e-6 && l.Start.X < 0));
+        Assert.Contains(n.On(FootprintLayer.TopAssembly), g => g is FootprintArc { Radius: 3.15, SweepAngle: 360 });
+    }
+
     [Fact]
     public void A_can_without_a_package_name_takes_the_v2_name_by_plate_and_height()
     {

@@ -247,6 +247,13 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>Whether the body is a cylinder standing on the board, seen from above as a circle of diameter <see cref="BodyLength"/> (radial parts).</summary>
     public bool Round { get; init; }
 
+    /// <summary>
+    /// A V-chip's can standing on its seat plate (<see cref="Outline"/>): drawn as a circle of this
+    /// diameter inside the plate, its negative half (+X, pin 2's side in IPC zero orientation) marked
+    /// by a filled segment where the can's top is printed dark. Null for other parts.
+    /// </summary>
+    public double? CanDiameter { get; init; }
+
     /// <summary>Holes cut through the board under the part (a reverse-mount LED's lens hole), each a closed outline.</summary>
     public IReadOnlyList<IReadOnlyList<Vec2>> BoardHoles { get; init; } = [];
 

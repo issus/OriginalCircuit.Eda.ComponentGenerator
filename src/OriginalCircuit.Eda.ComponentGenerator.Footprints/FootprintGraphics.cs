@@ -111,6 +111,12 @@ public static class FootprintGraphics
             }
         }
 
+        if (package.CanDiameter is double canDiameter)
+        {
+            // A V-chip's can, inside its seat plate's outline (both positive corners chamfered).
+            yield return Circle(FootprintLayer.TopAssembly, canDiameter / 2, style.AssemblyLineWidth);
+        }
+
         if (package.Round)
         {
             yield return Circle(FootprintLayer.TopAssembly, body.Width / 2, style.AssemblyLineWidth);
@@ -166,6 +172,17 @@ public static class FootprintGraphics
         double clear = style.SilkscreenToPadClearance + (w / 2);
         List<Rect2> keepouts = [.. pads.Select(p => p.Bounds.Inflate(clear)), .. package.BoardHoles.Select(h => Rect2.Bounding(h).Inflate(clear))];
         Rect2 body = package.BodyRect;
+
+        // A V-chip: its seat plate, the can on it and the can's negative mark (request 20261213-2100).
+        if (package.CanDiameter is double can)
+        {
+            foreach (FootprintGraphic g in CanSilkscreen(package, pads, keepouts, style, can))
+            {
+                yield return g;
+            }
+
+            yield break;
+        }
 
         if (TwoEnded(package))
         {
@@ -305,6 +322,106 @@ public static class FootprintGraphics
             }
         }
     }
+
+    /// <summary>
+    /// A V-chip's silkscreen (aluminium electrolytic; request 20261213-2100): the seat plate's outline,
+    /// its positive corners chamfered, and the can's circle inside it, each line centred on the body's
+    /// edge and broken clear of the pads; and the negative mark, a filled segment of the can beyond a
+    /// chord on the negative (+X) side where the 3D body prints the can's top dark (from a tenth of the
+    /// radius out), cut back to the pad clearance where it would reach a pad. No separate bar.
+    /// </summary>
+    private static IEnumerable<FootprintGraphic> CanSilkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, List<Rect2> keepouts, FootprintStyle style, double can)
+    {
+        double w = style.SilkscreenLineWidth, min = style.SilkscreenMinSegment;
+        IReadOnlyList<Vec2> outline = BodyOutline(package);
+        for (int i = 0; i < outline.Count; i++)
+        {
+            foreach ((Vec2 a, Vec2 b) in Clip(outline[i], outline[(i + 1) % outline.Count], keepouts, min))
+            {
+                yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(a), Clean(b), w);
+            }
+        }
+
+        double r = can / 2;
+        foreach ((double start, double sweep) in FreeArcs(r, keepouts, min))
+        {
+            yield return sweep >= 360 ? Circle(FootprintLayer.TopSilkscreen, r, w) : new FootprintArc(FootprintLayer.TopSilkscreen, Vec2.Zero, Snap.Clean(r), Snap.Clean(start), Snap.Clean(sweep), w);
+        }
+
+        // A filled shape has no line width: it keeps the clearance from the pads itself.
+        List<Rect2> fillKeepouts = [.. pads.Select(p => p.Bounds.Inflate(style.SilkscreenToPadClearance))];
+        foreach (IReadOnlyList<Vec2> piece in Subtract(CircularSegment(r, new Vec2(1, 0), CanMarkChord * r), fillKeepouts))
+        {
+            Rect2 bounds = Rect2.Bounding(piece);
+            if (bounds.Width >= w - 1e-9 && bounds.Height >= w - 1e-9 && Area(piece) >= w * w)
+            {
+                yield return new FootprintPolygon(FootprintLayer.TopSilkscreen, [.. piece.Select(Clean)]);
+            }
+        }
+    }
+
+    /// <summary>Where a V-chip's negative mark starts, as a fraction of the can's radius from its centre: the 3D template's (OriginalCircuit.Mech.STEP AluminiumElectrolytic).</summary>
+    private const double CanMarkChord = 0.1;
+
+    /// <summary>
+    /// A convex polygon less the rectangles, as convex pieces: the parts of the polygon left, right,
+    /// below and above each rectangle in turn (Sutherland-Hodgman clipping against half-planes).
+    /// </summary>
+    private static List<IReadOnlyList<Vec2>> Subtract(IReadOnlyList<Vec2> polygon, IReadOnlyList<Rect2> rects)
+    {
+        List<IReadOnlyList<Vec2>> pieces = [polygon];
+        foreach (Rect2 k in rects)
+        {
+            var next = new List<IReadOnlyList<Vec2>>();
+            foreach (IReadOnlyList<Vec2> piece in pieces)
+            {
+                Rect2 b = Rect2.Bounding(piece);
+                if (b.Max.X <= k.Min.X || b.Min.X >= k.Max.X || b.Max.Y <= k.Min.Y || b.Min.Y >= k.Max.Y)
+                {
+                    next.Add(piece);
+                    continue;
+                }
+
+                IReadOnlyList<Vec2> middle = HalfPlane(HalfPlane(piece, new Vec2(1, 0), k.Min.X), new Vec2(-1, 0), -k.Max.X);
+                next.AddRange(new[]
+                {
+                    HalfPlane(piece, new Vec2(-1, 0), -k.Min.X),
+                    HalfPlane(piece, new Vec2(1, 0), k.Max.X),
+                    HalfPlane(middle, new Vec2(0, -1), -k.Min.Y),
+                    HalfPlane(middle, new Vec2(0, 1), k.Max.Y),
+                }.Where(p => p.Count >= 3));
+            }
+
+            pieces = next;
+        }
+
+        return pieces;
+    }
+
+    /// <summary>The part of a convex polygon where the dot product with <paramref name="normal"/> is at least <paramref name="offset"/>.</summary>
+    private static IReadOnlyList<Vec2> HalfPlane(IReadOnlyList<Vec2> polygon, Vec2 normal, double offset)
+    {
+        var result = new List<Vec2>();
+        for (int i = 0; i < polygon.Count; i++)
+        {
+            Vec2 a = polygon[i], b = polygon[(i + 1) % polygon.Count];
+            double da = Vec2.Dot(a, normal) - offset, db = Vec2.Dot(b, normal) - offset;
+            if (da >= 0)
+            {
+                result.Add(a);
+            }
+
+            if ((da >= 0) != (db >= 0))
+            {
+                result.Add(a + ((b - a) * (da / (da - db))));
+            }
+        }
+
+        return result;
+    }
+
+    private static double Area(IReadOnlyList<Vec2> polygon) =>
+        Math.Abs(Enumerable.Range(0, polygon.Count).Sum(i => (polygon[i].X * polygon[(i + 1) % polygon.Count].Y) - (polygon[(i + 1) % polygon.Count].X * polygon[i].Y))) / 2;
 
     private static double Length(IEnumerable<(Vec2 A, Vec2 B)> segments) => segments.Sum(s => (s.B - s.A).Length);
 
