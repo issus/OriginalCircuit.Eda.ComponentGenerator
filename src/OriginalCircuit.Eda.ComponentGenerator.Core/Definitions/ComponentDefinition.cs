@@ -204,7 +204,7 @@ public sealed class ExposedPadDefinition
     /// The lead positions the pad is one piece with (a drain paddle that runs out to leads 5–8):
     /// their lands are run in to meet the pad's land instead of keeping clear of it.
     /// </summary>
-    [Description("The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. They must end up with the pad's designator (through package.pinout).")]
+    [Description("The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. A lead runs in to the nearest piece of the pad (its land or a tab). Each must be one net with the pad: the same designator (through package.pinout), or pins of the same name, each keeping its own number.")]
     public List<string>? Joins { get; set; }
 
     /// <summary>Shaped corners (a pin-1 notch, rounded corners), for the 3D body: the lands stay rectangular.</summary>

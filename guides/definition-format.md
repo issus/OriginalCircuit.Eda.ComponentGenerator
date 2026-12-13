@@ -500,8 +500,15 @@ with a pin-1 chamfer, and a smaller source pad. Each entry gives:
 
 Each pad's land stays 0.2 mm from the lead lands and from the exposed pads listed before it, so a
 later pad gives way to an earlier one. A joined lead's land isn't kept clear: it runs in along
-its lead until it overlaps the pad's land by 0.05 mm, so they are one piece of copper. A joined
-lead must have the pad's designator, usually a letter given to both through `pinout`.
+its lead until it overlaps the pad's land by 0.05 mm, so they are one piece of copper. It runs to
+the nearest piece of the pad, its main land or one of its `tabs`, so a lead can join an arm
+running out from the paddle. A joined lead and its pad must be one net, in one of two ways:
+
+- They share a designator, usually a letter given to both through `pinout`.
+- They keep their own numbers, and the definition's pins give them the same name (Vishay
+  PowerPAK MLP: VIN on 7 and 8 and on paddle 29). The report reminds you to wire those pins to
+  one net.
+
 Otherwise the two are refused, because they would short.
 
 A turned pad (`rotation` not a multiple of 90, such as the 45° diamond under TI's X2SON-4
@@ -726,7 +733,8 @@ pin 1, place each lead in `package.terminals` (side `left` or `right`, `offset`,
 in that order.
 
 An exposed pad (`D2` and `E2`, or `package.exposedPads`) may sit off centre. Its `joins` lists the lead
-or tab it is one piece with. Name both alike through `package.pinout`. The IPC lands use
+or tab it is one piece with. Name both alike through `package.pinout`, or give their pins the same
+name. The IPC lands use
 IPC-7351 (2005) Table 3-12 (flat lug leads): the toe beyond the lead tip, the heel in under the
 moulding. The 3D model draws one exposed pad, square and plain, joined to its leads.
 [`examples/diodes-powerdi5.json`](../examples/diodes-powerdi5.json) shows a PowerDI5: two anode

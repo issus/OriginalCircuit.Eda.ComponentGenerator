@@ -483,16 +483,33 @@ public sealed class ComponentGenerator
             report.AddRange(r.Notes);
         }
 
-        // A lead joined to an exposed pad is one piece of copper with it, so it must carry the
-        // pad's designator: different designators would be a short in Altium.
+        // A lead joined to an exposed pad is one piece of copper with it, so they must be one net:
+        // the same designator, or pins of the same name, each keeping its datasheet number (Vishay
+        // PowerPAK MLP: VIN 7 and 8 with paddle 29; request 20261214-1000). Otherwise the copper
+        // shorts two nets.
         int joinErrors = issues.All.Count(i => i.Severity == IssueSeverity.Error);
+        var pinNames = (definition.Pins ?? []).GroupBy(p => p.Number.Trim(), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().Name.Trim(), StringComparer.Ordinal);
         for (int i = 0; i < geometry.ExposedPads.Count; i++)
         {
             ExposedPad ep = geometry.ExposedPads[i];
             string Named(string position) => package.Pinout?.GetValueOrDefault(position)?.Trim() ?? position;
+            string? Net(string position) => pinNames.GetValueOrDefault(Named(position));
+            var shared = new List<string>();
             foreach (string lead in ep.Joins.Where(l => Named(l) != Named(ep.Designator)))
             {
-                issues.Error($"package.exposedPads[{i}].joins", $"Lead {lead} ({Named(lead)}) is joined to exposed pad {ep.Designator} ({Named(ep.Designator)}): name them alike through package.pinout (e.g. both D), or they short.");
+                if (Net(lead) is string net && Net(ep.Designator) is string padNet && string.Equals(net, padNet, StringComparison.OrdinalIgnoreCase))
+                {
+                    shared.Add(Named(lead));
+                    continue;
+                }
+
+                issues.Error($"package.exposedPads[{i}].joins", $"Lead {lead} ({Named(lead)}) is joined to exposed pad {ep.Designator} ({Named(ep.Designator)}), one piece of copper: give their pins the same name (one net, each keeping its number), or name the pads alike through package.pinout (e.g. both D); otherwise they short.");
+            }
+
+            if (shared.Count > 0)
+            {
+                report.Add($"pads {string.Join(", ", shared)} and {Named(ep.Designator)} are one piece of copper with their own numbers: wire their pins ({Net(ep.Designator)}) to one net, or the board shorts");
             }
         }
 

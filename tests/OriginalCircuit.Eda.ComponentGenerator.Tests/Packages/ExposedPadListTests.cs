@@ -144,6 +144,50 @@ public class ExposedPadListTests
         Assert.True(named.Success, string.Join("\n", named.Issues));
     }
 
+    private static JsonArray PowerPakPins(string paddle) => new(
+        new JsonObject { ["number"] = "1", ["name"] = "S", ["role"] = "ground" }, new JsonObject { ["number"] = "2", ["name"] = "S", ["role"] = "ground" },
+        new JsonObject { ["number"] = "3", ["name"] = "S", ["role"] = "ground" }, new JsonObject { ["number"] = "4", ["name"] = "G", ["role"] = "signal.in" },
+        new JsonObject { ["number"] = "5", ["name"] = "D", ["role"] = "power.in" }, new JsonObject { ["number"] = "6", ["name"] = "D", ["role"] = "power.in" },
+        new JsonObject { ["number"] = "7", ["name"] = "D", ["role"] = "power.in" }, new JsonObject { ["number"] = "8", ["name"] = "D", ["role"] = "power.in" },
+        new JsonObject { ["number"] = "9", ["name"] = paddle, ["role"] = "power.in" });
+
+    [Fact]
+    public async Task Joined_leads_keep_their_own_numbers_when_their_pins_are_one_net()
+    {
+        // Vishay PowerPAK MLP: VIN 7 and 8 with paddle 29, each keeping its number (request
+        // 20261214-1000). Pins of one name are one net, so the copper shorts nothing.
+        GenerationResult result = await GenerateAsync(PowerPak(pinout: null), PowerPakPins("D"));
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        string report = System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content);
+        Assert.Contains("pads 5, 6, 7, 8 and 9 are one piece of copper with their own numbers: wire their pins (D) to one net", report, StringComparison.Ordinal);
+
+        GenerationResult apart = await GenerateAsync(PowerPak(pinout: null), PowerPakPins("PAD"));
+        Assert.Contains(apart.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.exposedPads[0].joins" && i.Message.Contains("same name", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_joined_lead_runs_in_to_the_pad_s_nearest_tab()
+    {
+        // Vishay SiC453's GL arm (request 20261214-1000): the paddle sits back from the right row,
+        // with a 0.2 wide tab running out toward lead 6. Its land meets the tab, not the paddle.
+        PackageDefinition p = PowerPak(pinout: null);
+        p.ExposedPads = [new ExposedPadDefinition
+        {
+            Width = Dimension.Tolerance(0.6, 0.05), Height = Dimension.Tolerance(0.6, 0.05), X = -0.3, Y = -0.6, Joins = ["6"],
+            Tabs = [new PadTabDefinition { X = 0.6, Y = -0.325, Width = Dimension.Exact(1.2), Height = Dimension.Exact(0.2) }],
+        }];
+        var issues = new IssueList();
+        LandPattern lands = Nominal(PackageFamilyTests.Describe(p), issues);
+        Assert.DoesNotContain(issues.All, i => i.Message.Contains("does not face", StringComparison.Ordinal));
+        Pad lead = lands.Pads.Single(x => x.Designator == "6");
+        List<Pad> pieces = [.. lands.Pads.Where(x => x.Designator == "9")];
+        Assert.Equal(2, pieces.Count);
+        Assert.True(lead.Bounds.Overlaps(pieces[1].Bounds), "lead 6's land meets the tab");
+
+        // It faces the paddle too, but runs only as far as the tab: the shorter run.
+        Assert.True(lead.Bounds.Min.X > pieces[0].Bounds.Max.X + 0.5, $"lead 6's land runs to {lead.Bounds.Min.X}, past the tab to the paddle");
+    }
+
     [Theory]
     [InlineData("both", "package.dims.D2")]
     [InlineData("outside", "package.exposedPads[0]")]
@@ -258,12 +302,13 @@ public class ExposedPadListTests
         Assert.Equal(8, body.Terminals.Count);
     }
 
-    private static async Task<GenerationResult> GenerateAsync(PackageDefinition package)
+    private static async Task<GenerationResult> GenerateAsync(PackageDefinition package, JsonArray? pins = null)
     {
         var definition = new JsonObject
         {
             ["schemaVersion"] = "1.0",
-            ["outputs"] = new JsonArray("pcblib", "step"),
+            ["outputs"] = pins is null ? new JsonArray("pcblib", "step") : new JsonArray("schlib", "pcblib", "step"),
+            ["pins"] = pins,
             ["part"] = new JsonObject { ["manufacturer"] = "Test", ["partNumber"] = "T1" },
             ["package"] = JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(package, DefinitionJson.Options)),
             ["orientation"] = new JsonObject { ["pin1"] = "top-left" },

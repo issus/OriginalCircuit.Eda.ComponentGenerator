@@ -203,7 +203,14 @@ public static class LandPatterns
                     continue;
                 }
 
-                if (JoinedLand(pads[i], pad) is Pad run)
+                // The lead runs in to the nearest piece of the pad: its main land or one of its
+                // tabs (Vishay PowerPAK MLP's GL arm, a tab its lead 25 meets; request 20261214-1000).
+                Pad lead = pads[i];
+                Pad? nearest = new[] { pad }.Concat(ep.Tabs.Select(t => pad with { Centre = t.Centre, Width = t.Width, Height = t.Height, Rotation = 0 }))
+                    .Select(target => JoinedLand(lead, target))
+                    .OfType<Pad>()
+                    .MinBy(r => (r.Width * r.Height) - (lead.Width * lead.Height));
+                if (nearest is Pad run)
                 {
                     pads[i] = run;
                     met.Add(run.Designator);
