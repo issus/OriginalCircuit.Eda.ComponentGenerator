@@ -517,6 +517,56 @@
                 "null"
               ]
             },
+            "topPads": {
+              "description": "Exposed metal on the body's top (a top-cooled DFN's source clip, onsemi Dual Cool): rectangles in top view, IPC zero orientation, x and y from the body centre. Each is set into the moulding in the terminals' finish. For qfn, dfn and the dual-row leaded families (soic, sop, sot-23, sot-flat-lead, flat-lead, sot-143, sot-223). On a qfn or dfn a pad may reach the body edge; on a leaded body it must stay on the flat of the top.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "description": "Its centre's X offset from the body centre.",
+                    "type": "number"
+                  },
+                  "y": {
+                    "description": "Its centre's Y offset from the body centre.",
+                    "type": "number"
+                  },
+                  "width": {
+                    "description": "Its size along X.",
+                    "type": "number"
+                  },
+                  "height": {
+                    "description": "Its size along Y.",
+                    "type": "number"
+                  },
+                  "cornerRadius": {
+                    "description": "The radius rounding its corners in plan (default 0: square), under half its smaller side.",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "topPadThickness": {
+              "description": "How deep the top pads are set into the moulding, in mm (default the smaller of 0.1 and A/4). Needs topPads.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "topPadProtrusion": {
+              "description": "How far the top pads stand above the moulding, in mm (default 0: flush). The body's height becomes A plus this. Needs topPads.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
             "simplified": {
               "description": "Whether to build the simplified body (no cosmetic rounds or markings).",
               "type": "boolean"

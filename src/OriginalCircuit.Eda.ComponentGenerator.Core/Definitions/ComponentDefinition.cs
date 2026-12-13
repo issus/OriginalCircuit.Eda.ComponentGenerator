@@ -531,6 +531,18 @@ public sealed class BodyOptions
     [Description("A 45\u00B0 chamfer in mm (along each side) on the corner leads of a qfn or dfn body's uniform rows: the inner-end corner of each row's first and last terminal that faces the package corner.")]
     public double? CornerLeadChamfer { get; set; }
 
+    /// <summary>Exposed metal on the body's top, such as a top-cooled DFN's clip (request 20261214-1030).</summary>
+    [Description("Exposed metal on the body's top (a top-cooled DFN's source clip, onsemi Dual Cool): rectangles in top view, IPC zero orientation, x and y from the body centre. Each is set into the moulding in the terminals' finish. For qfn, dfn and the dual-row leaded families (soic, sop, sot-23, sot-flat-lead, flat-lead, sot-143, sot-223). On a qfn or dfn a pad may reach the body edge; on a leaded body it must stay on the flat of the top.")]
+    public List<TopPadDefinition>? TopPads { get; set; }
+
+    /// <summary>How deep the top pads are set into the moulding, in mm (default the smaller of 0.1 and A/4).</summary>
+    [Description("How deep the top pads are set into the moulding, in mm (default the smaller of 0.1 and A/4). Needs topPads.")]
+    public double? TopPadThickness { get; set; }
+
+    /// <summary>How far the top pads stand above the moulding, in mm (default 0: flush).</summary>
+    [Description("How far the top pads stand above the moulding, in mm (default 0: flush). The body's height becomes A plus this. Needs topPads.")]
+    public double? TopPadProtrusion { get; set; }
+
     /// <summary>Whether to build the simplified body (no cosmetic rounds or markings).</summary>
     [Description("Whether to build the simplified body (no cosmetic rounds or markings).")]
     public bool Simplified { get; set; }
@@ -543,6 +555,30 @@ public sealed class BodyOptions
     /// </summary>
     [Description("A STEP file to embed as the 3D body in place of the family's template: a path relative to the definition file (the CLI reads it; the web service takes it as the bodyModel upload). Model it in millimetres in IPC zero orientation, with the origin at the footprint origin (the body centre), Z = 0 on the board surface and +Z up.")]
     public string? Model { get; set; }
+}
+
+/// <summary>A piece of exposed metal on a package's top, in top view from the body centre.</summary>
+public sealed class TopPadDefinition
+{
+    /// <summary>Its centre's X offset from the body centre.</summary>
+    [Description("Its centre's X offset from the body centre.")]
+    public double X { get; set; }
+
+    /// <summary>Its centre's Y offset from the body centre.</summary>
+    [Description("Its centre's Y offset from the body centre.")]
+    public double Y { get; set; }
+
+    /// <summary>Its size along X.</summary>
+    [Description("Its size along X.")]
+    public double Width { get; set; }
+
+    /// <summary>Its size along Y.</summary>
+    [Description("Its size along Y.")]
+    public double Height { get; set; }
+
+    /// <summary>The radius rounding its corners in plan (default 0).</summary>
+    [Description("The radius rounding its corners in plan (default 0: square), under half its smaller side.")]
+    public double? CornerRadius { get; set; }
 }
 
 /// <summary>The land patterns given by the datasheet.</summary>

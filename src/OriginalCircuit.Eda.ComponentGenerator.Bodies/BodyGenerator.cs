@@ -81,6 +81,12 @@ public static class BodyGenerator
             return null;
         }
 
+        if (factory is null && package.Body?.TopPads is { Count: > 0 })
+        {
+            issues.Error("package.body.topPads", $"The {package.Family} body takes no top pads: only qfn, dfn and the dual-row leaded families do.");
+            return null;
+        }
+
         if (LeadedBodies.Unsupported(package) is (string path, string reason))
         {
             issues.Warning(path, $"No 3D body: {reason}.");
@@ -97,14 +103,14 @@ public static class BodyGenerator
             ComponentModel model;
             try
             {
-                model = factory is not null ? WithNoLeadOptions(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
+                model = factory is not null ? WithTopPads(WithNoLeadOptions(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
             }
             catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && (package.ExposedPads is { Count: > 0 } || OriginalCircuit.Eda.ComponentGenerator.Packages.Families.NoLeadFamily.CornerPads(package).Count > 0))
             {
                 // The template checks a pad list against the terminals more strictly than the
                 // footprint needs (a joined pad must reach its terminals; others mustn't touch).
                 // Rather than lose the body, draw it without the pads and say why.
-                model = WithNoLeadOptions(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues).Build(options);
+                model = WithTopPads(WithNoLeadOptions(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues), package, issues).Build(options);
                 issues.Warning("package.exposedPads", $"The 3D body is drawn without its exposed pads: {ex.Message}");
             }
 
@@ -292,6 +298,75 @@ public static class BodyGenerator
     /// geometry can't take (a pull-back, a step as deep as the terminal's run, a chamfer as large
     /// as the terminal), reported as the body's error.
     /// </summary>
+    /// <summary>
+    /// Exposed metal on the top (package.body.topPads), for the templates that take it: the no-lead
+    /// and dual-row bodies (request 20261214-1030). The template checks that each pad lies on the
+    /// top and clear of the others.
+    /// </summary>
+    private static PackageTemplate WithTopPads(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        const string path = "package.body";
+        BodyOptions? body = package.Body;
+        if (body?.TopPads is not { Count: > 0 } pads)
+        {
+            if (body?.TopPadThickness is not null || body?.TopPadProtrusion is not null)
+            {
+                issues.Error($"{path}.{(body.TopPadThickness is not null ? "topPadThickness" : "topPadProtrusion")}", "Give topPads: there are no top pads to set in.");
+            }
+
+            return template;
+        }
+
+        if (template is not (FlatNoLead or DualRowPackage))
+        {
+            issues.Error($"{path}.topPads", $"The {package.Family} body takes no top pads: only qfn, dfn and the dual-row leaded families do.");
+            return template;
+        }
+
+        bool ok = true;
+        for (int i = 0; i < pads.Count; i++)
+        {
+            TopPadDefinition p = pads[i];
+            if (!double.IsFinite(p.X) || !double.IsFinite(p.Y) || !(p.Width > 0 && double.IsFinite(p.Width)) || !(p.Height > 0 && double.IsFinite(p.Height)))
+            {
+                issues.Error($"{path}.topPads[{i}]", "A top pad needs a width and height greater than zero, and a finite x and y.");
+                ok = false;
+            }
+            else if (p.CornerRadius is double r && !(r >= 0 && r < Math.Min(p.Width, p.Height) / 2))
+            {
+                issues.Error($"{path}.topPads[{i}].cornerRadius", FormattableString.Invariant($"The corner radius must be at least 0 and under half the pad's smaller side ({Math.Min(p.Width, p.Height) / 2})."));
+                ok = false;
+            }
+        }
+
+        if (body.TopPadThickness is double t && !(t > 0 && double.IsFinite(t)))
+        {
+            issues.Error($"{path}.topPadThickness", "The top pads' thickness must be greater than zero.");
+            ok = false;
+        }
+
+        if (body.TopPadProtrusion is double proud && !(proud >= 0 && double.IsFinite(proud)))
+        {
+            issues.Error($"{path}.topPadProtrusion", "The top pads' protrusion can't be negative.");
+            ok = false;
+        }
+
+        if (!ok)
+        {
+            return template;
+        }
+
+        List<TopPad> top = [.. pads.Select(p => new TopPad(p.X, p.Y, p.Width, p.Height) { CornerRadius = p.CornerRadius ?? 0 })];
+        Dim? thickness = body.TopPadThickness is double tt ? new Dim(tt) : null;
+        Dim? protrusion = body.TopPadProtrusion is double pp ? new Dim(pp) : null;
+        return template switch
+        {
+            FlatNoLead noLead => noLead with { TopPads = top, TopPadThickness = thickness, TopPadProtrusion = protrusion },
+            DualRowPackage dual => dual with { TopPads = top, TopPadThickness = thickness, TopPadProtrusion = protrusion },
+            _ => template,
+        };
+    }
+
     private static PackageTemplate WithNoLeadOptions(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
         WettableFlank? flank = package.Body?.WettableFlank;

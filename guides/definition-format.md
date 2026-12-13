@@ -435,7 +435,19 @@ the corner leads of the uniform rows: the inner-end corner of each row's first a
 the one that faces the package corner (Skyworks QFN-56: `0.17`). Both are for the 3D body only,
 and the land pattern is unaffected. The template refuses a step on terminals that are pulled
 back, a step as deep as the terminal's run, and a chamfer as large as the terminal. Other bodies
-warn and ignore both. `body.model`
+warn and ignore both.
+
+`body.topPads` sets exposed metal into the body's top, such as a top-cooled DFN's source clip
+(onsemi Dual Cool). Give each pad as a rectangle in top view, IPC zero orientation: `x` and `y` from
+the body centre, `width` along X, `height` along Y, and an optional `cornerRadius`. The pads take the
+terminals' finish. `body.topPadThickness` is how deep they are set in (default the smaller of 0.1
+and `A`/4), and `body.topPadProtrusion` how far they stand above the moulding (default 0, flush;
+the body's height becomes `A` plus it). They work on `qfn`, `dfn` and the dual-row leaded families
+(`soic`, `sop`, `sot-23`, `sot-flat-lead`, `flat-lead`, `sot-143`, `sot-223`). On a no-lead body a
+pad may reach the edge; on a leaded body it must stay on the flat of the top, inside the draft.
+The land pattern is unaffected. Other families, and a body model, refuse them.
+
+`body.model`
 replaces the template with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 
 ### Pulled-back terminals

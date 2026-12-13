@@ -405,6 +405,12 @@ public sealed class ComponentGenerator
                 return null;
             }
 
+            if (package.Body.TopPads is { Count: > 0 })
+            {
+                issues.Error("package.body.topPads", "Top pads go on a template body: model them in the body model instead.");
+                return null;
+            }
+
             body = ExternalBody.Load(model, modelPath.Trim(), modelName, geometry, issues);
             if (body is null)
             {
