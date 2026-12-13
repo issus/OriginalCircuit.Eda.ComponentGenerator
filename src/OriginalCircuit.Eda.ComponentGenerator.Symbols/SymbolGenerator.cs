@@ -520,8 +520,8 @@ public static class SymbolGenerator
             // supplies and grounds first, so they stay together, then the secondary ones (VCAP, VDDA,
             // VSSA, VDDIO), which move on first when part 1 is full (STM32F779: VSS had gone to part 2
             // while VCAP stayed; request 20261211-0710).
-            var sets = Groups(system.Where(p => p.Side == side)).OrderBy(g => !g.Any(Supply) ? 2 : g.All(p => p.Role.Id is "power.in" or "ground" || ChipEnable(p)) ? 0 : 1)
-                .GroupBy(g => g[0].SortRole.Id, StringComparer.Ordinal).Select(s => s.ToList()).ToList();
+            var sets = Groups(system.Where(p => p.Side == side)).OrderBy(g => !g.Any(p => Supply(p) || p.JoinKey == ChipEnableKey) ? 2 : g.All(p => p.Role.Id is "power.in" or "ground" || p.JoinKey == ChipEnableKey) ? 0 : 1)
+                .GroupBy(g => g[0].JoinKey == ChipEnableKey ? ChipEnableKey : g[0].SortRole.Id, StringComparer.Ordinal).Select(s => s.ToList()).ToList();
             foreach (List<List<PlacedPin>> set in sets)
             {
                 var all = set.SelectMany(g => g).ToList();
@@ -1128,6 +1128,12 @@ public static class SymbolGenerator
     /// <summary>A supply name's family: the name without its trailing number (VddRF3 is VddRF, VDD_1 is VDD_).</summary>
     private static string Family(string? name) => (name ?? "").TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
 
+    /// <summary>The group key of the whole-chip enables moved under the supplies: one group, a gap above it.</summary>
+    private const string ChipEnableKey = "chip-enable";
+
+    /// <summary>Whether the pin is an RS-485 transceiver's receiver or driver enable (RE, DE).</summary>
+    private static bool Rs485Enable(PlacedPin p) => p.RoleId is "bus.rs485.re" or "bus.rs485.de";
+
     /// <summary>The names of pins that enable, sleep or shut down the whole chip, without an active-low N or B.</summary>
     private static readonly HashSet<string> s_chipEnables = new(StringComparer.Ordinal) { "EN", "ENABLE", "CE", "CHIPENABLE", "SHDN", "SHUTDOWN", "STB", "STBY", "STANDBY", "SLP", "SLEEP", "PD", "PWDN", "POWERDOWN" };
 
@@ -1161,12 +1167,18 @@ public static class SymbolGenerator
     }
 
     /// <summary>
-    /// Puts each whole-chip enable directly under the supplies on the left, joined to their last
-    /// group so no gap parts them, above everything else on that side (request 20261213-2000). A
-    /// pin placed by hand stays where it was put.
+    /// Puts each whole-chip enable first below the supplies on the left, one blank row under them and
+    /// above everything else on that side, several together (requests 20261213-2000 and 2300). A pin
+    /// placed by hand stays where it was put; on an RS-485 transceiver the enables join its RE and DE
+    /// on top of the logic side instead (MAX13487's SHDN under RE).
     /// </summary>
     private static List<PlacedPin> ChipEnablesUnderSupplies(List<PlacedPin> placed, List<string> notes)
     {
+        if (placed.Any(Rs485Enable))
+        {
+            return placed;
+        }
+
         var supplies = placed.Where(p => p.Side == SymbolSide.Left && p.Zone == SymbolZone.Upper && Supply(p) && !p.Pin.Hidden).ToList();
         if (supplies.Count == 0)
         {
@@ -1177,10 +1189,10 @@ public static class SymbolGenerator
         var moving = placed.Where(p => ChipEnable(p) && p.Pin.Placement is null && !p.Pin.Hidden && (p.Part is null || p.Part == last.Part)).Select(p => p.Index).ToHashSet();
         foreach (PlacedPin p in placed.Where(p => moving.Contains(p.Index)))
         {
-            notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {p.Pin.Number} {p.Pin.Name} enables the whole chip, so it goes directly under the supplies"));
+            notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {p.Pin.Number} {p.Pin.Name} enables the whole chip, so it goes first below the supplies"));
         }
 
-        return [.. placed.Select(p => moving.Contains(p.Index) ? p with { Side = SymbolSide.Left, Zone = last.Zone, Part = p.Part ?? last.Part, JoinKey = last.GroupKey } : p)];
+        return [.. placed.Select(p => moving.Contains(p.Index) ? p with { Side = SymbolSide.Left, Zone = last.Zone, Part = p.Part ?? last.Part, JoinKey = ChipEnableKey } : p)];
     }
 
     private const string BootRole = "power.boot", SwitchRole = "power.switch", DischargeRole = "power.discharge", OutputRole = "power.out", SpiRole = "bus.spi", PortRoleId = "io.port";
@@ -1385,35 +1397,41 @@ public static class SymbolGenerator
             static bool Own(PlacedPin p) => TransceiverPin(p) && Signal(p) is not ("inh" or "wake");
             void Gap(List<PlacedPin?> side) => side.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
 
-            // A channel's enables (RE, DE): an LVDS channel's on top, a gap below them, then its data
-            // pins together (request 20261213-2000); an RS-485 transceiver's a group of their own below
-            // its data pins (RO, DI), a gap between (request 20261213-1500). A pin placed by hand
-            // stays in the flow.
+            // A channel's enables (RE, DE) go on top of its logic side, a gap below them, then its data
+            // pins: an LVDS channel's (request 20261213-2000) and an RS-485 transceiver's, RE above DE
+            // (request 20261213-2300). An RS-485 transceiver's whole-chip enable joins them (MAX13487:
+            // SHDN under RE). A pin placed by hand stays in the flow.
             static bool Enable(PlacedPin p) => p.Side == SymbolSide.Left && TransceiverPin(p) && p.Pin.Placement is null
                 && (p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.lvds", StringComparison.Ordinal)) && Signal(p) is "re" or "de";
             var enables = Order(b.Where(Enable)).ToList();
-            b = [.. b.Where(p => !Enable(p))];
-            bool lvds = enables.Any(p => p.RoleId.StartsWith("bus.lvds", StringComparison.Ordinal));
-            if (lvds)
+            if (enables.Any(p => p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal)))
             {
+                enables.AddRange(Order(b.Where(p => p.Side == SymbolSide.Left && p.Pin.Placement is null && ChipEnable(p))));
+            }
+
+            bool lvds = enables.Any(p => p.RoleId.StartsWith("bus.lvds", StringComparison.Ordinal));
+            if (enables.Count > 0)
+            {
+                var moved = enables.Select(p => p.Index).ToHashSet();
+                b = [.. b.Where(p => !moved.Contains(p.Index))];
                 Level();
                 left.AddRange(enables);
                 Gap(left);
                 Level();
-                enables = [];
             }
 
             // A full-duplex channel (LVDS, RS-422: Y and Z driven, A and B received): the driver's
             // input level with the pair it drives (D with Y, Z below), the receiver's output with
-            // the pair it receives (R with A, B below). An LVDS channel with enables draws D and R
-            // together, level with Y and Z, A and B below. The channel's other pins follow.
+            // the pair it receives (R with A, B below). Below enables the data pins go together:
+            // an LVDS channel's D and R level with Y and Z, A and B below; an RS-485 transceiver's
+            // RO and DI level with A and B, Y and Z below. The channel's other pins follow.
             bool data = false, line = false;
             if (b.Any(p => p.Side == SymbolSide.Right && Signal(p) is "y" or "z"))
             {
                 var used = new HashSet<int>();
-                (string[] Logic, string[] Line)[] rows = lvds
-                    ? [(["di", "ro"], ["y", "z", "a", "b"])]
-                    : [(["di"], ["y", "z"]), (["ro"], ["a", "b"])];
+                (string[] Logic, string[] Line)[] rows = enables.Count == 0 ? [(["di"], ["y", "z"]), (["ro"], ["a", "b"])]
+                    : lvds ? [(["di", "ro"], ["y", "z", "a", "b"])]
+                    : [(["ro", "di"], ["a", "b", "y", "z"])];
                 foreach ((string[] logic, string[] lines) in rows)
                 {
                     var l = Order(b.Where(p => p.Side == SymbolSide.Left && logic.Contains(Signal(p)))).OrderBy(p => Array.IndexOf(logic, Signal(p))).ToList();
@@ -1435,30 +1453,21 @@ public static class SymbolGenerator
 
             // A transceiver's own pins lead, so its logic and line pins pair row for row (TXD with
             // CANH, RXD with CANL; request 0230). The side's other pins follow a gap: VREF and SPLIT
-            // below CANH and CANL, WAKE below TXD and RXD (request 20261213-2000).
-            var leftPins = Order(b.Where(p => p.Side == SymbolSide.Left)).OrderBy(p => Own(p) ? 0 : 1).ToList();
-            int own = leftPins.Count(Own);
+            // below CANH and CANL, WAKE below TXD and RXD (request 20261213-2000). Whole-chip enables
+            // moved under the supplies follow them after a gap (request 20261213-2300).
+            var leftPins = Order(b.Where(p => p.Side == SymbolSide.Left)).OrderBy(p => Own(p) ? 0 : p.JoinKey == ChipEnableKey ? 2 : 1).ToList();
+            int own = leftPins.Count(Own), chips = leftPins.Count(p => p.JoinKey == ChipEnableKey);
             left.AddRange(leftPins.Take(own));
             bool before = data || own > 0;
-            if (enables.Count > 0)
+            foreach (List<PlacedPin> rest in new[] { leftPins.Skip(own).SkipLast(chips).ToList(), leftPins.TakeLast(chips).ToList() }.Where(r => r.Count > 0))
             {
                 if (before)
                 {
                     Gap(left);
                 }
 
-                left.AddRange(enables);
+                left.AddRange(rest);
                 before = true;
-            }
-
-            if (leftPins.Count > own)
-            {
-                if (before)
-                {
-                    Gap(left);
-                }
-
-                left.AddRange(leftPins.Skip(own));
             }
 
             var rightPins = Order(b.Where(p => p.Side == SymbolSide.Right)).OrderBy(p => Own(p) ? 0 : 1).ToList();

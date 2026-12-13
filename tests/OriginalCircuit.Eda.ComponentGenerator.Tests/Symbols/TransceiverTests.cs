@@ -84,12 +84,13 @@ public class TransceiverTests
             new { number = "7", name = "B", role = "bus.rs485" },
             new { number = "8", name = "VCC", role = "power.in" },
         ]);
-        // The data pins together, level with A and B, then a gap and the enables (request 20261213-1500).
-        Assert.Equal(["R", "D", "R\\E\\", "DE"], Side(part, SymbolSide.Left).Where(n => n is not ("VCC" or "GND")));
+        // The enables on top, RE above DE, then a gap and the data pins together, level with A and B
+        // (requests 20261213-1500 and 2300).
+        Assert.Equal(["R\\E\\", "DE", "R", "D"], Side(part, SymbolSide.Left).Where(n => n is not ("VCC" or "GND")));
         Assert.Equal(["A", "B"], Side(part, SymbolSide.Right));
         double Y(string name) => part.Pins.Single(p => p.Name == name).Location.Y;
         Assert.Equal((Y("A"), Y("B")), (Y("R"), Y("D")));
-        Assert.Equal(Y("D") - Y("R\\E\\"), 2 * (Y("R") - Y("D")), 6);
+        Assert.Equal(Y("DE") - Y("R"), 2 * (Y("R") - Y("D")), 6);
         Assert.Equal(Y("R") - Y("D"), Y("R\\E\\") - Y("DE"), 6);
         Assert.Equal(PinElectrical.Output, part.Pins.Single(p => p.Name == "R").Electrical);
     }
@@ -145,7 +146,7 @@ public class TransceiverTests
     }
 
     [Fact]
-    public void A_full_duplex_rs485_transceiver_keeps_its_enables_below_the_data_pins()
+    public void A_full_duplex_rs485_transceiver_has_its_enables_above_the_data_pins()
     {
         // Maxim MAX3491 style (SO14): RO, RE, DE, DI and Y, Z, B, A.
         SymbolPart part = One(
@@ -161,13 +162,32 @@ public class TransceiverTests
             new { number = "12", name = "A", role = "bus.rs485" },
             new { number = "14", name = "VCC", role = "power.in" },
         ]);
-        Assert.Equal(["DI", "RO", "R\\E\\", "DE"], Side(part, SymbolSide.Left).Where(n => n is not ("VCC" or "GND")));
+        // RE, DE on top, a gap, then RO and DI level with A and B, Y and Z below (request 20261213-2300).
+        Assert.Equal(["R\\E\\", "DE", "RO", "DI"], Side(part, SymbolSide.Left).Where(n => n is not ("VCC" or "GND")));
+        Assert.Equal(["A", "B", "Y", "Z"], Side(part, SymbolSide.Right));
         double Y(string name) => part.Pins.Single(p => p.Name == name).Location.Y;
-        Assert.Equal((Y("Y"), Y("A")), (Y("DI"), Y("RO")));
-
-        // A gap between B, the last data row, and the enables.
+        Assert.Equal((Y("A"), Y("B")), (Y("RO"), Y("DI")));
         double pitch = Y("Y") - Y("Z");
-        Assert.Equal(2 * pitch, Y("B") - Y("R\\E\\"), 6);
+        Assert.Equal(2 * pitch, Y("DE") - Y("RO"), 6);
+    }
+
+    [Fact]
+    public void An_rs485_transceiver_s_shutdown_joins_its_enables()
+    {
+        // Maxim MAX13487 (SO8): RE and SHDN, no DE; SHDN goes under RE, not under the supply (request 20261213-2300).
+        SymbolPart part = One(
+        [
+            new { number = "1", name = "RO", role = "bus.rs485" },
+            new { number = "2", name = "RE", role = "bus.rs485", activeLow = true },
+            new { number = "3", name = "SHDN", role = "control.enable" },
+            new { number = "4", name = "DI", role = "bus.rs485" },
+            new { number = "5", name = "GND", role = "ground" },
+            new { number = "6", name = "A", role = "bus.rs485" },
+            new { number = "7", name = "B", role = "bus.rs485" },
+            new { number = "8", name = "VCC", role = "power.in" },
+        ]);
+        Assert.Equal(["VCC", "R\\E\\", "SHDN", "RO", "DI", "GND"], Side(part, SymbolSide.Left));
+        Assert.Equal((Y(part, "A"), Y(part, "B")), (Y(part, "RO"), Y(part, "DI")));
     }
 
     private static double Y(SymbolPart part, string name) => part.Pins.Single(p => p.Name == name).Location.Y;
@@ -195,7 +215,7 @@ public class TransceiverTests
     [Fact]
     public void A_lin_transceiver_pairs_txd_and_rxd_with_lin_and_its_enable_under_the_supply()
     {
-        // onsemi NCV7321 (SOIC-8; request 20261213-2000): VBB, EN; TxD, RxD; WAKE; GND. LIN, then INH.
+        // onsemi NCV7321 (SOIC-8; request 20261213-2000): VBB, gap, EN (request 20261213-2300); TxD, RxD; WAKE; GND. LIN, then INH.
         SymbolPart part = One(
         [
             new { number = "1", name = "RxD", role = "bus.lin" },
@@ -210,7 +230,7 @@ public class TransceiverTests
         Assert.Equal(["VBB", "EN", "TxD", "RxD", "WAKE", "GND"], Side(part, SymbolSide.Left));
         Assert.Equal(["LIN", "INH"], Side(part, SymbolSide.Right));
         double pitch = Y(part, "TxD") - Y(part, "RxD");
-        Assert.Equal(pitch, Y(part, "VBB") - Y(part, "EN"), 6);
+        Assert.Equal(2 * pitch, Y(part, "VBB") - Y(part, "EN"), 6);
         Assert.Equal(2 * pitch, Y(part, "EN") - Y(part, "TxD"), 6);
         Assert.Equal(2 * pitch, Y(part, "RxD") - Y(part, "WAKE"), 6);
         Assert.Equal(Y(part, "TxD"), Y(part, "LIN"), 6);

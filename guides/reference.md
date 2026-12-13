@@ -947,8 +947,8 @@ settle is an error asking for the role.
 | `power.in.io` | left | upper | I/O supply input (VDDIO, VIO) |
 | `power.core` | left | upper | Core regulator capacitor of a microcontroller (VCAP, DECOUPLE, VDDCORE); v2 puts 523 of 527 VCAP pins here |
 | `power.ref` | left | upper | Reference voltage input (VREF, REFIN) |
-| `control.enable` | left | middle | Enable or shutdown (EN, SHDN, CE); one that enables, sleeps or shuts down the whole chip (EN, CE, SHDN, STB, SLP, SLEEP, PD, ENABLE, with or without an active-low N) goes directly under the supplies |
-| `control.enable.chip` | left | middle | Whole-chip enable, standby, sleep or shutdown whatever its name, drawn directly under the supplies |
+| `control.enable` | left | middle | Enable or shutdown (EN, SHDN, CE); one that enables, sleeps or shuts down the whole chip (EN, CE, SHDN, STB, SLP, SLEEP, PD, ENABLE, with or without an active-low N) goes first below the supplies, after one blank row |
+| `control.enable.chip` | left | middle | Whole-chip enable, standby, sleep or shutdown whatever its name, drawn first below the supplies, after one blank row |
 | `control.reset` | left | middle | Reset (RST, NRST, MR) |
 | `control.other` | left | middle | Other control input (WAKE, LATCH, LE) |
 | `signal.in` | left | middle | Digital input |
@@ -981,7 +981,7 @@ settle is an error asking for the role.
 | `bus.usb` | right | middle | USB (D+, D−, VBUS, ID) |
 | `bus.can` | right | middle | CAN (CANH, CANL, TXD, RXD); on a transceiver (a part with CANH or CANL) TXD and RXD are the logic side, on the left |
 | `bus.lin` | right | middle | LIN transceiver: TXD and RXD on the left as one pair, LIN on the right level with TXD; INH on the right and WAKE on the left, each after a gap |
-| `bus.rs485` | right | middle | RS-485 or RS-422 transceiver: the line (A, B, Y, Z) on the right, A above B; the logic side (RO, RE, DE, DI) on the left |
+| `bus.rs485` | right | middle | RS-485 or RS-422 transceiver: the line (A, B, Y, Z) on the right, A above B; the logic side on the left, its enables (RE, DE) on top and its data (RO, DI) below |
 | `bus.rs232` | right | middle | RS-232 transceiver: the line (TxOUT, RxIN) on the right; the logic side (TxIN, RxOUT) on the left |
 | `bus.lvds` | right | middle | LVDS or another differential line driver or receiver (LVPECL, CML): the line pairs (Y, Z driven; A, B received) on the right, positive above negative; the logic side (D or DI, R or RO, DE, RE) on the left, each driver input level with its pair |
 | `bus.i2s` | right | middle | I²S / audio serial (BCLK, LRCLK, SDIN, SDOUT, MCLK) |

@@ -102,10 +102,11 @@ status signals on the right. Pins are grouped by role, port and bus with a gap b
 Supplies and grounds sort by name: a family (VddRF1 to VddRF5) together, in natural number order
 (VDD9 before VDD10), the families in the order of their first pin number, and pins of one name
 together. Output, switch, bootstrap, discharge and pump pins follow their channel instead.
-A pin that enables, sleeps or shuts down the whole chip is the next pin below the supplies, with
-no gap: a `control.enable` named EN, CE, SHDN, STB, SLP, SLEEP, PD or ENABLE (with an active-low N
+A pin that enables, sleeps or shuts down the whole chip is the first pin below the supplies, one
+blank row under them and above the side's other pins (several sit together): a `control.enable` named EN, CE, SHDN, STB, SLP, SLEEP, PD or ENABLE (with an active-low N
 or B too: nSLEEP, STB_N, SHDN_N, PDN, ENB), or any pin given `control.enable.chip`. Numbered and
-function enables (EN1, ENOSC, an RS-485 DE) keep their places.
+function enables (EN1, ENOSC, an RS-485 DE) keep their places. On an RS-485 transceiver a
+whole-chip enable joins the transceiver's RE and DE instead.
 Bus signals follow a canonical order. SPI stacks CS, SCLK, MOSI, MISO from the top; a part
 without some of them keeps that order (CS, SCLK, MISO on a read-only converter). Name the signal
 in the role (`bus.spi.cs`). A plain `bus.spi` pin takes it from its name, and a select may be
@@ -135,8 +136,9 @@ move them. A part counts as a CAN transceiver when a `bus.can` pin is CANH or CA
 controller's CAN TX and RX stay on the right. A role may name the signal (`bus.rs485.ro`) where
 the pin's name doesn't give it. An RS-232 charge pump's capacitor pins and rails (C1+, C1−, C2+,
 C2−, V+, V−) take `power.pump`, grouped at the bottom right.
-An RS-485 transceiver's logic side draws its data pins together (RO, then DI), level with the
-line, and its enables (RE, then DE) as a group of their own below them, a gap between. A pin given
+An RS-485 transceiver's logic side draws its enables on top (RE, then DE, then a whole-chip enable
+such as SHDN), a gap, then its data pins together (RO, then DI), level with the line: A and B, then
+Y and Z on a full-duplex part. Each channel of a multi-channel part draws its own so. A pin given
 a `placement` stays where it is put.
 A transceiver's own pins lead each side, its logic pins level with its line pins; the side's other
 pins follow a gap: SPLIT or VREF below CANH and CANL, WAKE below a LIN transceiver's TXD and RXD,
