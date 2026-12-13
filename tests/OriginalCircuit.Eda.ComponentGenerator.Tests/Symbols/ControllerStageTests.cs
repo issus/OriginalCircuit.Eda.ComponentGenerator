@@ -1,0 +1,137 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
+using OriginalCircuit.Eda.ComponentGenerator.Symbols;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Symbols;
+
+/// <summary>
+/// A switching controller's power stage on the right (request 20261214-0600): gate drives
+/// (power.gate, power.gate.low) and current-sense inputs (power.sense) above feedback, a synchronous
+/// stage drawn BOOT, HO, SW, LO as its FETs are, the sense pins below it, then the switch-node gap.
+/// </summary>
+public class ControllerStageTests
+{
+    private static readonly double s_pitch = new StyleProfile().Symbol.GridMils * new StyleProfile().Symbol.PinPitchGrids;
+
+    private static object Pin(string number, string name, string? role, string? group = null, int? index = null) =>
+        (role, group) switch
+        {
+            (null, _) => new { number, name },
+            (_, null) => new { number, name, role },
+            _ => new { number, name, role, group, index },
+        };
+
+    private static SymbolResult Generate(IEnumerable<object> pins)
+    {
+        var issues = new IssueList();
+        SymbolResult? r = SymbolGenerator.Generate(SymbolGeneratorTests.Definition(pins), new StyleProfile(), issues);
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        return r;
+    }
+
+    /// <summary>The right side's pins from the top, with null for each empty row.</summary>
+    private static List<string?> RightColumn(SymbolResult r)
+    {
+        var right = r.Symbol.AllPins.Where(p => p.Side == SymbolSide.Right && !p.Hidden).OrderByDescending(p => p.Location.Y).ToList();
+        var rows = new List<string?> { right[0].Name };
+        for (int i = 1; i < right.Count; i++)
+        {
+            int empty = (int)Math.Round((right[i - 1].Location.Y - right[i].Location.Y) / s_pitch) - 1;
+            rows.AddRange(Enumerable.Repeat<string?>(null, empty));
+            rows.Add(right[i].Name);
+        }
+
+        return rows;
+    }
+
+    /// <summary>TI LM3489 (SOIC-8): a PFET buck controller.</summary>
+    private static List<object> Lm3489(bool roles) =>
+    [
+        Pin("1", "ISENSE", roles ? "power.sense" : null), Pin("2", "GND", "ground"), Pin("3", "EN", "control.enable"),
+        Pin("4", "FB", "feedback"), Pin("5", "ADJ", "config.strap"), Pin("6", "PGND", "ground.power"),
+        Pin("7", "PGATE", roles ? "power.gate" : null), Pin("8", "VIN", "power.in"),
+    ];
+
+    [Fact]
+    public void A_single_drive_and_its_sense_sit_above_feedback()
+    {
+        Assert.Equal(["PGATE", "ISENSE", null, null, "FB"], RightColumn(Generate(Lm3489(roles: true))));
+    }
+
+    [Fact]
+    public void A_controllers_gate_and_sense_pins_are_recognised_by_name()
+    {
+        Assert.Equal(["PGATE", "ISENSE", null, null, "FB"], RightColumn(Generate(Lm3489(roles: false))));
+    }
+
+    [Fact]
+    public void A_current_mode_controllers_output_is_its_gate_drive()
+    {
+        // TI UC3842B (SOIC-8): OUTPUT beside ISENSE and VFB is the gate drive; VREF is a supply output.
+        SymbolResult r = Generate(
+        [
+            Pin("1", "COMP", "config.strap"), Pin("2", "VFB", "feedback"), Pin("3", "ISENSE", null), Pin("4", "RT/CT", "config.strap"),
+            Pin("5", "GND", "ground"), Pin("6", "OUTPUT", null), Pin("7", "VCC", "power.in"), Pin("8", "VREF", "power.out"),
+        ]);
+        Assert.Equal(["VREF", null, "OUTPUT", "ISENSE", null, null, "VFB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void A_synchronous_stage_is_drawn_as_its_fets_with_the_sense_return_below()
+    {
+        // TI LM5116 (HTSSOP-20): HB, HO, SW, LO as one block (group DRV), CS and CSG below, then FB and VOUT.
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("2", "UVLO", "control.other"), Pin("3", "RT/SYNC", "config.strap"), Pin("4", "EN", "control.enable"),
+            Pin("5", "RAMP", "config.strap"), Pin("6", "AGND", "ground.analog"), Pin("7", "SS", "config.strap"), Pin("8", "FB", "feedback"),
+            Pin("9", "COMP", "config.strap"), Pin("10", "VOUT", "feedback"), Pin("11", "DEMB", "analog.in"),
+            Pin("12", "CSG", "power.sense"), Pin("13", "CS", "power.sense"), Pin("14", "PGND", "ground.power"),
+            Pin("15", "LO", "power.gate.low", "DRV", 3), Pin("16", "VCC", "power.out"), Pin("17", "VCCX", "power.in"),
+            Pin("18", "HB", "power.boot", "DRV", 0), Pin("19", "HO", "power.gate", "DRV", 1), Pin("20", "SW", "power.switch", "DRV", 2),
+        ]);
+        Assert.Equal(["VCC", null, "HB", "HO", "SW", "LO", "CS", "CSG", null, null, "FB", "VOUT"], RightColumn(r));
+    }
+
+    [Fact]
+    public void Ungrouped_synchronous_pins_take_the_same_order()
+    {
+        // The same stage without a group: the bootstrap, high gate, switch node and low gate are
+        // brought together around the switch node, a differential sense pair below them.
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("2", "FB", "feedback"), Pin("3", "CSN", "power.sense"), Pin("4", "CSP", "power.sense"),
+            Pin("5", "LO", "power.gate.low"), Pin("6", "SW", "power.switch"), Pin("7", "HO", "power.gate"), Pin("8", "BOOT", "power.boot"),
+            Pin("9", "GND", "ground"),
+        ]);
+        Assert.Equal(["BOOT", "HO", "SW", "LO", "CSP", "CSN", null, null, "FB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void A_plain_bucks_bootstrap_and_switch_node_keep_their_gaps()
+    {
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("2", "BOOT", "power.boot"), Pin("3", "SW", "power.switch"), Pin("4", "FB", "feedback"), Pin("5", "GND", "ground"),
+        ]);
+        Assert.Equal(["BOOT", null, "SW", null, null, "FB"], RightColumn(r));
+    }
+
+    [Theory]
+    [InlineData("HDRV", "power.gate")]
+    [InlineData("LDRV", "power.gate.low")]
+    [InlineData("CSP", "power.sense")]
+    [InlineData("CSG", "power.sense")]
+    public void Synchronous_controller_names_take_their_roles(string name, string role)
+    {
+        string[] names = ["VIN", "FB", "COMP", "HDRV", "LDRV", "SW", "BOOT", "CSP", "CSN", "CSG", "GND"];
+        Assert.Equal(role, PinClassifier.Classify(name, names).Role);
+    }
+
+    [Fact]
+    public void Cs_without_a_gate_drive_is_not_a_current_sense()
+    {
+        Assert.NotEqual("power.sense", PinClassifier.Classify("CS", ["VCC", "CS", "SCK", "MOSI", "MISO", "GND"]).Role);
+    }
+}

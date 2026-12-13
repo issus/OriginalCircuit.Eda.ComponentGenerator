@@ -207,8 +207,22 @@ public static partial class PinClassifier
         bool lin = names.Contains("LIN");
         bool ldo = names.Contains("IN") && names.Contains("OUT") && !names.Overlaps(["VIN", "VOUT", "VDD", "VCC"]);
         bool i2s = names.Overlaps(["LRCLK", "LRCK", "BCLK", "BCK", "WCLK"]);
+
+        // A switching controller drives external FETs (request 20261214-0600): its gate drives and
+        // current-sense inputs are recognised by name beside a feedback or compensation pin.
+        bool loop = names.Overlaps(["FB", "VFB", "COMP", "VC", "EA_OUT"]);
+        bool highGate = names.Overlaps(["HO", "HDRV", "UG", "HG", "DRVH", "HGATE", "TG"]);
+        bool lowGate = names.Overlaps(["LO", "LDRV", "LG", "DRVL", "LGATE", "BG"]);
+        bool sense = names.Overlaps(["ISENSE", "ISEN", "ISNS", "CS", "CSP", "CSN", "CS+", "CS-", "ISEN+", "ISEN-"]);
+        bool singleGate = names.Overlaps(["PGATE", "NGATE", "GATE", "DR", "DRV"]) || (sense && names.Overlaps(["OUT", "OUTPUT"]));
+        bool controller = loop && (highGate || lowGate || singleGate);
         return n switch
         {
+            "HO" or "HDRV" or "UG" or "HG" or "DRVH" or "HGATE" or "TG" when controller => new("power.gate", 0.85, "the high-side gate drive of a switching controller"),
+            "LO" or "LDRV" or "LG" or "DRVL" or "LGATE" or "BG" when controller && highGate => new("power.gate.low", 0.85, "the low-side gate drive of a synchronous controller"),
+            "PGATE" or "NGATE" or "GATE" or "DR" or "DRV" when controller => new("power.gate", 0.85, "the gate drive of a switching controller"),
+            "OUT" or "OUTPUT" when controller && sense && !ldo => new("power.gate", 0.8, "OUT beside a current-sense input and feedback is a controller's gate drive"),
+            "ISENSE" or "ISEN" or "ISNS" or "CS" or "CSP" or "CSN" or "CS+" or "CS-" or "CSG" or "ISEN+" or "ISEN-" when controller => new("power.sense", 0.85, "a switching controller's current-sense input"),
             "SS" or "NSS" when spi => new("bus.spi.cs", 0.9, "SS beside SPI pins is the chip select"),
             "SS" => new("config.strap", 0.85, "SS on a part without SPI is soft-start"),
             "CLK" or "SCLK" when spi => new("bus.spi.sck", 0.9, "the clock beside SPI pins"),

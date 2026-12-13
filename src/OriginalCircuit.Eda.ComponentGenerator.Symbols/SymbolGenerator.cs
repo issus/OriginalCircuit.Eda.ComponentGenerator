@@ -1245,7 +1245,7 @@ public static class SymbolGenerator
         Dictionary<string, string> family = list.Where(SupplyByName).GroupBy(p => Family(p.Pin.Name), StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(p => p.Pin.Number).Min(NaturalComparer.Instance)!, StringComparer.Ordinal);
         string FirstNumber(PlacedPin p) => SupplyByName(p) ? family[Family(p.Pin.Name)] : first[p.Pin.Name ?? ""];
-        return OutputSupplies.AboveBank(DischargeBesideOutput(BootAboveSwitch(Pairs(list
+        return OutputSupplies.AboveBank(DischargeBesideOutput(SenseReturnBelow(GatesAroundSwitch(BootAboveSwitch(Pairs(list
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
         .ThenBy(p => p.SortRole.Rank)
@@ -1260,7 +1260,7 @@ public static class SymbolGenerator
         .ThenBy(FirstNumber, NaturalComparer.Instance)
         .ThenBy(p => SupplyByName(p) ? p.Pin.Name ?? "" : "", NaturalComparer.Instance)
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
-        .ToList()))));
+        .ToList()))))));
     }
 
     /// <summary>
@@ -1341,6 +1341,8 @@ public static class SymbolGenerator
         return [.. placed.Select(p => moving.Contains(p.Index) ? p with { Side = SymbolSide.Left, Zone = last.Zone, Part = p.Part ?? last.Part, JoinKey = ChipEnableKey } : p)];
     }
 
+    private const string GateRole = "power.gate", LowGateRole = "power.gate.low", SenseRole = "power.sense";
+
     private const string BootRole = "power.boot", SwitchRole = "power.switch", DischargeRole = "power.discharge", OutputRole = "power.out", SpiRole = "bus.spi", PortRoleId = "io.port";
 
     /// <summary>
@@ -1391,6 +1393,67 @@ public static class SymbolGenerator
 
         return result;
     }
+
+    /// <summary>
+    /// A switching controller's power stage, drawn as its FETs are (request 20261214-0600): each high-side
+    /// gate drive (HO, HDRV) directly above the switch node of its channel, below its bootstrap pin,
+    /// and each low-side drive (LO, LDRV) directly below it: BOOT, HO, SW, LO. A drive with no switch
+    /// node (PGATE, DR, OUT) keeps its place at the top of the group. A pin placed or ordered by hand
+    /// stays where it was put.
+    /// </summary>
+    internal static List<PlacedPin> GatesAroundSwitch(List<PlacedPin> ordered)
+    {
+        var result = new List<PlacedPin>(ordered);
+        var highs = ordered.Where(p => p.Role.Id == GateRole && p.Movable).ToList();
+        var lows = ordered.Where(p => p.Role.Id == LowGateRole && p.Movable).ToList();
+        foreach (IGrouping<(SymbolSide, SymbolZone, int?, string), PlacedPin> node in ordered.Where(p => p.Role.Id == SwitchRole && p.Movable).GroupBy(p => (p.Side, p.Zone, p.Part, Channel(p))))
+        {
+            PlacedPin first = node.First();
+            bool Beside(PlacedPin g) => g.Side == first.Side && g.Zone == first.Zone && g.Part == first.Part && Channel(g) == Channel(first);
+            if (highs.FirstOrDefault(Beside) is PlacedPin high)
+            {
+                highs.Remove(high);
+                result.Remove(high);
+                result.Insert(result.IndexOf(first), high);
+            }
+
+            if (lows.FirstOrDefault(Beside) is PlacedPin low)
+            {
+                lows.Remove(low);
+                result.Remove(low);
+                result.Insert(result.IndexOf(node.Last()) + 1, low);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Puts a current-sense ground return (CSG) directly below the sense pin it returns (CS), as a
+    /// controller's sense resistor is drawn (request 20261214-0600). A pin placed or ordered by hand
+    /// stays where it was put.
+    /// </summary>
+    internal static List<PlacedPin> SenseReturnBelow(List<PlacedPin> ordered)
+    {
+        var result = new List<PlacedPin>(ordered);
+        foreach (PlacedPin ret in ordered.Where(p => p.Role.Id == SenseRole && p.Movable && p.Pin.Name.Trim().Length > 1 && p.Pin.Name.Trim().EndsWith('G')))
+        {
+            string sense = ret.Pin.Name.Trim()[..^1];
+            PlacedPin? of = result.FirstOrDefault(p => p.Role.Id == SenseRole && p.Side == ret.Side && p.Zone == ret.Zone && p.Part == ret.Part && string.Equals(p.Pin.Name.Trim(), sense, StringComparison.OrdinalIgnoreCase));
+            if (of is null)
+            {
+                continue;
+            }
+
+            result.Remove(ret);
+            result.Insert(result.IndexOf(of) + 1, ret);
+        }
+
+        return result;
+    }
+
+    /// <summary>The roles of a switching controller's power stage, drawn together and followed by the switch-node gap.</summary>
+    private static bool Stage(PlacedPin p) => p.Role.Id is SwitchRole or GateRole or LowGateRole or SenseRole;
 
     /// <summary>The suffixes that mark the two halves of a differential pair, positive first.</summary>
     private static readonly (string Positive, string Negative)[] s_pairSuffixes = [("_P", "_N"), ("+", "-"), ("DP", "DM"), ("P", "N")];
@@ -1473,7 +1536,22 @@ public static class SymbolGenerator
                 return bootGap;
             }
 
-            return previous.Role.Id == SwitchRole && p.Role.Id != SwitchRole ? Math.Max(between, switchGap) : between;
+            // A controller's power stage (BOOT, HO, SW, LO, then its sense pins) is drawn without gaps,
+            // and the switch-node gap follows its last pin (request 20261214-0600). A plain regulator's
+            // switch node is a stage of one, as before.
+            // A pin of no channel (a single CS) belongs to whichever stage it follows.
+            bool sameStage = Channel(previous) == Channel(p) || Channel(previous).Length == 0 || Channel(p).Length == 0;
+            if ((Stage(previous) || previous.Role.Id == BootRole) && Stage(p) && sameStage && !(previous.Role.Id == SwitchRole && p.Role.Id == SwitchRole))
+            {
+                return 0;
+            }
+
+            if (Stage(previous) && Stage(p) && !sameStage && !(previous.Role.Id == SwitchRole && p.Role.Id == SwitchRole))
+            {
+                return Math.Max(between, switchGap);
+            }
+
+            return Stage(previous) && !Stage(p) ? Math.Max(between, switchGap) : between;
         }
 
         List<PlacedPin?> Block(IEnumerable<PlacedPin> ps)

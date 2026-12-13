@@ -158,6 +158,22 @@ A quick-output-discharge pin (`power.discharge`, QOD) sits directly below the ou
 discharges, so the resistor between them is a short connection, as a bootstrap pin sits above
 its switch node.
 
+A switching controller that drives external FETs draws its power stage on the right, above
+`feedback`, as the FETs are drawn:
+
+- `power.gate` is a gate drive: a single one (PGATE, DR, a current-mode controller's OUTPUT)
+  heads the group. A synchronous controller's high-side drive (HO, HDRV) goes between its
+  bootstrap pin and its switch node.
+- `power.gate.low` is a synchronous controller's low-side drive (LO, LDRV), directly below the
+  switch node: BOOT, HO, SW, LO with no rows between. Without a high-side drive, a bootstrap pin
+  keeps its one empty row above the switch node.
+- `power.sense` is a current-sense input (ISENSE, CS, CSP and CSN), directly below the drives
+  and switch node. A pair goes positive first, and a ground return (CSG) directly below its CS.
+
+The two empty rows that follow a regulator's switch node follow the last pin of this stage, then
+`feedback`. On a part with a feedback or compensation pin and a gate drive, these names take the
+roles without being given them; on other parts CS stays a chip select.
+
 A port pin on the ports' side stays with its port in bit order, whatever its role there. With
 `PA19/SWDIO` and `PA20/SWCLK` given the role `debug`, the right side reads PA0, PA19, PA20, PA24,
 PA27 as one group. A port pin whose role puts it on another side stays there (`PA1/NRST` as
