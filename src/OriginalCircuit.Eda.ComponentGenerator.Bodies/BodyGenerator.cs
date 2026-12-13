@@ -87,6 +87,12 @@ public static class BodyGenerator
             return null;
         }
 
+        if (factory is null && package.Body?.TabSlots is { Count: > 0 })
+        {
+            issues.Error("package.body.tabSlots", $"The {package.Family} body has no tab to slot: only power-tab takes tabSlots.");
+            return null;
+        }
+
         if (LeadedBodies.Unsupported(package) is (string path, string reason))
         {
             issues.Warning(path, $"No 3D body: {reason}.");
@@ -103,14 +109,14 @@ public static class BodyGenerator
             ComponentModel model;
             try
             {
-                model = factory is not null ? WithTopPads(WithNoLeadOptions(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
+                model = factory is not null ? WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
             }
             catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && (package.ExposedPads is { Count: > 0 } || OriginalCircuit.Eda.ComponentGenerator.Packages.Families.NoLeadFamily.CornerPads(package).Count > 0))
             {
                 // The template checks a pad list against the terminals more strictly than the
                 // footprint needs (a joined pad must reach its terminals; others mustn't touch).
                 // Rather than lose the body, draw it without the pads and say why.
-                model = WithTopPads(WithNoLeadOptions(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues), package, issues).Build(options);
+                model = WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues), package, issues), package, issues).Build(options);
                 issues.Warning("package.exposedPads", $"The 3D body is drawn without its exposed pads: {ex.Message}");
             }
 
@@ -367,6 +373,43 @@ public static class BodyGenerator
         };
     }
 
+    /// <summary>
+    /// Slots through a power-tab's tab (package.body.tabSlots), as an LFPAK's mounting base has
+    /// (request 20261214-1030). The template checks that each lies on the tab.
+    /// </summary>
+    private static PackageTemplate WithTabSlots(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        const string path = "package.body.tabSlots";
+        if (package.Body?.TabSlots is not { Count: > 0 } slots)
+        {
+            return template;
+        }
+
+        if (template is not PowerTabPackage tab)
+        {
+            issues.Error(path, $"The {package.Family} body has no tab to slot: only power-tab takes tabSlots.");
+            return template;
+        }
+
+        bool ok = true;
+        for (int i = 0; i < slots.Count; i++)
+        {
+            TabSlotDefinition s = slots[i];
+            if (!double.IsFinite(s.X) || !double.IsFinite(s.Y) || !(s.Width > 0 && double.IsFinite(s.Width)) || !(s.Height > 0 && double.IsFinite(s.Height)))
+            {
+                issues.Error($"{path}[{i}]", "A slot needs a width and height greater than zero, and a finite x and y.");
+                ok = false;
+            }
+            else if (s.CornerRadius is double r && !(r >= 0 && r <= (Math.Min(s.Width, s.Height) / 2) + 1e-9))
+            {
+                issues.Error($"{path}[{i}].cornerRadius", FormattableString.Invariant($"The corner radius must be at least 0 and at most half the slot's smaller side ({Math.Min(s.Width, s.Height) / 2})."));
+                ok = false;
+            }
+        }
+
+        return ok ? tab with { TabSlots = [.. slots.Select(s => new TabSlot(s.X, s.Y, s.Width, s.Height) { CornerRadius = s.CornerRadius ?? 0 })] } : template;
+    }
+
     private static PackageTemplate WithNoLeadOptions(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
         WettableFlank? flank = package.Body?.WettableFlank;
@@ -437,6 +480,7 @@ public static class BodyGenerator
             Bga t => t with { Pin1Diameter = dot },
             Dip t => t with { Pin1Diameter = dot },
             CrystalPackage t => t with { Pin1Diameter = dot },
+            PowerTabPackage t => t with { Pin1 = t.Pin1 ?? Pin1Mark.Dimple, Pin1Diameter = dot },
             _ => null,
         };
         if (marked is null)
@@ -469,6 +513,13 @@ public static class BodyGenerator
             }
         }
 
+        // A power-tab body has no pin-1 mark of its own; pin1Dot true gives it the moulded dimple
+        // LFPAK drawings show (request 20261214-1030).
+        if (package.Body?.Pin1Dot == true && template is PowerTabPackage tab)
+        {
+            return tab with { Pin1 = Pin1Mark.Dimple };
+        }
+
         if (package.Body?.Pin1Dot != false)
         {
             return template;
@@ -483,6 +534,7 @@ public static class BodyGenerator
             Bga t => t with { Pin1 = Pin1Mark.None },
             Dip t => t with { Pin1 = Pin1Mark.None },
             CrystalPackage t => t with { Pin1 = Pin1Mark.None },
+            PowerTabPackage t => t with { Pin1 = Pin1Mark.None },
             _ => null,
         };
         if (plain is null)

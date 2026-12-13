@@ -447,6 +447,15 @@ the body's height becomes `A` plus it). They work on `qfn`, `dfn` and the dual-r
 pad may reach the edge; on a leaded body it must stay on the flat of the top, inside the draft.
 The land pattern is unaffected. Other families, and a body model, refuse them.
 
+A `power-tab` body takes `body.tabSlots`, slots cut right through the tab, as an LFPAK's mounting
+base has (Nexperia LFPAK56: three 0.56 × 0.85 slots). Each is a rectangle in top view, IPC zero
+orientation (leads left, tab right), with `x`, `y`, `width`, `height` and an optional `cornerRadius`
+(up to half the smaller side, for round ends). Under the body the moulding fills a slot; out of it
+the slot is open. A power-tab body has no pin-1 mark unless `body.pin1Dot` is `true` or
+`body.pin1MarkDiameter` is given: then a moulded dimple near the pin-1 corner. Where an LFPAK drawing
+gives the leads' length from the body (`L1`) and `H` overall but not the tab's stand-out, leave out
+`L3`: it is H − D − L1.
+
 `body.model`
 replaces the template with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 

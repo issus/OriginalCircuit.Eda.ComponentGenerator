@@ -493,7 +493,7 @@
               ]
             },
             "pin1Dot": {
-              "description": "Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8.",
+              "description": "Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show.",
               "type": [
                 "boolean",
                 "null"
@@ -576,6 +576,42 @@
                 "number",
                 "null"
               ]
+            },
+            "tabSlots": {
+              "description": "Slots cut right through a power-tab's tab (Nexperia LFPAK56: three 0.56 x 0.85 slots), for the 3D body: rectangles in top view, IPC zero orientation (leads left, tab right), x and y from the body centre. Under the body the moulding fills a slot; out of it the slot is open. Each must lie on the tab. power-tab only.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "description": "Its centre's X offset from the body centre.",
+                    "type": "number"
+                  },
+                  "y": {
+                    "description": "Its centre's Y offset from the body centre.",
+                    "type": "number"
+                  },
+                  "width": {
+                    "description": "Its size along X.",
+                    "type": "number"
+                  },
+                  "height": {
+                    "description": "Its size along Y.",
+                    "type": "number"
+                  },
+                  "cornerRadius": {
+                    "description": "The radius rounding its corners (default 0: square; up to half its smaller side, for round ends).",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
             },
             "simplified": {
               "description": "Whether to build the simplified body (no cosmetic rounds or markings).",

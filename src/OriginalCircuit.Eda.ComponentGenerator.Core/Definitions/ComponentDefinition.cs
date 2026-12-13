@@ -524,7 +524,7 @@ public sealed class BodyOptions
     public double? Pin1Bevel { get; set; }
 
     /// <summary>Whether the body has its pin-1 dot (default true).</summary>
-    [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8.")]
+    [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show.")]
     public bool? Pin1Dot { get; set; }
 
     /// <summary>Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body.</summary>
@@ -546,6 +546,10 @@ public sealed class BodyOptions
     /// <summary>How far the top pads stand above the moulding, in mm (default 0: flush).</summary>
     [Description("How far the top pads stand above the moulding, in mm (default 0: flush). The body's height becomes A plus this. Needs topPads.")]
     public double? TopPadProtrusion { get; set; }
+
+    /// <summary>Slots cut through a power-tab's tab, as an LFPAK's mounting base has (request 20261214-1030).</summary>
+    [Description("Slots cut right through a power-tab's tab (Nexperia LFPAK56: three 0.56 x 0.85 slots), for the 3D body: rectangles in top view, IPC zero orientation (leads left, tab right), x and y from the body centre. Under the body the moulding fills a slot; out of it the slot is open. Each must lie on the tab. power-tab only.")]
+    public List<TabSlotDefinition>? TabSlots { get; set; }
 
     /// <summary>Whether to build the simplified body (no cosmetic rounds or markings).</summary>
     [Description("Whether to build the simplified body (no cosmetic rounds or markings).")]
@@ -582,6 +586,30 @@ public sealed class TopPadDefinition
 
     /// <summary>The radius rounding its corners in plan (default 0).</summary>
     [Description("The radius rounding its corners in plan (default 0: square), under half its smaller side.")]
+    public double? CornerRadius { get; set; }
+}
+
+/// <summary>A slot through a power-tab's tab, in top view from the body centre.</summary>
+public sealed class TabSlotDefinition
+{
+    /// <summary>Its centre's X offset from the body centre.</summary>
+    [Description("Its centre's X offset from the body centre.")]
+    public double X { get; set; }
+
+    /// <summary>Its centre's Y offset from the body centre.</summary>
+    [Description("Its centre's Y offset from the body centre.")]
+    public double Y { get; set; }
+
+    /// <summary>Its size along X.</summary>
+    [Description("Its size along X.")]
+    public double Width { get; set; }
+
+    /// <summary>Its size along Y.</summary>
+    [Description("Its size along Y.")]
+    public double Height { get; set; }
+
+    /// <summary>The radius rounding its corners (default 0; half the smaller side for round ends).</summary>
+    [Description("The radius rounding its corners (default 0: square; up to half its smaller side, for round ends).")]
     public double? CornerRadius { get; set; }
 }
 

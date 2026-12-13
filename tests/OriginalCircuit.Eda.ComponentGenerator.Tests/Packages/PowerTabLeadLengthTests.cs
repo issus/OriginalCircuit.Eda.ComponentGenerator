@@ -96,6 +96,52 @@ public class PowerTabLeadLengthTests
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
     }
 
+    [Fact]
+    public void An_lfpak_body_takes_tab_slots_and_a_pin_1_dimple()
+    {
+        // Nexperia LFPAK56 (request 20261214-1030): three 0.56 x 0.85 slots through the mounting
+        // base and a dimple at pin 1, as the STEP library's LFPAK example.
+        var issues = new IssueList();
+        BodyResult plain = BodyGenerator.Generate(Lfpak56(), "X", issues)!;
+        PackageDefinition p = Lfpak56();
+        p.Body = new BodyOptions
+        {
+            Pin1Dot = true,
+            TabSlots = [.. new[] { -1.27, 0, 1.27 }.Select(y => new TabSlotDefinition { X = 2.12, Y = y, Width = 0.56, Height = 0.85, CornerRadius = 0.15 })],
+        };
+        BodyResult slotted = BodyGenerator.Generate(p, "X", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(plain.StepText, slotted.StepText);
+        Assert.DoesNotContain(plain.Notes, n => n.StartsWith("assumed pin-1 mark diameter", StringComparison.Ordinal));
+        Assert.Contains(slotted.Notes, n => n.StartsWith("assumed pin-1 mark diameter", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(3.5, 0.0, null, "package")] // off the tab: the template refuses it
+    [InlineData(2.12, 0.0, 0.5, "package.body.tabSlots[0].cornerRadius")]
+    public void A_bad_tab_slot_is_refused(double x, double y, double? radius, string path)
+    {
+        PackageDefinition p = Lfpak56();
+        p.Body = new BodyOptions { TabSlots = [new TabSlotDefinition { X = x, Y = y, Width = 0.56, Height = 0.85, CornerRadius = radius }] };
+        var issues = new IssueList();
+        BodyGenerator.Generate(p, "X", issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void Only_a_power_tab_takes_tab_slots()
+    {
+        PackageDefinition chip = PackageFamilyTests.Package("qfn", new()
+        {
+            ["D"] = Dimension.Tolerance(4.0, 0.1), ["E"] = Dimension.Tolerance(4.0, 0.1), ["A"] = Dimension.Range(0.8, 0.9),
+            ["e"] = 0.5, ["b"] = Dimension.Range(0.18, 0.3), ["L"] = Dimension.Range(0.3, 0.5),
+        }, """{ "nd": 6, "ne": 6 }""");
+        chip.Body = new BodyOptions { TabSlots = [new TabSlotDefinition { Width = 0.1, Height = 0.1 }] };
+        var issues = new IssueList();
+        BodyGenerator.Generate(chip, "X", issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.body.tabSlots");
+    }
+
     [Theory]
     [InlineData(true, true, true, "package.dims.L1")]
     [InlineData(false, false, true, "package.dims.L3")]
