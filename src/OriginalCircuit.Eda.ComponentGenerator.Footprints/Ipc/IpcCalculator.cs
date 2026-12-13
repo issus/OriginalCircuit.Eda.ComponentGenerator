@@ -222,7 +222,7 @@ public static class IpcCalculator
     /// An area array's land from the nominal ball diameter (IPC-7351 (2005) §14.4): Table 14-3's
     /// nominal land at the nominal density level, Table 14-5's land at maximum and least material
     /// condition at the most and least levels. A ball the tables do not list takes the reduction of
-    /// the nearest listed ball, with the 0.1 mm MMC to LMC manufacturing allowance of §14.4.1.
+    /// the nearest listed ball, and that ball's spread from MMC to LMC.
     /// </summary>
     private static GridLand BallLand(BallGrid grid, int level, IpcDataSet data, IssueList issues)
     {
@@ -236,14 +236,19 @@ public static class IpcCalculator
             return new GridLand(land, $"Tables 14-3/14-5: {Fmt(ball)} mm ball, {Fmt(row.Reduction * 100)}% reduction; {levels[level]} land {Fmt(land)}");
         }
 
+        // The nearest listed ball's own spread about its nominal land (Table 14-3's land variation,
+        // Table 14-5's MMC and LMC): §14.4.1's 0.1 mm allowance holds for the larger balls, but the
+        // 0.30 mm ball and below keep their MMC land at the nominal and come down 0.02-0.05 at LMC.
+        // Adding the full ±0.05 to a 0.264 mm ball (EPC, library parts 1482 and 1471; request
+        // 20261214-1000) made its most-material land 0.26, 0.19 apart at 0.45 pitch.
         double nominal = Snap.Nearest(ball * (1 - row.Reduction), 0.01);
-        double sized = Snap.Clean(nominal + ((level - 1) * 0.05));
+        double sized = Snap.Clean(nominal + level switch { 0 => row.LandLmc - row.Land, 1 => 0, _ => row.LandMmc - row.Land });
         if (level == 1)
         {
             issues.Info("package.dims.b", $"IPC-7351 lists no {Fmt(ball)} mm ball: the lands use the {Fmt(row.Reduction * 100)}% reduction of the nearest listed ball ({Fmt(row.Ball)} mm). Check them against the manufacturer's recommendation.");
         }
 
-        return new GridLand(sized, $"{Fmt(ball)} mm ball not in Tables 14-3/14-5: {Fmt(row.Reduction * 100)}% reduction (as {Fmt(row.Ball)} mm) = {Fmt(nominal)}, {levels[level]} land {Fmt(sized)} (0.1 mm MMC-LMC allowance, §14.4.1)");
+        return new GridLand(sized, $"{Fmt(ball)} mm ball not in Tables 14-3/14-5: {Fmt(row.Reduction * 100)}% reduction (as {Fmt(row.Ball)} mm) = {Fmt(nominal)}, {levels[level]} land {Fmt(sized)} (the {Fmt(row.Ball)} mm ball's spread, {Fmt(row.LandMmc)}-{Fmt(row.LandLmc)} about {Fmt(row.Land)})");
     }
 
     /// <summary>

@@ -119,8 +119,12 @@ public class BgaFamilyTests
     [InlineData(0.50, 1.0, 0.35, 0.40, 0.45)]
     [InlineData(0.25, 0.4, 0.17, 0.20, 0.20)]
     [InlineData(0.30, 0.5, 0.20, 0.25, 0.25)]
-    // Not listed: the nearest ball's reduction (0.30 mm, 20%) → 0.224 → 0.22, ±0.05 for the 0.1 mm MMC–LMC allowance.
-    [InlineData(0.28, 0.5, 0.17, 0.22, 0.27)]
+    // Not listed: the nearest ball's reduction (0.30 mm, 20%) → 0.224 → 0.22, with that ball's spread
+    // (MMC at the nominal, LMC 0.05 below).
+    [InlineData(0.28, 0.5, 0.17, 0.22, 0.22)]
+    // EPC's 0.264 mm bumps (library parts 1482, 1471): as 0.25 mm, 20% → 0.21, MMC at the nominal and
+    // LMC 0.03 below, 0.24 apart at 0.45 pitch rather than 0.19.
+    [InlineData(0.264, 0.5, 0.18, 0.21, 0.21)]
     public void Lands_follow_IPC_7351_tables_14_3_and_14_5(double ball, double pitch, double least, double nominal, double most)
     {
         PackageGeometry g = Describe(Ufbga64(ball: ball, pitch: pitch, size: (pitch * 8) + 1)).Geometry!;
