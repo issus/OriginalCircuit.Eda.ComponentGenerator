@@ -163,7 +163,7 @@ A switching controller that drives external FETs draws its power stage on the ri
 
 - `power.gate` is a gate drive: a single one (PGATE, DR, a current-mode controller's OUTPUT)
   heads the group. A synchronous controller's high-side drive (HO, HDRV) goes between its
-  bootstrap pin and its switch node. Two separate drives (OUT and AUX) stand two rows apart.
+  bootstrap pin and its switch node. Two separate drives (OUT and AUX) stand two rows apart; one drive's split source and sink outputs (OUTH and OUTL, OUT1H and OUT1L, GATE_H and GATE_L, or pins described as source and sink) stay together.
 - `power.gate.low` is a synchronous controller's low-side drive (LO, LDRV), directly below the
   switch node: BOOT, HO, SW, LO with no rows between. Without a high-side drive, a bootstrap pin
   keeps its one empty row above the switch node.

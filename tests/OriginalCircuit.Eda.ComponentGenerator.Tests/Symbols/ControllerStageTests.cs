@@ -121,6 +121,36 @@ public class ControllerStageTests
     }
 
     [Fact]
+    public void A_drive_s_split_source_and_sink_outputs_stay_together()
+    {
+        // 3PEAK TPM1025 (request 20261214-1110): OUTH and OUTL are one gate drive.
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VDD", "power.in"), Pin("2", "OUTH", "power.gate"), Pin("3", "OUTL", "power.gate"), Pin("4", "CS", "power.sense"),
+            Pin("5", "FB", "feedback"), Pin("6", "GND", "ground"),
+        ]);
+        Assert.Equal(["OUTH", "OUTL", null, null, "CS", null, "FB"], RightColumn(r));
+    }
+
+    [Theory]
+    [InlineData("OUTH", "OUTL", true)]
+    [InlineData("OUT1L", "OUT1H", true)]
+    [InlineData("OUTPH", "OUTNL", true)]
+    [InlineData("GATE_H", "GATE_L", true)]
+    [InlineData("OUT1H", "OUT2L", false)]
+    [InlineData("OUT", "AUX", false)]
+    [InlineData("HO", "LO", false)]
+    [InlineData("OUTH", "OUTH", false)]
+    public void Split_outputs_are_told_by_name(string a, string b, bool split) =>
+        Assert.Equal(split, SymbolGenerator.SplitDrive(new PinDefinition { Name = a }, new PinDefinition { Name = b }));
+
+    [Fact]
+    public void Split_outputs_are_told_by_their_source_and_sink_descriptions() =>
+        Assert.True(SymbolGenerator.SplitDrive(
+            new PinDefinition { Name = "PU", Description = "Gate drive source output" },
+            new PinDefinition { Name = "PD", Description = "Gate drive sink output" }));
+
+    [Fact]
     public void A_sense_pair_below_a_switch_node_stands_two_rows_clear_of_it()
     {
         // LT1618 (request 20261214-1100): two rows between SW and ISP/ISN, the pair together, one

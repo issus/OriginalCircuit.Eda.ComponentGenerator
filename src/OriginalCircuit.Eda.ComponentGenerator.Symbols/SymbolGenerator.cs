@@ -1515,6 +1515,35 @@ public static class SymbolGenerator
         return result;
     }
 
+    /// <summary>
+    /// Whether two gate-drive pins are one drive's split source and sink outputs (OUTH/OUTL,
+    /// OUT1H/OUT1L, OUTPH/OUTNL, GATE_H/GATE_L), or are described as its source and sink. They stay
+    /// together like a sense pair (request 20261214-1110).
+    /// </summary>
+    public static bool SplitDrive(PinDefinition a, PinDefinition b)
+    {
+        ArgumentNullException.ThrowIfNull(a);
+        ArgumentNullException.ThrowIfNull(b);
+        static bool Says(PinDefinition p, string word) => p.Description?.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
+        if ((Says(a, "source") && Says(b, "sink")) || (Says(a, "sink") && Says(b, "source")))
+        {
+            return true;
+        }
+
+        static (string Stem, char End)? Split(string name)
+        {
+            string n = name.Trim().ToUpperInvariant();
+            return n.Length < 2 || n[^1] is not ('H' or 'L') ? null : (n[..^1].TrimEnd('_', '-'), n[^1]);
+        }
+
+        // OUTPH/OUTNL: the P and N say the same as the H and L.
+        static string Plain(string stem, char end) =>
+            stem.Length > 1 && stem[^1] == (end == 'H' ? 'P' : 'N') ? stem[..^1] : stem;
+
+        return Split(a.Name) is { } x && Split(b.Name) is { } y && x.End != y.End && x.Stem.Length > 0
+            && (x.Stem == y.Stem || Plain(x.Stem, x.End) == Plain(y.Stem, y.End));
+    }
+
     /// <summary>A side's slots from the top: pins, with null for a gap. Returns the top block and the bottom (lower zone) block.</summary>
     internal static (List<PlacedPin?> Top, List<PlacedPin?> Bottom) Column(IEnumerable<PlacedPin> pins, int gap, int bootGap = 0, int switchGap = 0)
     {
@@ -1546,7 +1575,7 @@ public static class SymbolGenerator
             // and the sense pins below it, and between two separate gate drives; a sense pair stays
             // together.
             bool drive = previous.Role.Id is GateRole or LowGateRole or SwitchRole;
-            if (sameStage && ((drive && p.Role.Id == SenseRole) || (previous.Role.Id == GateRole && p.Role.Id == GateRole)))
+            if (sameStage && ((drive && p.Role.Id == SenseRole) || (previous.Role.Id == GateRole && p.Role.Id == GateRole && !SplitDrive(previous.Pin, p.Pin))))
             {
                 return Math.Max(between, switchGap);
             }
