@@ -133,6 +133,16 @@ public class PlccLedFamilyTests
     }
 
     [Fact]
+    public void A_cup_with_no_fill_takes_no_emitters()
+    {
+        PackageDefinition p = PackageFamilyTests.Package("plcc-led", J2835(), """{ "fill": "none" }""");
+        p.Emitters = [EmitterColour.Red];
+        var issues = new IssueList();
+        PackageFamilies.Find("plcc-led")!.Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.emitters");
+    }
+
+    [Fact]
     public async Task The_part_generates_with_its_body_named_K_and_A()
     {
         var definition = new JsonObject

@@ -78,6 +78,9 @@ public sealed class PlccLedFamily : PackageFamily
     public override string DesignatorPrefix => "D";
 
     /// <inheritdoc/>
+    public override bool TakesEmitters => true;
+
+    /// <inheritdoc/>
     public override bool IsTwoTerminal => true;
 
     /// <summary>The pads named K and A (A and K with anodeFirst), as a chip LED's are.</summary>
@@ -113,6 +116,11 @@ public sealed class PlccLedFamily : PackageFamily
         foreach (string name in new[] { "cavity", "fill", "housing", "mark" })
         {
             reader.String(name);
+        }
+
+        if (p.Emitters is not null && reader.String("fill") == "none")
+        {
+            reader.Issues.Error($"{reader.Path}.emitters", "A cup with no fill has no lens to colour: give fill clear, diffused or phosphor.");
         }
 
         LeadedReading.Positive(reader, ("C", reader.OptionalDim("C")), ("C1", reader.OptionalDim("C1")), ("H1", reader.OptionalDim("H1")), ("c", reader.OptionalDim("c")), ("M", reader.OptionalDim("M")));

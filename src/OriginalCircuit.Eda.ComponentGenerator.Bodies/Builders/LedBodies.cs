@@ -69,6 +69,7 @@ internal static class LedBodies
             ? [.. f.EnumerateArray().Select(x => x.GetString() ?? "")]
             : null,
         Rotation = p.Params is not null && p.Params.TryGetValue("rotation", out JsonElement r) && r.TryGetInt32(out int degrees) ? degrees : 0,
+        Emitters = Emitters(p),
     };
 
     /// <summary>
@@ -101,8 +102,30 @@ internal static class LedBodies
             MarkCorner = anodeFirst ? PackageCorner.TopRight : PackageCorner.TopLeft,
             MarkSize = Opt(p, "M"),
             PinFunctions = anodeFirst ? ["A", "K"] : ["K", "A"],
+            Emitters = Emitters(p),
         };
     }
+
+    /// <summary>
+    /// The definition's emitter colours as the STEP library's, whose palette tints the lens (request
+    /// 20261214-0500); null when it gives none, which keeps the plain lens.
+    /// </summary>
+    public static IReadOnlyList<LedColour>? Emitters(PackageDefinition p) => p.Emitters is { Count: > 0 } list
+        ? [.. list.Select(c => c switch
+        {
+            EmitterColour.Red => LedColour.Red,
+            EmitterColour.Orange => LedColour.Orange,
+            EmitterColour.Amber => LedColour.Amber,
+            EmitterColour.Yellow => LedColour.Yellow,
+            EmitterColour.YellowGreen => LedColour.YellowGreen,
+            EmitterColour.Green => LedColour.Green,
+            EmitterColour.Blue => LedColour.Blue,
+            EmitterColour.Violet => LedColour.Violet,
+            EmitterColour.Uv => LedColour.Ultraviolet,
+            EmitterColour.Ir => LedColour.Infrared,
+            _ => LedColour.White,
+        })]
+        : null;
 
     private static StepDim D(PackageDefinition p, string key) => BodyGenerator.ToDim(p.Dims[key]);
 

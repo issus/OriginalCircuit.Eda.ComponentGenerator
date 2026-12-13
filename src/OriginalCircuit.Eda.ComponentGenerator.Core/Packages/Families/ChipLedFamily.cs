@@ -94,6 +94,9 @@ public sealed class ChipLedFamily : PackageFamily
     public override string DesignatorPrefix => "D";
 
     /// <inheritdoc/>
+    public override bool TakesEmitters => true;
+
+    /// <inheritdoc/>
     public override bool IsTwoTerminal => true;
 
     /// <summary>Two-terminal unless the package lists three or four terminations, whose pin 1 is at a corner.</summary>

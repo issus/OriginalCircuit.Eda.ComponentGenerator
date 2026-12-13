@@ -158,7 +158,21 @@ public static class ThroughHoleBodies
             double lead = ctx.Positive("b", BodyGenerator.ToDim(b)) / 2;
             double tail = ctx.Use("L", givenTail, AssumedTail, "typical lead length below the board");
             Solid can = Primitives.Cylinder(radius, height - standoff, null, "body").Translated(new Vec3(0, 0, standoff));
-            var part = new Part(name).Add("body", can, ctx.Palette.Epoxy);
+            // A through-hole LED's body is its lens: the emitters' colours, diffused, striped when they
+            // differ (request 20261214-0500).
+            var part = new Part(name);
+            if (LedBodies.Emitters(package) is { } emitters)
+            {
+                foreach (LensBand band in LedLensBands.Split(can, emitters, LedFill.Diffused, ctx.Palette, "body"))
+                {
+                    part = part.Add(band.Name, band.Solid, band.Appearance);
+                }
+            }
+            else
+            {
+                part = part.Add("body", can, ctx.Palette.Epoxy);
+            }
+
             var terminals = new List<TerminalSpec>();
             foreach (PointTerminal p in g.Points)
             {

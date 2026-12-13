@@ -410,6 +410,28 @@
           },
           "additionalProperties": false
         },
+        "emitters": {
+          "description": "The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "yellow",
+              "yellow-green",
+              "green",
+              "blue",
+              "violet",
+              "uv",
+              "ir",
+              "white"
+            ]
+          }
+        },
         "body": {
           "description": "The 3D body's appearance overrides.",
           "type": [
@@ -3237,7 +3259,7 @@
                   },
                   "style": {
                     "type": "string",
-                    "description": "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise)",
+                    "description": "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise, and for a through-hole LED that lists package.emitters, whose body takes their colour)",
                     "enum": [
                       "plain",
                       "electrolytic"

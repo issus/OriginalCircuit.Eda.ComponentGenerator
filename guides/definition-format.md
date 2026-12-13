@@ -925,6 +925,32 @@ The examples show each mounting:
 [`chip-led-right-angle-3210.json`](../examples/chip-led-right-angle-3210.json) and
 [`chip-led-rgb-1010.json`](../examples/chip-led-rgb-1010.json).
 
+#### Lens colour
+
+An LED's 3D lens takes the colour of its emitters, given as `package.emitters`: one colour per
+emitter, from `red`, `orange`, `amber`, `yellow`, `yellow-green`, `green`, `blue`, `violet`, `uv`,
+`ir` and `white`. It works on `chip-led` (every mounting), `plcc-led` and a through-hole LED drawn
+as a `radial` part.
+
+```json
+"package": { "family": "chip-led", "emitters": ["red", "green", "blue"], ... }
+```
+
+- With `fill: clear`, the lens is a translucent tint of the colour. With `fill: diffused`, it is
+  the same hue, paler and more opaque. A white emitter, or `fill: phosphor`, keeps the phosphor
+  yellow, as do white bands in a multi-colour part. `ir` is a dark, nearly black tint, and `uv`
+  is violet.
+- Different colours stripe the lens, one equal share per emitter, across its longer side in plan:
+  from −X to +X, or from +Y down when the lens is longer along Y. Neighbours that look the same
+  join into one band, so two greens give a plain lens.
+- List the emitters in the order they sit across the lens. Where the drawing shows no order,
+  follow the order of `params.pinFunctions` or `package.terminals`. The list doesn't have to
+  match the pins one for one: a common-anode RGB part has four pins and three emitters.
+- A `radial` part with emitters is drawn as a plain cylinder in the colour (diffused), not as an
+  electrolytic can, even when polarised; `style: electrolytic` with emitters is an error.
+- The colours live in the STEP library's palette (`Palette.LedLens`), which a hand-written body
+  can use too: `LedLensBands.Split` splits any lens solid into the same bands.
+
 ### PLCC and mid-power LEDs
 
 A `plcc-led` is a moulded LED (2016, 2835, 3014, 3030 and their kind): a white or black housing

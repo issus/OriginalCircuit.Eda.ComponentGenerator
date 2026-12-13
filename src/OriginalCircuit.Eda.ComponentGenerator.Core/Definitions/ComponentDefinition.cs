@@ -156,6 +156,10 @@ public sealed class PackageDefinition
     [Description("The hole in the board a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.")]
     public BoardHoleDefinition? BoardHole { get; set; }
 
+    /// <summary>The colour of each emitter, for the 3D lens (request 20261214-0500).</summary>
+    [Description("The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.")]
+    public List<EmitterColour>? Emitters { get; set; }
+
     /// <summary>The 3D body's appearance overrides.</summary>
     [Description("The 3D body's appearance overrides.")]
     public BodyOptions? Body { get; set; }
@@ -337,6 +341,55 @@ public sealed class BoardHoleDefinition
     /// <summary>Its centre's Y offset from the body centre.</summary>
     [Description("Its centre's Y offset from the body centre.")]
     public double Y { get; set; }
+}
+
+/// <summary>An LED emitter's colour, which its 3D lens takes.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<EmitterColour>))]
+public enum EmitterColour
+{
+    /// <summary>Red.</summary>
+    [JsonStringEnumMemberName("red")]
+    Red,
+
+    /// <summary>Orange.</summary>
+    [JsonStringEnumMemberName("orange")]
+    Orange,
+
+    /// <summary>Amber.</summary>
+    [JsonStringEnumMemberName("amber")]
+    Amber,
+
+    /// <summary>Yellow.</summary>
+    [JsonStringEnumMemberName("yellow")]
+    Yellow,
+
+    /// <summary>Yellow-green.</summary>
+    [JsonStringEnumMemberName("yellow-green")]
+    YellowGreen,
+
+    /// <summary>Green.</summary>
+    [JsonStringEnumMemberName("green")]
+    Green,
+
+    /// <summary>Blue.</summary>
+    [JsonStringEnumMemberName("blue")]
+    Blue,
+
+    /// <summary>Violet.</summary>
+    [JsonStringEnumMemberName("violet")]
+    Violet,
+
+    /// <summary>Ultraviolet: a violet tint.</summary>
+    [JsonStringEnumMemberName("uv")]
+    Uv,
+
+    /// <summary>Infrared: a dark, nearly black tint.</summary>
+    [JsonStringEnumMemberName("ir")]
+    Ir,
+
+    /// <summary>White (phosphor-converted): the phosphor yellow.</summary>
+    [JsonStringEnumMemberName("white")]
+    White,
 }
 
 /// <summary>The shape of a hole cut through the board.</summary>

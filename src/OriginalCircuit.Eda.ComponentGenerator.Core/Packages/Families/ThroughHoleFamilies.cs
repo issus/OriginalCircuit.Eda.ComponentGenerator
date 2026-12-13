@@ -236,6 +236,9 @@ public sealed class RadialFamily : PackageFamily
     /// <inheritdoc/>
     public override string Id => "radial";
 
+    /// <summary>A through-hole LED drawn as a radial part takes its emitters' colours for its body.</summary>
+    public override bool TakesEmitters => true;
+
     /// <summary>A polarised radial part is an electrolytic capacitor, pin 1 its positive lead.</summary>
     public override bool IsPolarisedCapacitor(PackageDefinition package) => LeadedReading.Flag(package, "polarised");
 
@@ -282,7 +285,7 @@ public sealed class RadialFamily : PackageFamily
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         LeadedReading.Polarised,
-        new("style", ParameterType.String, "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise)", Allowed: s_styles),
+        new("style", ParameterType.String, "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise, and for a through-hole LED that lists package.emitters, whose body takes their colour)", Allowed: s_styles),
         new("vent", ParameterType.String, "Electrolytic style: the vent stamped into the top, none, cross, y or k (default cross from D 6.3 up)", Allowed: s_vents),
         new("stripe", ParameterType.String, "Electrolytic style: the sleeve's polarity stripe, none, negative (over pin 2) or both (over each lead, as some bipolar cans are marked). Default negative when polarised, none when not (a bipolar can)", Allowed: s_stripes),
         new("joggleAngle", ParameterType.Number, "Formed leads: the kink's lean from vertical, in degrees (over 0, at most 85). Left out, 45 where that fits between H0 (or the board) and the can, else the least that fits"),
@@ -294,7 +297,7 @@ public sealed class RadialFamily : PackageFamily
         ArgumentNullException.ThrowIfNull(package);
         return package.Params is not null && package.Params.TryGetValue("style", out System.Text.Json.JsonElement s) && s.ValueKind == System.Text.Json.JsonValueKind.String
             ? s.GetString() == "electrolytic"
-            : LeadedReading.Flag(package, "polarised");
+            : package.Emitters is null && LeadedReading.Flag(package, "polarised");
     }
 
     /// <inheritdoc/>
@@ -304,6 +307,11 @@ public sealed class RadialFamily : PackageFamily
         Dimension? a1 = reader.OptionalDim("A1"), l = reader.OptionalDim("L"), seal = reader.OptionalDim("Hs"), bulk = reader.OptionalDim("e1"), kink = reader.OptionalDim("H0");
         bool polarised = reader.Bool("polarised");
         reader.String("style");
+        if (reader.Package.Emitters is not null && reader.String("style") == "electrolytic")
+        {
+            reader.Issues.Error($"{reader.Path}.emitters", "An electrolytic can has no lens: give style plain for a through-hole LED.");
+        }
+
         reader.String("vent");
         reader.String("stripe");
         if (reader.Number("joggleAngle") is double lean)

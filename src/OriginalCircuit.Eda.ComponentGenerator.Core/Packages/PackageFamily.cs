@@ -97,6 +97,9 @@ public abstract class PackageFamily
     /// <summary>Whether the family takes a hole cut through the board (package.boardHole).</summary>
     public virtual bool TakesBoardHole => false;
 
+    /// <summary>Whether the family is an LED whose 3D lens takes its emitters' colours (package.emitters).</summary>
+    public virtual bool TakesEmitters => false;
+
     /// <summary>
     /// The pinout the family gives a package that names none (an LED's K and A), or null to keep
     /// the pads numbered. Applied before the footprints are named, so the name carries it.
@@ -135,6 +138,18 @@ public abstract class PackageFamily
         if (package.BoardHole is not null && !TakesBoardHole)
         {
             issues.Error($"{path}.boardHole", $"The {Id} family takes no board hole: only a reverse-mount chip-led and custom do.");
+        }
+
+        if (package.Emitters is { } emitters)
+        {
+            if (!TakesEmitters)
+            {
+                issues.Error($"{path}.emitters", $"The {Id} family has no lens to colour: only chip-led, plcc-led and radial take emitters.");
+            }
+            else if (emitters.Count is 0 or > 8)
+            {
+                issues.Error($"{path}.emitters", $"Give one colour for each emitter, 1 to 8 (got {emitters.Count}).");
+            }
         }
 
         PackageGeometry? geometry = Build(reader);
