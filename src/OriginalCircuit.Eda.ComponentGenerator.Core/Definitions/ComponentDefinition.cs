@@ -772,6 +772,13 @@ public enum PadShapeName
     /// </summary>
     [JsonStringEnumMemberName("d-shaped")]
     DShaped,
+
+    /// <summary>
+    /// A regular octagon (flats across its width and height, 45° corners), as EPC draws some bump
+    /// lands; drawn as a custom-shape pad.
+    /// </summary>
+    [JsonStringEnumMemberName("octagon")]
+    Octagon,
 }
 
 /// <summary>One pad of a manufacturer land pattern.</summary>

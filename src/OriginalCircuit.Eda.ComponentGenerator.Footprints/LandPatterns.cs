@@ -1010,6 +1010,10 @@ public static class LandPatterns
             {
                 pad = DShaped(pad);
             }
+            else if ((mp.Shape ?? (mp.ExposedPad ? null : mfr.Shape)) == PadShapeName.Octagon)
+            {
+                pad = Octagonal(pad);
+            }
 
             if (mp.MaskWidth is double mw && mp.MaskHeight is double mh)
             {
@@ -1247,7 +1251,7 @@ public static class LandPatterns
             SolderMaskExpansion = mfr.MaskExpansion ?? styled.SolderMaskExpansion,
             PasteExpansion = mfr.PasteExpansion ?? styled.PasteExpansion,
         };
-        return name == PadShapeName.DShaped ? DShaped(pad) : pad;
+        return name switch { PadShapeName.DShaped => DShaped(pad), PadShapeName.Octagon => Octagonal(pad), _ => pad };
     }
 
     /// <summary>
@@ -1289,6 +1293,26 @@ public static class LandPatterns
         };
     }
 
+    /// <summary>
+    /// An octagonal land, as EPC draws some bump lands (230 µm octagons, library part 1473; request
+    /// 20261214-1000): flats across its width and height and 45° corners, each corner cut back
+    /// along both sides by the shorter side ÷ (2 + √2), so a square pad is a regular octagon. The pad
+    /// becomes a custom-shape pad of the same extent and rotation. Altium's own octagonal pad shape is
+    /// not used: how far it cuts its corners is not documented (AltiumSharp's renderer assumes a
+    /// third of the half-size, which is not a regular octagon), and the drawing's octagon is regular.
+    /// </summary>
+    public static Pad Octagonal(Pad pad)
+    {
+        ArgumentNullException.ThrowIfNull(pad);
+        double hx = pad.Width / 2, hy = pad.Height / 2, cut = Math.Min(pad.Width, pad.Height) / (2 + Math.Sqrt(2));
+        Vec2[] corners =
+        [
+            new(hx - cut, -hy), new(hx, -hy + cut), new(hx, hy - cut), new(hx - cut, hy),
+            new(-hx + cut, hy), new(-hx, hy - cut), new(-hx, -hy + cut), new(-hx + cut, -hy),
+        ];
+        return pad with { Shape = PadShape.Polygon, Outline = [.. corners.Select(p => new Vec2(Snap.Clean(p.X), Snap.Clean(p.Y)))] };
+    }
+
     /// <summary>The model pad shape for a definition shape name.</summary>
     public static PadShape ToShape(PadShapeName name) => name switch
     {
@@ -1297,6 +1321,7 @@ public static class LandPatterns
         PadShapeName.Obround => PadShape.Obround,
         PadShapeName.Polygon => PadShape.Polygon,
         PadShapeName.DShaped => PadShape.Rectangle, // then outlined by DShaped
+        PadShapeName.Octagon => PadShape.Rectangle, // then outlined by Octagonal
         _ => PadShape.Circle,
     };
 }

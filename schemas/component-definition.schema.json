@@ -4293,6 +4293,7 @@
                 "circle",
                 "polygon",
                 "d-shaped",
+                "octagon",
                 null
               ]
             },
@@ -4351,6 +4352,7 @@
                       "circle",
                       "polygon",
                       "d-shaped",
+                      "octagon",
                       null
                     ]
                   },
@@ -4540,6 +4542,7 @@
                 "circle",
                 "polygon",
                 "d-shaped",
+                "octagon",
                 null
               ]
             },
