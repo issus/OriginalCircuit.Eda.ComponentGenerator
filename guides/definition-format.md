@@ -884,7 +884,9 @@ with ball A1 at the top left:
   radius (default 0.15 × `b`, 0 for square). IPC-7351's ball lands (Tables 14-3 and 14-5) are
   for collapsing balls, so a pillar part takes the manufacturer's land pattern only: give
   `landPatterns.manufacturer`, for example `padWidth` 0.2 with `shape: "roundrect"` for rounded
-  square lands.
+  square lands. Where each pillar stands on a solder cap, give the cap's height as `A3`, within
+  `A1` (the pillar then rises from the cap to A1), and optionally its diameter as `b1` (default
+  `b`). The 3D body draws the caps.
 
 ```json
 "package": {

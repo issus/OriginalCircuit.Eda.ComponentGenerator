@@ -89,6 +89,47 @@ public class BgaPillarTests
     }
 
     [Fact]
+    public void A_pillar_can_stand_on_a_solder_cap()
+    {
+        // EPC's pillar dies (library part 1495; request 20261214-1000 item 4): a solder cap under
+        // each pillar, between it and the board, within A1.
+        PackageDefinition capped = Die();
+        capped.Dims["A3"] = 0.03;
+        capped.Dims["b1"] = 0.18;
+        var issues = new IssueList();
+        Assert.NotNull(new BgaFamily().Describe(capped, issues));
+        BodyResult withCap = Assert.IsType<BodyResult>(BodyGenerator.Generate(capped, "YWD", issues));
+        BodyResult plain = Assert.IsType<BodyResult>(BodyGenerator.Generate(Die(), "YWD", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains("'cap", withCap.StepText, StringComparison.Ordinal);
+        Assert.DoesNotContain("'cap", plain.StepText, StringComparison.Ordinal);
+        Assert.Equal(4, withCap.Terminals.Count);
+    }
+
+    [Theory]
+    [InlineData("""{ "rows": 2, "columns": 2, "kind": "wafer-level" }""", 0.03, null, "package.dims.A3")] // balls take no cap
+    [InlineData("""{ "rows": 2, "columns": 2, "terminals": "pillar" }""", 0.085, null, "package.dims.A3")] // the whole of A1
+    [InlineData("""{ "rows": 2, "columns": 2, "terminals": "pillar" }""", 0.0, null, "package.dims.A3")]
+    [InlineData("""{ "rows": 2, "columns": 2, "terminals": "pillar" }""", null, 0.18, "package.dims.b1")] // a diameter without a height
+    public void Bad_solder_caps_are_refused_at_their_path(string parameters, double? height, double? diameter, string path)
+    {
+        PackageDefinition p = Die(parameters);
+        if (height is double h)
+        {
+            p.Dims["A3"] = h;
+        }
+
+        if (diameter is double d)
+        {
+            p.Dims["b1"] = d;
+        }
+
+        var issues = new IssueList();
+        new BgaFamily().Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
     public void A_square_pillar_takes_a_zero_radius()
     {
         PackageDefinition p = Die();

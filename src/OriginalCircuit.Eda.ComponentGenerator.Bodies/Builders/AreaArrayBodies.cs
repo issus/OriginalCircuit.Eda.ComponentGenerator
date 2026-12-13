@@ -47,6 +47,8 @@ internal static class AreaArrayBodies
             Staggered = Staggered(p) && Str(p, "staggerStart") != "A2",
             TerminalShape = Str(p, "terminals") == "pillar" ? BgaTerminalShape.Pillar : BgaTerminalShape.Ball,
             PillarCornerRadius = p.Dims.TryGetValue("R", out Dimension radius) ? BodyGenerator.ToDim(radius) : null,
+            PillarCapHeight = p.Dims.TryGetValue("A3", out Dimension capHeight) ? BodyGenerator.ToDim(capHeight) : null,
+            PillarCapDiameter = p.Dims.TryGetValue("b1", out Dimension capDiameter) ? BodyGenerator.ToDim(capDiameter) : null,
             FirstColumnOffset = p.Dims.TryGetValue("F", out Dimension f) ? BodyGenerator.ToDim(f) : null,
             FirstRowOffset = p.Dims.TryGetValue("G", out Dimension g) ? BodyGenerator.ToDim(g) : null,
         };

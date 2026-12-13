@@ -3258,6 +3258,14 @@
                   "R": {
                     "$ref": "#/$defs/dimension",
                     "description": "A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners)"
+                  },
+                  "A3": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "A pillar's solder cap height, for the 3D model: the cap between the pillar and the board, within A1 (TI PowerWCSP; default none)"
+                  },
+                  "b1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The pillars' solder cap diameter, with A3 (default the pillar's side, b)"
                   }
                 },
                 "required": [

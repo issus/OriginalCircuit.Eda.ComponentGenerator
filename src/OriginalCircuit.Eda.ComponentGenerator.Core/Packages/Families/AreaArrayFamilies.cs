@@ -44,6 +44,8 @@ public sealed class BgaFamily : PackageFamily
         new("F", "From the body's left edge to column 1's centre, where the grid is off centre (ST WLCSP: F; default centred)", Required: false),
         new("G", "From the body's top edge (row A's side) to row A's centre, where the grid is off centre (ST WLCSP-180: G 0.477; default centred)", Required: false),
         new("R", "A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners)", Required: false),
+        new("A3", "A pillar's solder cap height, for the 3D model: the cap between the pillar and the board, within A1 (TI PowerWCSP; default none)", Required: false),
+        new("b1", "The pillars' solder cap diameter, with A3 (default the pillar's side, b)", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -122,6 +124,19 @@ public sealed class BgaFamily : PackageFamily
         if (radius is { } corner && (!pillars || corner.Min < 0 || corner.Max > (b.Nominal / 2) + 1e-9))
         {
             reader.Issues.Error(reader.DimPath("R"), pillars ? "The pillar's corner radius must lie between 0 and half its side (b)." : "R is a pillar's corner radius: give terminals: pillar, or leave R out.");
+        }
+
+        Dimension? cap = reader.OptionalDim("A3"), capDiameter = reader.OptionalDim("b1");
+        if (cap is { } capHeight && (!pillars || capHeight.Min <= 0 || (a1 is { } h && capHeight.Nominal >= h.Nominal - 1e-9)))
+        {
+            reader.Issues.Error(reader.DimPath("A3"), pillars
+                ? "A pillar's solder cap height A3 must be above zero and less than A1, the pillar's height with its cap."
+                : "A3 is a pillar's solder cap: give terminals: pillar, or leave A3 out.");
+        }
+
+        if (capDiameter is { } cd && (cap is null || cd.Min <= 0))
+        {
+            reader.Issues.Error(reader.DimPath("b1"), cap is null ? "b1 is the pillars' solder cap diameter: give it with A3, the cap's height." : "The solder cap's diameter b1 must be above zero.");
         }
 
         if (reader.OptionalDim("A2") is { } body && (body.Min <= 0 || body.Nominal + (a1?.Nominal ?? 0) > a.Max + 1e-9))
