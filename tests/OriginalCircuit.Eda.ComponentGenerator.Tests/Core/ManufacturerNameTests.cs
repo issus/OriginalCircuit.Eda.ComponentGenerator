@@ -21,6 +21,7 @@ public class ManufacturerNameTests
     [InlineData("Texas Instruments Incorporated", "TI")]
     [InlineData("Diodes Incorporated", "DIODES INC")]
     [InlineData("Rohm Semiconductor", "ROHM")]
+    [InlineData("Taiwan Semiconductor", "TSC")]
     [InlineData("ROHM Semiconductor", "ROHM")]
     [InlineData("Bourns Inc.", "BOURNS")]
     [InlineData("Bourns", "BOURNS")]

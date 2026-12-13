@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "35";
+    public string Version { get; set; } = "36";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -399,6 +399,7 @@ public sealed class NamingStyle
         ["IXYS Integrated Circuits Division"] = "IXYS",
         ["IXYS"] = "IXYS",
         ["Rohm Semiconductor"] = "ROHM",
+        ["Taiwan Semiconductor"] = "TSC",
         ["Nisshinbo Micro Devices Inc."] = "NISSHINBO",
         ["Nisshinbo Micro Devices"] = "NISSHINBO",
         ["Nisshinbo"] = "NISSHINBO",
