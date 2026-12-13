@@ -98,6 +98,21 @@ public class FlatLeadFamilyTests
     }
 
     [Fact]
+    public void The_body_marks_pin_1_with_a_dot_unless_told_not_to()
+    {
+        // onsemi DFNW5 (CASE 507BD; request 20261214-1130): the drawing shows a pin-1 mark.
+        var issues = new IssueList();
+        BodyResult marked = BodyGenerator.Generate(PowerDi5(), "X", issues)!;
+        PackageDefinition plainPackage = PowerDi5();
+        plainPackage.Body = new BodyOptions { Pin1Dot = false };
+        BodyResult plain = BodyGenerator.Generate(plainPackage, "X", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains(marked.Notes, n => n.StartsWith("assumed pin-1 mark diameter", StringComparison.Ordinal));
+        Assert.DoesNotContain(plain.Notes, n => n.StartsWith("assumed pin-1 mark diameter", StringComparison.Ordinal));
+        Assert.NotEqual(plain.StepText, marked.StepText);
+    }
+
+    [Fact]
     public void Uniform_rows_number_down_the_left_and_up_the_right()
     {
         Dictionary<string, Dimension> dims = Dims();

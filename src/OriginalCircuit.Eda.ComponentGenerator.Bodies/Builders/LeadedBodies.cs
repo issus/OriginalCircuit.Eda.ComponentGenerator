@@ -56,6 +56,10 @@ internal static class LeadedBodies
             PadX = pad is null ? null : new StepDim(pad.Centre.X),
             PadY = pad is null ? null : new StepDim(pad.Centre.Y),
             PadJoins = pad is { Joins.Count: > 0 } ? [.. pad.Joins.Select(j => number[j])] : null,
+
+            // A laser dot at pin 1, as a dfn body has (onsemi DFNW5, CASE 507BD; request
+            // 20261214-1130): the flat-lead template marks none of its own.
+            Pin1 = Pin1Mark.Dot,
         };
     }
 
