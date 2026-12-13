@@ -698,35 +698,95 @@ public static class LandPatterns
 
     /// <summary>
     /// The profile's windowpane stencil for a polygon exposed pad: the grid over the outline's bounds,
-    /// keeping the apertures that lie wholly inside it, clear of its edges. None (the pad's own
-    /// opening) when the bounds are no larger than the largest aperture or no aperture fits.
+    /// or over the largest rectangle inside the outline (a drain land with side tabs: its body),
+    /// whichever puts more paste on the copper, keeping the apertures that lie wholly inside the
+    /// outline. None (the pad's own opening) when the pad is no larger than the largest aperture or
+    /// no aperture fits.
     /// </summary>
     public static IReadOnlyList<FootprintGraphic> Windowpane(IReadOnlyList<Vec2> outline, FootprintStyle style)
     {
         ArgumentNullException.ThrowIfNull(outline);
         ArgumentNullException.ThrowIfNull(style);
         double minX = outline.Min(p => p.X), maxX = outline.Max(p => p.X), minY = outline.Min(p => p.Y), maxY = outline.Max(p => p.Y);
-        var bounds = Rect2.Centred(new Vec2((minX + maxX) / 2, (minY + maxY) / 2), maxX - minX, maxY - minY);
-        var inside = new List<FootprintGraphic>();
-        foreach (FootprintGraphic g in Windowpane(bounds, style))
+        var candidates = new List<Rect2> { Rect2.Centred(new Vec2((minX + maxX) / 2, (minY + maxY) / 2), maxX - minX, maxY - minY) };
+        if (LargestInside(outline) is Rect2 core)
         {
-            IReadOnlyList<Vec2> a = ((FootprintPolygon)g).Points;
-            bool clear = true;
-            for (int i = 0; i < a.Count && clear; i++)
-            {
-                for (int j = 0; j < outline.Count && clear; j++)
-                {
-                    clear = Polygon2.SegmentsDistance(a[i], a[(i + 1) % a.Count], outline[j], outline[(j + 1) % outline.Count]) > 1e-6;
-                }
-            }
+            candidates.Add(core);
+        }
 
-            if (clear && Polygon2.ContainsStrictly(outline, Polygon2.Centroid(a)))
+        IReadOnlyList<FootprintGraphic> best = [];
+        double most = 0;
+        foreach (Rect2 r in candidates)
+        {
+            List<FootprintGraphic> inside = [.. Windowpane(r, style).Where(g => Inside(((FootprintPolygon)g).Points, outline))];
+            double area = inside.Sum(g => Math.Abs(Polygon2.SignedArea(((FootprintPolygon)g).Points)));
+            if (area > most + 1e-9)
             {
-                inside.Add(g);
+                (best, most) = (inside, area);
             }
         }
 
-        return inside;
+        return best;
+    }
+
+    /// <summary>Whether a convex polygon lies inside the outline, clear of its edges.</summary>
+    private static bool Inside(IReadOnlyList<Vec2> a, IReadOnlyList<Vec2> outline)
+    {
+        for (int i = 0; i < a.Count; i++)
+        {
+            for (int j = 0; j < outline.Count; j++)
+            {
+                if (Polygon2.SegmentsDistance(a[i], a[(i + 1) % a.Count], outline[j], outline[(j + 1) % outline.Count]) <= 1e-9)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return Polygon2.ContainsStrictly(outline, Polygon2.Centroid(a)) && !outline.Any(p => Polygon2.ContainsStrictly(a, p));
+    }
+
+    /// <summary>
+    /// The largest axis-aligned rectangle inside the outline with its sides on the outline's vertex
+    /// coordinates (exact for an outline of horizontal and vertical edges), or null for a large
+    /// outline (over 32 vertices) or none found.
+    /// </summary>
+    private static Rect2? LargestInside(IReadOnlyList<Vec2> outline)
+    {
+        if (outline.Count > 32)
+        {
+            return null;
+        }
+
+        const double shrink = 1e-6;
+        double[] xs = [.. outline.Select(p => p.X).Distinct().Order()], ys = [.. outline.Select(p => p.Y).Distinct().Order()];
+        Rect2? best = null;
+        double most = 0;
+        for (int i = 0; i < xs.Length; i++)
+        {
+            for (int k = i + 1; k < xs.Length; k++)
+            {
+                for (int j = 0; j < ys.Length; j++)
+                {
+                    for (int l = j + 1; l < ys.Length; l++)
+                    {
+                        double w = xs[k] - xs[i], h = ys[l] - ys[j];
+                        if (w * h <= most)
+                        {
+                            continue;
+                        }
+
+                        var r = Rect2.Centred(new Vec2((xs[i] + xs[k]) / 2, (ys[j] + ys[l]) / 2), w, h);
+                        if (Inside(Rect2.Centred(r.Centre, w - (2 * shrink), h - (2 * shrink)).Corners, outline))
+                        {
+                            (best, most) = (r, w * h);
+                        }
+                    }
+                }
+            }
+        }
+
+        return best;
     }
 
     /// <summary>

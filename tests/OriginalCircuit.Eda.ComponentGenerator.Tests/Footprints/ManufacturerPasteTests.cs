@@ -77,6 +77,28 @@ public class ManufacturerPasteTests
     }
 
     [Fact]
+    public void A_drain_land_with_side_tabs_takes_the_windowpane_over_its_body()
+    {
+        // ST PowerFLAT 5x6 drain land (STL100N10F7, request 20261214-1120): a 3.86 x 4.41 body with
+        // two tabs out each side to 5.35 overall. Laid over the bounds, the grid's outer rows cross
+        // the tabbed edges; laid over the body, a 4 x 4 grid fits.
+        var outline = new List<double[]>
+        {
+            new[] { -1.93, 2.205 }, new[] { -1.694, 2.205 }, new[] { -1.694, 2.675 }, new[] { -0.882, 2.675 }, new[] { -0.882, 2.205 },
+            new[] { 0.77, 2.205 }, new[] { 0.77, 2.675 }, new[] { 1.459, 2.675 }, new[] { 1.459, 2.205 }, new[] { 1.93, 2.205 },
+            new[] { 1.93, -2.205 }, new[] { 1.459, -2.205 }, new[] { 1.459, -2.675 }, new[] { 0.77, -2.675 }, new[] { 0.77, -2.205 },
+            new[] { -0.882, -2.205 }, new[] { -0.882, -2.675 }, new[] { -1.694, -2.675 }, new[] { -1.694, -2.205 }, new[] { -1.93, -2.205 },
+        };
+        var copper = outline.Select(xy => new Vec2(xy[0], xy[1])).ToList();
+        var style = new FootprintStyle();
+        var apertures = LandPatterns.Windowpane(copper, style).OfType<FootprintPolygon>().ToList();
+        Assert.Equal(16, apertures.Count);
+        Assert.All(apertures, a => Assert.All(a.Points, p => Assert.True(Polygon2.ContainsStrictly(copper, p))));
+        double area = apertures.Sum(a => Math.Abs(Polygon2.SignedArea(a.Points)));
+        Assert.InRange(area, 0.95 * style.ExposedPadPasteCoverage * 3.86 * 4.41, style.ExposedPadPasteCoverage * 3.86 * 4.41);
+    }
+
+    [Fact]
     public void Pads_of_one_number_are_all_added_and_replace_a_lead_s_pad_once()
     {
         // TI CDCE6214 (request 20261211-0140): four MP corner pads beside uniform lead pads. Each
