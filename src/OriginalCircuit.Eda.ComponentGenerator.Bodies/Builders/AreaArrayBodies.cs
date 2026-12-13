@@ -45,8 +45,11 @@ internal static class AreaArrayBodies
             // with the A1 phase's places omitted.
             Omit = Omitted(p) is { Count: > 0 } omit ? omit : null,
             Staggered = Staggered(p) && Str(p, "staggerStart") != "A2",
-            TerminalShape = Str(p, "terminals") == "pillar" ? BgaTerminalShape.Pillar : BgaTerminalShape.Ball,
-            PillarCornerRadius = p.Dims.TryGetValue("R", out Dimension radius) ? BodyGenerator.ToDim(radius) : null,
+            // A flat bump (EPC's dies) is drawn as a round post: the pillar template with its corners
+            // rounded to half its side, a cylinder b wide and A1 high.
+            TerminalShape = Str(p, "terminals") is "pillar" or "bump" ? BgaTerminalShape.Pillar : BgaTerminalShape.Ball,
+            PillarCornerRadius = Str(p, "terminals") == "bump" ? StepDim.Derived(p.Dims["b"].Nominal / 2, "a round bump: half its width")
+                : p.Dims.TryGetValue("R", out Dimension radius) ? BodyGenerator.ToDim(radius) : null,
             PillarCapHeight = p.Dims.TryGetValue("A3", out Dimension capHeight) ? BodyGenerator.ToDim(capHeight) : null,
             PillarCapDiameter = p.Dims.TryGetValue("b1", out Dimension capDiameter) ? BodyGenerator.ToDim(capDiameter) : null,
             FirstColumnOffset = p.Dims.TryGetValue("F", out Dimension f) ? BodyGenerator.ToDim(f) : null,

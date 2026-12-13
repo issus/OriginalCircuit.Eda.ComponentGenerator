@@ -3229,7 +3229,7 @@
                   },
                   "A1": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Ball height: from the seating plane to the package underside (a pillar's height; required for pillars)"
+                    "description": "Ball height: from the seating plane to the package underside (a pillar's or flat bump's height; required for them)"
                   },
                   "A2": {
                     "$ref": "#/$defs/dimension",
@@ -3316,10 +3316,11 @@
                   },
                   "terminals": {
                     "type": "string",
-                    "description": "The terminals: solder balls (ball, the default) or copper pillars (pillar: rounded-square posts, as TI's PowerWCSP); a pillar part takes the manufacturer's land pattern",
+                    "description": "The terminals: solder balls (ball, the default), copper pillars (pillar: rounded-square posts, as TI's PowerWCSP) or flat bumps that do not collapse (bump: low round bumps, as on EPC's dies, b wide and A1 high); a pillar or bump part takes the manufacturer's land pattern",
                     "enum": [
                       "ball",
-                      "pillar"
+                      "pillar",
+                      "bump"
                     ]
                   }
                 },

@@ -723,7 +723,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `D` | yes | Body length along Y (the rows' direction, A to the last row) |
 | `E` | yes | Body width along X (the columns' direction) |
 | `A` | yes | Seated height (maximum) |
-| `A1` | no | Ball height: from the seating plane to the package underside (a pillar's height; required for pillars) |
+| `A1` | no | Ball height: from the seating plane to the package underside (a pillar's or flat bump's height; required for them) |
 | `A2` | no | Body thickness (substrate and mould), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1) |
 | `b` | yes | Ball diameter, or a pillar's side (terminals: pillar) |
 | `e` | yes | Ball pitch |
@@ -742,7 +742,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `staggerStart` | string | no | With staggered: the corner place that holds row A's first ball, A1 (the default) or A2, where row A sits on the even columns and A1 is empty (ST WLCSP-208 B0KC) One of: `A1`, `A2`. |
 | `omit` | string list | no | Empty ball places: names ("E5") or rectangles of places from one corner to the other ("D4:K11") |
 | `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level) One of: `moulded`, `wafer-level`. |
-| `terminals` | string | no | The terminals: solder balls (ball, the default) or copper pillars (pillar: rounded-square posts, as TI's PowerWCSP); a pillar part takes the manufacturer's land pattern One of: `ball`, `pillar`. |
+| `terminals` | string | no | The terminals: solder balls (ball, the default), copper pillars (pillar: rounded-square posts, as TI's PowerWCSP) or flat bumps that do not collapse (bump: low round bumps, as on EPC's dies, b wide and A1 high); a pillar or bump part takes the manufacturer's land pattern One of: `ball`, `pillar`, `bump`. |
 
 ### radial
 

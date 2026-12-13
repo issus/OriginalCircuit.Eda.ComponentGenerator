@@ -129,6 +129,61 @@ public class BgaPillarTests
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
     }
 
+    /// <summary>
+    /// Flat bumps that do not collapse (EPC's dies: 250 µm wide, 120 high; library parts 1473 and
+    /// 1475, request 20261214-1000 item 2): IPC-7351 gives them no land goals, so the footprint is the
+    /// manufacturer's, and the body stands on low round posts rather than spheres.
+    /// </summary>
+    private static PackageDefinition Bumped()
+    {
+        PackageDefinition p = Die("""{ "rows": 2, "columns": 2, "kind": "wafer-level", "terminals": "bump" }""", height: false);
+        p.Dims["b"] = 0.25;
+        p.Dims["A1"] = 0.12;
+        return p;
+    }
+
+    [Fact]
+    public void Flat_bumps_take_the_manufacturer_s_lands_and_stand_on_round_posts()
+    {
+        PackageGeometry g = new BgaFamily().Describe(Bumped(), new IssueList())!;
+        Assert.Contains("do not collapse", g.ManufacturerOnly, StringComparison.Ordinal);
+
+        var issues = new IssueList();
+        FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "landPatterns.manufacturer");
+
+        issues = new IssueList();
+        FootprintResult result = Assert.Single(FootprintGenerator.Generate(g, "X", new ManufacturerLandPattern { PadWidth = 0.23, Shape = PadShapeName.Octagon }, Rotation.None, new StyleProfile(), issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(4, result.Footprint.Pads.Count);
+
+        BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(Bumped(), "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain("ball A1", body.StepText, StringComparison.Ordinal);
+        Assert.Equal(4, body.Terminals.Count);
+    }
+
+    [Theory]
+    [InlineData(false, null, "package.dims.A1")] // a bump's height has no typical value
+    [InlineData(true, 0.05, "package.dims.R")] // a bump is round
+    public void Bad_bump_definitions_are_refused_at_their_path(bool height, double? radius, string path)
+    {
+        PackageDefinition p = Bumped();
+        if (!height)
+        {
+            p.Dims.Remove("A1");
+        }
+
+        if (radius is double r)
+        {
+            p.Dims["R"] = r;
+        }
+
+        var issues = new IssueList();
+        new BgaFamily().Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
     [Fact]
     public void A_square_pillar_takes_a_zero_radius()
     {

@@ -887,6 +887,11 @@ with ball A1 at the top left:
   square lands. Where each pillar stands on a solder cap, give the cap's height as `A3`, within
   `A1` (the pillar then rises from the cap to A1), and optionally its diameter as `b1` (default
   `b`). The 3D body draws the caps.
+- `terminals: "bump"` is for flat bumps that do not collapse, as on EPC's dies. `b` is the bump's
+  width and `A1` its height (required), and the 3D body draws each bump as a low round post.
+  IPC-7351 (2005) sizes ball lands for collapsing balls only, and notes non-collapsing
+  terminations (14.1.1) without giving them land goals. So a bump part also takes the
+  manufacturer's land pattern only.
 
 ```json
 "package": {
