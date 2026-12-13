@@ -169,6 +169,25 @@ public class LedLensColourTests
     }
 
     [Fact]
+    public async Task A_reverse_mount_lens_body_keeps_its_height_below_the_board()
+    {
+        // The lens hangs through the board hole (request 20261214-1060): its body runs from its
+        // underside below the board to its top, as the main body's does, not 0 to 0.
+        JsonObject definition = (JsonObject)JsonNode.Parse(File.ReadAllText(TestPaths.Example("chip-led-reverse-3412.json")))!;
+        definition["package"]!["emitters"] = new JsonArray("blue");
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
+        var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
+        Assert.Empty(library.Diagnostics);
+        var bodies = library.Components.Cast<PcbComponent>().First().ComponentBodies.Cast<PcbComponentBody>().ToList();
+        PcbComponentBody lens = bodies[1];
+        Assert.True(lens.StandoffHeight.ToMm() < -0.5, $"lens standoff {lens.StandoffHeight.ToMm()}");
+        Assert.True(lens.OverallHeight.ToMm() > lens.StandoffHeight.ToMm() + 0.5, $"lens overall {lens.OverallHeight.ToMm()}");
+        Assert.Equal(bodies[0].StandoffHeight.ToMm(), lens.StandoffHeight.ToMm(), 3);
+    }
+
+    [Fact]
     public async Task An_opaque_lens_stays_in_the_one_body()
     {
         Assert.Single(await BodiesAsync(ChipLed(new JsonArray("white"))));

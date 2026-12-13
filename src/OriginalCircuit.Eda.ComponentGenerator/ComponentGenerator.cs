@@ -455,7 +455,7 @@ public sealed class ComponentGenerator
                 $"{body.ModelName} {l.Suffix}",
                 l.StepText,
                 [new Vec2(l.Min.X, l.Min.Y), new Vec2(l.Max.X, l.Min.Y), new Vec2(l.Max.X, l.Max.Y), new Vec2(l.Min.X, l.Max.Y)],
-                Math.Max(0, l.Min.Z),
+                l.Min.Z,
                 l.Max.Z)
             {
                 Colour = _profile.Footprint.BodyColour,
