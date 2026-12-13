@@ -1255,6 +1255,7 @@ public static class SymbolGenerator
             // input level with the pair it drives (D with Y, Z below), the receiver's output with
             // the pair it receives (R with A, B below). The channel's other pins follow.
             static string Signal(PlacedPin p) => TransceiverPin(p) && p.RoleId.Split('.') is [_, _, string s] ? s : "";
+            bool data = false;
             if (b.Any(p => p.Side == SymbolSide.Right && Signal(p) is "y" or "z"))
             {
                 var used = new HashSet<int>();
@@ -1268,6 +1269,7 @@ public static class SymbolGenerator
                         left.AddRange(l);
                         right.AddRange(r);
                         used.UnionWith(l.Concat(r).Select(p => p.Index));
+                        data |= l.Count > 0;
                     }
                 }
 
@@ -1275,9 +1277,29 @@ public static class SymbolGenerator
                 b = [.. b.Where(p => !used.Contains(p.Index))];
             }
 
+            // An RS-485 transceiver's enables (RE, DE) are a group of their own below its data pins
+            // (RO, DI), a gap between (request 20261213-1500). A pin placed by hand stays in the flow.
+            static bool Enable(PlacedPin p) => p.Side == SymbolSide.Left && TransceiverPin(p) && p.Pin.Placement is null
+                && p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) && Signal(p) is "re" or "de";
+            var enables = Order(b.Where(Enable)).ToList();
+            b = [.. b.Where(p => !Enable(p))];
+
             // A transceiver's own pins lead, so its logic and line pins pair row for row (TXD with
             // CANH, RXD with CANL) whatever else the sides carry (VREF, SPLIT below; request 0230).
-            left.AddRange(Order(b.Where(p => p.Side == SymbolSide.Left)).OrderBy(p => TransceiverPin(p) ? 0 : 1));
+            var leftPins = Order(b.Where(p => p.Side == SymbolSide.Left)).OrderBy(p => TransceiverPin(p) ? 0 : 1).ToList();
+            int own = leftPins.Count(TransceiverPin);
+            left.AddRange(leftPins.Take(own));
+            if (enables.Count > 0)
+            {
+                if (data || own > 0)
+                {
+                    left.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
+                }
+
+                left.AddRange(enables);
+            }
+
+            left.AddRange(leftPins.Skip(own));
             right.AddRange(Order(b.Where(p => p.Side == SymbolSide.Right)).OrderBy(p => TransceiverPin(p) ? 0 : 1));
         }
 

@@ -84,9 +84,40 @@ public class TransceiverTests
             new { number = "7", name = "B", role = "bus.rs485" },
             new { number = "8", name = "VCC", role = "power.in" },
         ]);
-        Assert.Equal(["R", "R\\E\\", "DE", "D"], Side(part, SymbolSide.Left).Where(n => n is not ("VCC" or "GND")));
+        // The data pins together, level with A and B, then a gap and the enables (request 20261213-1500).
+        Assert.Equal(["R", "D", "R\\E\\", "DE"], Side(part, SymbolSide.Left).Where(n => n is not ("VCC" or "GND")));
         Assert.Equal(["A", "B"], Side(part, SymbolSide.Right));
+        double Y(string name) => part.Pins.Single(p => p.Name == name).Location.Y;
+        Assert.Equal((Y("A"), Y("B")), (Y("R"), Y("D")));
+        Assert.Equal(Y("D") - Y("R\\E\\"), 2 * (Y("R") - Y("D")), 6);
+        Assert.Equal(Y("R") - Y("D"), Y("R\\E\\") - Y("DE"), 6);
         Assert.Equal(PinElectrical.Output, part.Pins.Single(p => p.Name == "R").Electrical);
+    }
+
+    [Fact]
+    public void A_full_duplex_rs485_transceiver_keeps_its_enables_below_the_data_pins()
+    {
+        // Maxim MAX3491 style (SO14): RO, RE, DE, DI and Y, Z, B, A.
+        SymbolPart part = One(
+        [
+            new { number = "2", name = "RO", role = "bus.rs485" },
+            new { number = "3", name = "RE", role = "bus.rs485", activeLow = true },
+            new { number = "4", name = "DE", role = "bus.rs485" },
+            new { number = "5", name = "DI", role = "bus.rs485" },
+            new { number = "6", name = "GND", role = "ground" },
+            new { number = "9", name = "Y", role = "bus.rs485" },
+            new { number = "10", name = "Z", role = "bus.rs485" },
+            new { number = "11", name = "B", role = "bus.rs485" },
+            new { number = "12", name = "A", role = "bus.rs485" },
+            new { number = "14", name = "VCC", role = "power.in" },
+        ]);
+        Assert.Equal(["DI", "RO", "R\\E\\", "DE"], Side(part, SymbolSide.Left).Where(n => n is not ("VCC" or "GND")));
+        double Y(string name) => part.Pins.Single(p => p.Name == name).Location.Y;
+        Assert.Equal((Y("Y"), Y("A")), (Y("DI"), Y("RO")));
+
+        // A gap between B, the last data row, and the enables.
+        double pitch = Y("Y") - Y("Z");
+        Assert.Equal(2 * pitch, Y("B") - Y("R\\E\\"), 6);
     }
 
     [Fact]

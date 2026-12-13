@@ -99,7 +99,7 @@ public static class Roles
         ["uart"] = ["tx", "rx", "rts", "cts", "dtr", "dsr", "dcd", "ri"],
         ["usb"] = ["vbus", "dp", "dm", "id"],
         ["can"] = ["tx", "rx", "h", "l"],
-        ["rs485"] = ["ro", "re", "de", "di", "a", "b", "y", "z"],
+        ["rs485"] = ["ro", "di", "re", "de", "a", "b", "y", "z"], // data, then enables (request 20261213-1500)
         ["lvds"] = ["ro", "re", "de", "di", "a", "b", "y", "z"],
         ["rs232"] = ["tin", "rout", "tout", "rin"],
         ["i2s"] = ["mclk", "bclk", "lrclk", "sdin", "sdout"],
