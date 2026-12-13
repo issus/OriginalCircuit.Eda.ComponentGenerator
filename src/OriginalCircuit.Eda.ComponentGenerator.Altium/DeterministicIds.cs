@@ -14,6 +14,9 @@ public sealed class DeterministicIds
     /// <summary>Creates ids from a seed.</summary>
     public DeterministicIds(string seed) => _seed = seed ?? throw new ArgumentNullException(nameof(seed));
 
+    /// <summary>The seed, which the library writers also take for the ids and times they make themselves.</summary>
+    public string Seed => _seed;
+
     /// <summary>A GUID for <paramref name="label"/>.</summary>
     public Guid Guid(string label)
     {

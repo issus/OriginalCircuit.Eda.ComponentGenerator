@@ -39,7 +39,9 @@ public static class PcbLibWriter
         ArgumentNullException.ThrowIfNull(footprints);
         ArgumentNullException.ThrowIfNull(style);
         ArgumentNullException.ThrowIfNull(ids);
-        var library = new PcbLibrary { UniqueId = ids.UniqueId("library") };
+        // The seed makes AltiumSharp derive the ids it makes itself (primitive GUID tables, stack and
+        // library GUIDs) and write fixed times, so the same footprints write the same bytes.
+        var library = new PcbLibrary { DeterministicSeed = ids.Seed, UniqueId = ids.UniqueId("library") };
 
         // Component layer pairs, as the newer Altium libraries use them (v2 used the same layers unpaired).
         PcbMechanicalLayers mech = library.MechanicalLayers;

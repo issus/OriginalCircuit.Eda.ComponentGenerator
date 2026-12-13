@@ -39,7 +39,9 @@ public static class SchLibWriter
         ArgumentNullException.ThrowIfNull(symbol);
         ArgumentNullException.ThrowIfNull(footprints);
         ArgumentNullException.ThrowIfNull(ids);
-        var library = new SchLibrary { UniqueId = ids.UniqueId("schlib") };
+        // The seed makes AltiumSharp derive its own ids (storage CLSIDs, parameter ids) and write fixed
+        // times, so the same symbol writes the same bytes.
+        var library = new SchLibrary { DeterministicSeed = ids.Seed, UniqueId = ids.UniqueId("schlib") };
         var component = new SchComponent
         {
             Name = symbol.Name,

@@ -6,18 +6,19 @@ using OriginalCircuit.Eda.ComponentGenerator.Altium;
 namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Generation;
 
 /// <summary>
-/// Two parts that share a package write the same footprint library: its ids derive from the
-/// package, land patterns, orientation, maker and category, not the rest of the part (request
-/// 20261213-1430).
+/// The same definition writes the same bytes, every time; two parts that share a package write the
+/// same footprint library, byte for byte: its ids derive from the package, land patterns,
+/// orientation, maker and category, not the rest of the part (request 20261213-1430).
 /// </summary>
 public class SharedPackageTests
 {
     private static JsonNode Example() => JsonNode.Parse(File.ReadAllText(TestPaths.Example("ti-ua78l09-to92.json")))!;
 
+    private static async Task<GenerationResult> GenerateAsync(JsonNode definition) => await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
+
     private static async Task<(string Name, string Dump)> PcbLibAsync(JsonNode definition)
     {
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
-        GeneratedFile file = result.File(GeneratedFileKind.PcbLib)!;
+        GeneratedFile file = (await GenerateAsync(definition)).File(GeneratedFileKind.PcbLib)!;
         using var stream = new MemoryStream(file.Content);
         var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
         Assert.Empty(library.Diagnostics);
@@ -36,6 +37,22 @@ public class SharedPackageTests
         (string otherName, string otherDump) = await PcbLibAsync(other);
         Assert.Equal(name, otherName);
         Assert.Equal(dump, otherDump);
+        Assert.Equal((await GenerateAsync(Example())).File(GeneratedFileKind.PcbLib)!.Content, (await GenerateAsync(other)).File(GeneratedFileKind.PcbLib)!.Content);
+    }
+
+    [Fact]
+    public async Task The_same_definition_writes_the_same_bytes()
+    {
+        GenerationResult first = await GenerateAsync(Example());
+        await Task.Delay(1100);
+        GenerationResult second = await GenerateAsync(Example());
+        Assert.Equal(first.Files.Select(f => f.Name), second.Files.Select(f => f.Name));
+        Assert.Contains(first.Files, f => f.Kind == GeneratedFileKind.SchLib);
+        Assert.Contains(first.Files, f => f.Kind == GeneratedFileKind.PcbLib);
+        foreach ((GeneratedFile a, GeneratedFile b) in first.Files.Zip(second.Files))
+        {
+            Assert.True(a.Content.AsSpan().SequenceEqual(b.Content), $"{a.Name} differs between runs");
+        }
     }
 
     [Fact]
