@@ -905,8 +905,42 @@ with ball A1 at the top left:
 
 The IPC lands are round, sized from the nominal ball diameter by IPC-7351 (2005) Tables 14-3
 and 14-5. The nominal level uses the nominal land. The least and most levels use the land at
-least and maximum material condition. IPC-7351 gives no courtyard for area arrays, so the
-profile supplies one (0.25 mm at the nominal level).
+least and maximum material condition. A ball the tables don't list takes the nearest listed
+ball's reduction, and that ball's spread from its least to its most material land. IPC-7351
+gives no courtyard for area arrays, so the profile supplies one (0.25 mm at the nominal level).
+
+### Bumped dies
+
+A `die` is a bare die mounted face down on round bumps and stadium-shaped solder bars, as EPC's
+eGaN FETs are. `E` is the die's width (X), `D` its length (Y), `A` the seated height, `A1` the
+bump height (required), and `A2` the die's thickness (default A − A1).
+
+Give each terminal in `package.bumps`, in IPC zero orientation from the die centre:
+- a round bump: `number`, `x`, `y` and `width` (its diameter);
+- a bar: also `length` (overall, its rounded ends included) and `rotation` (degrees
+  anticlockwise from lying along X; 90 lies along Y).
+
+Several bumps may share a pad number. Each must lie on the die, clear of the others.
+`params.bumpShape` draws the round bumps `flat` (low flat-topped bumps, the default) or as
+solder spheres (`ball`); bars are always flat. The 3D body is a plain silicon block on its bumps
+and bars.
+
+IPC-7351 (2005) gives no land goals for bumped dies or solder bars: its area-array lands are for
+collapsing balls on a grid. So a die takes the manufacturer's land pattern only. Use explicit
+pads, with `obround` pads turned like the bars for stadium lands, and `maskOutline` where the
+lands are solder-mask-defined. See
+[`examples/epc-epc2215-die.json`](../examples/epc-epc2215-die.json).
+
+```json
+"package": {
+  "family": "die",
+  "dims": { "D": 1.6, "E": 4.6, "A": { "max": 0.675 }, "A1": 0.12, "A2": 0.518 },
+  "bumps": [
+    { "number": "1", "x": -2.0, "y": 0.5, "width": 0.275, "length": 0.45, "rotation": 90 },
+    { "number": "2", "x": -2.0, "y": -0.375, "width": 0.275, "length": 0.70, "rotation": 90 }
+  ]
+}
+```
 
 ### Chip LEDs
 

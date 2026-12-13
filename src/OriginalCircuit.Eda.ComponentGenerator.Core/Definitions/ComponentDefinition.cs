@@ -152,6 +152,10 @@ public sealed class PackageDefinition
     [Description("Terminals placed one by one: for a dfn or qfn whose terminals differ in size or pitch (large power terminals beside small signal ones, a switch-node strip out to one end, a qfn with pin 1 on a short side), in place of pinsPerSide (dfn) or nd and ne (qfn), and e, b and L; for a chip-led, its terminations (3 or 4 for a multi-colour part), on the left and right ends. Each terminal's outer end is at the body edge of its side.")]
     public List<TerminalDefinition>? Terminals { get; set; }
 
+    /// <summary>A bumped die's terminals, placed one by one: round bumps and stadium-shaped solder bars.</summary>
+    [Description("A die family's terminals, placed one by one in IPC zero orientation from the die centre: round bumps (width alone) and stadium-shaped solder bars (width and length, turned by rotation), as EPC's eGaN dies stand on.")]
+    public List<DieBumpDefinition>? Bumps { get; set; }
+
     /// <summary>The hole in the board a reverse-mount LED's lens shines through, from its drawing: a reverse-mount chip-led's, or a custom part's (a reverse-mount PLCC).</summary>
     [Description("The hole in the board a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.")]
     public BoardHoleDefinition? BoardHole { get; set; }
@@ -169,6 +173,33 @@ public sealed class PackageDefinition
     public BodyOptions? Body { get; set; }
 }
 
+/// <summary>One terminal of a bumped die: a round bump, or a stadium-shaped solder bar.</summary>
+public sealed class DieBumpDefinition
+{
+    /// <summary>The pad number.</summary>
+    [Description("The pad number. Several bumps or bars may share one (a source bar split in two).")]
+    public string Number { get; set; } = "";
+
+    /// <summary>The centre's X offset from the die centre.</summary>
+    [Description("The centre's X offset from the die centre, in mm.")]
+    public double X { get; set; }
+
+    /// <summary>The centre's Y offset from the die centre.</summary>
+    [Description("The centre's Y offset from the die centre, in mm.")]
+    public double Y { get; set; }
+
+    /// <summary>A bump's diameter, or a bar's width.</summary>
+    [Description("A round bump's diameter, or a bar's width, in mm.")]
+    public double Width { get; set; }
+
+    /// <summary>A bar's overall length, its rounded ends included; null for a round bump.</summary>
+    [Description("A solder bar's overall length, its rounded ends included, in mm: at least its width. Leave out for a round bump.")]
+    public double? Length { get; set; }
+
+    /// <summary>A bar's turn from lying along X, degrees anticlockwise.</summary>
+    [Description("A bar's turn from lying along X, in degrees anticlockwise (90: along Y). Default 0.")]
+    public double? Rotation { get; set; }
+}
 /// <summary>One exposed pad of a package, in IPC zero orientation from the body centre.</summary>
 public sealed class ExposedPadDefinition
 {

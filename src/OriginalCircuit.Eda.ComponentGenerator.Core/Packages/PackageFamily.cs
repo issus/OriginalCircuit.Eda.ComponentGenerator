@@ -140,6 +140,11 @@ public abstract class PackageFamily
             issues.Error($"{path}.terminals[{fused}].numbers", $"The {Id} family has no fused leads: only dfn and qfn terminals take numbers.");
         }
 
+        if (package.Bumps is { Count: > 0 } && Id != "die")
+        {
+            issues.Error($"{path}.bumps", $"The {Id} family takes no bumps: only die does.");
+        }
+
         if (package.BoardHole is not null && !TakesBoardHole)
         {
             issues.Error($"{path}.boardHole", $"The {Id} family takes no board hole: only a reverse-mount chip-led and custom do.");

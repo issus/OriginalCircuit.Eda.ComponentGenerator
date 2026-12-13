@@ -57,6 +57,50 @@ internal static class AreaArrayBodies
         };
     }
 
+    /// <summary>
+    /// Builds a die family body: a plain silicon block on its bumps and bars, each placed as the
+    /// definition gives it (request 20261214-1000). The die's thickness is A2, or A − A1.
+    /// </summary>
+    public static PackageTemplate Die(PackageDefinition p, string name, Palette palette)
+    {
+        List<DieBumpDefinition> bumps = p.Bumps ?? [];
+        IReadOnlyList<string> names = DieTerminalNames(p);
+        Dimension a = p.Dims["A"], a1 = p.Dims["A1"];
+        StepDim thickness = p.Dims.TryGetValue("A2", out Dimension a2)
+            ? BodyGenerator.ToDim(a2)
+            : StepDim.Derived(Math.Round(a.Max - a1.Nominal, 6), "A − A1");
+        return new BumpedDie
+        {
+            Name = name,
+            D = BodyGenerator.ToDim(p.Dims["D"]),
+            E = BodyGenerator.ToDim(p.Dims["E"]),
+            DieThickness = thickness,
+            BumpHeight = BodyGenerator.ToDim(a1),
+            BumpShape = Str(p, "bumpShape") == "ball" ? DieBumpShape.Spherical : DieBumpShape.Flat,
+            Terminals = [.. bumps.Select((bump, i) => bump.Length is double length
+                ? DieTerminal.Bar(names[i], bump.X, bump.Y, length, bump.Width, bump.Rotation ?? 0)
+                : DieTerminal.Bump(names[i], bump.X, bump.Y, bump.Width))],
+        };
+    }
+
+    /// <summary>
+    /// The 3D model's name for each of a die's bumps, in order: its pad number, or for a second or
+    /// later bump of one number the number and its count ("S#2"), as the template's terminals each
+    /// need a name of their own.
+    /// </summary>
+    public static IReadOnlyList<string> DieTerminalNames(PackageDefinition p)
+    {
+        var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+        var names = new List<string>();
+        foreach (DieBumpDefinition bump in p.Bumps ?? [])
+        {
+            int n = seen[bump.Number] = seen.GetValueOrDefault(bump.Number) + 1;
+            names.Add(n == 1 ? bump.Number : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{bump.Number}#{n}"));
+        }
+
+        return names;
+    }
+
     private static bool Staggered(PackageDefinition p) =>
         p.Params is not null && p.Params.TryGetValue("staggered", out JsonElement staggered) && staggered.ValueKind == JsonValueKind.True;
 

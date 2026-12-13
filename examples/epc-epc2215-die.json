@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "EPC",
+    "partNumber": "EPC2215",
+    "description": "EPC2215 eGaN FET die, 4.6 x 1.6 mm on six solder bars (G S D S D S), flip-chip mounted",
+    "category": "MOSFET"
+  },
+  "package": {
+    "family": "die",
+    "name": "DIE 4.6x1.6",
+    "footprintName": "EPC2215",
+    "pinout": { "1": "G", "2": "S", "3": "D", "4": "S", "5": "D", "6": "S" },
+    "dims": {
+      "D": { "min": 1.57, "nom": 1.6, "max": 1.63 },
+      "E": { "min": 4.57, "nom": 4.6, "max": 4.63 },
+      "A": { "nom": 0.638, "max": 0.675 },
+      "A1": { "nom": 0.12, "tol": 0.012 },
+      "A2": { "nom": 0.518, "tol": 0.025 }
+    },
+    "bumps": [
+      { "number": "1", "x": -2.0, "y": 0.5, "width": 0.275, "length": 0.45, "rotation": 90 },
+      { "number": "2", "x": -2.0, "y": -0.375, "width": 0.275, "length": 0.7, "rotation": 90 },
+      { "number": "3", "x": -1.0, "y": 0, "width": 0.275, "length": 1.21, "rotation": 90 },
+      { "number": "4", "x": 0, "y": 0, "width": 0.275, "length": 1.45, "rotation": 90 },
+      { "number": "5", "x": 1.0, "y": 0, "width": 0.275, "length": 1.21, "rotation": 90 },
+      { "number": "6", "x": 2.0, "y": 0, "width": 0.275, "length": 1.45, "rotation": 90 }
+    ]
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "EPC2215 datasheet (rev. Dec 18, 2023) p.6 Recommended Land Pattern (solder mask defined): bars 0.275 wide at 1.0 column pitch; pads 1 and 2 0.45 and 0.7 long, pads 3 and 5 1.21, pads 4 and 6 1.45",
+      "pads": [
+        { "number": "1", "x": -2.0, "y": 0.5, "width": 0.275, "height": 0.45, "shape": "obround" },
+        { "number": "2", "x": -2.0, "y": -0.375, "width": 0.275, "height": 0.7, "shape": "obround" },
+        { "number": "3", "x": -1.0, "y": 0, "width": 0.275, "height": 1.21, "shape": "obround" },
+        { "number": "4", "x": 0, "y": 0, "width": 0.275, "height": 1.45, "shape": "obround" },
+        { "number": "5", "x": 1.0, "y": 0, "width": 0.275, "height": 1.21, "shape": "obround" },
+        { "number": "6", "x": 2.0, "y": 0, "width": 0.275, "height": 1.45, "shape": "obround" }
+      ]
+    }
+  },
+  "orientation": { "pin1": "top-left" }
+}

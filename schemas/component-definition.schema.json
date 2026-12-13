@@ -112,6 +112,7 @@
             "soj",
             "plcc",
             "bga",
+            "die",
             "radial",
             "axial",
             "to-220",
@@ -380,6 +381,49 @@
                 "items": {
                   "$ref": "#/properties/package/properties/exposedPads/items/properties/corners/items"
                 }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "bumps": {
+          "description": "A die family's terminals, placed one by one in IPC zero orientation from the die centre: round bumps (width alone) and stadium-shaped solder bars (width and length, turned by rotation), as EPC's eGaN dies stand on.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "description": "The pad number. Several bumps or bars may share one (a source bar split in two).",
+                "type": "string"
+              },
+              "x": {
+                "description": "The centre's X offset from the die centre, in mm.",
+                "type": "number"
+              },
+              "y": {
+                "description": "The centre's Y offset from the die centre, in mm.",
+                "type": "number"
+              },
+              "width": {
+                "description": "A round bump's diameter, or a bar's width, in mm.",
+                "type": "number"
+              },
+              "length": {
+                "description": "A solder bar's overall length, its rounded ends included, in mm: at least its width. Leave out for a round bump.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "rotation": {
+                "description": "A bar's turn from lying along X, in degrees anticlockwise (90: along Y). Default 0.",
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "additionalProperties": false
@@ -3334,6 +3378,67 @@
             "required": [
               "params"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "die"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "A bare die mounted face down on round bumps and stadium-shaped solder bars, as EPC's eGaN FETs: give each terminal in package.bumps (its number, centre, width, and for a bar its length and rotation). The 3D model is a plain silicon block on its bumps and bars. IPC-7351 gives no land pattern for bumped dies, so give landPatterns.manufacturer (explicit pads: obround pads turned as the bars for stadium lands).",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Die length along Y"
+                  },
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Die width along X"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Seated height: from the board to the top of the die (maximum)"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Bump height: from the board to the die's underside"
+                  },
+                  "A2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Die thickness, a backside coating included, for the 3D model (default A - A1)"
+                  }
+                },
+                "required": [
+                  "D",
+                  "E",
+                  "A",
+                  "A1"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "bumpShape": {
+                    "type": "string",
+                    "description": "The round bumps' shape, for the 3D model: flat (low flat-topped bumps, as EPC's; the default) or ball (solder spheres). Bars are always flat.",
+                    "enum": [
+                      "flat",
+                      "ball"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
           }
         },
         {

@@ -194,6 +194,13 @@ public static class BodyGenerator
             names[own] = package.Terminals![i].Number ?? own;
         }
 
+        // A die's bumps: a repeated pad number is named apart in the model ("S#2").
+        IReadOnlyList<string> dieNames = AreaArrayBodies.DieTerminalNames(package);
+        for (int i = 0; i < dieNames.Count; i++)
+        {
+            names[dieNames[i]] = package.Bumps![i].Number;
+        }
+
         IReadOnlyList<ExposedPad> exposed = PackageFamilies.Find(package.Family)?.Describe(package, new IssueList())?.ExposedPads ?? [];
         var padTerminals = model.Terminals.Where(t => t.Function == "pad").ToList();
         for (int k = 0; k < padTerminals.Count && k < exposed.Count; k++)
@@ -233,6 +240,7 @@ public static class BodyGenerator
         "lga" => LeadedBodies.Lga,
         "crystal-2" or "crystal-4" => LeadedBodies.Crystal,
         "bga" => AreaArrayBodies.Bga,
+        "die" => AreaArrayBodies.Die,
         "chip-led" => LedBodies.ChipLed,
         "plcc-led" => LedBodies.PlccLed,
         _ => null,

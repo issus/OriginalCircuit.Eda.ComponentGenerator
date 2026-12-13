@@ -39,6 +39,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`soj`](#soj) | SOJ (J-lead small outline) |
 | [`plcc`](#plcc) | PLCC (J-lead chip carrier) |
 | [`bga`](#bga) | BGA (ball grid array) |
+| [`die`](#die) | Bumped die (flip-chip, solder bars) |
 | [`radial`](#radial) | Radial leaded (through-hole) |
 | [`axial`](#axial) | Axial leaded (through-hole) |
 | [`to-220`](#to-220) | TO-220 / TO-247 (vertical through-hole) |
@@ -743,6 +744,24 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `omit` | string list | no | Empty ball places: names ("E5") or rectangles of places from one corner to the other ("D4:K11") |
 | `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level) One of: `moulded`, `wafer-level`. |
 | `terminals` | string | no | The terminals: solder balls (ball, the default), copper pillars (pillar: rounded-square posts, as TI's PowerWCSP) or flat bumps that do not collapse (bump: low round bumps, as on EPC's dies, b wide and A1 high); a pillar or bump part takes the manufacturer's land pattern One of: `ball`, `pillar`, `bump`. |
+
+### die
+
+Bumped die (flip-chip, solder bars). A bare die mounted face down on round bumps and stadium-shaped solder bars, as EPC's eGaN FETs: give each terminal in package.bumps (its number, centre, width, and for a bar its length and rotation). The 3D model is a plain silicon block on its bumps and bars. IPC-7351 gives no land pattern for bumped dies, so give landPatterns.manufacturer (explicit pads: obround pads turned as the bars for stadium lands).
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Die length along Y |
+| `E` | yes | Die width along X |
+| `A` | yes | Seated height: from the board to the top of the die (maximum) |
+| `A1` | yes | Bump height: from the board to the die's underside |
+| `A2` | no | Die thickness, a backside coating included, for the 3D model (default A - A1) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `bumpShape` | string | no | The round bumps' shape, for the 3D model: flat (low flat-topped bumps, as EPC's; the default) or ball (solder spheres). Bars are always flat. One of: `flat`, `ball`. |
 
 ### radial
 

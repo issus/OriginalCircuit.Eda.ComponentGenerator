@@ -36,6 +36,7 @@ public static class PackageFamilies
         new SojFamily(),
         new PlccFamily(),
         new BgaFamily(),
+        new BumpedDieFamily(),
         new RadialFamily(),
         new AxialFamily(),
         new To220Family(),
