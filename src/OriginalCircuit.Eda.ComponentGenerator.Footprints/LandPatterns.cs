@@ -13,6 +13,41 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Footprints;
 /// <param name="Openings">Paste and solder mask openings drawn separately from the pads (exposed pad windowpanes, the openings of solder-mask-defined pads).</param>
 public sealed record LandPattern(IReadOnlyList<Pad> Pads, IReadOnlyList<FootprintGraphic> Openings);
 
+/// <summary>Fused leads in a land pattern.</summary>
+public static class SharedLands
+{
+    /// <summary>
+    /// The land pattern with each fused lead's land written once more for each of its further
+    /// numbers (one piece of copper, the paste opening with the first), unless the pattern already
+    /// has a pad of that number (request 20261214-1120).
+    /// </summary>
+    public static LandPattern Apply(PackageGeometry package, LandPattern lands)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        ArgumentNullException.ThrowIfNull(lands);
+        if (package.SharedNumbers.Count == 0)
+        {
+            return lands;
+        }
+
+        var have = lands.Pads.Select(p => p.Designator).ToHashSet(StringComparer.Ordinal);
+        var pads = new List<Pad>();
+        foreach (Pad pad in lands.Pads)
+        {
+            pads.Add(pad);
+            if (package.SharedNumbers.GetValueOrDefault(pad.Designator) is { } more)
+            {
+                foreach (string n in more.Where(have.Add))
+                {
+                    pads.Add(pad with { Designator = n, PasteEnabled = false });
+                }
+            }
+        }
+
+        return lands with { Pads = pads };
+    }
+}
+
 /// <summary>Builds pads in the package's IPC zero orientation.</summary>
 public static class LandPatterns
 {
@@ -969,6 +1004,8 @@ public static class LandPatterns
 
         // Exposed pads the package defines but the pattern omits are an error to report, not guess.
         var numbers = pads.Select(p => p.Designator).ToHashSet(StringComparer.Ordinal);
+        // A fused lead's further numbers come with its land (SharedLands).
+        numbers.UnionWith(package.SharedNumbers.Where(s => numbers.Contains(s.Key)).SelectMany(s => s.Value));
         foreach (string missing in package.Designators.Where(d => !numbers.Contains(d)))
         {
             issues.Error(path, $"The manufacturer land pattern has no pad {missing}.");

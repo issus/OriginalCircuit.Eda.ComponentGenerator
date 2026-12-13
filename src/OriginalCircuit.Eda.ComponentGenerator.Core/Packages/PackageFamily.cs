@@ -135,6 +135,11 @@ public abstract class PackageFamily
             issues.Error($"{path}.terminals", $"The {Id} family doesn't take terminals placed one by one: only dfn and chip-led do.");
         }
 
+        if (package.Terminals?.FindIndex(t => t.Numbers is not null) is int fused && fused >= 0 && Id is not ("dfn" or "qfn"))
+        {
+            issues.Error($"{path}.terminals[{fused}].numbers", $"The {Id} family has no fused leads: only dfn and qfn terminals take numbers.");
+        }
+
         if (package.BoardHole is not null && !TakesBoardHole)
         {
             issues.Error($"{path}.boardHole", $"The {Id} family takes no board hole: only a reverse-mount chip-led and custom do.");

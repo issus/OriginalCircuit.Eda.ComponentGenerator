@@ -259,6 +259,10 @@ public sealed class TerminalDefinition
     [Description("Its pad number (default: its place in the list, from 1).")]
     public string? Number { get; set; }
 
+    /// <summary>The pad numbers of a fused lead, one terminal for several pins (request 20261214-1120).</summary>
+    [Description("For a fused lead, one terminal that is several pins (Infineon PG-TDSON-8 FL: source pins 1 to 3 as one bar), its pad numbers, in place of number: two or more. The body draws one bar and the footprint one land, written once for each number (the paste opening with the first), so every pin has its pad. For dfn and qfn.")]
+    public List<string>? Numbers { get; set; }
+
     /// <summary>The body edge it runs in from.</summary>
     [Description("The body edge it runs in from: left, right, top or bottom.")]
     public TerminalSide Side { get; set; }

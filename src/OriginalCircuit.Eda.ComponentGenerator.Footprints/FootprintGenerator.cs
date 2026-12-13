@@ -52,7 +52,7 @@ public static class FootprintGenerator
 
         if (manufacturer is not null)
         {
-            LandPattern lands = LandPatterns.FromManufacturer(package, manufacturer, style, issues);
+            LandPattern lands = SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer, style, issues));
             if (lands.Pads.Count > 0)
             {
                 // The manufacturer gives no courtyard: the profile's, exactly that far from every pad
@@ -86,7 +86,7 @@ public static class FootprintGenerator
             IpcLandPattern pattern = IpcCalculator.Calculate(package, variant, style, data, issues);
             LandPattern lands = LandPatterns.FromIpc(package, pattern, style, issues);
             var notes = pattern.Rows.Select(r => $"{variant.Id()} {r.Row.Side.ToString().ToLowerInvariant()}: {r.Explanation}").ToList();
-            lands = WithMechanical(package, variant, lands, style, data, issues, notes);
+            lands = SharedLands.Apply(package, WithMechanical(package, variant, lands, style, data, issues, notes));
             notes.AddRange(package.Notes.Select(n => $"{variant.Id()} {n}"));
             if (pattern.Grid is GridLand grid)
             {

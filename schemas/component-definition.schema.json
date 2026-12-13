@@ -331,6 +331,16 @@
                   "null"
                 ]
               },
+              "numbers": {
+                "description": "For a fused lead, one terminal that is several pins (Infineon PG-TDSON-8 FL: source pins 1 to 3 as one bar), its pad numbers, in place of number: two or more. The body draws one bar and the footprint one land, written once for each number (the paste opening with the first), so every pin has its pad. For dfn and qfn.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
               "side": {
                 "description": "The body edge it runs in from: left, right, top or bottom.",
                 "enum": [

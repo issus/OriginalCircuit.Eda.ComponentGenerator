@@ -313,6 +313,12 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>Pin 1's number: "A1" for an area array, "1" otherwise.</summary>
     public string Pin1Designator => Grid is null ? "1" : "A1";
 
+    /// <summary>
+    /// The further pad numbers of a fused lead (one terminal for several pins), by the lead's own
+    /// number: its land is written once more for each.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> SharedNumbers { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
     /// <summary>Every pin number: leads, points, then exposed pads.</summary>
-    public IEnumerable<string> Designators => AllLeads.Select(x => x.Lead.Designator).Concat(Points.Select(b => b.Designator)).Concat(ExposedPads.Select(p => p.Designator));
+    public IEnumerable<string> Designators => AllLeads.Select(x => x.Lead.Designator).Concat(AllLeads.SelectMany(x => SharedNumbers.GetValueOrDefault(x.Lead.Designator) ?? [])).Concat(Points.Select(b => b.Designator)).Concat(ExposedPads.Select(p => p.Designator));
 }

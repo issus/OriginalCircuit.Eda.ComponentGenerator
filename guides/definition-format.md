@@ -609,6 +609,7 @@ or `bottom`) and gives:
 | `width` | Its width along the edge (b), with tolerances. |
 | `length` | Its length in from the edge (L), with tolerances. |
 | `number` | Its pad number (default: its place in the list, from 1). |
+| `numbers` | For a fused lead, one terminal that is several pins, its pad numbers in place of `number` (Infineon PG-TDSON-8 FL, source pins 1 to 3: `["1", "2", "3"]`). The body draws one bar; every footprint has one land for it, written once for each number with the paste opening on the first. A manufacturer pattern gives the land under the first number. |
 | `corners` | Shaped corners for the 3D body, such as pin 1's notch (as for exposed pads). |
 
 ```json

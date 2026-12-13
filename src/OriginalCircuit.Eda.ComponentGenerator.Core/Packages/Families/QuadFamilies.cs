@@ -777,6 +777,7 @@ public sealed class NoLeadFamily : PackageFamily
 
         var numbers = new HashSet<string>(StringComparer.Ordinal);
         var good = new List<(TerminalDefinition T, string Number, PackageSide Side)>();
+        var shared = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         for (int i = 0; i < list.Count; i++)
         {
             TerminalDefinition t = list[i];
@@ -832,6 +833,35 @@ public sealed class NoLeadFamily : PackageFamily
                 ok = false;
             }
 
+            if (t.Numbers is { } fused)
+            {
+                // A fused lead: one terminal for several pins (request 20261214-1120).
+                if (t.Number is not null)
+                {
+                    reader.Issues.Error($"{path}.numbers", "Give number or numbers, not both.");
+                    ok = false;
+                }
+                else if (fused.Count < 2)
+                {
+                    reader.Issues.Error($"{path}.numbers", "A fused lead has two or more numbers: give one in number otherwise.");
+                    ok = false;
+                }
+                else
+                {
+                    number = fused[0];
+                    foreach (string more in fused.Skip(1))
+                    {
+                        if (string.IsNullOrWhiteSpace(more) || !numbers.Add(more))
+                        {
+                            reader.Issues.Error($"{path}.numbers", $"Terminal number '{more}' is empty or already used.");
+                            ok = false;
+                        }
+                    }
+
+                    shared[number] = [.. fused.Skip(1)];
+                }
+            }
+
             if (string.IsNullOrWhiteSpace(number) || !numbers.Add(number))
             {
                 reader.Issues.Error($"{path}.number", $"Terminal number '{number}' is empty or already used.");
@@ -878,6 +908,7 @@ public sealed class NoLeadFamily : PackageFamily
         return new PackageGeometry(Id, e, d, a.Max, rows)
         {
             ExposedPads = QuadReading.WithCornerPads(reader, QuadReading.ExposedPads(reader, rows, e.Nominal, d.Nominal), e.Nominal, d.Nominal),
+            SharedNumbers = shared,
         };
     }
 }
