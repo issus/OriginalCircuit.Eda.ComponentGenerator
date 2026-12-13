@@ -51,6 +51,31 @@ public class ManufacturerPasteTests
         Assert.All(windows.Pads.Where(p => p.Designator != "37"), p => Assert.True(p.PasteEnabled));
     }
 
+    [Theory]
+    [InlineData(false, 16)]
+    [InlineData(true, 12)]
+    public void A_polygon_exposed_pad_takes_the_windowpane_on_its_copper(bool notched, int count)
+    {
+        // Request 20261214-1030 (TSM170N06PQ56, a castellated drain land): a polygon exposed pad
+        // under exposedPadPaste "profile" had no paste at all. The 4.6 mm square, or the same with
+        // its lower-left quadrant cut away: the grid's four cells there take no aperture.
+        List<double[]> outline = notched
+            ? [[-2.3, 2.3], [2.3, 2.3], [2.3, -2.3], [0, -2.3], [0, 0], [-2.3, 0]]
+            : [[-2.3, 2.3], [2.3, 2.3], [2.3, -2.3], [-2.3, -2.3]];
+        ManufacturerLandPattern mfr = Pattern(ExposedPadPasteMode.Profile);
+        mfr.Pads = [new ManufacturerPad { Number = "37", Width = 4.6, Height = 4.6, ExposedPad = true, Shape = PadShapeName.Polygon, Outline = outline }];
+        var issues = new IssueList();
+        LandPattern lands = LandPatterns.FromManufacturer(Wqfn36(), mfr, new FootprintStyle(), issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+
+        Pad ep = lands.Pads.Single(p => p.Designator == "37");
+        Assert.False(ep.PasteEnabled);
+        var apertures = lands.Openings.OfType<FootprintPolygon>().ToList();
+        Assert.Equal(count, apertures.Count);
+        var copper = outline.Select(xy => new Vec2(xy[0], xy[1])).ToList();
+        Assert.All(apertures, a => Assert.All(a.Points, p => Assert.True(Polygon2.ContainsStrictly(copper, p))));
+    }
+
     [Fact]
     public void Pads_of_one_number_are_all_added_and_replace_a_lead_s_pad_once()
     {

@@ -1184,7 +1184,9 @@ four `MP` corner pads, are all added), or describe the whole pattern: give each 
 exposed pad, each aperture a rectangle (`x`, `y`, `width`, `height`); `cornerRatio` rounds its
 corners, as on a pad (the radius as a fraction of the shorter side, up to 0.5 for round ends). Without
 `pasteApertures`, an exposed pad gets one paste opening over the whole pad. Set `exposedPadPaste:
-"profile"` to give it the profile's windowpane array instead, as the IPC patterns have. A pad with
+"profile"` to give it the profile's windowpane array instead, as the IPC patterns have. On a
+`polygon` pad the array is laid over the outline's bounds, and only the apertures that lie wholly on
+the copper are kept. A pad with
 its own `paste`, `pasteExpansion` or mask-defined opening keeps those. [`examples/ti-vson-10-drc0010k.json`](../examples/ti-vson-10-drc0010k.json) and
 [`examples/diodes-sot-89.json`](../examples/diodes-sot-89.json) show both.
 

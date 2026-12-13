@@ -697,6 +697,39 @@ public static class LandPatterns
     }
 
     /// <summary>
+    /// The profile's windowpane stencil for a polygon exposed pad: the grid over the outline's bounds,
+    /// keeping the apertures that lie wholly inside it, clear of its edges. None (the pad's own
+    /// opening) when the bounds are no larger than the largest aperture or no aperture fits.
+    /// </summary>
+    public static IReadOnlyList<FootprintGraphic> Windowpane(IReadOnlyList<Vec2> outline, FootprintStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(outline);
+        ArgumentNullException.ThrowIfNull(style);
+        double minX = outline.Min(p => p.X), maxX = outline.Max(p => p.X), minY = outline.Min(p => p.Y), maxY = outline.Max(p => p.Y);
+        var bounds = Rect2.Centred(new Vec2((minX + maxX) / 2, (minY + maxY) / 2), maxX - minX, maxY - minY);
+        var inside = new List<FootprintGraphic>();
+        foreach (FootprintGraphic g in Windowpane(bounds, style))
+        {
+            IReadOnlyList<Vec2> a = ((FootprintPolygon)g).Points;
+            bool clear = true;
+            for (int i = 0; i < a.Count && clear; i++)
+            {
+                for (int j = 0; j < outline.Count && clear; j++)
+                {
+                    clear = Polygon2.SegmentsDistance(a[i], a[(i + 1) % a.Count], outline[j], outline[(j + 1) % outline.Count]) > 1e-6;
+                }
+            }
+
+            if (clear && Polygon2.ContainsStrictly(outline, Polygon2.Centroid(a)))
+            {
+                inside.Add(g);
+            }
+        }
+
+        return inside;
+    }
+
+    /// <summary>
     /// The manufacturer's recommended land pattern. Uniform pads are placed at every lead, centred
     /// <c>rowSpacing / 2</c> from the body centre; explicit pads replace uniform pads of the same
     /// number or add to them. A pad-free definition gets one land per lead from its explicit pads only.
@@ -806,6 +839,18 @@ public static class LandPatterns
             {
                 (pad, IReadOnlyList<FootprintGraphic> openings) = MaskDefined(pad, mw, mh, mp.Paste ?? true, mp.PasteExpansion ?? 0);
                 paste.AddRange(openings);
+            }
+            else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.PlacedOutline is { } outline && (mfr.PasteApertures?.Count ?? 0) == 0)
+            {
+                // A polygon exposed pad (a castellated drain land) takes the windowpane too: the grid
+                // over its bounds, keeping the apertures that lie wholly on the copper (request
+                // 20261214-1030). It had taken nothing.
+                IReadOnlyList<FootprintGraphic> windows = Windowpane(outline, style);
+                if (windows.Count > 0)
+                {
+                    pad = pad with { PasteEnabled = false };
+                    paste.AddRange(windows);
+                }
             }
             else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.Shape is PadShape.Rectangle or PadShape.RoundedRectangle && pad.Rotation == 0 && (mfr.PasteApertures?.Count ?? 0) == 0)
             {
