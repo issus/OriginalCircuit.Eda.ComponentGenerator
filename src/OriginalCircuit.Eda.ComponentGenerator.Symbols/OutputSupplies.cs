@@ -96,7 +96,7 @@ internal static partial class OutputSupplies
 
     /// <summary>
     /// Puts each bank supply on a multi-part symbol on the part that holds its bank, on the side and
-    /// in the zone of the bank's first pin, where the ordering puts it directly above that pin; a
+    /// in the zone of the bank's first pin, where the ordering puts it above that pin, one blank row between; a
     /// supply the split already put there is placed so too. A bank still spread over parts takes its
     /// supply to the part with most of it (request 20261213-1900).
     /// </summary>
@@ -131,7 +131,7 @@ internal static partial class OutputSupplies
             var onTo = targets.Where(t => where.TryGetValue(t, out int w) && w == to).ToList();
             PlacedPin first = SymbolGenerator.Order(result[to].Where(p => onTo.Contains(p.Index))).First();
             result[from].Remove(s);
-            result[to].Add(s with { Side = first.Side, Zone = first.Zone, Part = first.Part, Bank = onTo, JoinKey = first.GroupKey });
+            result[to].Add(s with { Side = first.Side, Zone = first.Zone, Part = first.Part, Bank = onTo, JoinKey = BankKey(first) });
             where[supply] = to;
             string with = onParts.Count > 1
                 ? string.Create(CultureInfo.InvariantCulture, $"with {onTo.Count} of the {targets.Count} outputs it supplies (the rest are on part{(onParts.Count > 2 ? "s" : "")} {string.Join(", ", onParts.Where(i => i != to).Order().Select(i => i + 1))})")
@@ -141,6 +141,12 @@ internal static partial class OutputSupplies
 
         return result;
     }
+
+    /// <summary>
+    /// The group key of the supplies moved above a bank: one group of their own, so a blank row parts
+    /// them from the bank's first pin and the bank's supplies sit together (request 20261213-2330).
+    /// </summary>
+    private static string BankKey(PlacedPin first) => string.Create(CultureInfo.InvariantCulture, $"bank:{first.Index}");
 
     /// <summary>Puts each moved bank supply directly above the first pin of its bank on its side.</summary>
     internal static List<PlacedPin> AboveBank(List<PlacedPin> ordered)

@@ -64,13 +64,13 @@ public class OutputSupplyTests
 
     private static SymbolPin P(Symbol s, string number) => s.AllPins.Single(p => p.Number == number);
 
-    /// <summary>Asserts the supply sits on the output's part and side, one pitch directly above it.</summary>
+    /// <summary>Asserts the supply sits on the output's part and side, above it with one blank row between (request 20261213-2330).</summary>
     private static void Above(Symbol s, string supply, string output)
     {
         Assert.Equal(PartOf(s, output), PartOf(s, supply));
         Assert.Equal(P(s, output).Side, P(s, supply).Side);
         Assert.Equal(P(s, output).Location.X, P(s, supply).Location.X, 6);
-        Assert.Equal(P(s, output).Location.Y + Pitch, P(s, supply).Location.Y, 6);
+        Assert.Equal(P(s, output).Location.Y + (2 * Pitch), P(s, supply).Location.Y, 6);
     }
 
     [Fact]
@@ -145,7 +145,9 @@ public class OutputSupplyTests
         // CDCE18005: eight VCC_OUT pins for every output.
         (Symbol s, _) = Generate(Buffer(Pin("20", "VCC_OUT", "power.in.io"), Pin("21", "VCC_OUT", "power.in.io")));
         Above(s, "21", "10");
-        Above(s, "20", "21");
+
+        // A bank's supplies sit together, no blank row between them.
+        Assert.Equal(P(s, "21").Location.Y + Pitch, P(s, "20").Location.Y, 6);
     }
 
     [Fact]

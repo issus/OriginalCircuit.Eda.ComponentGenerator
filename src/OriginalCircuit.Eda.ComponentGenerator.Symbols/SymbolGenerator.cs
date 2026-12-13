@@ -29,10 +29,10 @@ public static class SymbolGenerator
         /// </summary>
         public string GroupKey => JoinKey ?? (Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : Role.Id == BootRole ? $"role:{SwitchRole}" : Role.Id == DischargeRole ? $"role:{OutputRole}" : $"role:{Role.Id}");
 
-        /// <summary>A bank supply moved to its outputs' part: the pins it supplies, which it sits directly above (see <see cref="OutputSupplies"/>).</summary>
+        /// <summary>A bank supply moved to its outputs' part: the pins it supplies, which it sits above, a blank row between (see <see cref="OutputSupplies"/>).</summary>
         public IReadOnlyList<int>? Bank { get; init; }
 
-        /// <summary>The group key a moved bank supply takes from its bank's first pin, so no gap parts them.</summary>
+        /// <summary>A group key given by a move: the whole-chip enables' under the supplies, a bank's supplies' above it.</summary>
         public string? JoinKey { get; init; }
 
         /// <summary>The supply (its pin index) whose bank holds the pin, so a split keeps the bank on one part.</summary>
@@ -139,6 +139,7 @@ public static class SymbolGenerator
             return null;
         }
 
+        (placed, channelParts) = SuppliesOnFirstChannel(placed, channelParts, notes);
         placed = ChipEnablesUnderSupplies(placed, notes);
 
         // Channels on their own rows, each input level with its output: the logic layout, and a line
@@ -203,6 +204,10 @@ public static class SymbolGenerator
         var hiddenPins = placed.Where(p => p.Pin.Hidden).ToList();
         double PartHeight(int i, List<PlacedPin> ps) => Layout(i + 1, ps, i == 0 ? hiddenPins : [], style, channelRows, 0).Body.Height;
         List<SymbolPart> symbolParts;
+
+        // The first split that fits only with the bank supplies left with the other supplies: used
+        // unless a tighter split fits with them drawn with their outputs in as few parts.
+        (List<SymbolPart> Parts, List<string> Tried, int PerSide)? plainFit = null;
         for (int perSide = maxPerSide; ; perSide--)
         {
             var tried = new List<string>();
@@ -213,23 +218,44 @@ public static class SymbolGenerator
             }
 
             // A supply dedicated to a bank of outputs goes with them (request 20261213-1300), unless only
-            // the parts without that fit the height (request 20261213-1900).
+            // the parts without that fit the height (request 20261213-1900), even split tighter.
             var bankNotes = new List<string>();
             List<List<PlacedPin>> banked = OutputSupplies.WithBanks(parts, banks, bankNotes);
             bool Fits(List<SymbolPart> laid) => laid.All(p => p.Body.Height <= maxHeight + 1e-6);
             symbolParts = LayoutParts(banked, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts);
             bool fits = Fits(symbolParts);
-            if (!fits && bankNotes.Count > 0 && LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts) is var plain && Fits(plain))
+            bool last = !canSplit || perSide <= 4;
+            if (fits && plainFit is { } more && symbolParts.Count > more.Parts.Count)
             {
+                (symbolParts, tried, perSide) = more;
+            }
+            else if (fits)
+            {
+                tried.AddRange(bankNotes);
+            }
+            else if (bankNotes.Count > 0 && plainFit is null && LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts) is var plain && Fits(plain))
+            {
+                tried.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the bank supplies stay with the other supplies: drawn with their outputs, a part would be over {maxHeight} mil"));
+                plainFit = (plain, tried, perSide);
+                if (!last)
+                {
+                    continue;
+                }
+
                 symbolParts = plain;
                 fits = true;
-                tried.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the bank supplies stay with the other supplies: drawn with their outputs, a part would be over {maxHeight} mil"));
+            }
+            else if (last && plainFit is { } earlier)
+            {
+                (symbolParts, tried, perSide) = earlier;
+                fits = true;
             }
             else
             {
                 tried.AddRange(bankNotes);
             }
-            if (fits || !canSplit || perSide <= 4)
+
+            if (fits || last)
             {
                 notes.AddRange(tried);
                 if (symbolParts.Count > 1)
@@ -264,7 +290,7 @@ public static class SymbolGenerator
         // Channels with the same pins (by side and role) are drawn alike: each such set takes its
         // widest part's body width. A channel with other pins is sized on its own.
         var channelIds = channelParts.Values.ToHashSet();
-        string PinSet(int i) => string.Join("|", parts[i].Select(p => $"{p.Side}:{p.RoleId}").Order(StringComparer.Ordinal));
+        string PinSet(int i) => string.Join("|", parts[i].Where(p => !string.IsNullOrWhiteSpace(p.Pin.Channel)).Select(p => $"{p.Side}:{p.RoleId}").Order(StringComparer.Ordinal));
         SymbolPart Lay(int i, double minWidth) => Layout(i + 1, parts[i], i == 0 ? hidden : [], style, channelRows, minWidth);
         var laid = Enumerable.Range(0, parts.Count).Select(i => Lay(i, 0)).ToList();
         var widest = Enumerable.Range(0, parts.Count).Where(i => channelIds.Contains(i + 1))
@@ -300,6 +326,28 @@ public static class SymbolGenerator
         var device = pins.Where(p => !p.Hidden && string.IsNullOrWhiteSpace(p.Channel)).ToList();
         int last = Math.Max(device.Any(p => p.Placement?.Part is null) ? 1 : 0, device.Select(p => p.Placement?.Part ?? 0).DefaultIfEmpty(0).Max());
         return ok ? channels.Select((c, i) => (c, i)).ToDictionary(x => x.c, x => last + 1 + x.i, StringComparer.Ordinal) : null;
+    }
+
+    /// <summary>
+    /// When the pins that name no channel are only supplies and grounds (a dual transceiver's VCC and
+    /// GND), they go on the first channel's part rather than a part of their own, and the channels
+    /// are numbered from part 1 (request 20261213-2330). Not when a pin names its part.
+    /// </summary>
+    internal static (List<PlacedPin> Placed, Dictionary<string, int> ChannelParts) SuppliesOnFirstChannel(List<PlacedPin> placed, Dictionary<string, int> channelParts, List<string> notes)
+    {
+        static bool Device(PlacedPin p) => string.IsNullOrWhiteSpace(p.Pin.Channel);
+        static bool SupplyOnly(PlacedPin p) => p.Role.Id.StartsWith("power.in", StringComparison.Ordinal) || p.Role.Id is "power.core" or "power.negative" or "thermal"
+            || p.Role.Id.StartsWith("ground", StringComparison.Ordinal);
+        var device = placed.Where(p => !p.Pin.Hidden && Device(p)).ToList();
+        if (channelParts.Count == 0 || device.Count == 0 || device.Any(p => p.Pin.Placement?.Part is not null) || !device.All(SupplyOnly))
+        {
+            return (placed, channelParts);
+        }
+
+        var parts = channelParts.ToDictionary(c => c.Key, c => c.Value - 1, StringComparer.Ordinal);
+        string first = channelParts.MinBy(c => c.Value).Key;
+        notes.Add($"symbol: the pins in no channel are only supplies and grounds, so they go on channel {first}'s part, part 1");
+        return ([.. placed.Select(p => p with { Part = Device(p) ? 1 : p.Part - 1 })], parts);
     }
 
     /// <summary>Gives each pin its role, drawn name and placement.</summary>

@@ -84,7 +84,7 @@ as hidden component parameters.
 | `electrical` | An explicit electrical type, used when the profile takes types from roles. |
 | `activeLow` | `true` draws the whole name with an overbar; `false` keeps it plain. Left out, it is guessed from the name: `nRESET`, `RESET#`, `~CS`, and a trailing `_N` unless another pin has its `_P` mate (each `/` alternative is matched on its own, so `XIN/FB_N` beside `XOUT/FB_P` is a pair). To bar only part of a name, see [Partly barred names](#partly-barred-names). |
 | `group`, `index` | The port or bus a pin belongs to and its bit (`PA`, `7`). Port names such as PA7, P1_3 and GPIO12 are recognised, also with a function after the bit (`PA19/SWDIO`, `PA0-WKUP`). A group of pins with different roles is a block (see below). |
-| `channel` | The channel the pin belongs to (`A`, `1`, a phase `U`). Each channel is drawn as its own part, in channel order, after part 1 (the pins that name no channel) and any part named with `placement.part`. A pin gives a channel or `placement.part`, not both. |
+| `channel` | The channel the pin belongs to (`A`, `1`, a phase `U`). Each channel is drawn as its own part, in channel order, after part 1 (the pins that name no channel; when those are only supplies and grounds they go on the first channel's part instead) and any part named with `placement.part`. A pin gives a channel or `placement.part`, not both. |
 | `alternateFunctions` | The pin's other functions, one entry each (`["SPI0_CS2", "TIMG14_C1", "ADC0_3 (A3)"]`). They are written to Altium's pin Functions, and the name keeps the name only (`PA24`). A profile with `symbol.alternateFunctionsInName` set also joins them into the name (`PA0/ADC_IN0/TIM2_CH1`), as the v2 library did. |
 | `description` | The pin description. |
 | `hidden` | Hides the pin. |
@@ -239,8 +239,8 @@ within the height, and a last part whose groups fit the parts before it is folde
 own.
 
 A supply dedicated to a bank of outputs, such as a clock generator's `VDDO3` or `VDD_Y0_Y1`, goes
-on the part that holds those outputs. It sits on their side, directly above the first of them,
-with no gap between. Supplies for the core, PLL, VCO, references or I/O stay on part 1. A supply's
+on the part that holds those outputs. It sits on their side, above the first of them, with one
+blank row between; a bank's several supplies (seven VCC_OUT) sit together. Supplies for the core, PLL, VCO, references or I/O stay on part 1. A supply's
 bank comes from, in order:
 
 - **`supplies`:** the outputs the pin's `supplies` field names. Each entry is a group, a pin name,
@@ -257,7 +257,8 @@ bank comes from, in order:
 A bank's groups are drawn as one block under their supply, in the order of its first group, and a
 split keeps them on one part where they fit one. A bank still spread over parts (its outputs put on
 several by hand) takes its supply to the part with most of it. Where drawing the supplies with their
-outputs would make a part too tall, they stay with the other supplies, and the report says so. A
+outputs would make a part too tall, a tighter split is tried first; when that needs more parts they
+stay with the other supplies, and the report says so. A
 supply placed by hand and a single-part symbol are left as they are.
 
 ```json
@@ -271,10 +272,12 @@ with `placement.part`, is reported as a warning.
 A part with several alike channels, such as a dual DAC's outputs or a three-phase gate
 driver's phases, can be drawn one channel to a part. Give each channel's pins the same
 `channel`. Part 1 keeps the pins that name no channel, the whole device's supplies, references
-and controls. Device pins can also go on parts of their own with `placement.part`, such as a
+and controls. When those are only supplies and grounds (a dual transceiver's VCC and GND), they
+go on the first channel's part instead, laid out as supplies there, and the channels start at part
+1; not when a pin names its part. Device pins can also go on parts of their own with `placement.part`, such as a
 parallel data bus on part 2. Each channel then follows on its own part, in channel order, after
 the highest part named. Channels with the same pins (by side and role) take the widest one's
-body width, so they are drawn alike. A channel with other pins is sized on its own.
+body width, so they are drawn alike, the first channel's supplies aside. A channel with other pins is sized on its own.
 
 ## package
 

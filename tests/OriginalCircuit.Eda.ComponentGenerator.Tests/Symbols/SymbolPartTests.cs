@@ -108,6 +108,60 @@ public class SymbolPartTests
     }
 
     [Fact]
+    public void Supplies_alone_in_no_channel_go_on_the_first_channel_s_part()
+    {
+        // TI SN65LVDM051 (request 20261213-2330): two LVDS transceivers, only VCC and GND in no channel.
+        object[] pins =
+        [
+            new { number = "16", name = "VCC", role = "power.in" },
+            new { number = "8", name = "GND", role = "ground" },
+            new { number = "1", name = "1D", role = "bus.lvds.di", channel = "1" },
+            new { number = "4", name = "1DE", role = "bus.lvds.de", channel = "1" },
+            new { number = "2", name = "1R", role = "bus.lvds.ro", channel = "1" },
+            new { number = "14", name = "1Y", role = "bus.lvds.y", channel = "1" },
+            new { number = "13", name = "1Z", role = "bus.lvds.z", channel = "1" },
+            new { number = "15", name = "1A", role = "bus.lvds.a", channel = "1" },
+            new { number = "3", name = "1B", role = "bus.lvds.b", channel = "1" },
+            new { number = "7", name = "2D", role = "bus.lvds.di", channel = "2" },
+            new { number = "5", name = "2DE", role = "bus.lvds.de", channel = "2" },
+            new { number = "6", name = "2R", role = "bus.lvds.ro", channel = "2" },
+            new { number = "11", name = "2Y", role = "bus.lvds.y", channel = "2" },
+            new { number = "12", name = "2Z", role = "bus.lvds.z", channel = "2" },
+            new { number = "10", name = "2A", role = "bus.lvds.a", channel = "2" },
+            new { number = "9", name = "2B", role = "bus.lvds.b", channel = "2" },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        IReadOnlyList<SymbolPart> parts = r!.Symbol.Parts;
+        Assert.Equal(2, parts.Count);
+        Assert.Contains(parts[0].Pins, p => p.Name == "VCC");
+        Assert.Contains(parts[0].Pins, p => p.Name == "GND");
+        Assert.Contains(parts[0].Pins, p => p.Name == "1D");
+        Assert.All(parts[1].Pins, p => Assert.StartsWith("2", p.Name, StringComparison.Ordinal));
+        Assert.Equal(parts[0].Body.Width, parts[1].Body.Width);
+
+        // The supplies above the channel's pins and the ground below, as on any part.
+        double Y(string name) => parts[0].Pins.Single(p => p.Name == name).Location.Y;
+        Assert.True(Y("VCC") > Y("1DE") && Y("1D") > Y("GND"));
+    }
+
+    [Fact]
+    public void Supplies_in_no_channel_keep_part_1_when_a_pin_names_its_part()
+    {
+        object[] pins =
+        [
+            new { number = "1", name = "VDD", role = "power.in", placement = new { side = "left", part = 1 } },
+            new { number = "2", name = "GND", role = "ground" },
+            new { number = "3", name = "OUT1", role = "analog.out", channel = "1" },
+            new { number = "4", name = "OUT2", role = "analog.out", channel = "2" },
+        ];
+        (SymbolResult? r, IssueList issues) = Generate(pins);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(3, r!.Symbol.Parts.Count);
+        Assert.Equal(["GND", "VDD"], r.Symbol.Parts[0].Pins.Select(p => p.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void Channels_take_every_part_when_every_pin_names_one_in_natural_order()
     {
         object[] pins =
@@ -156,7 +210,8 @@ public class SymbolPartTests
     [Fact]
     public void Channels_with_other_pins_are_sized_on_their_own()
     {
-        // Two current-output channels (output and feedback) and two voltage-output ones (output only).
+        // Two current-output channels (output and feedback) and two voltage-output ones (output only). VDD, the only
+        // pin in no channel, goes on channel 1's part, which is still sized with channel 2 (request 20261213-2330).
         object[] pins =
         [
             new { number = "1", name = "VDD", role = "power.in" },
@@ -170,10 +225,11 @@ public class SymbolPartTests
         (SymbolResult? r, IssueList issues) = Generate(pins);
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
         IReadOnlyList<SymbolPart> parts = r!.Symbol.Parts;
-        Assert.Equal(5, parts.Count);
-        Assert.Equal(parts[1].Body.Width, parts[2].Body.Width);
-        Assert.Equal(parts[3].Body.Width, parts[4].Body.Width);
-        Assert.True(parts[3].Body.Width < parts[1].Body.Width, $"{parts[3].Body.Width} vs {parts[1].Body.Width}");
+        Assert.Equal(4, parts.Count);
+        Assert.Equal(["IFB1_SENSE_INPUT", "IOUT1_RETURN", "VDD"], parts[0].Pins.Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(parts[0].Body.Width, parts[1].Body.Width);
+        Assert.Equal(parts[2].Body.Width, parts[3].Body.Width);
+        Assert.True(parts[2].Body.Width < parts[0].Body.Width, $"{parts[2].Body.Width} vs {parts[0].Body.Width}");
     }
 
     [Fact]
