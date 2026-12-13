@@ -94,10 +94,10 @@ public static class FootprintGraphics
                     outline = [.. outline.Select(v => new Vec2(-v.X, v.Y)).Reverse()];
                 }
             }
-            else if ((pads.FirstOrDefault(p => p.Designator == package.Pin1Designator) ?? pads.FirstOrDefault(p => p.Designator == "1")) is Pad pin1)
+            else if (MarkedPad(package, pads) is Pad pin1)
             {
-                // The corner nearest pad 1, as the silkscreen chamfer takes it: pin 1 need not be at
-                // the top left (Diodes PowerDI5's cathode tab; request 20261212-2230).
+                // The corner nearest pad 1 (or the cathode's pad, below), as the silkscreen chamfer takes
+                // it: pin 1 need not be at the top left (Diodes PowerDI5's cathode tab; request 20261212-2230).
                 Vec2 corner = body.Corners.OrderBy(k => (k - pin1.Centre).Length).ThenBy(k => k.X).ThenByDescending(k => k.Y).First();
                 if (corner.X > body.Centre.X)
                 {
@@ -242,7 +242,7 @@ public static class FootprintGraphics
         }
 
         // Pin 1: a dot outside the body, and a filled chamfer under it where one fits clear of the pads.
-        if (package.Polarised && (pads.FirstOrDefault(p => p.Designator == package.Pin1Designator) ?? pads.FirstOrDefault(p => p.Designator == "1")) is Pad pin1)
+        if (package.Polarised && MarkedPad(package, pads) is Pad pin1)
         {
             yield return Pin1Dot(package, pin1, keepouts, style);
             if (Pin1Chamfer(package, pads, pin1, style) is FootprintPolygon chamfer)
@@ -526,12 +526,18 @@ public static class FootprintGraphics
         double r = style.SilkscreenPin1DotDiameter / 2;
         double w = style.SilkscreenLineWidth;
         LeadRow? row = package.AllLeads.Where(x => x.Lead.Designator == pin1.Designator).Select(x => x.Row).FirstOrDefault();
-        Vec2 outward = row?.Side.Outward() ?? new Vec2(-1, 0);
+        // Without a lead row (pins as points, or only the manufacturer's pads) the dot goes beyond the
+        // body's end on the marked pad's side: the left, or the right for a pad there (a right-angle
+        // chip LED's cathode numbered 2; request 20261214-0200).
+        bool rightEnd = row is null && pin1.Centre.X > 1e-6;
+        Vec2 outward = row?.Side.Outward() ?? new Vec2(rightEnd ? 1 : -1, 0);
         Rect2 b = pin1.Bounds;
         double reach = Math.Abs(outward.X) > 0 ? b.Width / 2 : b.Height / 2;
         Vec2 centre = row is not null
             ? pin1.Centre + (outward * (reach + style.SilkscreenToPadClearance + r))
-            : new Vec2(Math.Min(package.BodyRect.Min.X, b.Min.X - style.SilkscreenToPadClearance) - w - r, pin1.Centre.Y);
+            : rightEnd
+                ? new Vec2(Math.Max(package.BodyRect.Max.X, b.Max.X + style.SilkscreenToPadClearance) + w + r, pin1.Centre.Y)
+                : new Vec2(Math.Min(package.BodyRect.Min.X, b.Min.X - style.SilkscreenToPadClearance) - w - r, pin1.Centre.Y);
 
         // Keep moving outward while a pad's keepout still covers the dot.
         for (int i = 0; i < 200 && keepouts.Any(k => k.Inflate(r).Contains(centre)); i++)
@@ -652,6 +658,16 @@ public static class FootprintGraphics
     /// Whether the package is a two-terminal part with its terminals at the left and right ends (lead
     /// rows, or two pins on the X axis such as an axial part).
     /// </summary>
+    /// <summary>
+    /// The pad a polarised part's pin-1 dot and chamfer mark: its cathode's where the package names
+    /// one (<see cref="PackageGeometry.PolarityDesignator"/>: a right-angle chip LED numbered anode
+    /// first marks its cathode end, as a top-mount one does; request 20261214-0200), else pin 1's.
+    /// </summary>
+    private static Pad? MarkedPad(PackageGeometry package, IReadOnlyList<Pad> pads) =>
+        pads.FirstOrDefault(p => p.Designator == (package.PolarityDesignator ?? package.Pin1Designator))
+        ?? pads.FirstOrDefault(p => p.Designator == package.Pin1Designator)
+        ?? pads.FirstOrDefault(p => p.Designator == "1");
+
     /// <summary>Whether a polarised part's polarity mark goes at the right-hand end (an LED numbered anode first).</summary>
     private static bool MarkOnRight(PackageGeometry package) =>
         package.PolarityDesignator is string mark

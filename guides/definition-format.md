@@ -842,7 +842,8 @@ lengths, `W1` its width, `R` its rounding and `M` the bottom mark's size.
 
 By default pin 1 is the cathode, on the left, and the pads are named `K` and `A`.
 `anodeFirst: true` numbers the anode first (pads `A`, `K`). The cathode's end is marked on the
-silkscreen and the assembly drawing whichever side it is on.
+silkscreen and the assembly drawing whichever side it is on: a bar on a top or reverse-mount
+part, the pin-1 dot and chamfer beside the cathode's pad on a right-angle one.
 
 A multi-colour part lists its terminations in `package.terminals`, as drawn. Each one gives:
 
