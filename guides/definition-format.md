@@ -257,8 +257,11 @@ bank comes from, in order:
 A bank's groups are drawn as one block under their supply, in the order of its first group, and a
 split keeps them on one part where they fit one. A bank still spread over parts (its outputs put on
 several by hand) takes its supply to the part with most of it. Where drawing the supplies with their
-outputs would make a part too tall, a tighter split is tried first; when that needs more parts they
-stay with the other supplies, and the report says so. A
+outputs would make a part too tall, the outputs go on more parts, whole banks, each with its
+supplies above it: a split counts each bank's supplies and their blank row, and outputs placed on a
+part by hand (`placement.part`) that no longer fit there spill onto parts inserted after it, the
+banks shared out evenly in order. The report names each part's banks. Only a bank too tall for a
+part on its own leaves its supplies with the other supplies, and the report says so. A
 supply placed by hand and a single-part symbol are left as they are.
 
 ```json

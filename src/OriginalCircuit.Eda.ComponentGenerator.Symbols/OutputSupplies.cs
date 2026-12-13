@@ -95,6 +95,25 @@ internal static partial class OutputSupplies
     }
 
     /// <summary>
+    /// The rows each bank's supplies take above it, by the bank's <see cref="SymbolGenerator.PlacedPin.BankOf"/>,
+    /// once drawn with their outputs: one for each supply (VCC_OUT seven times) and the blank row under
+    /// them (requests 20261213-2330 and 20261214-0030).
+    /// </summary>
+    internal static IReadOnlyDictionary<int, int> Rows(List<PlacedPin> pins, Dictionary<int, IReadOnlyList<int>> banks)
+    {
+        var rows = new Dictionary<int, int>();
+        foreach ((int _, IReadOnlyList<int> targets) in banks)
+        {
+            if (pins.Where(p => targets.Contains(p.Index)).Select(p => p.BankOf).OfType<int>().DefaultIfEmpty(-1).Min() is int bank and >= 0)
+            {
+                rows[bank] = rows.GetValueOrDefault(bank, 1) + 1;
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>
     /// Puts each bank supply on a multi-part symbol on the part that holds its bank, on the side and
     /// in the zone of the bank's first pin, where the ordering puts it above that pin, one blank row between; a
     /// supply the split already put there is placed so too. A bank still spread over parts takes its
@@ -137,6 +156,16 @@ internal static partial class OutputSupplies
                 ? string.Create(CultureInfo.InvariantCulture, $"with {onTo.Count} of the {targets.Count} outputs it supplies (the rest are on part{(onParts.Count > 2 ? "s" : "")} {string.Join(", ", onParts.Where(i => i != to).Order().Select(i => i + 1))})")
                 : "with the outputs it supplies";
             notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {s.Pin.Number} {s.Pin.Name} goes on part {to + 1} above {first.Pin.Name}, {with}"));
+        }
+
+        // Each part's banks, by their supplies' names (request 20261214-0030).
+        for (int i = 0; i < result.Count; i++)
+        {
+            var names = SymbolGenerator.Order(result[i]).Where(p => p.Bank is not null).Select(p => Plain(p.Pin.Name)).Distinct(StringComparer.Ordinal).ToList();
+            if (names.Count > 0)
+            {
+                notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: part {i + 1} carries the bank{(names.Count > 1 ? "s" : "")} of {string.Join(", ", names)}"));
+            }
         }
 
         return result;

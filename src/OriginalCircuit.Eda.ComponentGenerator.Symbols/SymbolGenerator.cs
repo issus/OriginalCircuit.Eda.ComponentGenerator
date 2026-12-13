@@ -176,6 +176,8 @@ public static class SymbolGenerator
         // one part (requests 20261213-1300 and 1900).
         Dictionary<int, IReadOnlyList<int>> banks = channelRows ? [] : OutputSupplies.Banks(placed, issues, notes);
         placed = OutputSupplies.Marked(placed, banks);
+        IReadOnlyDictionary<int, int> bankRows = OutputSupplies.Rows(placed, banks);
+        bool handBanks = placed.Any(p => p.BankOf is not null && p.Pin.Placement?.Part is not null);
 
         // Split by pins a side, then put fewer on a side until every part's body fits the height
         // (gaps between groups make a side taller than its pin count). Pins given a part keep it.
@@ -206,16 +208,19 @@ public static class SymbolGenerator
         List<SymbolPart> symbolParts;
 
         // The first split that fits only with the bank supplies left with the other supplies: used
-        // unless a tighter split fits with them drawn with their outputs in as few parts.
+        // only when no tighter split, however many parts, fits with them drawn with their outputs
+        // (request 20261214-0030).
         (List<SymbolPart> Parts, List<string> Tried, int PerSide)? plainFit = null;
         for (int perSide = maxPerSide; ; perSide--)
         {
             var tried = new List<string>();
-            List<List<PlacedPin>> parts = Split(visible, perSide, tried);
+            List<List<PlacedPin>> parts = Split(visible, perSide, tried, bankRows);
             if (channelParts.Count == 0 && parts.Count > 1)
             {
                 parts = Consolidate(parts, PartHeight, maxHeight, perSide, tried);
             }
+
+            parts = SpreadPlacedBanks(parts, perSide, bankRows, tried);
 
             // A supply dedicated to a bank of outputs goes with them (request 20261213-1300), unless only
             // the parts without that fit the height (request 20261213-1900), even split tighter.
@@ -225,17 +230,13 @@ public static class SymbolGenerator
             symbolParts = LayoutParts(banked, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts);
             bool fits = Fits(symbolParts);
             bool last = !canSplit || perSide <= 4;
-            if (fits && plainFit is { } more && symbolParts.Count > more.Parts.Count)
-            {
-                (symbolParts, tried, perSide) = more;
-            }
-            else if (fits)
+            if (fits)
             {
                 tried.AddRange(bankNotes);
             }
             else if (bankNotes.Count > 0 && plainFit is null && LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts) is var plain && Fits(plain))
             {
-                tried.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the bank supplies stay with the other supplies: drawn with their outputs, a part would be over {maxHeight} mil"));
+                tried.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the bank supplies stay with the other supplies: drawn with their outputs, a part would be over {maxHeight} mil{(handBanks ? "; their outputs are placed on parts by hand (placement.part), which a split keeps: without it the banks would be spread over parts" : "")}"));
                 plainFit = (plain, tried, perSide);
                 if (!last)
                 {
@@ -288,9 +289,11 @@ public static class SymbolGenerator
     private static List<SymbolPart> LayoutParts(List<List<PlacedPin>> parts, List<PlacedPin> hidden, SymbolStyle style, bool channelRows, Dictionary<string, int> channelParts)
     {
         // Channels with the same pins (by side and role) are drawn alike: each such set takes its
-        // widest part's body width. A channel with other pins is sized on its own.
+        // widest part's body width. A channel with other pins is sized on its own. So are parts
+        // carrying alike output banks with their supplies (request 20261214-0030).
         var channelIds = channelParts.Values.ToHashSet();
-        string PinSet(int i) => string.Join("|", parts[i].Where(p => !string.IsNullOrWhiteSpace(p.Pin.Channel)).Select(p => $"{p.Side}:{p.RoleId}").Order(StringComparer.Ordinal));
+        channelIds.UnionWith(Enumerable.Range(0, parts.Count).Where(i => parts[i].Any(p => p.Bank is not null)).Select(i => i + 1));
+        string PinSet(int i) => string.Join("|", parts[i].Where(p => channelParts.Count == 0 || !string.IsNullOrWhiteSpace(p.Pin.Channel)).Select(p => $"{p.Side}:{p.RoleId}").Order(StringComparer.Ordinal));
         SymbolPart Lay(int i, double minWidth) => Layout(i + 1, parts[i], i == 0 ? hidden : [], style, channelRows, minWidth);
         var laid = Enumerable.Range(0, parts.Count).Select(i => Lay(i, 0)).ToList();
         var widest = Enumerable.Range(0, parts.Count).Where(i => channelIds.Contains(i + 1))
@@ -520,8 +523,12 @@ public static class SymbolGenerator
     /// control, clocks, buses) stay on part 1 and I/O ports fill part 1's right side and further
     /// parts, right side first, keeping each port together where it fits. Pins given a part keep it.
     /// </summary>
-    internal static List<List<PlacedPin>> Split(List<PlacedPin> pins, int maxPerSide, List<string> notes)
+    internal static List<List<PlacedPin>> Split(List<PlacedPin> pins, int maxPerSide, List<string> notes, IReadOnlyDictionary<int, int>? bankRows = null)
     {
+        // A side's rows, counting the rows each bank's supplies take above it once drawn with their
+        // outputs (their pins and the blank row under them), so a part holds whole banks with their
+        // supplies (request 20261214-0030).
+        int R(IEnumerable<PlacedPin> ps) => BankedRows(ps, bankRows);
         int Count(IEnumerable<PlacedPin> ps, SymbolSide side) => ps.Count(p => p.Side == side);
         bool fixedParts = pins.Any(p => p.Part is not null);
         if (!fixedParts && Count(pins, SymbolSide.Left) <= maxPerSide && Count(pins, SymbolSide.Right) <= maxPerSide)
@@ -576,9 +583,9 @@ public static class SymbolGenerator
                 int start = 1;
                 if (set.Count > 1)
                 {
-                    if (Rows(all) <= maxPerSide)
+                    if (R(all) <= maxPerSide)
                     {
-                        while (reserved.Contains((start, side)) || Rows(Part(start).Where(p => p.Side == side).Concat(all)) > maxPerSide)
+                        while (reserved.Contains((start, side)) || R(Part(start).Where(p => p.Side == side).Concat(all)) > maxPerSide)
                         {
                             start++;
                         }
@@ -587,7 +594,7 @@ public static class SymbolGenerator
                         continue;
                     }
 
-                    if (!all.Any(Supply) && Spread(set, maxPerSide) is { } pieces)
+                    if (!all.Any(Supply) && Spread(set, maxPerSide, R) is { } pieces)
                     {
                         foreach (List<PlacedPin> piece in pieces)
                         {
@@ -683,14 +690,14 @@ public static class SymbolGenerator
                 var set = groups.Skip(k).TakeWhile(g => SetRole(g) == role).ToList();
                 var all = set.SelectMany(g => g).ToList();
                 int total = all.Count;
-                if (total > group.Count && Rows(all) <= maxPerSide)
+                if (total > group.Count && R(all) <= maxPerSide)
                 {
                     while (RoomFor(part, fill, all) < total)
                     {
                         MoveOn();
                     }
                 }
-                else if (set.Count > 1 && Rows(all) > maxPerSide && Needs(all) != SymbolSide.Left && Spread(set, maxPerSide) is { } pieces)
+                else if (set.Count > 1 && R(all) > maxPerSide && Needs(all) != SymbolSide.Left && Spread(set, maxPerSide, R) is { } pieces)
                 {
                     int n = 2;
                     foreach (List<PlacedPin> piece in pieces)
@@ -912,7 +919,7 @@ public static class SymbolGenerator
     /// whole groups in order, each piece within <paramref name="maxPerSide"/> rows. Null when a
     /// group alone is too tall.
     /// </summary>
-    private static List<List<PlacedPin>>? Spread(List<List<PlacedPin>> set, int maxPerSide)
+    private static List<List<PlacedPin>>? Spread(List<List<PlacedPin>> set, int maxPerSide, Func<IEnumerable<PlacedPin>, int> rows)
     {
         // A bank's groups, together in the order, go as one: a supply's outputs on one part (request
         // 20261213-1900). Where a bank alone is too tall for a side, its groups go singly.
@@ -929,10 +936,10 @@ public static class SymbolGenerator
             }
         }
 
-        return (units.Count < set.Count ? Pieces(units, maxPerSide) : null) ?? Pieces(set, maxPerSide);
+        return (units.Count < set.Count ? Pieces(units, maxPerSide, rows) : null) ?? Pieces(set, maxPerSide, rows);
     }
 
-    private static List<List<PlacedPin>>? Pieces(List<List<PlacedPin>> set, int maxPerSide)
+    private static List<List<PlacedPin>>? Pieces(List<List<PlacedPin>> set, int maxPerSide, Func<IEnumerable<PlacedPin>, int> rows)
     {
         int total = set.Sum(g => g.Count);
         for (int count = 2; count <= set.Count; count++)
@@ -949,7 +956,7 @@ public static class SymbolGenerator
                 pieces[^1].AddRange(group);
             }
 
-            if (pieces.All(p => Rows(p) <= maxPerSide))
+            if (pieces.All(p => rows(p) <= maxPerSide))
             {
                 return pieces;
             }
@@ -995,6 +1002,97 @@ public static class SymbolGenerator
     {
         var list = pins.ToList();
         return list.Count == 0 ? 0 : list.Count + Groups(list).Count - 1;
+    }
+
+    /// <summary>A side's rows with the rows its banks' supplies take above them once drawn with their outputs.</summary>
+    private static int BankedRows(IEnumerable<PlacedPin> pins, IReadOnlyDictionary<int, int>? bankRows)
+    {
+        var list = pins.ToList();
+        return Rows(list) + (bankRows is null ? 0 : list.Select(p => p.BankOf).OfType<int>().Distinct().Sum(b => bankRows.GetValueOrDefault(b)));
+    }
+
+    /// <summary>
+    /// A side of a part given by hand whose output banks, with their supplies, are more than
+    /// <paramref name="maxPerSide"/> rows: its banks are spread over parts inserted after it, whole
+    /// banks in order, the first staying on the part (request 20261214-0030: SKY63104's outputs all
+    /// placed on part 2 become parts 2 and 3). Unchanged where a bank alone is too tall.
+    /// </summary>
+    internal static List<List<PlacedPin>> SpreadPlacedBanks(List<List<PlacedPin>> parts, int maxPerSide, IReadOnlyDictionary<int, int> bankRows, List<string> notes)
+    {
+        if (bankRows.Count == 0)
+        {
+            return parts;
+        }
+
+        var result = parts.Select(p => p.ToList()).ToList();
+        for (int i = 0; i < result.Count; i++)
+        {
+            foreach (SymbolSide side in new[] { SymbolSide.Left, SymbolSide.Right })
+            {
+                var banked = Order(result[i].Where(p => p.Side == side && p.BankOf is not null && p.Pin.Placement?.Part is not null)).ToList();
+                if (banked.Count == 0 || BankedRows(result[i].Where(p => p.Side == side), bankRows) <= maxPerSide)
+                {
+                    continue;
+                }
+
+                var units = banked.GroupBy(p => p.BankOf).Select(g => g.ToList()).ToList();
+                var others = result[i].Where(p => p.Side == side && !banked.Contains(p)).ToList();
+                int room = maxPerSide - (others.Count > 0 ? Rows(others) + 1 : 0);
+                if (units.Count < 2 || EvenPieces(units, room, maxPerSide, ps => BankedRows(ps, bankRows)) is not { } pieces)
+                {
+                    continue;
+                }
+
+                var moving = pieces.Skip(1).SelectMany(p => p).Select(p => p.Index).ToHashSet();
+                result[i].RemoveAll(p => moving.Contains(p.Index));
+                result.InsertRange(i + 1, pieces.Skip(1).Select(p => p.ToList()));
+                notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the output banks placed on part {i + 1} are more than it holds with their supplies, so they go on parts {i + 1} to {i + pieces.Count}, whole banks"));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Units in order, cut into as few pieces as fit (the first within <paramref name="firstRoom"/> rows,
+    /// the rest within <paramref name="room"/>), the cuts that make the tallest piece shortest, so
+    /// the pieces are even (SKY63104: VDDO1 and VDDO2's banks, then VDDO3 and VDDO4's). Null when none fit.
+    /// </summary>
+    private static List<List<PlacedPin>>? EvenPieces(List<List<PlacedPin>> units, int firstRoom, int room, Func<IEnumerable<PlacedPin>, int> rows)
+    {
+        for (int count = 2; count <= units.Count; count++)
+        {
+            List<List<PlacedPin>>? best = null;
+            int bestTallest = int.MaxValue;
+            void Cut(int from, List<List<PlacedPin>> pieces)
+            {
+                if (pieces.Count == count - 1)
+                {
+                    var piece = units.Skip(from).SelectMany(u => u).ToList();
+                    var all = pieces.Append(piece).ToList();
+                    var heights = all.Select(p => rows(p)).ToList();
+                    if (heights[0] <= firstRoom && heights.Skip(1).All(h => h <= room) && heights.Max() < bestTallest)
+                    {
+                        (best, bestTallest) = (all, heights.Max());
+                    }
+
+                    return;
+                }
+
+                for (int to = from + 1; to <= units.Count - (count - 1 - pieces.Count); to++)
+                {
+                    Cut(to, [.. pieces, units.Skip(from).Take(to - from).SelectMany(u => u).ToList()]);
+                }
+            }
+
+            Cut(0, []);
+            if (best is not null)
+            {
+                return best;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>A group too tall for a part, in pieces of at most <paramref name="size"/> pins, each net whole.</summary>

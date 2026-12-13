@@ -464,7 +464,9 @@ public class SymbolPartTests
     {
         // TI LMK05028 (request 20261211-0130): the row count put the mode pins alone on a third
         // part, and the serial port and status pins after the clock outputs on part 2. As laid out,
-        // part 1 has room for the control interface and HW_SW_CTRL, and part 2 for INSEL.
+        // part 1 has room for the control interface on part 1. Its six VDDO banks, each supply above
+        // its outputs with a blank row between, take parts 2 and 3; HW_SW_CTRL goes with the mode pins
+        // on part 2 (request 20261214-0030).
         var pins = new List<object>();
         int number = 1;
         void Add(string name, string role, string? group = null) =>
@@ -521,11 +523,12 @@ public class SymbolPartTests
 
         (SymbolResult? r, IssueList issues) = Generate(pins, new { spi = "peripheral" });
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
-        Assert.Equal(2, r!.Symbol.Parts.Count);
+        Assert.Equal(3, r!.Symbol.Parts.Count);
         Assert.All(r.Symbol.Parts, p => Assert.True(p.Body.Height <= 3000, $"part {p.Id} is {p.Body.Height} mil tall"));
-        Assert.All(new[] { "GPIO1/SCS", "SCL/SCK", "SDA/SDI", "GPIO2/SDO", "STATUS0", "STATUS1", "HW_SW_CTRL", "PDN" }, n => Assert.Equal(1, PartOf(r, n)));
-        Assert.All(new[] { "INSEL0_0", "IN0_P", "XO_N", "OUT0_P", "OUT7_N" }, n => Assert.Equal(2, PartOf(r, n)));
-        Assert.Contains(r.Notes, n => n.Contains("rather than a part of their own", StringComparison.Ordinal));
+        Assert.All(new[] { "GPIO1/SCS", "SCL/SCK", "SDA/SDI", "GPIO2/SDO", "STATUS0", "STATUS1", "PDN" }, n => Assert.Equal(1, PartOf(r, n)));
+        Assert.All(new[] { "HW_SW_CTRL", "INSEL0_0", "IN0_P", "XO_N", "VDDO_0", "OUT0_P", "VDDO_23", "OUT3_N" }, n => Assert.Equal(2, PartOf(r, n)));
+        Assert.All(new[] { "VDDO_45", "OUT4_P", "VDDO_7", "OUT7_N" }, n => Assert.Equal(3, PartOf(r, n)));
+        Assert.Contains(r.Notes, n => n.Contains("part 3 carries the banks of VDDO_45, VDDO_6, VDDO_7", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -254,10 +254,11 @@ public class OutputSupplyTests
     }
 
     [Fact]
-    public void Bank_supplies_stay_with_the_supplies_where_their_outputs_part_would_be_too_tall()
+    public void Banks_placed_on_a_part_too_small_for_them_with_their_supplies_spill_onto_new_parts()
     {
-        // Twenty-four outputs and their six supplies put on part 2 by hand: 30 pins and 6 gaps is
-        // more than 3000 mil, so the supplies stay on part 1, and the report says why.
+        // Twenty-four outputs put on part 2 by hand, six supplies of two pairs each: with each supply
+        // and the blank row under it that is more than 3000 mil, so the banks go on parts 2 and 3,
+        // whole and even, each supply above its outputs (request 20261214-0030; the SKY63104s).
         var pins = new List<object> { Pin("1", "VDD", "power.in"), Pin("2", "GND", "ground"), Pin("3", "IN", "clock.in") };
         for (int i = 0; i < 12; i++)
         {
@@ -272,10 +273,36 @@ public class OutputSupplyTests
 
         var issues = new IssueList();
         SymbolResult r = SymbolGenerator.Generate(SymbolGeneratorTests.Definition(pins), new StyleProfile(), issues)!;
+        Assert.Equal(3, r.Symbol.Parts.Count);
+        Assert.All(r.Symbol.Parts, p => Assert.True(p.Body.Height <= 3000, $"part {p.Id} is {p.Body.Height} mil tall"));
+        Above(r.Symbol, "50", "10");
+        Above(r.Symbol, "52", "18");
+        Above(r.Symbol, "53", "22");
+        Assert.Equal(2, PartOf(r.Symbol, "52"));
+        Assert.Equal(3, PartOf(r.Symbol, "53"));
+        Assert.Contains(r.Notes, n => n.Contains("so they go on parts 2 to 3, whole banks", StringComparison.Ordinal));
+        Assert.Contains(r.Notes, n => n.Contains("part 3 carries the banks of VCC3, VCC4, VCC5", StringComparison.Ordinal));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+    }
+
+    [Fact]
+    public void A_bank_too_tall_for_a_part_with_its_supply_stays_with_the_supplies()
+    {
+        // One supply for twenty-eight outputs put on part 2 by hand: the bank alone, with its supply
+        // and the blank row, is over 3000 mil, so its supply stays on part 1, and the report says why.
+        var pins = new List<object> { Pin("1", "VDD", "power.in"), Pin("2", "GND", "ground"), Pin("3", "IN", "clock.in") };
+        for (int i = 0; i < 14; i++)
+        {
+            pins.Add(Pin($"{10 + (2 * i)}", $"CLKout{i}", "clock.out", new { placement = new { part = 2, side = "right" } }));
+            pins.Add(Pin($"{11 + (2 * i)}", $"CLKout{i}*", "clock.out", new { placement = new { part = 2, side = "right" } }));
+        }
+
+        pins.Add(Pin("50", "VCC_OUT", "power.in"));
+        var issues = new IssueList();
+        SymbolResult r = SymbolGenerator.Generate(SymbolGeneratorTests.Definition(pins), new StyleProfile(), issues)!;
         Assert.Equal(2, r.Symbol.Parts.Count);
         Assert.Equal(1, PartOf(r.Symbol, "50"));
         Assert.Contains(r.Notes, n => n.Contains("the bank supplies stay with the other supplies", StringComparison.Ordinal));
-        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
     }
 
     [Fact]
