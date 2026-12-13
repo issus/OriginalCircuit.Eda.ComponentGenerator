@@ -225,9 +225,11 @@ public static class BodyGenerator
             return Appearance.FromHex(hex, name);
         }
 
-        // Altium draws a lens at one less its transparency (BodyOpacity3D): the owner's reference
-        // LEDs (LED QTB IPC 0402_1005) draw a clear lens at 0.5; a diffused one is milkier, 0.75.
-        Palette palette = Palette.Default with { LedClearTransparency = 0.5, LedDiffusedTransparency = 0.25 };
+        // Altium draws a lens at one less its transparency (BodyOpacity3D): the STEP library's default
+        // palette makes a clear lens 0.5 transparent, as the owner's reference LEDs (LED QTB IPC
+        // 0402_1005) draw it, and a diffused one 0.25. Hand bodies use the same palette (request
+        // 20261214-1050).
+        Palette palette = Palette.Default;
 
         // The body colour paints the moulding: epoxy, a tantalum capacitor's, a resistor's overcoat,
         // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP), and an electrolytic's sleeve.

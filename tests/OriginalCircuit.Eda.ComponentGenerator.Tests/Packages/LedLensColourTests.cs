@@ -259,7 +259,8 @@ public class LedLensColourTests
     public async Task A_supplied_model_s_tinted_lens_becomes_a_translucent_body_of_its_own()
     {
         // A body.cs model: an opaque frame and a lens tinted through the STEP library's palette.
-        var palette = OriginalCircuit.Mech.STEP.Components.Palette.Default with { LedClearTransparency = 0.5 };
+        // The default palette, unchanged: its clear lens comes out at 0.5 as the templates' do (request 20261214-1050).
+        var palette = OriginalCircuit.Mech.STEP.Components.Palette.Default;
         var part = new OriginalCircuit.Mech.STEP.Modeling.Part("hand LED")
             .Add("frame", OriginalCircuit.Mech.STEP.Modeling.Primitives.Box(new(-0.8, -0.4, 0), new(0.8, 0.4, 0.2), "frame"), palette.Epoxy)
             .Add("lens", OriginalCircuit.Mech.STEP.Modeling.Primitives.Box(new(-0.7, -0.3, 0.2), new(0.7, 0.3, 0.45), "lens"),
