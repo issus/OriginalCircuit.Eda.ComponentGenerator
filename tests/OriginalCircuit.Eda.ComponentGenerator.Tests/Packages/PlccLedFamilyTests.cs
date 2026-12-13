@@ -82,6 +82,20 @@ public class PlccLedFamilyTests
     }
 
     [Fact]
+    public void Closed_lands_are_reported_against_the_pads_gap()
+    {
+        // LUXEON 2835 (DS383 Figure 8): pads 2.02 and 0.96 on 3.5, a 0.52 gap; Smin = 3.4 − 2.12 − 1.06 = 0.22.
+        var dims = J2835();
+        dims["T1"] = Dimension.Tolerance(2.02, 0.1);
+        dims["T2"] = Dimension.Tolerance(0.96, 0.1);
+        var issues = new IssueList();
+        Footprints(dims, issues: issues);
+        Issue warning = issues.All.First(i => i.Severity == IssueSeverity.Warning);
+        Assert.Contains("though the terminations are 0.52 mm apart (L1 − T1 − T2)", warning.Message, StringComparison.Ordinal);
+        Assert.Contains("Smin = L1 min − T1 max − T2 max = 0.22 mm", warning.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_courtyard_takes_in_the_cathode_bar()
     {
         foreach (Footprint f in Footprints(J2835()))
@@ -105,6 +119,7 @@ public class PlccLedFamilyTests
 
     [Theory]
     [InlineData("T1", 2.6, "package.dims.T2")]
+    [InlineData("T2", 1.44, "package.dims.T2")]
     [InlineData("L1", 3.8, "package.dims.L1")]
     [InlineData("b1", 3.0, "package.dims.b1")]
     [InlineData("G", 3.6, "package.dims.G")]

@@ -137,9 +137,11 @@ public sealed class PlccLedFamily : PackageFamily
             reader.Issues.Error(reader.DimPath("L1"), $"The pads' span L1 ({PackageReader.F(span.Nominal)}) must not be longer than the body (L = {PackageReader.F(l.Nominal)}): the pads are under it.");
         }
 
-        if (t1.Max + t2.Max >= span.Min)
+        // Only pads that meet at their nominal sizes are impossible: a gap the tolerance stack can close
+        // is the IPC calculation's to handle (the lands keep to the nominal gap), or the stated G's.
+        if (t1.Nominal + t2.Nominal >= span.Nominal - 1e-9)
         {
-            reader.Issues.Error(reader.DimPath(reader.OptionalDim("T2") is null ? "T1" : "T2"), $"The pads (T1 max + T2 max = {PackageReader.F(t1.Max + t2.Max)}) must leave a gap within {(reader.OptionalDim("L1") is null ? "L" : "L1")} min ({PackageReader.F(span.Min)}).");
+            reader.Issues.Error(reader.DimPath(reader.OptionalDim("T2") is null ? "T1" : "T2"), $"The pads (T1 + T2 = {PackageReader.F(t1.Nominal + t2.Nominal)}) must leave a gap within {(reader.OptionalDim("L1") is null ? "L" : "L1")} ({PackageReader.F(span.Nominal)}).");
         }
 
         foreach ((string name, Dimension b) in new[] { ("b1", b1), ("b2", b2) })

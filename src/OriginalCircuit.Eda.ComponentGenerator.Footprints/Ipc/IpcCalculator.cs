@@ -296,13 +296,18 @@ public static class IpcCalculator
 
         string name = level switch { 0 => "IPC least (L)", 1 => "IPC nominal (N)", _ => "IPC most (M)" };
         string computed = floored ? $" (computed {Fmt(g)}, raised to the {Fmt(style.MinPadSpacing)} mm minimum pad spacing)" : "";
-        string head = $"The {name} lands are {Fmt(gr)} mm apart{computed}, under {Fmt(ClosedGapLimit)} mm though the terminations are {Fmt(nominal)} mm apart{(row.InnerGap is null ? " (L − 2 × T)" : " (G)")}: ";
+        // Ends measured from an off-centre gap (a PLCC LED's unequal pads) see the real gap between two
+        // different terminals: L1 − T1 − T2 rather than L − 2 × T.
+        bool unequal = row.Origin != default;
+        string head = $"The {name} lands are {Fmt(gr)} mm apart{computed}, under {Fmt(ClosedGapLimit)} mm though the terminations are {Fmt(nominal)} mm apart{(row.InnerGap is not null ? " (G)" : unequal ? " (L1 − T1 − T2)" : " (L − 2 × T)")}: ";
 
         // With the drawing's G in place of the L and T stack, T's tolerance is out of it: the heel goals
         // and the tolerance allowance alone close the gap (request 20261214-0400, from #998).
         string message = row.InnerGap is { } gap && Math.Abs(sMin - gap.Min) < 1e-9
             ? head + $"IPC-7351 sets the lands' inner edges from Smin, here the drawing's G min = {Fmt(sMin)} mm, less the heel goals and the tolerance allowance ({Fmt(sMin - g)} mm in all), so these alone close the gap. Check your fabricator holds it, or prefer the manufacturer's land pattern where it leaves more room."
-            : head + $"IPC-7351 sets the lands' inner edges from Smin = L min − 2 × T max = {Fmt(sMin)} mm, less the heel goals, so a wide T tolerance closes the gap. Check T and its tolerance, or give the drawing's terminal gap as G.";
+            : head + (unequal
+                ? $"IPC-7351 sets the lands' inner edges from Smin = L1 min − T1 max − T2 max = {Fmt(sMin)} mm, less the heel goals, so the pads' tolerances and the heel goals close the gap. Check T1, T2 and their tolerances, or give the drawing's gap as G."
+                : $"IPC-7351 sets the lands' inner edges from Smin = L min − 2 × T max = {Fmt(sMin)} mm, less the heel goals, so a wide T tolerance closes the gap. Check T and its tolerance, or give the drawing's terminal gap as G.");
         if (!issues.All.Any(i => i.Message == message))
         {
             issues.Warning("package", message);
