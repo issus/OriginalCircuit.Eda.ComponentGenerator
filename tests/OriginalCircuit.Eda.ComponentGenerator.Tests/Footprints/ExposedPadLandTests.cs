@@ -56,4 +56,19 @@ public class ExposedPadLandTests
         Assert.Equal(1.95, pad.Width, 6);
         Assert.Equal(2.0, pad.Height, 6);
     }
+
+    [Fact]
+    public void A_long_land_below_a_corner_lifts_the_bottom_edge_not_the_side()
+    {
+        // Infineon PQFN-35 (IR38060, request 20261214-1070): the PVIN pad (1.01 x 1.75 at -1.695,
+        // 1.825) above the left row, whose top land (lead 2, 0.8 x 0.3 at -2.4, 0.625) reaches
+        // 0.025 into the spaced zone under the pad's bottom-left corner. Pulling the side in would
+        // leave 0.58 of the pad's width; lifting the bottom edge costs 0.025 of its height.
+        var ep = new ExposedPad("1", new Vec2(-1.695, 1.825), Dimension.Exact(1.01), Dimension.Exact(1.75));
+        Pad lead = new("2", new Vec2(-2.4, 0.625), 0.8, 0.3, PadShape.Rectangle);
+        (Pad pad, _) = LandPatterns.ExposedPadLand(ep, [lead], Style, snap: false);
+        Assert.Equal(1.01, pad.Width, 6);
+        Assert.Equal(1.725, pad.Height, 6);
+        Assert.Equal(0.975, pad.Bounds.Min.Y, 6);
+    }
 }

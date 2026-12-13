@@ -299,6 +299,14 @@ public static class LandPatterns
                 issues?.Info("package", FormattableString.Invariant($"{variant}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}) reduced from {Snap.Clean(tab.Width)} x {Snap.Clean(tab.Height)} to {land.Width} x {land.Height} to keep {style.MinExposedPadSpacing} mm from the other lands."));
             }
 
+            if (!ep.Turned && !Meets(pad.Bounds, land.Bounds) && Reattached(ep, tab, pad.Bounds, land, others, style) is Pad stretched)
+            {
+                // The pad's land was cut back or snapped away from a tab that met it: the tab runs
+                // on to meet it again where that keeps clear of the other lands (Infineon PQFN-35;
+                // request 20261214-1070).
+                land = stretched;
+            }
+
             // A turned pad's land is its own outline, so a tab must overlap that, not its bounds;
             // tabs square to the body meet the pad or each other along an edge.
             if (!pieces.Where((q, k) => k == 0 && ep.Turned ? Polygon2.Overlaps(q.PlacedOutline ?? q.Bounds.Corners, land.Bounds.Corners) : Meets(q.Bounds, land.Bounds)).Any())
@@ -311,6 +319,53 @@ public static class LandPatterns
         }
 
         return pieces;
+    }
+
+    /// <summary>
+    /// A tab's land run on across the gap to its pad's land, when the tab met the pad as drawn and the
+    /// pad's land was cut back or snapped away from it; null when the tab did not meet the pad, lies
+    /// across from it in neither axis, or the run would come closer than the profile's spacing to
+    /// another land.
+    /// </summary>
+    private static Pad? Reattached(ExposedPad ep, Rect2 tab, Rect2 padLand, Pad land, List<Pad> others, FootprintStyle style)
+    {
+        Rect2 drawn = Rect2.Centred(ep.Centre, ep.Width.Nominal, ep.Height.Nominal);
+        if (!Meets(drawn, tab))
+        {
+            return null;
+        }
+
+        Rect2 b = land.Bounds;
+        bool acrossX = b.Min.Y < padLand.Max.Y - 1e-6 && b.Max.Y > padLand.Min.Y + 1e-6;
+        bool acrossY = b.Min.X < padLand.Max.X - 1e-6 && b.Max.X > padLand.Min.X + 1e-6;
+        Rect2 run;
+        if (acrossY && b.Min.Y >= padLand.Max.Y - 1e-6)
+        {
+            run = b with { Min = b.Min with { Y = padLand.Max.Y } };
+        }
+        else if (acrossY && b.Max.Y <= padLand.Min.Y + 1e-6)
+        {
+            run = b with { Max = b.Max with { Y = padLand.Min.Y } };
+        }
+        else if (acrossX && b.Min.X >= padLand.Max.X - 1e-6)
+        {
+            run = b with { Min = b.Min with { X = padLand.Max.X } };
+        }
+        else if (acrossX && b.Max.X <= padLand.Min.X + 1e-6)
+        {
+            run = b with { Max = b.Max with { X = padLand.Min.X } };
+        }
+        else
+        {
+            return null;
+        }
+
+        if (others.Any(o => Gap(o.Bounds, run) < style.MinExposedPadSpacing - 1e-6))
+        {
+            return null;
+        }
+
+        return land with { Centre = new Vec2(Snap.Clean(run.Centre.X), Snap.Clean(run.Centre.Y)), Width = Snap.Clean(run.Width), Height = Snap.Clean(run.Height) };
     }
 
     /// <summary>
@@ -656,33 +711,59 @@ public static class LandPatterns
         ArgumentNullException.ThrowIfNull(leadPads);
         ArgumentNullException.ThrowIfNull(style);
         Rect2 nominal = Rect2.Centred(ep.Centre, ep.Width.Nominal, ep.Height.Nominal), r = nominal;
-        foreach (Pad p in leadPads)
+        // Where a land lies by its centre: beside the pad in X (past its left or right edge, within
+        // its height), in Y, over it, or off a corner (past both).
+        bool PastX(Pad p) => Math.Abs(p.Centre.X - nominal.Centre.X) > nominal.Width / 2;
+        bool PastY(Pad p) => Math.Abs(p.Centre.Y - nominal.Centre.Y) > nominal.Height / 2;
+        bool Corner(Pad p) => PastX(p) && PastY(p);
+
+        // The lands beside the pad first, then those off its corners: by then a corner land of a
+        // row beside the pad is usually clear, the row having pulled its edge back.
+        foreach (Pad p in leadPads.Where(p => !Corner(p)).Concat(leadPads.Where(Corner)))
         {
             Rect2 keep = p.Bounds.Inflate(style.MinExposedPadSpacing);
-            if (!keep.Overlaps(r))
+
+            // Touching is clear: a corner land of a row whose edge is pulled back meets it.
+            if (!keep.Inflate(-1e-9).Overlaps(r))
             {
                 continue;
             }
 
-            // Pull back the edge facing the lead land: a land beside the pad (its centre past the
-            // pad's left or right edge, within its height) moves only the left or right edge, so a
-            // row of lands along one side never shortens the pad along the row. A land off a
-            // corner moves the edge its lead points at (the land is longest along its lead), as
-            // the rest of its row does. A square land off a corner, or a land over the pad, moves
-            // whichever edge needs least.
+            // Pull back the edge facing the lead land. A land beside the pad moves only the left or
+            // right edge (or top or bottom), so a row of lands along one side never shortens the pad
+            // along the row. A land over the pad moves whichever edge needs least.
             double left = keep.Max.X - r.Min.X, right = r.Max.X - keep.Min.X, bottom = keep.Max.Y - r.Min.Y, top = r.Max.Y - keep.Min.Y;
-            bool besideX = Math.Abs(p.Centre.X - nominal.Centre.X) > nominal.Width / 2, besideY = Math.Abs(p.Centre.Y - nominal.Centre.Y) > nominal.Height / 2;
-            if (besideX && besideY && Math.Abs(p.Width - p.Height) > 1e-9)
-            {
-                (besideX, besideY) = p.Width > p.Height ? (true, false) : (false, true);
-            }
-
             double inf = double.PositiveInfinity;
-            if (besideX && !besideY)
+            if (Corner(p))
+            {
+                bool onLeft = p.Centre.X < nominal.Centre.X, below = p.Centre.Y < nominal.Centre.Y;
+                bool clearX = p.Bounds.Max.X <= nominal.Min.X + 1e-9 || p.Bounds.Min.X >= nominal.Max.X - 1e-9;
+                bool clearY = p.Bounds.Max.Y <= nominal.Min.Y + 1e-9 || p.Bounds.Min.Y >= nominal.Max.Y - 1e-9;
+                bool alongX;
+                if (clearX || clearY)
+                {
+                    // Off the corner and still in the way once the rows beside it have cut: the facing
+                    // edge whose cut loses the least of the pad (Infineon PQFN-35's PVIN pad, a lead
+                    // land below its corner: lift the bottom edge 0.025, not pull the side in 0.35;
+                    // request 20261214-1070).
+                    alongX = (onLeft ? left : right) * r.Height <= (below ? bottom : top) * r.Width;
+                }
+                else
+                {
+                    // Reaching in over the pad both ways (a tiny pad between two rows): the edge its
+                    // lead points at, the land being longest along its lead, as the rest of its row.
+                    alongX = p.Width >= p.Height;
+                }
+
+                (left, right, bottom, top) = alongX
+                    ? (onLeft ? left : inf, onLeft ? inf : right, inf, inf)
+                    : (inf, inf, below ? bottom : inf, below ? inf : top);
+            }
+            else if (PastX(p))
             {
                 bottom = top = inf;
             }
-            else if (besideY && !besideX)
+            else if (PastY(p))
             {
                 left = right = inf;
             }
