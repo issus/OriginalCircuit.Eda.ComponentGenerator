@@ -260,6 +260,26 @@ public static class DefinitionValidator
             }
         }
 
+        if (mfr.BallStencil is { } stencil)
+        {
+            string sp = $"{path}.ballStencil";
+            CheckNumbers(issues, sp, ("width", stencil.Width), ("height", stencil.Height), ("cornerRatio", stencil.CornerRatio), ("pitchX", stencil.PitchX), ("pitchY", stencil.PitchY));
+            foreach ((string name, double size) in new[] { ("width", stencil.Width), ("height", stencil.Height) }.Where(s => !(s.Item2 > 0)))
+            {
+                issues.Error($"{sp}.{name}", "A stencil opening's size must be greater than zero.");
+            }
+
+            foreach ((string name, double? pitch) in new[] { ("pitchX", stencil.PitchX), ("pitchY", stencil.PitchY) }.Where(s => s.Item2 is double v && !(v > 0)))
+            {
+                issues.Error($"{sp}.{name}", "The stencil's pitch must be greater than zero.");
+            }
+
+            if (stencil.CornerRatio is double ratio && !(ratio >= 0 && ratio <= 0.5))
+            {
+                issues.Error($"{sp}.cornerRatio", "The corner ratio must lie between 0 and 0.5 (a fraction of the shorter side).");
+            }
+        }
+
         for (int i = 0; i < (mfr.PasteApertures?.Count ?? 0); i++)
         {
             PasteApertureDefinition a = mfr.PasteApertures![i];

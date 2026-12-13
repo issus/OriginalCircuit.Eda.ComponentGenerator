@@ -4477,6 +4477,45 @@
                 "additionalProperties": false
               }
             },
+            "ballStencil": {
+              "description": "A bga's stencil: one opening a ball, of its own size and, where the drawing gives one, its own pitch, in place of each ball land's own paste (EPC flip-chip dies). In the drawing's frame, as the pads.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "width": {
+                  "description": "The opening's X size, in mm.",
+                  "type": "number"
+                },
+                "height": {
+                  "description": "The opening's Y size, in mm.",
+                  "type": "number"
+                },
+                "cornerRatio": {
+                  "description": "Rounds the corners: the radius as a fraction of the shorter side (0 to 0.5; default 0, square corners; 0.5 with width and height alike for a round opening).",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "pitchX": {
+                  "description": "The openings' centre-to-centre pitch along X, when it differs from the lands' (default the lands' own): the openings spread from the centre of the balls' extent.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "pitchY": {
+                  "description": "The openings' centre-to-centre pitch along Y, when it differs from the lands' (default the lands' own).",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
             "drill": {
               "description": "The plated hole diameter of the uniform pads, for through-hole parts.",
               "type": [

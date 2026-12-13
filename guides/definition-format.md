@@ -1214,6 +1214,18 @@ and `pasteExpansion` set them for every uniform pad: ST WLCSP-68 B0JP's Dpad 0.2
 0.275 stencil are `{ "padWidth": 0.200, "maskExpansion": 0.0375, "pasteExpansion": 0.0375 }`. An
 explicit pad's own values win. They apply to any uniform pattern, not only a ball grid.
 
+Where a ball grid's stencil openings have their own shape or pitch, give `ballStencil`. Each ball
+land's own paste is then turned off, and one opening of `width` × `height` is drawn for it, with
+corners rounded by `cornerRatio`. With `pitchX` or `pitchY`, the openings spread from the centre of
+the balls' extent at that pitch instead of the lands'. Without a pitch, each opening is centred on
+its land. The pitches are in the drawing's frame, as the pads are. EPC2216's 250 µm rounded
+squares (R60), 200 µm apart across the die and 175 along it, over 200 µm lands at 0.40:
+
+```json
+"manufacturer": { "padWidth": 0.20, "maskExpansion": 0,
+  "ballStencil": { "width": 0.25, "height": 0.25, "cornerRatio": 0.24, "pitchX": 0.45, "pitchY": 0.425 } }
+```
+
 `rowSpacing` is the centre-to-centre distance between the left and right pad rows (C), and
 `rowSpacingY` the distance between the top and bottom rows of a quad package. Explicit `pads`
 replace uniform pads of the same number (each uniform pad once: more pads of one number, such as

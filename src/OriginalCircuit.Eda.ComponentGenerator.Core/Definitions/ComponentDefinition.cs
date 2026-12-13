@@ -692,6 +692,10 @@ public sealed class ManufacturerLandPattern
     [Description("Separate paste apertures (for exposed pads drawn with a windowpane stencil).")]
     public List<PasteApertureDefinition>? PasteApertures { get; set; }
 
+    /// <summary>A bga's stencil openings, one a ball, of their own size and pitch.</summary>
+    [Description("A bga's stencil: one opening a ball, of its own size and, where the drawing gives one, its own pitch, in place of each ball land's own paste (EPC flip-chip dies). In the drawing's frame, as the pads.")]
+    public BallStencilDefinition? BallStencil { get; set; }
+
     /// <summary>The plated hole diameter of the uniform pads, for through-hole parts.</summary>
     [Description("The plated hole diameter of the uniform pads, for through-hole parts.")]
     public double? Drill { get; set; }
@@ -882,6 +886,34 @@ public sealed class ViaDefinition
     /// <summary>The pad number (default the number of the exposed pad the via sits in).</summary>
     [Description("The pad number (default the number of the exposed pad the via sits in).")]
     public string? Number { get; set; }
+}
+
+/// <summary>
+/// A bga's stencil: one opening a ball, of its own size, at its own pitch (EPC's flip-chip dies:
+/// 250 µm rounded squares 450 apart across and 425 along, over 200 µm lands at 400 pitch; request
+/// 20261214-1010).
+/// </summary>
+public sealed class BallStencilDefinition
+{
+    /// <summary>The opening's X size.</summary>
+    [Description("The opening's X size, in mm.")]
+    public double Width { get; set; }
+
+    /// <summary>The opening's Y size.</summary>
+    [Description("The opening's Y size, in mm.")]
+    public double Height { get; set; }
+
+    /// <summary>Rounds the corners: the radius as a fraction of the shorter side (0 to 0.5).</summary>
+    [Description("Rounds the corners: the radius as a fraction of the shorter side (0 to 0.5; default 0, square corners; 0.5 with width and height alike for a round opening).")]
+    public double? CornerRatio { get; set; }
+
+    /// <summary>The openings' pitch along X, when it differs from the balls'.</summary>
+    [Description("The openings' centre-to-centre pitch along X, when it differs from the lands' (default the lands' own): the openings spread from the centre of the balls' extent.")]
+    public double? PitchX { get; set; }
+
+    /// <summary>The openings' pitch along Y, when it differs from the balls'.</summary>
+    [Description("The openings' centre-to-centre pitch along Y, when it differs from the lands' (default the lands' own).")]
+    public double? PitchY { get; set; }
 }
 
 /// <summary>A separate paste (stencil) aperture.</summary>

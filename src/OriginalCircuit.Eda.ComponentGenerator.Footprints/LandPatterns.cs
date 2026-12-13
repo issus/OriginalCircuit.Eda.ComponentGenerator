@@ -1074,6 +1074,18 @@ public static class LandPatterns
             issues.Error(path, "The manufacturer land pattern needs either padLength, padWidth and rowSpacing, or explicit pads.");
         }
 
+        if (mfr.BallStencil is { } stencil)
+        {
+            if (package.Grid is null)
+            {
+                issues.Error($"{path}.ballStencil", "ballStencil is a bga's stencil: one opening a ball. Give other stencils as pasteApertures.");
+            }
+            else
+            {
+                paste.AddRange(BallStencil(pads, package, stencil, issues, $"{path}.ballStencil"));
+            }
+        }
+
         foreach (PasteApertureDefinition a in mfr.PasteApertures ?? [])
         {
             paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, RoundedRect(new Vec2(a.X + offset.X, a.Y + offset.Y), a.Width, a.Height, (a.CornerRatio ?? 0) * Math.Min(a.Width, a.Height))));
@@ -1122,6 +1134,52 @@ public static class LandPatterns
         }
 
         return (pad with { SolderMaskExpansion = close, PasteEnabled = false, PasteExpansion = null }, openings);
+    }
+
+    /// <summary>
+    /// A bga's stencil (request 20261214-1010): each ball land's own paste is turned off and an
+    /// opening of the stencil's size drawn for it. Where the stencil has its own pitch, the openings
+    /// spread from the centre of the balls' extent: each lies as far from it as its land, scaled by
+    /// the stencil's pitch over the lands' (EPC2216: 250 µm openings at 450 × 425 over lands at 400).
+    /// The lands' pitch is read from the lands themselves, so it is in the drawing's frame, as the
+    /// stencil's is.
+    /// </summary>
+    private static List<FootprintGraphic> BallStencil(List<Pad> pads, PackageGeometry package, BallStencilDefinition stencil, IssueList issues, string path)
+    {
+        var balls = package.Points.Select(p => p.Designator).ToHashSet(StringComparer.Ordinal);
+        var lands = Enumerable.Range(0, pads.Count).Where(i => balls.Contains(pads[i].Designator) && pads[i].Drill is null).ToList();
+        var openings = new List<FootprintGraphic>();
+        if (lands.Count == 0)
+        {
+            return openings;
+        }
+
+        static double? Pitch(IEnumerable<double> values)
+        {
+            double[] distinct = [.. values.Select(v => Math.Round(v, 6)).Distinct().Order()];
+            return distinct.Length < 2 ? null : distinct.Zip(distinct.Skip(1), (a, b) => b - a).Min();
+        }
+
+        double? landX = Pitch(lands.Select(i => pads[i].Centre.X)), landY = Pitch(lands.Select(i => pads[i].Centre.Y));
+        double pitchX = stencil.PitchX ?? landX ?? 0, pitchY = stencil.PitchY ?? landY ?? 0;
+        if ((landX is not null && stencil.Width > pitchX + 1e-9) || (landY is not null && stencil.Height > pitchY + 1e-9))
+        {
+            issues.Error(path, $"The stencil's openings ({stencil.Width} x {stencil.Height}) are wider than their pitch ({PackageReader.F(pitchX)} x {PackageReader.F(pitchY)}): neighbouring openings would run together.");
+            return openings;
+        }
+
+        Rect2 extent = Rect2.Bounding([.. lands.Select(i => pads[i].Centre)]);
+        double scaleX = landX is double lx ? pitchX / lx : 1, scaleY = landY is double ly ? pitchY / ly : 1;
+        double radius = (stencil.CornerRatio ?? 0) * Math.Min(stencil.Width, stencil.Height);
+        foreach (int i in lands)
+        {
+            Vec2 c = pads[i].Centre;
+            var at = new Vec2(Snap.Clean(extent.Centre.X + ((c.X - extent.Centre.X) * scaleX)), Snap.Clean(extent.Centre.Y + ((c.Y - extent.Centre.Y) * scaleY)));
+            openings.Add(new FootprintPolygon(FootprintLayer.TopPaste, RoundedRect(at, stencil.Width, stencil.Height, radius)));
+            pads[i] = pads[i] with { PasteEnabled = false, PasteExpansion = null };
+        }
+
+        return openings;
     }
 
     /// <summary>
