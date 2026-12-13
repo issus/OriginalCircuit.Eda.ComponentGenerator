@@ -232,7 +232,14 @@ public sealed class PowerTabFamily : PackageFamily
         }
 
         Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), l = reader.Positive("L");
-        Dimension b3 = reader.Positive("b3"), l3 = reader.Positive("L3"), d1 = reader.Positive("D1");
+        Dimension b3 = reader.Positive("b3"), l3 = reader.Dim("L3"), d1 = reader.Positive("D1");
+
+        // The tab may stand flush with the body at its least (TO-263-5L: L3 0 to 1.67; request
+        // 20261214-1070), but must stand out at its most.
+        if (reader.Package.Dims.ContainsKey("L3") && (l3.Min < 0 || l3.Max <= 0))
+        {
+            reader.Issues.Error(reader.DimPath("L3"), $"L3 can't be negative, and must be greater than zero at its maximum (got {l3}).");
+        }
         foreach (string name in new[] { "H", "L1", "b", "L", "D1" })
         {
             reader.WantTolerance(name);

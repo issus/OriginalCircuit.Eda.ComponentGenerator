@@ -45,6 +45,20 @@ public class PowerTabLeadLengthTests
         Assert.Equal(8.636, tip.Max, 6);
     }
 
+    [Theory]
+    [InlineData(0, 1.67, false)]
+    [InlineData(-0.1, 1.67, true)]
+    [InlineData(0, 0, true)]
+    public void The_tab_may_stand_flush_at_its_least(double min, double max, bool refused)
+    {
+        // TO-263-5L, L3 0 to 1.67 (Taiwan Semiconductor TS2596; request 20261214-1070).
+        PackageDefinition p = DdPak();
+        p.Dims["L3"] = Dimension.Range(min, max);
+        (PackageGeometry? g, IssueList issues) = Describe(p);
+        Assert.Equal(refused, issues.All.Any(i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.L3"));
+        Assert.Equal(refused, g is null);
+    }
+
     [Fact]
     public void H_and_L1_are_one_or_the_other()
     {
