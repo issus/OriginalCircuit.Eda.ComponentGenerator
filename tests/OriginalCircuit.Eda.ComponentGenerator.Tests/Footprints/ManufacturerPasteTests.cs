@@ -99,6 +99,29 @@ public class ManufacturerPasteTests
     }
 
     [Fact]
+    public void Tie_bar_tabs_numbered_as_the_exposed_pad_are_added_beside_it()
+    {
+        // onsemi DFNW5 (request 20261214-1130): tie-bar tabs on the drain land, given as pads of the
+        // drain's number. They are added (not replacing it), may touch it, and carry no paste of
+        // their own when told; the drain keeps its windowpane. The pattern has one number more
+        // than its leads, as the IPC patterns do.
+        ManufacturerLandPattern mfr = Pattern(ExposedPadPasteMode.Profile);
+        mfr.Pads =
+        [
+            new ManufacturerPad { Number = "37", Width = 4.6, Height = 4.6, ExposedPad = true },
+            new ManufacturerPad { Number = "37", X = 0, Y = 2.5, Width = 0.4, Height = 0.4, Paste = false },
+            new ManufacturerPad { Number = "37", X = 0, Y = -2.5, Width = 0.4, Height = 0.4, Paste = false },
+        ];
+        var issues = new IssueList();
+        LandPattern lands = LandPatterns.FromManufacturer(Wqfn36(), mfr, new FootprintStyle(), issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(3, lands.Pads.Count(p => p.Designator == "37"));
+        Assert.All(lands.Pads.Where(p => p.Designator == "37"), p => Assert.False(p.PasteEnabled));
+        Assert.Equal(16, lands.Openings.OfType<FootprintPolygon>().Count());
+        Assert.Equal(37, lands.Pads.Select(p => p.Designator).Distinct().Count());
+    }
+
+    [Fact]
     public void Pads_of_one_number_are_all_added_and_replace_a_lead_s_pad_once()
     {
         // TI CDCE6214 (request 20261211-0140): four MP corner pads beside uniform lead pads. Each
