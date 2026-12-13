@@ -96,6 +96,17 @@ public sealed class PinPlacement
     /// <summary>The part (1-based) for multi-part symbols.</summary>
     [Description("The part (1-based) for multi-part symbols.")]
     public int? Part { get; set; }
+
+    /// <summary>
+    /// Blank rows above this pin, in place of the gap the layout rules give (0 closes it); the pin
+    /// keeps the place its role gives unless side, zone or order say otherwise (request 20261214-1100).
+    /// </summary>
+    [Description("Blank rows above this pin, in place of the gap the layout rules give: 0 closes a gap, 2 opens two rows (0 to 8). On its own it moves nothing else: the pin keeps the place its role gives.")]
+    public int? GapBefore { get; set; }
+
+    /// <summary>Whether it places the pin (a side, zone, order or part), not only its gap.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Places => Side is not null || Zone is not null || Order is not null || Part is not null;
 }
 
 /// <summary>One pin of the component.</summary>

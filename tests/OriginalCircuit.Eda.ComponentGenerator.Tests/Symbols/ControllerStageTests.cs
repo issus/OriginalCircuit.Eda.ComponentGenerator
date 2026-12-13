@@ -57,13 +57,13 @@ public class ControllerStageTests
     [Fact]
     public void A_single_drive_and_its_sense_sit_above_feedback()
     {
-        Assert.Equal(["PGATE", "ISENSE", null, null, "FB"], RightColumn(Generate(Lm3489(roles: true))));
+        Assert.Equal(["PGATE", null, null, "ISENSE", null, "FB"], RightColumn(Generate(Lm3489(roles: true))));
     }
 
     [Fact]
     public void A_controllers_gate_and_sense_pins_are_recognised_by_name()
     {
-        Assert.Equal(["PGATE", "ISENSE", null, null, "FB"], RightColumn(Generate(Lm3489(roles: false))));
+        Assert.Equal(["PGATE", null, null, "ISENSE", null, "FB"], RightColumn(Generate(Lm3489(roles: false))));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class ControllerStageTests
             Pin("1", "COMP", "config.strap"), Pin("2", "VFB", "feedback"), Pin("3", "ISENSE", null), Pin("4", "RT/CT", "config.strap"),
             Pin("5", "GND", "ground"), Pin("6", "OUTPUT", null), Pin("7", "VCC", "power.in"), Pin("8", "VREF", "power.out"),
         ]);
-        Assert.Equal(["VREF", null, "OUTPUT", "ISENSE", null, null, "VFB"], RightColumn(r));
+        Assert.Equal(["VREF", null, "OUTPUT", null, null, "ISENSE", null, "VFB"], RightColumn(r));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class ControllerStageTests
             Pin("15", "LO", "power.gate.low", "DRV", 3), Pin("16", "VCC", "power.out"), Pin("17", "VCCX", "power.in"),
             Pin("18", "HB", "power.boot", "DRV", 0), Pin("19", "HO", "power.gate", "DRV", 1), Pin("20", "SW", "power.switch", "DRV", 2),
         ]);
-        Assert.Equal(["VCC", null, "HB", "HO", "SW", "LO", "CS", "CSG", null, null, "FB", "VOUT"], RightColumn(r));
+        Assert.Equal(["VCC", null, "HB", "HO", "SW", "LO", null, null, "CS", "CSG", null, "FB", "VOUT"], RightColumn(r));
     }
 
     [Fact]
@@ -105,7 +105,48 @@ public class ControllerStageTests
             Pin("5", "LO", "power.gate.low"), Pin("6", "SW", "power.switch"), Pin("7", "HO", "power.gate"), Pin("8", "BOOT", "power.boot"),
             Pin("9", "GND", "ground"),
         ]);
-        Assert.Equal(["BOOT", "HO", "SW", "LO", "CSP", "CSN", null, null, "FB"], RightColumn(r));
+        Assert.Equal(["BOOT", "HO", "SW", "LO", null, null, "CSP", "CSN", null, "FB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void Two_separate_gate_drives_stand_two_rows_apart()
+    {
+        // UCC2897A (request 20261214-1100): "2 grid gap between AUX/OUT and OUT/CS".
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("2", "OUT", "power.gate"), Pin("3", "AUX", "power.gate"), Pin("4", "CS", "power.sense"),
+            Pin("5", "FB", "feedback"), Pin("6", "GND", "ground"),
+        ]);
+        Assert.Equal(["OUT", null, null, "AUX", null, null, "CS", null, "FB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void A_sense_pair_below_a_switch_node_stands_two_rows_clear_of_it()
+    {
+        // LT1618 (request 20261214-1100): two rows between SW and ISP/ISN, the pair together, one
+        // row to FB.
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("2", "SW", "power.switch"), Pin("3", "ISP", "power.sense"), Pin("4", "ISN", "power.sense"),
+            Pin("5", "FB", "feedback"), Pin("6", "GND", "ground"),
+        ]);
+        Assert.Equal(["SW", null, null, "ISP", "ISN", null, "FB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void A_pin_s_gap_before_overrides_the_rules_and_moves_nothing_else()
+    {
+        // Rohm BD9F800 (request 20261214-1100): "VOUT and FB should have a 1 grid gap between them".
+        var pins = new List<object>
+        {
+            Pin("1", "VIN", "power.in"), Pin("2", "BOOT", "power.boot"), Pin("3", "SW", "power.switch"),
+            new { number = "4", name = "VOUT", role = "feedback" },
+            new { number = "5", name = "FB", role = "feedback", placement = new { gapBefore = 1 } }, Pin("6", "GND", "ground"),
+        };
+        Assert.Equal(["BOOT", null, "SW", null, null, "VOUT", null, "FB"], RightColumn(Generate(pins)));
+        pins[4] = new { number = "5", name = "FB", role = "feedback", placement = new { gapBefore = 0 } };
+        pins[2] = new { number = "3", name = "SW", role = "power.switch", placement = new { gapBefore = 0 } };
+        Assert.Equal(["BOOT", "SW", null, null, "VOUT", "FB"], RightColumn(Generate(pins)));
     }
 
     [Fact]

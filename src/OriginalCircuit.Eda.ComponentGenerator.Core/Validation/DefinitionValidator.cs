@@ -416,6 +416,11 @@ public static class DefinitionValidator
                 }
             }
 
+            if (pin.Placement?.GapBefore is int rows && rows is < 0 or > 8)
+            {
+                issues.Error($"{path}.placement.gapBefore", "Give 0 to 8 blank rows.");
+            }
+
             if (pin.Placement?.Part is int part && part < 1)
             {
                 issues.Error($"{path}.placement.part", "Parts are numbered from 1.");

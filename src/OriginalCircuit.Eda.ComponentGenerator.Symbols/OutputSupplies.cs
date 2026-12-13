@@ -23,7 +23,7 @@ internal static partial class OutputSupplies
         var banks = new Dictionary<int, IReadOnlyList<int>>();
         // A supply placed by hand stays where it was put, but its name still counts towards the banks.
         var supplies = pins.Where(p => Supply(p) && !p.Pin.Hidden).ToList();
-        bool Free(PlacedPin p) => p.Pin.Placement is null;
+        bool Free(PlacedPin p) => p.Pin.Placement?.Places != true;
         var others = pins.Where(p => !p.Pin.Hidden && !Power(p)).ToList();
         if (supplies.Count == 0 || others.Count == 0)
         {

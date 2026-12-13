@@ -88,7 +88,7 @@ as hidden component parameters.
 | `alternateFunctions` | The pin's other functions, one entry each (`["SPI0_CS2", "TIMG14_C1", "ADC0_3 (A3)"]`). They are written to Altium's pin Functions, and the name keeps the name only (`PA24`). A profile with `symbol.alternateFunctionsInName` set also joins them into the name (`PA0/ADC_IN0/TIM2_CH1`), as the v2 library did. |
 | `description` | The pin description. |
 | `hidden` | Hides the pin. |
-| `placement` | Overrides the role table: `{ "side": "right", "zone": "lower", "order": 2, "part": 3 }`. Each field is optional: without `side` the pin keeps its role's side and zone, so `{ "part": 2 }` only moves it to part 2. |
+| `placement` | Overrides the role table: `{ "side": "right", "zone": "lower", "order": 2, "part": 3 }`. Each field is optional: without `side` the pin keeps its role's side and zone, so `{ "part": 2 }` only moves it to part 2. `gapBefore` sets the blank rows above the pin (0 to 8) in place of the gap the layout gives: `{ "gapBefore": 1 }` puts a row between VOUT and FB, and `{ "gapBefore": 0 }` closes a gap. On its own it moves nothing else. |
 
 **Give each pin its role.** The role is what the symbol layout works from, and the datasheet's
 pin-description table settles it far better than the name alone. A pin without a role is
@@ -163,15 +163,18 @@ A switching controller that drives external FETs draws its power stage on the ri
 
 - `power.gate` is a gate drive: a single one (PGATE, DR, a current-mode controller's OUTPUT)
   heads the group. A synchronous controller's high-side drive (HO, HDRV) goes between its
-  bootstrap pin and its switch node.
+  bootstrap pin and its switch node. Two separate drives (OUT and AUX) stand two rows apart.
 - `power.gate.low` is a synchronous controller's low-side drive (LO, LDRV), directly below the
   switch node: BOOT, HO, SW, LO with no rows between. Without a high-side drive, a bootstrap pin
   keeps its one empty row above the switch node.
-- `power.sense` is a current-sense input (ISENSE, CS, CSP and CSN), directly below the drives
-  and switch node. A pair goes positive first, and a ground return (CSG) directly below its CS.
+- `power.sense` is a current-sense input (ISENSE, CS, CSP and CSN), two rows below the drives
+  and switch node. A pair stays together, positive first, with a ground return (CSG) directly
+  below its CS.
 
-The two empty rows that follow a regulator's switch node follow the last pin of this stage, then
-`feedback`. On a part with a feedback or compensation pin and a gate drive, these names take the
+A stage that ends in a drive or switch node leaves the regulator's two empty rows before
+`feedback`; one that ends in sense pins leaves the ordinary one. So a current-mode controller
+reads OUTPUT, two rows, ISENSE, a row, VFB, and a synchronous one BOOT, HO, SW, LO, two rows,
+CS, CSG, a row, FB. On a part with a feedback or compensation pin and a gate drive, these names take the
 roles without being given them; on other parts CS stays a chip select.
 
 A port pin on the ports' side stays with its port in bit order, whatever its role there. With

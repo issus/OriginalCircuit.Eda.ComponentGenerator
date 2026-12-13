@@ -49,7 +49,7 @@ public static class SymbolGenerator
         /// PA19/SWDIO) that sits where the ports go (the port role's side, middle zone) and was not
         /// placed by hand, whatever role it has there (debug, analog, clock).
         /// </summary>
-        public bool JoinsPort => Port is not null && Pin.Placement is null && Side == PortRole.Side && Zone == PortRole.Zone;
+        public bool JoinsPort => Port is not null && Pin.Placement?.Places != true && Side == PortRole.Side && Zone == PortRole.Zone;
 
         /// <summary>
         /// The role a group's block sorts by (see <see cref="Bind"/>): its leading pin's, so the
@@ -71,7 +71,7 @@ public static class SymbolGenerator
         /// discharge below its output): not when placed or ordered by hand, nor in a block whose
         /// pins have indices (their order is the definition's).
         /// </summary>
-        public bool Movable => Pin.Placement is null && Order is null && !(BlockRole is not null && Pin.Index is not null);
+        public bool Movable => Pin.Placement?.Places != true && Order is null && !(BlockRole is not null && Pin.Index is not null);
 
         /// <summary>Whether two pins are in the same block.</summary>
         public bool SameBlock(PlacedPin other) => BlockRole is not null && other.BlockRole is not null && string.Equals(Pin.Group, other.Pin.Group, StringComparison.Ordinal);
@@ -492,7 +492,7 @@ public static class SymbolGenerator
             PlacedPin leader = block.Select(i => pins[i]).OrderBy(p => p.Zone).ThenBy(p => p.SortRole.Rank).First();
             foreach (int i in block)
             {
-                result[i] = pins[i] with { Zone = pins[i].Pin.Placement is null ? leader.Zone : pins[i].Zone, BlockRole = leader.SortRole };
+                result[i] = pins[i] with { Zone = pins[i].Pin.Placement?.Places != true ? leader.Zone : pins[i].Zone, BlockRole = leader.SortRole };
             }
         }
 
@@ -553,7 +553,7 @@ public static class SymbolGenerator
         }
 
         var free = pins.Where(p => p.Part is null).ToList();
-        var system = free.Where(p => (p.Role.System && !p.JoinsPort) || p.Pin.Placement is not null).ToList();
+        var system = free.Where(p => (p.Role.System && !p.JoinsPort) || p.Pin.Placement?.Places == true).ToList();
         var ports = free.Except(system).ToList();
 
         // System pins go a whole group at a time, as the layout draws them (a port, a named group,
@@ -1332,7 +1332,7 @@ public static class SymbolGenerator
         }
 
         PlacedPin last = Order(supplies).Last();
-        var moving = placed.Where(p => ChipEnable(p) && p.Pin.Placement is null && !p.Pin.Hidden && (p.Part is null || p.Part == last.Part)).Select(p => p.Index).ToHashSet();
+        var moving = placed.Where(p => ChipEnable(p) && p.Pin.Placement?.Places != true && !p.Pin.Hidden && (p.Part is null || p.Part == last.Part)).Select(p => p.Index).ToHashSet();
         foreach (PlacedPin p in placed.Where(p => moving.Contains(p.Index)))
         {
             notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {p.Pin.Number} {p.Pin.Name} enables the whole chip, so it goes first below the supplies"));
@@ -1541,6 +1541,16 @@ public static class SymbolGenerator
             // switch node is a stage of one, as before.
             // A pin of no channel (a single CS) belongs to whichever stage it follows.
             bool sameStage = Channel(previous) == Channel(p) || Channel(previous).Length == 0 || Channel(p).Length == 0;
+
+            // The owner's rules (request 20261214-1100): two rows between a gate drive or switch node
+            // and the sense pins below it, and between two separate gate drives; a sense pair stays
+            // together.
+            bool drive = previous.Role.Id is GateRole or LowGateRole or SwitchRole;
+            if (sameStage && ((drive && p.Role.Id == SenseRole) || (previous.Role.Id == GateRole && p.Role.Id == GateRole)))
+            {
+                return Math.Max(between, switchGap);
+            }
+
             if ((Stage(previous) || previous.Role.Id == BootRole) && Stage(p) && sameStage && !(previous.Role.Id == SwitchRole && p.Role.Id == SwitchRole))
             {
                 return 0;
@@ -1551,7 +1561,9 @@ public static class SymbolGenerator
                 return Math.Max(between, switchGap);
             }
 
-            return Stage(previous) && !Stage(p) ? Math.Max(between, switchGap) : between;
+            // The sense pins already stand clear of the switch node, so feedback follows them at the
+            // ordinary gap (LT1618: ISP, ISN, a row, FB).
+            return Stage(previous) && !Stage(p) && previous.Role.Id != SenseRole ? Math.Max(between, switchGap) : between;
         }
 
         List<PlacedPin?> Block(IEnumerable<PlacedPin> ps)
@@ -1562,7 +1574,7 @@ public static class SymbolGenerator
             {
                 if (previous is not null)
                 {
-                    slots.AddRange(Enumerable.Repeat<PlacedPin?>(null, Gap(previous, p)));
+                    slots.AddRange(Enumerable.Repeat<PlacedPin?>(null, p.Pin.Placement?.GapBefore ?? Gap(previous, p)));
                 }
 
                 slots.Add(p);
@@ -1625,12 +1637,12 @@ public static class SymbolGenerator
             // pins: an LVDS channel's (request 20261213-2000) and an RS-485 transceiver's, RE above DE
             // (request 20261213-2300). An RS-485 transceiver's whole-chip enable joins them (MAX13487:
             // SHDN under RE). A pin placed by hand stays in the flow.
-            static bool Enable(PlacedPin p) => p.Side == SymbolSide.Left && TransceiverPin(p) && p.Pin.Placement is null
+            static bool Enable(PlacedPin p) => p.Side == SymbolSide.Left && TransceiverPin(p) && p.Pin.Placement?.Places != true
                 && (p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal) || p.RoleId.StartsWith("bus.lvds", StringComparison.Ordinal)) && Signal(p) is "re" or "de";
             var enables = Order(b.Where(Enable)).ToList();
             if (enables.Any(p => p.RoleId.StartsWith("bus.rs485", StringComparison.Ordinal)))
             {
-                enables.AddRange(Order(b.Where(p => p.Side == SymbolSide.Left && p.Pin.Placement is null && ChipEnable(p))));
+                enables.AddRange(Order(b.Where(p => p.Side == SymbolSide.Left && p.Pin.Placement?.Places != true && ChipEnable(p))));
             }
 
             bool lvds = enables.Any(p => p.RoleId.StartsWith("bus.lvds", StringComparison.Ordinal));

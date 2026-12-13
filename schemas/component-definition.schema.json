@@ -4594,6 +4594,13 @@
                   "integer",
                   "null"
                 ]
+              },
+              "gapBefore": {
+                "description": "Blank rows above this pin, in place of the gap the layout rules give: 0 closes a gap, 2 opens two rows (0 to 8). On its own it moves nothing else: the pin keeps the place its role gives.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             },
             "additionalProperties": false
