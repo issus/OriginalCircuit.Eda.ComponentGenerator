@@ -844,6 +844,13 @@ public sealed class ManufacturerPad
     /// <summary>The solder mask opening's Y size (with <see cref="MaskWidth"/>).</summary>
     [Description("The solder mask opening's Y size (with maskWidth).")]
     public double? MaskHeight { get; set; }
+
+    /// <summary>
+    /// A solder mask opening of its own shape, for a solder-mask-defined land whose opening is not a
+    /// rectangle (EPC's PQFN lands: a comb-shaped opening over a plain copper bar; request 20261214-1010).
+    /// </summary>
+    [Description("A solder mask opening of its own shape, for a solder-mask-defined land whose opening is not a rectangle (EPC PQFN: a comb-shaped opening over the copper bar): its corners, each [x, y] relative to the pad's x and y, turned with the pad, within the pad's copper. The pad's own opening is closed and this one drawn on the top solder mask; the paste covers it unless paste is false. In place of maskWidth, maskHeight and maskExpansion.")]
+    public List<double[]>? MaskOutline { get; set; }
 }
 
 /// <summary>A thermal via: a plated hole in an exposed pad.</summary>

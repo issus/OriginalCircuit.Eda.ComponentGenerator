@@ -4408,6 +4408,16 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "maskOutline": {
+                    "description": "A solder mask opening of its own shape, for a solder-mask-defined land whose opening is not a rectangle (EPC PQFN: a comb-shaped opening over the copper bar): its corners, each [x, y] relative to the pad's x and y, turned with the pad, within the pad's copper. The pad's own opening is closed and this one drawn on the top solder mask; the paste covers it unless paste is false. In place of maskWidth, maskHeight and maskExpansion.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "$ref": "#/properties/landPatterns/properties/manufacturer/properties/pads/items/properties/outline/items"
+                    }
                   }
                 },
                 "additionalProperties": false

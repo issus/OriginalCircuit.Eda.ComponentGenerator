@@ -1234,6 +1234,21 @@ expansion for all four edges, so the generator closes the pad's own opening and 
 opening on the top solder mask layer instead. The paste covers the opening, not the copper.
 `pasteExpansion` grows or shrinks it, and `"paste": false` leaves it out.
 
+When the opening is not a rectangle, give it as `maskOutline` instead: its corners in order, each
+`[x, y]`, relative to the pad's `x` and `y`, turned with the pad. EPC's PQFN lands are drawn this
+way, as a comb-shaped opening over a plain copper bar. The outline must be a simple polygon that
+lies within the pad's copper. As with `maskWidth`, the pad's own opening is closed and the outline
+drawn on the top solder mask. The paste covers the opening as drawn, and `"paste": false` leaves
+it out. A pad with a `maskOutline` takes no `maskWidth`, `maskHeight`, `maskExpansion`,
+`pasteExpansion` or `drill`. For a stencil of another shape, set `"paste": false` and give
+`pasteApertures`.
+
+```json
+{ "number": "1", "x": 0, "y": 0, "width": 2.94, "height": 4.89,
+  "maskOutline": [[-1.2, -2.0], [1.2, -2.0], [1.2, 2.0], [0.8, 2.0], [0.8, -1.5], [0.2, -1.5],
+                  [0.2, 2.0], [-0.2, 2.0], [-0.2, -1.5], [-0.8, -1.5], [-0.8, 2.0], [-1.2, 2.0]] }
+```
+
 `vias` adds thermal vias: give each one's centre (`x`, `y`) and `drill`, and optionally its
 `diameter` (default the drill plus 0.3 mm). Each via is a plated through-hole pad with the number
 of the exposed pad it sits in, so Altium connects it to that pad's net. Give `number` for a via
@@ -1254,8 +1269,8 @@ outside every exposed pad.
 A land that is not a rectangle, such as an L with an arm and a stub, is a `polygon` pad. Give its
 `outline`: its corners in order, each `[x, y]`, relative to the pad's `x` and `y`. That point is
 the pad's anchor and must lie inside the outline. Leave out `width` and `height`, because the
-size comes from the outline. A polygon pad is a surface pad: it takes no `drill`, `maskWidth` or
-`cornerRatio`. The outline must be a simple polygon, with no edges crossing or doubling back, and
+size comes from the outline. A polygon pad is a surface pad: it takes no `drill`, `maskWidth`,
+`maskOutline` or `cornerRatio`. The outline must be a simple polygon, with no edges crossing or doubling back, and
 at most 256 corners. `rotation` turns it about the anchor.
 
 Altium keeps such a land as a custom-shape pad: a 1 mil pad at the anchor, with a copper region

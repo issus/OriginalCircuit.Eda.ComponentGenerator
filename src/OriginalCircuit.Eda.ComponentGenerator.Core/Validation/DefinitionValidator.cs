@@ -224,6 +224,12 @@ public static class DefinitionValidator
             }
 
             ValidatePolygonPad(p, pp, issues);
+            ValidateMaskOutline(p, pp, issues);
+        }
+
+        if (mfr.Pads?.Sum(p => p.MaskOutline?.Count ?? 0) > MaxOutlinePoints * 16)
+        {
+            issues.Error($"{path}.pads", $"At most {MaxOutlinePoints * 16} mask outline corners are supported across all pads.");
         }
 
         if (mfr.Pads?.Sum(p => p.Outline?.Count ?? 0) > MaxOutlinePoints * 16)
@@ -275,6 +281,61 @@ public static class DefinitionValidator
     /// polygon with area, around the pad's anchor. Altium keeps a custom pad as a 1 mil pad at the
     /// anchor with the outline as a linked copper region, so the anchor must lie inside the copper.
     /// </summary>
+    private static void ValidateMaskOutline(ManufacturerPad p, string pp, IssueList issues)
+    {
+        if (p.MaskOutline is not { } outline)
+        {
+            return;
+        }
+
+        if (outline.Count is < 3 or > MaxOutlinePoints)
+        {
+            issues.Error($"{pp}.maskOutline", $"A mask outline needs three to {MaxOutlinePoints} corners, each [x, y], relative to the pad's x and y.");
+            return;
+        }
+
+        bool ok = true;
+        for (int k = 0; k < outline.Count; k++)
+        {
+            if (outline[k] is not { Length: 2 } xy)
+            {
+                issues.Error($"{pp}.maskOutline[{k}]", "Each corner is a pair of numbers, [x, y].");
+                ok = false;
+                continue;
+            }
+
+            int before = issues.All.Count;
+            CheckNumbers(issues, $"{pp}.maskOutline[{k}]", ("x", xy[0]), ("y", xy[1]));
+            ok &= issues.All.Count == before;
+        }
+
+        foreach ((string name, bool given) in new[] { ("maskWidth", p.MaskWidth is not null || p.MaskHeight is not null), ("maskExpansion", p.MaskExpansion is not null), ("drill", p.Drill is not null), ("pasteExpansion", p.PasteExpansion is not null) })
+        {
+            if (given)
+            {
+                issues.Error($"{pp}.{name}", name == "pasteExpansion"
+                    ? "A pad with a maskOutline takes its paste over the opening as drawn: leave out pasteExpansion, or give the stencil as pasteApertures with paste false."
+                    : $"A pad with a maskOutline (a surface pad whose opening is the outline) takes no {name}.");
+            }
+        }
+
+        if (!ok)
+        {
+            return;
+        }
+
+        var points = outline.Select(xy => new Vec2(xy[0], xy[1])).ToList();
+        if (Math.Abs(Polygon2.SignedArea(points)) < 1e-9 || !Polygon2.IsSimple(points))
+        {
+            issues.Error($"{pp}.maskOutline", "The mask outline must be a simple polygon with area: its edges may not cross.");
+        }
+        else if (p.Shape != PadShapeName.Polygon && p.Width > 0 && p.Height > 0
+            && points.Any(q => Math.Abs(q.X) > (p.Width / 2) + 1e-9 || Math.Abs(q.Y) > (p.Height / 2) + 1e-9))
+        {
+            issues.Error($"{pp}.maskOutline", $"The mask outline must lie within the pad's copper ({p.Width} x {p.Height}, centred on its x and y): a solder-mask-defined land's opening is smaller than its copper.");
+        }
+    }
+
     private static void ValidatePolygonPad(ManufacturerPad p, string pp, IssueList issues)
     {
         if (p.Shape != PadShapeName.Polygon)
@@ -319,7 +380,7 @@ public static class DefinitionValidator
             issues.Error($"{pp}.width", "A polygon pad's size comes from its outline: leave out width and height.");
         }
 
-        foreach ((string name, bool given) in new[] { ("drill", p.Drill is not null), ("maskWidth", p.MaskWidth is not null || p.MaskHeight is not null), ("cornerRatio", p.CornerRatio is not null) })
+        foreach ((string name, bool given) in new[] { ("drill", p.Drill is not null), ("maskWidth", p.MaskWidth is not null || p.MaskHeight is not null), ("maskOutline", p.MaskOutline is not null), ("cornerRatio", p.CornerRatio is not null) })
         {
             if (given)
             {

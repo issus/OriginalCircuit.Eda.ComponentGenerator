@@ -1016,6 +1016,11 @@ public static class LandPatterns
                 (pad, IReadOnlyList<FootprintGraphic> openings) = MaskDefined(pad, mw, mh, mp.Paste ?? true, mp.PasteExpansion ?? 0);
                 paste.AddRange(openings);
             }
+            else if (mp.MaskOutline is { Count: >= 3 } maskOutline)
+            {
+                (pad, IReadOnlyList<FootprintGraphic> openings) = MaskOutlined(pad, [.. maskOutline.Select(xy => new Vec2(xy[0], xy[1]))], mp.Paste ?? true);
+                paste.AddRange(openings);
+            }
             else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.PlacedOutline is { } outline && (mfr.PasteApertures?.Count ?? 0) == 0)
             {
                 // A polygon exposed pad (a castellated drain land) takes the windowpane too: the grid
@@ -1114,6 +1119,26 @@ public static class LandPatterns
         if (paste && pw > 0 && ph > 0)
         {
             openings.Add(Opening(FootprintLayer.TopPaste, pw, ph));
+        }
+
+        return (pad with { SolderMaskExpansion = close, PasteEnabled = false, PasteExpansion = null }, openings);
+    }
+
+    /// <summary>
+    /// A solder-mask-defined pad whose opening has a shape of its own (EPC's PQFN lands: a comb-shaped
+    /// opening over a plain copper bar; request 20261214-1010). As for <see cref="MaskDefined"/>, the
+    /// pad's own opening is closed and the outline, turned with the pad, is drawn on the top solder
+    /// mask; the paste covers the opening as drawn.
+    /// </summary>
+    private static (Pad Pad, IReadOnlyList<FootprintGraphic> Openings) MaskOutlined(Pad pad, IReadOnlyList<Vec2> outline, bool paste)
+    {
+        double close = -Math.Ceiling(Math.Max(pad.Width, pad.Height) * 50) / 100;
+        var turn = Rotation.FromDegrees(pad.Rotation);
+        IReadOnlyList<Vec2> placed = [.. outline.Select(c => pad.Centre + turn.Apply(c))];
+        var openings = new List<FootprintGraphic> { new FootprintPolygon(FootprintLayer.TopSolderMask, placed) };
+        if (paste)
+        {
+            openings.Add(new FootprintPolygon(FootprintLayer.TopPaste, placed));
         }
 
         return (pad with { SolderMaskExpansion = close, PasteEnabled = false, PasteExpansion = null }, openings);
