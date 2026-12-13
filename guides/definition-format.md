@@ -460,7 +460,17 @@ A `flat-lead` body takes `body.leadCombs`, bars joining leads along the moulding
 TOLL's source comb: `[{ "pins": ["2", "3", "4", "5", "6", "7", "8"], "length": 0.45 }]`. Each comb
 joins two or more leads on one side, with no other lead between them, in the gaps between them,
 reaching `length` out from the moulding (short of the tips), flush with the underside. Each lead
-keeps its own pad. A TOLL's long drain is an off-centre exposed pad joined to the tab: `E2` is the
+keeps its own pad.
+
+A comb under the moulding, as on Infineon's HSOF-8, takes `slotLength` in place of `length`: how
+far the slots between the leads run in from their tips (L4 on the HSOF outline). The leads stay
+apart for that length, and beyond it the comb joins them under the body, flush with the underside
+and covered by the moulding. It runs in to the leads' inner ends (`L` from the tips), or by
+`length` if given. The slots must end short of those inner ends. HSOF (L4 1.15, 0.60 of stand-out,
+`L` 1.80): `[{ "pins": ["2", "3", "4", "5", "6", "7", "8"], "slotLength": 1.15 }]`, which puts the
+bar 0.55 to 1.20 inside the moulding's side.
+
+A TOLL's long drain is an off-centre exposed pad joined to the tab: `E2` is the
 tab's exposed underside less `L` (TOLL: 6.95 − 1.19 = 5.76), centred at `x` = E1/2 − (L − (E − E1)/2) − E2/2.
 
 `body.model`

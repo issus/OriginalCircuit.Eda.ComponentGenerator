@@ -62,7 +62,7 @@ internal static class LeadedBodies
             Pin1 = Pin1Mark.Dot,
             // A TOLL's source comb (request 20261214-1040), its leads as the template numbers them.
             LeadCombs = p.Body?.LeadCombs is { Count: > 0 } combs
-                ? [.. combs.Select((comb, k) => new LeadComb([.. comb.Pins.Select(pin => number.TryGetValue(pin, out int n) ? n : throw new ArgumentException($"lead comb {k + 1}: there is no lead {pin}."))], comb.Length))]
+                ? [.. combs.Select((comb, k) => new LeadComb([.. comb.Pins.Select(pin => number.TryGetValue(pin, out int n) ? n : throw new ArgumentException($"lead comb {k + 1}: there is no lead {pin}."))], comb.Length) { SlotLength = comb.SlotLength })]
                 : null,
         };
     }

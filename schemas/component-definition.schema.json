@@ -630,8 +630,18 @@
                     }
                   },
                   "length": {
-                    "description": "How far it reaches out from the moulding's side, in mm: short of the lead tips.",
-                    "type": "number"
+                    "description": "How far it reaches, in mm: out from the moulding's side, short of the lead tips; or, with slotLength, inward from the slots' ends (default: to the leads' inner ends under the body). Required without slotLength.",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "slotLength": {
+                    "description": "For a comb under the moulding (Infineon HSOF: L4): how far the slots between the leads run in from the lead tips, in mm. The leads stay separate for this length; beyond it the comb joins them, flush with the underside and covered by the moulding. Must end short of the leads' inner ends (the stand-out plus L).",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 },
                 "additionalProperties": false

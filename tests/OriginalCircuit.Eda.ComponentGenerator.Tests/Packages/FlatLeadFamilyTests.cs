@@ -136,7 +136,7 @@ public class FlatLeadFamilyTests
 
     [Theory]
     [InlineData(new[] { "2" }, 0.45, "package.body.leadCombs[0].pins")]
-    [InlineData(new[] { "2", "3" }, 0, "package.body.leadCombs[0].length")]
+    [InlineData(new[] { "2", "3" }, 0.0, "package.body.leadCombs[0].length")]
     [InlineData(new[] { "2", "12" }, 0.45, "package")]
     [InlineData(new[] { "1", "9" }, 0.45, "package")]
     public void A_bad_comb_is_refused(string[] pins, double length, string path)
@@ -144,6 +144,58 @@ public class FlatLeadFamilyTests
         var issues = new IssueList();
         BodyGenerator.Generate(Toll([new LeadCombDefinition { Pins = [.. pins], Length = length }]), "X", issues);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    /// <summary>
+    /// An Infineon PG-HSOF-8-1 (Z8B00169619; library part 1606, request 20261214-1140), as the STEP
+    /// library's example: 0.60 of stand-out and 1.80 of underside from each tip (L), so the leads run
+    /// 1.20 in under the moulding; the source slots end L4 = 1.15 from the tips, so the comb lies 0.55
+    /// to 1.20 inside the moulding's side.
+    /// </summary>
+    private static PackageDefinition Hsof(List<LeadCombDefinition>? combs)
+    {
+        PackageDefinition p = PackageFamilyTests.Package("flat-lead", new()
+        {
+            ["D"] = new Dimension(10.28, 10.38, 10.48), ["E1"] = new Dimension(9.80, 9.90, 10.00), ["E"] = new Dimension(11.00, 11.10, 11.20),
+            ["A"] = new Dimension(2.20, 2.30, 2.40), ["c"] = 0.50, ["L"] = new Dimension(1.70, 1.80, 1.90),
+            ["e"] = 1.20, ["b"] = new Dimension(0.70, 0.80, 0.90), ["b2"] = new Dimension(7.90, 8.00, 8.10),
+        }, """{ "leftLeads": 8, "rightLeads": 1, "draft": 8 }""");
+        p.ExposedPads = [new ExposedPadDefinition { Number = "10", Width = Dimension.Exact(6.75), Height = Dimension.Exact(8.00), X = 0.375, Joins = ["9"] }];
+        p.Body = combs is null ? null : new BodyOptions { LeadCombs = combs };
+        return p;
+    }
+
+    [Fact]
+    public void An_hsof_s_source_comb_lies_under_the_moulding_beyond_the_slots()
+    {
+        var issues = new IssueList();
+        string[] sources = ["2", "3", "4", "5", "6", "7", "8"];
+        BodyResult under = BodyGenerator.Generate(Hsof([new LeadCombDefinition { Pins = [.. sources], SlotLength = 1.15 }]), "X", issues)!;
+        BodyResult outside = BodyGenerator.Generate(Hsof([new LeadCombDefinition { Pins = [.. sources], Length = 0.3 }]), "X", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains("'comb 2-3'", under.StepText, StringComparison.Ordinal);
+        Assert.Contains("'comb 7-8'", under.StepText, StringComparison.Ordinal);
+        Assert.NotEqual(outside.StepText, under.StepText);
+    }
+
+    [Theory]
+    [InlineData(null, 0.0, "package.body.leadCombs[0].slotLength")] // slotLength 0
+    [InlineData(null, -1.0, "package.body.leadCombs[0].slotLength")]
+    [InlineData(0.0, 1.15, "package.body.leadCombs[0].length")]
+    [InlineData(null, 2.0, "package")] // the slots would end past the leads' inner ends (0.60 + 1.20 from the tips)
+    public void A_bad_comb_under_the_moulding_is_refused(double? length, double slotLength, string path)
+    {
+        var issues = new IssueList();
+        BodyGenerator.Generate(Hsof([new LeadCombDefinition { Pins = ["2", "3", "4"], Length = length, SlotLength = slotLength }]), "X", issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void A_comb_outside_the_moulding_needs_its_length()
+    {
+        var issues = new IssueList();
+        BodyGenerator.Generate(Hsof([new LeadCombDefinition { Pins = ["2", "3"] }]), "X", issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.body.leadCombs[0].length");
     }
 
     [Fact]

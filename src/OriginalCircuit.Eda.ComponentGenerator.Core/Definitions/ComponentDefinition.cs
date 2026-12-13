@@ -600,9 +600,16 @@ public sealed class LeadCombDefinition
     [Description("The pad numbers of the leads it joins: two or more on one side, with no other lead between them.")]
     public List<string> Pins { get; set; } = [];
 
-    /// <summary>How far it reaches out from the moulding, in mm.</summary>
-    [Description("How far it reaches out from the moulding's side, in mm: short of the lead tips.")]
-    public double Length { get; set; }
+    /// <summary>How far it reaches, in mm: out from the moulding, or in from the slots' ends with <see cref="SlotLength"/>.</summary>
+    [Description("How far it reaches, in mm: out from the moulding's side, short of the lead tips; or, with slotLength, inward from the slots' ends (default: to the leads' inner ends under the body). Required without slotLength.")]
+    public double? Length { get; set; }
+
+    /// <summary>
+    /// How far the slots between the leads run in from their tips (L4 on Infineon's HSOF outline,
+    /// request 20261214-1140), for a comb under the moulding.
+    /// </summary>
+    [Description("For a comb under the moulding (Infineon HSOF: L4): how far the slots between the leads run in from the lead tips, in mm. The leads stay separate for this length; beyond it the comb joins them, flush with the underside and covered by the moulding. Must end short of the leads' inner ends (the stand-out plus L).")]
+    public double? SlotLength { get; set; }
 }
 
 /// <summary>A slot through a power-tab's tab, in top view from the body centre.</summary>

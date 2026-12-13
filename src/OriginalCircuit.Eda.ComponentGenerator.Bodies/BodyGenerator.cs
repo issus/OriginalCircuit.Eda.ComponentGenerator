@@ -102,9 +102,17 @@ public static class BodyGenerator
                 return null;
             }
 
-            if (!(comb.Length > 0 && double.IsFinite(comb.Length)))
+            if (comb.SlotLength is double slot && !(slot > 0 && double.IsFinite(slot)))
             {
-                issues.Error($"package.body.leadCombs[{k}].length", "A comb's length must be greater than zero.");
+                issues.Error($"package.body.leadCombs[{k}].slotLength", "A comb's slotLength must be greater than zero.");
+                return null;
+            }
+
+            if (comb.SlotLength is null ? !(comb.Length is double len && len > 0 && double.IsFinite(len)) : comb.Length is double l && !(l > 0 && double.IsFinite(l)))
+            {
+                issues.Error($"package.body.leadCombs[{k}].length", comb.SlotLength is null
+                    ? "A comb's length must be greater than zero: how far it reaches out from the moulding (or give slotLength, for a comb under it)."
+                    : "A comb's length must be greater than zero.");
                 return null;
             }
         }
