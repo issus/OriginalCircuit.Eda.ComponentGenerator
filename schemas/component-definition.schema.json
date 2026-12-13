@@ -535,6 +535,10 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Termination length from each end, on the underside (a, l1 or L2 on some datasheets)"
                   },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger"
+                  },
                   "T1": {
                     "$ref": "#/$defs/dimension",
                     "description": "The top electrode's length from each end, when it differs from the underside's T (c on KOA drawings, where T is d): for the 3D body"
@@ -586,6 +590,10 @@
                   "T": {
                     "$ref": "#/$defs/dimension",
                     "description": "Termination length from each end, on the underside (a, l1 or L2 on some datasheets)"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger"
                   }
                 },
                 "required": [
@@ -634,6 +642,10 @@
                   "T": {
                     "$ref": "#/$defs/dimension",
                     "description": "Termination length from each end, on the underside (a, l1 or L2 on some datasheets)"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger"
                   }
                 },
                 "required": [
@@ -2514,6 +2526,10 @@
                   "T": {
                     "$ref": "#/$defs/dimension",
                     "description": "Terminal length under the body, from each end"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger"
                   },
                   "R": {
                     "$ref": "#/$defs/dimension",

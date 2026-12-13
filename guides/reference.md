@@ -60,6 +60,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `W` | yes | Width, across the terminal axis |
 | `H` | yes | Height above the board (T on some datasheets) |
 | `T` | yes | Termination length from each end, on the underside (a, l1 or L2 on some datasheets) |
+| `G` | no | The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger |
 | `T1` | no | The top electrode's length from each end, when it differs from the underside's T (c on KOA drawings, where T is d): for the 3D body |
 
 ### chip-capacitor
@@ -74,6 +75,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `W` | yes | Width, across the terminal axis |
 | `H` | yes | Height above the board (T on some datasheets) |
 | `T` | yes | Termination length from each end, on the underside (a, l1 or L2 on some datasheets) |
+| `G` | no | The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger |
 
 ### chip-inductor
 
@@ -87,6 +89,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `W` | yes | Width, across the terminal axis |
 | `H` | yes | Height above the board (T on some datasheets) |
 | `T` | yes | Termination length from each end, on the underside (a, l1 or L2 on some datasheets) |
+| `G` | no | The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger |
 
 ### chip-coil
 
@@ -578,6 +581,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `H` | yes | Height (maximum) |
 | `b` | yes | Terminal width |
 | `T` | yes | Terminal length under the body, from each end |
+| `G` | no | The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger |
 | `R` | no | Semi-shielded: the radius about the centre that rounds the flanges' corners, between half the longer side and half the diagonal (Bourns SRN6045: about 3.4 on a 6.0 square), for the 3D body |
 | `H1` | no | Semi-shielded: the bottom flange's height, for the 3D body (default 0.30 H) |
 | `H2` | no | Semi-shielded: the top flange's height, for the 3D body (default 0.22 H) |

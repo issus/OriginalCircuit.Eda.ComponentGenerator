@@ -304,6 +304,7 @@ public sealed class WoundInductorFamily : PackageFamily
         new("H", "Height (maximum)"),
         new("b", "Terminal width"),
         new("T", "Terminal length under the body, from each end"),
+        TwoTerminal.GapSpec("T"),
         new("R", "Semi-shielded: the radius about the centre that rounds the flanges' corners, between half the longer side and half the diagonal (Bourns SRN6045: about 3.4 on a 6.0 square), for the 3D body", Required: false),
         new("H1", "Semi-shielded: the bottom flange's height, for the 3D body (default 0.30 H)", Required: false),
         new("H2", "Semi-shielded: the top flange's height, for the 3D body (default 0.22 H)", Required: false),
@@ -354,7 +355,19 @@ public sealed class WoundInductorFamily : PackageFamily
 
         string terminations = reader.String("terminations") ?? (reader.String("style", "shielded") == "shielded" ? "wraparound" : "bottom-only");
         LeadType type = terminations == "bottom-only" ? LeadType.BottomOnly : LeadType.Chip;
-        return new PackageGeometry(Id, l, w, h.Max, TwoTerminal.Rows(type, l.Scale(0.5), t, b)) { Polarised = false, Standoff = 0 };
+        Dimension? gap = TwoTerminal.StatedGap(reader, l, t, "T", out bool badGap);
+        if (badGap)
+        {
+            return null;
+        }
+
+        IReadOnlyList<LeadRow> rows = TwoTerminal.Rows(type, l.Scale(0.5), t, b);
+        if (gap is not null)
+        {
+            rows = [.. rows.Select(r => r with { InnerGap = gap })];
+        }
+
+        return new PackageGeometry(Id, l, w, h.Max, rows) { Polarised = false, Standoff = 0 };
     }
 
     /// <summary>

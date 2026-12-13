@@ -347,6 +347,16 @@ smallest width (E1 min, or D1 min across a QFP's top and bottom rows) and keeps 
 report gives the IPC gap, the clipped gap and the land length before and after. J-leads, tabs,
 exposed pads and no-lead parts keep their lands under the body.
 
+IPC-7351 sets the lands' inner edges from the smallest gap the terminations can leave,
+Smin = L min − 2 × T max, less the heel goals. A wide tolerance on T (a chip inductor's
+T 0.5 ± 0.3) or Table 3-8's bottom-only heels can bring two-terminal lands far closer than the
+terminations are. When a two-terminal part's lands at a density level are under 0.3 mm apart (at
+or just above the 0.2 mm floor) though the terminations are at least 0.3 mm further apart
+(L − 2 × T nominal), the report and the manifest warn, giving the gap computed before the floor. Check T and its tolerance. Where the drawing gives
+the gap between the terminations, give it as `G` (chip resistors, capacitors and inductors,
+`wound-inductor`, the moulded families): it replaces the L − 2 × T stack where larger, and a
+value with no tolerance (REF, TYP) is taken as exact.
+
 On a small quad no-lead or LGA package, the IPC lands of two perpendicular rows can meet at
 the corners. The generator trims only the heels of the lands that come within 0.2 mm of each
 other. Every other land keeps its full IPC length. For each pair that is too close:

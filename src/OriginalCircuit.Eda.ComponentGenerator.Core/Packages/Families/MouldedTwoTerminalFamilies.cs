@@ -11,6 +11,35 @@ internal static class TwoTerminal
         new LeadRow(PackageSide.Left, type, tip, terminal, width, [new Lead("1", 0)]),
         new LeadRow(PackageSide.Right, type, tip, terminal, width, [new Lead("2", 0)]),
     ];
+
+    /// <summary>
+    /// The optional G dimension: the space between the terminations when the drawing states it.
+    /// It replaces the L − 2 × T tolerance stack in the IPC calculation where larger (see
+    /// <see cref="LeadRow.InnerGap"/>); a value with no tolerance (REF, TYP) is taken as exact.
+    /// <paramref name="failed"/> is set when G is out of range.
+    /// </summary>
+    public static Dimension? StatedGap(PackageReader reader, Dimension l, Dimension t, string terminal, out bool failed)
+    {
+        failed = false;
+        Dimension? gap = reader.OptionalDim("G");
+        if (gap is { } g && (g.Min <= 0 || g.Max >= l.Min))
+        {
+            reader.Issues.Error(reader.DimPath("G"), "The space between the terminations G must be greater than zero and shorter than the length L.");
+            failed = true;
+            return null;
+        }
+
+        if (gap is { } stated && stated.Min < l.Min - (2 * t.Max) - 1e-9)
+        {
+            reader.Issues.Info(reader.DimPath("G"), FormattableString.Invariant($"G min {stated.Min} is no more than L min − 2 × {terminal} max ({Math.Round(l.Min - (2 * t.Max), 3)}): the lands are calculated from L and {terminal} as usual."));
+        }
+
+        return gap;
+    }
+
+    /// <summary>The G dimension's spec for a family whose terminal length is <paramref name="terminal"/>.</summary>
+    public static DimensionSpec GapSpec(string terminal) =>
+        new("G", $"The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × {terminal} tolerance stack in the IPC calculation where larger", Required: false);
 }
 
 /// <summary>Which moulded diode body a <see cref="MouldedDiodeFamily"/> describes.</summary>

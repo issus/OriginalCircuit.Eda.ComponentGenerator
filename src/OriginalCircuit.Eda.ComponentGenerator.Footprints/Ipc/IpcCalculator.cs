@@ -127,6 +127,7 @@ public static class IpcCalculator
         double gr = Snap.Down(g, goals.Round.Inner);
         // Opposite lands must keep the minimum copper gap across the centre (tabs may cross it).
         string raised = "";
+        bool floored = false;
         if (gr < style.MinPadSpacing - 1e-9 && !row.IsTab)
         {
             // But not past the terminations' nominal inner edges (L − 2T nominal): on the smallest
@@ -154,6 +155,7 @@ public static class IpcCalculator
             {
                 raised = $" (G raised to the {Fmt(style.MinPadSpacing)} minimum pad spacing)";
                 gr = Snap.Up(style.MinPadSpacing, 0.01);
+                floored = true;
             }
         }
 
@@ -175,6 +177,8 @@ public static class IpcCalculator
                 gr = edge;
             }
         }
+
+        WarnClosedGap(package, row, level, l, t, sMin, g, gr, floored, style, issues);
 
         double pitch = row.Pitch ?? double.PositiveInfinity;
         var widths = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -267,6 +271,37 @@ public static class IpcCalculator
     }
 
     private static double Rss(double c, double f, double p) => Math.Sqrt((c * c) + (f * f) + (p * p));
+
+    /// <summary>
+    /// Warns when a level's lands come out under <see cref="ClosedGapLimit"/> apart (raised to the
+    /// minimum pad spacing, or just above it) though the terminations are further apart (the
+    /// drawing's G, else L − 2 × T nominal) by at least <see cref="ClosedGapMargin"/>, on a two-terminal part (a tab crosses the centre anyway,
+    /// and a chip array's IPC lands keep a small gap by design). IPC sets the inner edge from Smin = L min − 2 × T max, so a wide T
+    /// tolerance (a chip inductor's T 0.5 ± 0.3) or the bottom-only heel goals close the gap toward
+    /// a bridging risk the report should show (request 20261214-0100). Rows alike warn once.
+    /// </summary>
+    /// <summary>How much closer than the terminations the lands must come before the gap is reported: small parts (a 1005 LED's 0.2 mm lands on 0.42 mm terminations) are left alone.</summary>
+    private const double ClosedGapMargin = 0.3;
+
+    /// <summary>The lands' gap under which they are reported: the 0.2 mm floor and the round-down step above it (request 20261214-0100 suggested 0.3 mm).</summary>
+    private const double ClosedGapLimit = 0.3;
+
+    private static void WarnClosedGap(PackageGeometry package, LeadRow row, int level, Dimension l, Dimension t, double sMin, double g, double gr, bool floored, FootprintStyle style, IssueList issues)
+    {
+        double nominal = row.InnerGap?.Nominal ?? (l.Nominal - (2 * t.Nominal));
+        if (package.Rows.Count != 2 || package.Rows.Any(r => r.IsTab || r.Leads.Count != 1) || !(gr < ClosedGapLimit - 1e-9 && nominal - gr >= ClosedGapMargin - 1e-9))
+        {
+            return;
+        }
+
+        string name = level switch { 0 => "IPC least (L)", 1 => "IPC nominal (N)", _ => "IPC most (M)" };
+        string computed = floored ? $" (computed {Fmt(g)}, raised to the {Fmt(style.MinPadSpacing)} mm minimum pad spacing)" : "";
+        string message = $"The {name} lands are {Fmt(gr)} mm apart{computed}, under {Fmt(ClosedGapLimit)} mm though the terminations are {Fmt(nominal)} mm apart{(row.InnerGap is null ? " (L − 2 × T)" : " (G)")}: IPC-7351 sets the lands' inner edges from Smin = L min − 2 × T max = {Fmt(sMin)} mm, less the heel goals, so a wide T tolerance closes the gap. Check T and its tolerance, or give the drawing's terminal gap as G.";
+        if (!issues.All.Any(i => i.Message == message))
+        {
+            issues.Warning("package", message);
+        }
+    }
 
     private static string Fmt(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
 }

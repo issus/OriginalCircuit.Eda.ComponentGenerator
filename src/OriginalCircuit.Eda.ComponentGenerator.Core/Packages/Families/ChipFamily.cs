@@ -65,6 +65,7 @@ public sealed class ChipFamily : PackageFamily
         new("W", "Width, across the terminal axis"),
         new("H", "Height above the board (T on some datasheets)"),
         new("T", "Termination length from each end, on the underside (a, l1 or L2 on some datasheets)"),
+        TwoTerminal.GapSpec("T"),
     ];
 
     private static readonly DimensionSpec[] s_resistorDimensions =
@@ -140,10 +141,21 @@ public sealed class ChipFamily : PackageFamily
         }
 
         // IPC-7351 Tables 3-5 and 3-6 split chip components at 1608 (0603).
+        Dimension? gap = TwoTerminal.StatedGap(reader, l, t, "T", out bool badGap);
+        if (badGap)
+        {
+            return null;
+        }
+
         LeadType type = l.Nominal >= 1.6 - 1e-9 ? LeadType.Chip : LeadType.ChipSmall;
         Dimension tip = l.Scale(0.5);
         LeadRow left = new(PackageSide.Left, type, tip, t, w, [new Lead("1", 0)]);
         LeadRow right = new(PackageSide.Right, type, tip, t, w, [new Lead("2", 0)]);
+        if (gap is not null)
+        {
+            (left, right) = (left with { InnerGap = gap }, right with { InnerGap = gap });
+        }
+
         return new PackageGeometry(Id, l, w, h.Max, [left, right]) { Polarised = false };
     }
 }
