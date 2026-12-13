@@ -87,6 +87,28 @@ public static class BodyGenerator
             return null;
         }
 
+        if (package.Family != "flat-lead" && package.Body?.LeadCombs is { Count: > 0 })
+        {
+            issues.Error("package.body.leadCombs", $"The {package.Family} body takes no lead combs: only flat-lead does.");
+            return null;
+        }
+
+        for (int k = 0; k < (package.Body?.LeadCombs?.Count ?? 0); k++)
+        {
+            LeadCombDefinition comb = package.Body!.LeadCombs![k];
+            if (comb.Pins.Count < 2 || comb.Pins.Distinct(StringComparer.Ordinal).Count() != comb.Pins.Count)
+            {
+                issues.Error($"package.body.leadCombs[{k}].pins", "A comb joins two or more different leads.");
+                return null;
+            }
+
+            if (!(comb.Length > 0 && double.IsFinite(comb.Length)))
+            {
+                issues.Error($"package.body.leadCombs[{k}].length", "A comb's length must be greater than zero.");
+                return null;
+            }
+        }
+
         if (factory is null && package.Body?.TabSlots is { Count: > 0 })
         {
             issues.Error("package.body.tabSlots", $"The {package.Family} body has no tab to slot: only power-tab takes tabSlots.");

@@ -411,6 +411,12 @@ public sealed class ComponentGenerator
                 return null;
             }
 
+            if (package.Body.LeadCombs is { Count: > 0 })
+            {
+                issues.Error("package.body.leadCombs", "Lead combs go on a template body: model them in the body model instead.");
+                return null;
+            }
+
             if (package.Body.TabSlots is { Count: > 0 })
             {
                 issues.Error("package.body.tabSlots", "Tab slots go on a template body: model them in the body model instead.");

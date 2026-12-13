@@ -97,6 +97,55 @@ public class FlatLeadFamilyTests
         Assert.All(body.Terminals.Where(t => t.Name is "2" or "3"), t => Assert.True(t.X < -2.685, $"anode {t.Name}'s contact is at {t.X}"));
     }
 
+    /// <summary>
+    /// A TOLL (MCC MCTL300N10Y, library part 1539; request 20261214-1040), as the STEP library's
+    /// example: the gate and seven sources on the left at 1.20, the drain tab on the right, one piece
+    /// with a long off-centre drain pad (6.95 of underside from the tab's tip: 0.89 out, 0.30 of L,
+    /// 5.76 of pad).
+    /// </summary>
+    private static PackageDefinition Toll(List<LeadCombDefinition>? combs)
+    {
+        PackageDefinition p = PackageFamilyTests.Package("flat-lead", new()
+        {
+            ["D"] = new Dimension(10.28, 10.38, 10.48), ["E1"] = new Dimension(9.80, 9.90, 10.00), ["E"] = new Dimension(11.48, 11.68, 11.88),
+            ["A"] = new Dimension(2.20, 2.30, 2.40), ["c"] = 0.50, ["L"] = new Dimension(1.09, 1.19, 1.29),
+            ["e"] = 1.20, ["b"] = new Dimension(0.70, 0.80, 0.90), ["b2"] = new Dimension(7.90, 8.00, 8.10),
+        }, """{ "leftLeads": 8, "rightLeads": 1, "draft": 8 }""");
+        p.ExposedPads = [new ExposedPadDefinition { Number = "10", Width = Dimension.Exact(5.76), Height = Dimension.Exact(8.00), X = 1.77, Joins = ["9"] }];
+        p.Body = combs is null ? null : new BodyOptions { LeadCombs = combs };
+        return p;
+    }
+
+    [Fact]
+    public void A_toll_s_source_comb_joins_its_leads_in_the_body()
+    {
+        var issues = new IssueList();
+        BodyResult plain = BodyGenerator.Generate(Toll(null), "X", issues)!;
+        BodyResult comb = BodyGenerator.Generate(Toll([new LeadCombDefinition { Pins = ["2", "3", "4", "5", "6", "7", "8"], Length = 0.45 }]), "X", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain("'comb", plain.StepText, StringComparison.Ordinal);
+        Assert.Contains("'comb 2-3'", comb.StepText, StringComparison.Ordinal);
+        Assert.Contains("'comb 7-8'", comb.StepText, StringComparison.Ordinal);
+        Assert.DoesNotContain("'comb 1-2'", comb.StepText, StringComparison.Ordinal);
+
+        // Each lead keeps its own pad: the IPC lands are one a lead, and the tab joins the pad.
+        (PackageGeometry? g, IssueList read) = Describe(Toll(null));
+        Assert.False(read.HasErrors, string.Join("; ", read.All));
+        Assert.Equal(9, g!.AllLeads.Count());
+    }
+
+    [Theory]
+    [InlineData(new[] { "2" }, 0.45, "package.body.leadCombs[0].pins")]
+    [InlineData(new[] { "2", "3" }, 0, "package.body.leadCombs[0].length")]
+    [InlineData(new[] { "2", "12" }, 0.45, "package")]
+    [InlineData(new[] { "1", "9" }, 0.45, "package")]
+    public void A_bad_comb_is_refused(string[] pins, double length, string path)
+    {
+        var issues = new IssueList();
+        BodyGenerator.Generate(Toll([new LeadCombDefinition { Pins = [.. pins], Length = length }]), "X", issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
     [Fact]
     public void The_body_marks_pin_1_with_a_dot_unless_told_not_to()
     {

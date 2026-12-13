@@ -613,6 +613,30 @@
                 "additionalProperties": false
               }
             },
+            "leadCombs": {
+              "description": "Bars joining flat leads along the moulding's side, as a TOLL's source comb (MCC MCTL300N10Y: sources 2 to 8), for the 3D body: each joins the listed leads (two or more, on one side, with no other lead between them) in the gaps between them, reaching length out from the moulding, flush with the underside. Each lead keeps its own pad. flat-lead only.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "properties": {
+                  "pins": {
+                    "description": "The pad numbers of the leads it joins: two or more on one side, with no other lead between them.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "length": {
+                    "description": "How far it reaches out from the moulding's side, in mm: short of the lead tips.",
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
             "simplified": {
               "description": "Whether to build the simplified body (no cosmetic rounds or markings).",
               "type": "boolean"

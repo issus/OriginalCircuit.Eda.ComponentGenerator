@@ -456,6 +456,13 @@ the slot is open. A power-tab body has no pin-1 mark unless `body.pin1Dot` is `t
 gives the leads' length from the body (`L1`) and `H` overall but not the tab's stand-out, leave out
 `L3`: it is H − D − L1.
 
+A `flat-lead` body takes `body.leadCombs`, bars joining leads along the moulding's side, as a
+TOLL's source comb: `[{ "pins": ["2", "3", "4", "5", "6", "7", "8"], "length": 0.45 }]`. Each comb
+joins two or more leads on one side, with no other lead between them, in the gaps between them,
+reaching `length` out from the moulding (short of the tips), flush with the underside. Each lead
+keeps its own pad. A TOLL's long drain is an off-centre exposed pad joined to the tab: `E2` is the
+tab's underside less its stand-out ((E − E1)/2) and `L`, centred at `x` = E1/2 − (L − (E − E1)/2) − E2/2.
+
 `body.model`
 replaces the template with a body modelled elsewhere: see [Externally modelled bodies](#externally-modelled-bodies).
 

@@ -551,6 +551,10 @@ public sealed class BodyOptions
     [Description("Slots cut right through a power-tab's tab (Nexperia LFPAK56: three 0.56 x 0.85 slots), for the 3D body: rectangles in top view, IPC zero orientation (leads left, tab right), x and y from the body centre. Under the body the moulding fills a slot; out of it the slot is open. Each must lie on the tab. power-tab only.")]
     public List<TabSlotDefinition>? TabSlots { get; set; }
 
+    /// <summary>Bars joining flat leads along the body's side, as a TOLL's source comb (request 20261214-1040).</summary>
+    [Description("Bars joining flat leads along the moulding's side, as a TOLL's source comb (MCC MCTL300N10Y: sources 2 to 8), for the 3D body: each joins the listed leads (two or more, on one side, with no other lead between them) in the gaps between them, reaching length out from the moulding, flush with the underside. Each lead keeps its own pad. flat-lead only.")]
+    public List<LeadCombDefinition>? LeadCombs { get; set; }
+
     /// <summary>Whether to build the simplified body (no cosmetic rounds or markings).</summary>
     [Description("Whether to build the simplified body (no cosmetic rounds or markings).")]
     public bool Simplified { get; set; }
@@ -587,6 +591,18 @@ public sealed class TopPadDefinition
     /// <summary>The radius rounding its corners in plan (default 0).</summary>
     [Description("The radius rounding its corners in plan (default 0: square), under half its smaller side.")]
     public double? CornerRadius { get; set; }
+}
+
+/// <summary>A bar joining flat leads along a body's side.</summary>
+public sealed class LeadCombDefinition
+{
+    /// <summary>The pad numbers of the leads it joins.</summary>
+    [Description("The pad numbers of the leads it joins: two or more on one side, with no other lead between them.")]
+    public List<string> Pins { get; set; } = [];
+
+    /// <summary>How far it reaches out from the moulding, in mm.</summary>
+    [Description("How far it reaches out from the moulding's side, in mm: short of the lead tips.")]
+    public double Length { get; set; }
 }
 
 /// <summary>A slot through a power-tab's tab, in top view from the body centre.</summary>
