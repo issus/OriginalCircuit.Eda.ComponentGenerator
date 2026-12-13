@@ -172,6 +172,10 @@ public static class PcbLibWriter
         if (fp.Body is FootprintBody body)
         {
             component.AddComponentBody(BuildBody(body, style, ids, library, models));
+            foreach (FootprintBody lens in body.Lenses)
+            {
+                component.AddComponentBody(BuildBody(lens, style, ids, library, models));
+            }
         }
 
         return component;
@@ -317,7 +321,7 @@ public static class PcbLibWriter
             StandoffHeight = Mm(body.StandoffHeight),
             OverallHeight = Mm(body.OverallHeight),
             BodyColor3D = Bgr(body.Colour),
-            BodyOpacity3D = 1,
+            BodyOpacity3D = body.Opacity,
         };
         b.SetOutline(body.Outline.Select(P));
         return b;

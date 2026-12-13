@@ -442,13 +442,30 @@ public sealed class ComponentGenerator
 
         FootprintBody? footprintBody = body is null ? null : new FootprintBody(
             body.ModelName,
-            body.StepText,
+            body.OpaqueStepText ?? body.StepText,
             FootprintGraphics.BodyOutline(geometry),
             geometry.Standoff,
             Math.Max(body.Height, geometry.Height))
         {
             Colour = _profile.Footprint.BodyColour,
+
+            // A translucent lens is a body of its own: Altium sets opacity per body (request
+            // 20261214-0900). Its outline and heights are its own bounds.
+            Lenses = [.. body.Lenses.Select(l => new FootprintBody(
+                $"{body.ModelName} {l.Suffix}",
+                l.StepText,
+                [new Vec2(l.Min.X, l.Min.Y), new Vec2(l.Max.X, l.Min.Y), new Vec2(l.Max.X, l.Max.Y), new Vec2(l.Min.X, l.Max.Y)],
+                Math.Max(0, l.Min.Z),
+                l.Max.Z)
+            {
+                Colour = _profile.Footprint.BodyColour,
+                Opacity = l.Opacity,
+            })],
         };
+        foreach (BodyLens lens in body?.Lenses ?? [])
+        {
+            report.Add(FormattableString.Invariant($"3D: the lens is a body of its own, {body!.ModelName} {lens.Suffix}, at opacity {lens.Opacity} (Altium sets opacity per body)"));
+        }
 
         IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(geometry, baseName, definition.LandPatterns?.Manufacturer, rotation.Value, _profile, issues, footprintBody, package.Pinout);
         if (body is not null)

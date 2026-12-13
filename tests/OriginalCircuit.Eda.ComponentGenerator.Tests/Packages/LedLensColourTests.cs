@@ -1,5 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using OriginalCircuit.Altium;
+using OriginalCircuit.Altium.Models.Pcb;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
@@ -118,6 +120,59 @@ public class LedLensColourTests
         soic["package"]!["dims"] = new JsonObject { ["D"] = 2.0, ["E"] = 2.0, ["A"] = 1.0 };
         soic["package"]!.AsObject().Remove("params");
         Assert.Contains(await ErrorsAsync(soic), i => i.Path == "package.emitters");
+    }
+
+    private static async Task<List<PcbComponentBody>> BodiesAsync(JsonObject definition)
+    {
+        definition["outputs"] = new JsonArray("pcblib", "step");
+        definition["orientation"] = new JsonObject { ["pin1"] = "left" };
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
+        var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
+        Assert.Empty(library.Diagnostics);
+        PcbComponent first = library.Components.Cast<PcbComponent>().First();
+        return [.. first.ComponentBodies.Cast<PcbComponentBody>()];
+    }
+
+    [Theory]
+    [InlineData("clear", 0.5)]
+    [InlineData("diffused", 0.75)]
+    public async Task The_pcblib_carries_a_tinted_lens_as_a_translucent_body_of_its_own(string fill, double opacity)
+    {
+        // Altium sets opacity per body and ignores the STEP file's transparency (request 20261214-0900).
+        List<PcbComponentBody> bodies = await BodiesAsync(ChipLed(new JsonArray("red"), fill));
+        Assert.Equal(2, bodies.Count);
+        Assert.Equal(1, bodies[0].BodyOpacity3D, 6);
+        Assert.Equal(opacity, bodies[1].BodyOpacity3D, 6);
+        Assert.EndsWith(" lens.step", bodies[1].ModelName, StringComparison.Ordinal);
+        Assert.True(bodies[1].StandoffHeight.ToMm() > 0, "the lens sits on the frame");
+        Assert.Equal(0.6, bodies[1].OverallHeight.ToMm(), 4); // the lens top, at the 0.6 nominal height
+        Assert.True(bodies[1].OverallHeight.ToMm() <= bodies[0].OverallHeight.ToMm() + 1e-9);
+    }
+
+    [Fact]
+    public async Task The_opaque_body_leaves_the_lens_out_and_the_standalone_step_keeps_it()
+    {
+        JsonObject definition = ChipLed(new JsonArray("red"));
+        string whole = await StepAsync(ChipLed(new JsonArray("red")));
+        Assert.Contains("'clear red lens'", whole, StringComparison.Ordinal);
+        definition["outputs"] = new JsonArray("pcblib", "step");
+        definition["orientation"] = new JsonObject { ["pin1"] = "left" };
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
+        using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
+        var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
+        var models = library.Models.ToDictionary(m => m.Name, m => m.StepData ?? "");
+        Assert.Equal(2, models.Count);
+        Assert.DoesNotContain("lens'", models.Single(m => !m.Key.Contains("lens", StringComparison.Ordinal)).Value, StringComparison.Ordinal);
+        Assert.Contains("'clear red lens'", models.Single(m => m.Key.Contains("lens", StringComparison.Ordinal)).Value, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_opaque_lens_stays_in_the_one_body()
+    {
+        Assert.Single(await BodiesAsync(ChipLed(new JsonArray("white"))));
+        Assert.Single(await BodiesAsync(ChipLed(null)));
     }
 
     [Fact]

@@ -20,6 +20,18 @@ public sealed record BodyTerminal(string Name, double X, double Y)
     public bool Dummy { get; init; }
 }
 
+/// <summary>
+/// A translucent part of a body (an LED's tinted lens) as a model of its own. Altium sets opacity per
+/// 3D body (BodyOpacity3D) and ignores a STEP file's transparency, so the PcbLib carries it as a
+/// second body (request 20261214-0900).
+/// </summary>
+/// <param name="Suffix">What its model name adds to the body's ("lens", or "lens 2" for a second transparency).</param>
+/// <param name="StepText">Its STEP text, placed as in the whole model.</param>
+/// <param name="Opacity">How opaque Altium draws it: one less the solids' transparency.</param>
+/// <param name="Min">Its bounds' lowest corner (x, y, z).</param>
+/// <param name="Max">Its bounds' highest corner.</param>
+public sealed record BodyLens(string Suffix, string StepText, double Opacity, (double X, double Y, double Z) Min, (double X, double Y, double Z) Max);
+
 /// <summary>A generated 3D body.</summary>
 /// <param name="ModelName">The model's name (also its file name without extension).</param>
 /// <param name="StepText">The STEP (AP214) file text. Built in IPC zero orientation, origin at the body centre, Z = 0 on the seating plane.</param>
@@ -30,6 +42,16 @@ public sealed record BodyResult(string ModelName, string StepText, double Height
 {
     /// <summary>Where the body came from when it was modelled outside the generator (package.body.model); null for a template body.</summary>
     public ExternalModelInfo? External { get; init; }
+
+    /// <summary>
+    /// The model without its translucent parts, for the PcbLib's main body when <see cref="Lenses"/>
+    /// has any; null when nothing is translucent. <see cref="StepText"/> keeps the whole model, for
+    /// the standalone STEP file.
+    /// </summary>
+    public string? OpaqueStepText { get; init; }
+
+    /// <summary>The translucent parts (an LED's tinted lens), each a model of its own for a PcbLib body with its opacity.</summary>
+    public IReadOnlyList<BodyLens> Lenses { get; init; } = [];
 }
 
 /// <summary>Builds a package's 3D body with the STEP library's component templates.</summary>
@@ -105,7 +127,8 @@ public static class BodyGenerator
                 issues.Warning("package", $"3D body: {w}");
             }
 
-            return new BodyResult(modelName, step, Math.Round(model.ActualBounds.Max.Z, 6), terminals, notes);
+            (string? opaque, IReadOnlyList<BodyLens> lenses) = SplitLenses(model.Part);
+            return new BodyResult(modelName, step, Math.Round(model.ActualBounds.Max.Z, 6), terminals, notes) { OpaqueStepText = opaque, Lenses = lenses };
         }
         catch (Exception ex) when (ex is ArgumentException or ModelingException or InvalidOperationException)
         {
@@ -202,7 +225,9 @@ public static class BodyGenerator
             return Appearance.FromHex(hex, name);
         }
 
-        Palette palette = Palette.Default;
+        // Altium draws a lens at one less its transparency (BodyOpacity3D): the owner's reference
+        // LEDs (LED QTB IPC 0402_1005) draw a clear lens at 0.5; a diffused one is milkier, 0.75.
+        Palette palette = Palette.Default with { LedClearTransparency = 0.5, LedDiffusedTransparency = 0.25 };
 
         // The body colour paints the moulding: epoxy, a tantalum capacitor's, a resistor's overcoat,
         // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP), and an electrolytic's sleeve.
@@ -222,6 +247,40 @@ public static class BodyGenerator
         }
 
         return palette;
+    }
+
+    /// <summary>
+    /// The part split into its opaque bodies and its translucent ones, one model per transparency;
+    /// (null, []) when nothing is translucent, or nothing is opaque (then the whole model stays one
+    /// body). The solids keep their appearances and places, so each model lands where it sits in the
+    /// whole one.
+    /// </summary>
+    internal static (string? Opaque, IReadOnlyList<BodyLens> Lenses) SplitLenses(Part part)
+    {
+        static bool Translucent(PartBody b) => b.Solid.Appearance is { Transparency: > 0 };
+        var groups = part.Bodies.Where(Translucent).GroupBy(b => b.Solid.Appearance!.Transparency).OrderBy(g => g.Key).ToList();
+        if (groups.Count == 0 || part.Bodies.All(Translucent))
+        {
+            return (null, []);
+        }
+
+        static Part Collect(string name, IEnumerable<PartBody> bodies) => bodies.Aggregate(new Part(name), (p, b) => p.Add(b.Name, b.Solid));
+        string opaque = OriginalCircuit.Mech.STEP.Build.StepExporter.Export(Collect(part.Name, part.Bodies.Where(b => !Translucent(b)))).ToText();
+        var lenses = new List<BodyLens>();
+        for (int i = 0; i < groups.Count; i++)
+        {
+            string suffix = i == 0 ? "lens" : $"lens {i + 1}";
+            Part lens = Collect($"{part.Name} {suffix}", groups[i]);
+            OriginalCircuit.Mech.STEP.Geometry.Box3 box = groups[i].Aggregate(OriginalCircuit.Mech.STEP.Geometry.Box3.Empty, (a, b) => a.Union(b.Solid.Bounds));
+            lenses.Add(new BodyLens(
+                suffix,
+                OriginalCircuit.Mech.STEP.Build.StepExporter.Export(lens).ToText(),
+                Math.Round(1 - groups[i].Key, 3),
+                (Math.Round(box.Min.X, 6), Math.Round(box.Min.Y, 6), Math.Round(box.Min.Z, 6)),
+                (Math.Round(box.Max.X, 6), Math.Round(box.Max.Y, 6), Math.Round(box.Max.Z, 6))));
+        }
+
+        return (opaque, lenses);
     }
 
     /// <summary>

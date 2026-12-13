@@ -946,7 +946,10 @@ as a `radial` part.
 ```
 
 - With `fill: clear`, the lens is a translucent tint of the colour. With `fill: diffused`, it is
-  the same hue, paler and more opaque. A white emitter, or `fill: phosphor`, keeps the phosphor
+  the same hue, paler and more opaque. In the PcbLib the tinted lens is a 3D body of its own
+  (`<model> lens.step`), at opacity 0.5 when clear and 0.75 when diffused, because Altium sets
+  opacity per body and ignores a STEP file's transparency. The rest of the part stays one opaque
+  body. The standalone STEP file keeps the whole part in one model, for MCAD. A white emitter, or `fill: phosphor`, keeps the phosphor
   yellow, as do white bands in a multi-colour part. `ir` is a dark, nearly black tint, and `uv`
   is violet.
 - Different colours stripe the lens, one equal share per emitter, across its longer side in plan:

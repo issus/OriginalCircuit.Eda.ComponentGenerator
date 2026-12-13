@@ -64,12 +64,23 @@ public sealed record FootprintBody(string ModelName, string StepText, IReadOnlyL
     /// <summary>The body colour shown when the model is not rendered, as 0xRRGGBB.</summary>
     public int Colour { get; init; } = 0x404040;
 
+    /// <summary>How opaque Altium draws the body, 0 to 1 (BodyOpacity3D): below 1 for an LED's lens.</summary>
+    public double Opacity { get; init; } = 1;
+
+    /// <summary>
+    /// Translucent parts of the model (an LED's tinted lens) as bodies of their own, placed with this
+    /// one. Altium sets opacity per body and ignores a STEP file's transparency, so a lens drawn in
+    /// the same model shows solid (request 20261214-0900).
+    /// </summary>
+    public IReadOnlyList<FootprintBody> Lenses { get; init; } = [];
+
     /// <summary>The body turned by <paramref name="rotation"/> about the footprint origin.</summary>
     public FootprintBody Rotated(Rotation rotation) => this with
     {
         Outline = Outline.Select(rotation.Apply).ToList(),
         Offset = rotation.Apply(Offset),
         RotationZ = Geometry.Rotation.FromDegrees(RotationZ + rotation.Degrees).Degrees,
+        Lenses = [.. Lenses.Select(l => l.Rotated(rotation))],
     };
 }
 
