@@ -81,6 +81,19 @@ public sealed class ComponentGenerator
         // definition (however it was formatted) gives the same ids.
         string inputHash = DeterministicIds.SeedFrom(DefinitionJson.Write(definition));
         var ids = new DeterministicIds(inputHash);
+
+        // The footprint library's ids derive only from what its footprints are made from (the
+        // package, its land patterns and orientation, the maker and category that name it), not the
+        // rest of the part: two parts sharing a package write the same PcbLib (request 20261213-1430).
+        var packageIds = new DeterministicIds(DeterministicIds.SeedFrom(DefinitionJson.Write(new ComponentDefinition
+        {
+            SchemaVersion = definition.SchemaVersion,
+            Outputs = [.. definition.Outputs.Where(o => o is OutputKind.PcbLib or OutputKind.Step)],
+            Part = new PartInfo { Manufacturer = definition.Part.Manufacturer, Category = definition.Part.Category },
+            Package = definition.Package,
+            LandPatterns = definition.LandPatterns,
+            Orientation = definition.Orientation,
+        })));
         var files = new List<GeneratedFile>();
         var report = new List<string>();
         var footprints = new List<ManifestFootprint>();
@@ -104,7 +117,7 @@ public sealed class ComponentGenerator
                 };
                 if (definition.Wants(OutputKind.PcbLib) && package.Footprints.Count > 0 && CheckFootprintNames(definition.Package!, package.BaseName, package.Footprints, issues))
                 {
-                    var library = PcbLibWriter.Build(package.Footprints, _profile.Altium, ids);
+                    var library = PcbLibWriter.Build(package.Footprints, _profile.Altium, packageIds);
                     byte[] bytes = await PcbLibWriter.ToBytesAsync(library, cancellationToken).ConfigureAwait(false);
                     string name = Names.File(_profile.Naming.PcbLibFileTemplate, category, new Dictionary<string, string?> { ["footprint"] = package.BaseName });
                     files.Add(new GeneratedFile(GeneratedFileKind.PcbLib, name, bytes));

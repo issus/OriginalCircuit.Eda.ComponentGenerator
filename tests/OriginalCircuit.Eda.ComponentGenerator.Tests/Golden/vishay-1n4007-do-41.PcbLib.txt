@@ -17,7 +17,7 @@ pair 5/6
 pair 7/8
 pair 13/14
 pair 15/16
-model Checksum=490598824 Id={3311E087-C641-5762-92D4-93995F94080C} IsEmbedded=True ModelSource=Undefined Name="VISHAY DO-41.step" stepBytes=25268
+model Checksum=490598824 Id={1A9914AD-ECB5-5EB8-995F-A7696912402E} IsEmbedded=True ModelSource=Undefined Name="VISHAY DO-41.step" stepBytes=25268
 
 component ComponentType=Standard Description="Axial leaded (through-hole), 4.65 x 2.35 x 2.7 mm, manufacturer recommended land pattern" Enabled=True Height=2.7 JumpersVisible=True Name="VISHAY DO-41"
   pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1.1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(-5.08,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Rectangular ShapeMiddle=Rectangular ShapeTop=Rectangular SizeBottom=(1.6,1.6) SizeMiddle=(1.6,1.6) SizeTop=(1.6,1.6) SolderMaskExpansionMode=1
@@ -42,4 +42,4 @@ component ComponentType=Standard Description="Axial leaded (through-hole), 4.65 
   track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
   text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
-  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=490598824 ModelEmbed=True ModelId={3311E087-C641-5762-92D4-93995F94080C} ModelName="VISHAY DO-41.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=2.7 SubPolyIndex=-1 outline=[(-2.325,-1.175) (2.325,-1.175) (2.325,1.175) (-2.325,1.175)]
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=490598824 ModelEmbed=True ModelId={1A9914AD-ECB5-5EB8-995F-A7696912402E} ModelName="VISHAY DO-41.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=2.7 SubPolyIndex=-1 outline=[(-2.325,-1.175) (2.325,-1.175) (2.325,1.175) (-2.325,1.175)]
