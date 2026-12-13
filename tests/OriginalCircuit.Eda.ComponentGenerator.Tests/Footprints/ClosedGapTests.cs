@@ -98,4 +98,54 @@ public class ClosedGapTests
 
         Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
     }
+
+    /// <summary>Vishay TLMx1100 (0603 lead-frame LED): L 1.6 ± 0.1, T 0.3 ± 0.1, bottom-only terminations (#1105, #1122).</summary>
+    private static PackageDefinition Tlm1100(double? gap, string mounting = "top")
+    {
+        var dims = new Dictionary<string, Dimension>
+        {
+            ["L"] = Dimension.Tolerance(1.6, 0.1), ["W"] = Dimension.Tolerance(0.8, 0.1), ["A"] = Dimension.Tolerance(0.6, 0.05),
+            ["T"] = Dimension.Tolerance(0.3, 0.1), ["S"] = new Dimension(0.2, null, null),
+        };
+        if (gap is double g)
+        {
+            dims["G"] = new Dimension(g, null, null);
+        }
+
+        return PackageFamilyTests.Package("chip-led", dims, $$"""{ "mounting": "{{mounting}}", "wrapRound": false }""");
+    }
+
+    [Fact]
+    public void A_chip_led_takes_the_drawings_terminal_gap()
+    {
+        // Request 20261214-0400. Without G, Smin = 1.5 − 2 × 0.4 = 0.7 and the least lands close to
+        // the 0.2 floor (computed 0.182); with G 1.0 Smin is 1.0 and they keep 0.4 mm apart.
+        (IpcLandPattern without, IssueList before) = Lands(Tlm1100(null), FootprintVariant.IpcLeast);
+        Assert.Equal(0.1, without.Rows[0].Inner, 6);
+        Assert.Contains(before.All, i => i.Severity == IssueSeverity.Warning);
+
+        (IpcLandPattern with, IssueList after) = Lands(Tlm1100(1.0), FootprintVariant.IpcLeast);
+        Assert.True(with.Rows[0].Inner > 0.15, $"inner {with.Rows[0].Inner}");
+        Assert.Contains("(S from the drawing)", with.Rows[0].Explanation, StringComparison.Ordinal);
+        Assert.DoesNotContain(after.All, i => i.Severity == IssueSeverity.Warning);
+    }
+
+    [Fact]
+    public void Heel_goals_that_close_a_stated_gap_are_not_blamed_on_T()
+    {
+        // Table 3-8 nominal on G 1.0: the heel goals and the tolerances take 0.775, leaving 0.225 (0.2).
+        (_, IssueList issues) = Lands(Tlm1100(1.0), FootprintVariant.IpcNominal);
+        Issue warning = Assert.Single(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Contains("though the terminations are 1 mm apart (G)", warning.Message, StringComparison.Ordinal);
+        Assert.Contains("here the drawing's G min = 1 mm, less the heel goals and the tolerance allowance (0.775 mm in all)", warning.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("T tolerance", warning.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_right_angle_chip_led_refuses_G()
+    {
+        var issues = new IssueList();
+        PackageFamilies.Find("chip-led")!.Describe(Tlm1100(1.0, "right-angle"), issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.G");
+    }
 }

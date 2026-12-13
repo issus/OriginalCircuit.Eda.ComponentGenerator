@@ -902,6 +902,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `A` | yes | Height built flat: the substrate and the lens |
 | `T` | yes | Termination length along the underside, from each end |
 | `T2` | no | Termination length along the top (the lens face), from each end: a reverse-mount part solders by these (default T) |
+| `G` | no | The space between the two terminations on the face that solders (the underside, or the lens face on a reverse-mount part), when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T (T2) tolerance stack in the IPC calculation where larger. Top or reverse mounting |
 | `S` | no | Substrate thickness (the drawing's PC board; for the 3D body and a reverse-mount part's height; default min(0.5, 0.4 A)) |
 | `d` | no | Castellation diameter (for the 3D body; 0 for plain ends) |
 | `c` | no | Plating thickness (for the 3D body) |

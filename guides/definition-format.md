@@ -354,8 +354,11 @@ terminations are. When a two-terminal part's lands at a density level are under 
 or just above the 0.2 mm floor) though the terminations are at least 0.3 mm further apart
 (L − 2 × T nominal), the report and the manifest warn, giving the gap computed before the floor. Check T and its tolerance. Where the drawing gives
 the gap between the terminations, give it as `G` (chip resistors, capacitors and inductors,
-`wound-inductor`, the moulded families): it replaces the L − 2 × T stack where larger, and a
-value with no tolerance (REF, TYP) is taken as exact.
+`wound-inductor`, `chip-led` on top or reverse mounting, the moulded families): it replaces the
+L − 2 × T stack where larger, and a value with no tolerance (REF, TYP) is taken as exact. With
+`G` given, T's tolerance is out of the stack: if the lands still close under 0.3 mm, the
+warning says the heel goals alone do it (Table 3-8's bottom-only heels on a short part), and
+the manufacturer's pattern may leave more room.
 
 On a small quad no-lead or LGA package, the IPC lands of two perpendicular rows can meet at
 the corners. The generator trims only the heels of the lands that come within 0.2 mm of each
@@ -830,7 +833,9 @@ Read the drawing's top view with the lens up. `L` is the length (X), `W` the wid
 overall height and `T` the length of the terminations underneath. The optional dimensions shape
 the 3D body: `S` is the substrate thickness, `T2` the termination length on the lens face, `d`
 the end notch diameter, `c` the coat over the lens, `L1` and `L2` the lens's base and top
-lengths, `W1` its width, `R` its rounding and `M` the bottom mark's size.
+lengths, `W1` its width, `R` its rounding and `M` the bottom mark's size. `G`, where the drawing
+states it, is the gap between the two ends' terminations on the face that solders (the
+underside, or the lens face on a reverse-mount part); it sets the IPC lands, as a chip's does.
 
 `params.mounting` says how it sits on the board:
 

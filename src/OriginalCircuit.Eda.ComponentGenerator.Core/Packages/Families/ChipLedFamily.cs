@@ -66,6 +66,7 @@ public sealed class ChipLedFamily : PackageFamily
         new("A", "Height built flat: the substrate and the lens"),
         new("T", "Termination length along the underside, from each end"),
         new("T2", "Termination length along the top (the lens face), from each end: a reverse-mount part solders by these (default T)", Required: false),
+        new("G", "The space between the two terminations on the face that solders (the underside, or the lens face on a reverse-mount part), when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T (T2) tolerance stack in the IPC calculation where larger. Top or reverse mounting", Required: false),
         new("S", "Substrate thickness (the drawing's PC board; for the 3D body and a reverse-mount part's height; default min(0.5, 0.4 A))", Required: false),
         new("d", "Castellation diameter (for the 3D body; 0 for plain ends)", Required: false),
         new("c", "Plating thickness (for the 3D body)", Required: false),
@@ -254,6 +255,24 @@ public sealed class ChipLedFamily : PackageFamily
             ? [new Termination("1", true, 0, w, Castellation.Middle), new Termination("2", false, 0, w, Castellation.Middle)]
             : Terminations(reader, list, w);
         List<IReadOnlyList<Vec2>> holes = p.BoardHole is BoardHoleDefinition hole && BoardHoleReading.Outline(reader, hole) is { } outline ? [outline] : [];
+
+        // The drawing's terminal gap between the two ends, as a chip's (request 20261214-0400): every
+        // termination shares T and the ends, so it sets every row's IPC lands. A right-angle part has
+        // only the manufacturer's land.
+        Dimension? gap = null;
+        if (reader.OptionalDim("G") is not null)
+        {
+            if (mounting == ChipLedMounting.RightAngle)
+            {
+                reader.Issues.Error(reader.DimPath("G"), "G sets the IPC lands of a top or reverse-mount part: a right-angle part has only the manufacturer's land.");
+            }
+            else
+            {
+                bool reversed = mounting == ChipLedMounting.Reverse && t2 is not null;
+                gap = TwoTerminal.StatedGap(reader, l, reversed ? t2!.Value : t, reversed ? "T2" : "T", out _);
+            }
+        }
+
         if (reader.Failed)
         {
             return null;
@@ -301,7 +320,7 @@ public sealed class ChipLedFamily : PackageFamily
             {
                 // Turned over about X, a reverse-mount part's terminations come to the board mirrored in Y.
                 var leads = end.Select(x => new Lead(x.Number, reverse ? -x.Offset : x.Offset, x.Width)).ToList();
-                rows.Add(new LeadRow(end.Key ? PackageSide.Left : PackageSide.Right, type, l.Scale(0.5), band, end.First().Width, leads) { Placed = list is not null });
+                rows.Add(new LeadRow(end.Key ? PackageSide.Left : PackageSide.Right, type, l.Scale(0.5), band, end.First().Width, leads) { Placed = list is not null, InnerGap = gap });
             }
 
             geometry = new PackageGeometry(Id, l, w, reverse ? s?.Max ?? substrate : a.Max, rows)
