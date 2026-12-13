@@ -20,6 +20,8 @@ public class ManufacturerNameTests
     [InlineData("Torex Semiconductor Co., Ltd.", "TOREX")]
     [InlineData("Texas Instruments Incorporated", "TI")]
     [InlineData("Diodes Incorporated", "DIODES INC")]
+    [InlineData("Rohm Semiconductor", "ROHM")]
+    [InlineData("ROHM Semiconductor", "ROHM")]
     [InlineData("Bourns Inc.", "BOURNS")]
     [InlineData("Bourns", "BOURNS")]
     public void A_company_suffix_does_not_hide_the_short_form(string manufacturer, string expected)
