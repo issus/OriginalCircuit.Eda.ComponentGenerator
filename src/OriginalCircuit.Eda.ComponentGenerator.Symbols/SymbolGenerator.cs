@@ -27,7 +27,13 @@ public static class SymbolGenerator
         /// Pins in one group sit together; a gap separates groups. A bootstrap pin sits with the
         /// switch node it charges from, and a discharge pin with its output, so no gap parts them.
         /// </summary>
-        public string GroupKey => Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : Role.Id == BootRole ? $"role:{SwitchRole}" : Role.Id == DischargeRole ? $"role:{OutputRole}" : $"role:{Role.Id}";
+        public string GroupKey => JoinKey ?? (Port is PortBit p ? $"port:{p.Group}" : Pin.Group is { Length: > 0 } g ? $"group:{g}" : Role.Id == BootRole ? $"role:{SwitchRole}" : Role.Id == DischargeRole ? $"role:{OutputRole}" : $"role:{Role.Id}");
+
+        /// <summary>A bank supply moved to its outputs' part: the pins it supplies, which it sits directly above (see <see cref="OutputSupplies"/>).</summary>
+        public IReadOnlyList<int>? Bank { get; init; }
+
+        /// <summary>The group key a moved bank supply takes from its bank's first pin, so no gap parts them.</summary>
+        public string? JoinKey { get; init; }
 
         /// <summary>An SPI pin's port, so each port stays together; "" for others and for the device's main port (see <see cref="SpiPorts"/>).</summary>
         public string BusPort { get; init; } = "";
@@ -176,6 +182,7 @@ public static class SymbolGenerator
             }
         }
 
+        Dictionary<int, IReadOnlyList<int>> banks = channelRows ? [] : OutputSupplies.Banks(placed, issues, notes);
         var hiddenPins = placed.Where(p => p.Pin.Hidden).ToList();
         double PartHeight(int i, List<PlacedPin> ps) => Layout(i + 1, ps, i == 0 ? hiddenPins : [], style, channelRows, 0).Body.Height;
         List<SymbolPart> symbolParts;
@@ -187,6 +194,9 @@ public static class SymbolGenerator
             {
                 parts = Consolidate(parts, PartHeight, maxHeight, perSide, tried);
             }
+
+            // A supply dedicated to a bank of outputs goes with them (request 20261213-1300).
+            parts = OutputSupplies.WithBanks(parts, banks, tried);
 
             symbolParts = LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts);
             bool fits = symbolParts.All(p => p.Body.Height <= maxHeight + 1e-6);
@@ -1031,7 +1041,7 @@ public static class SymbolGenerator
         List<PlacedPin> list = [.. pins];
         Dictionary<string, string> first = list.GroupBy(p => p.Pin.Name ?? "", StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(p => p.Pin.Number).Min(NaturalComparer.Instance)!, StringComparer.Ordinal);
-        return DischargeBesideOutput(BootAboveSwitch(Pairs(list
+        return OutputSupplies.AboveBank(DischargeBesideOutput(BootAboveSwitch(Pairs(list
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
         .ThenBy(p => p.SortRole.Rank)
@@ -1043,7 +1053,7 @@ public static class SymbolGenerator
         .ThenBy(p => p.BlockRole is null ? 0 : p.Role.Rank)
         .ThenBy(p => first[p.Pin.Name ?? ""], NaturalComparer.Instance)
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
-        .ToList())));
+        .ToList()))));
     }
 
     private const string BootRole = "power.boot", SwitchRole = "power.switch", DischargeRole = "power.discharge", OutputRole = "power.out", SpiRole = "bus.spi", PortRoleId = "io.port";

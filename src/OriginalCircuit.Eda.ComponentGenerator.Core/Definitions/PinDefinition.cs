@@ -157,4 +157,8 @@ public sealed class PinDefinition
     /// <summary>An explicit placement, overriding the rules.</summary>
     [Description("An explicit placement, overriding the rules.")]
     public PinPlacement? Placement { get; set; }
+
+    /// <summary>For a supply pin dedicated to a bank of outputs: the outputs it supplies.</summary>
+    [Description("For a supply pin dedicated to a bank of outputs (a clock generator's VDDO3, VDD_Y0_Y1): the outputs it supplies, each a group, a pin name or a pin pair's stem (\"OUT3\" for OUT3 and OUT3b, \"Y0\" for Y0_P and Y0_N). On a multi-part symbol the supply is drawn on the part with those outputs, directly above them. Left out, the bank comes from a group the supply shares with its outputs, or from its name where the supplies' names divide the outputs into banks.")]
+    public List<string>? Supplies { get; set; }
 }

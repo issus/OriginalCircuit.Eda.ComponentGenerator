@@ -220,6 +220,29 @@ within the height, and a last part whose groups fit the parts before it is folde
 (a system group may take the other side for this), so that a few pins don't get a part of their
 own.
 
+A supply dedicated to a bank of outputs, such as a clock generator's `VDDO3` or `VDD_Y0_Y1`, goes
+on the part that holds those outputs. It sits on their side, directly above the first of them,
+with no gap between. Supplies for the core, PLL, VCO, references or I/O stay on part 1. A supply's
+bank comes from, in order:
+
+- **`supplies`:** the outputs the pin's `supplies` field names. Each entry is a group, a pin name,
+  or a pin pair's stem: `"OUT3"` for OUT3 and OUT3b, `"Y0"` for Y0_P and Y0_N.
+- **A shared `group`:** the signal pins of a `group` the supply shares with them.
+- **The name:**
+  - `VDD_Y0_Y1` supplies Y0 and Y1, and `VDDO3` or `VDDO_3` supplies OUT3.
+  - `VDDO_23` supplies OUT2 and OUT3 where there is no OUT23. `VDDO_01` supplies OUT0 and OUT1.
+  - `VCC_OUT`, `VDDO` or `VCCO` without a number supplies every output.
+  - Numbered names are used only when together they divide the outputs into banks, each output
+    named once and none left over. Four VDDOs for twelve outputs don't say which bank each
+    powers: give those `supplies`.
+
+A supply placed by hand, a bank spread over more than one part, and a single-part symbol are left
+as they are.
+
+```json
+{ "number": "4", "name": "VDDO1", "role": "power.in.io", "supplies": ["OUT0", "OUT1", "OUT2"] }
+```
+
 The split also keeps every part within `maxPartHeight`, counting the gaps between groups: it puts
 fewer pins on a side until each part fits. A part that is still taller, such as one split by hand
 with `placement.part`, is reported as a warning.

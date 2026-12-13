@@ -396,6 +396,26 @@ public static class DefinitionValidator
 
             CheckText(pin.Description, $"{path}.description", issues);
             CheckText(pin.Group, $"{path}.group", issues);
+            if (pin.Supplies is { } supplies)
+            {
+                if (supplies.Count > MaxPins)
+                {
+                    issues.Error($"{path}.supplies", $"At most {MaxPins} entries are supported.");
+                }
+                else
+                {
+                    for (int j = 0; j < supplies.Count; j++)
+                    {
+                        if (string.IsNullOrWhiteSpace(supplies[j]))
+                        {
+                            issues.Error($"{path}.supplies[{j}]", "An entry names a group, a pin or a pin pair's stem: it can't be empty.");
+                        }
+
+                        CheckText(supplies[j], $"{path}.supplies[{j}]", issues);
+                    }
+                }
+            }
+
             if (pin.Placement?.Part is int part && part < 1)
             {
                 issues.Error($"{path}.placement.part", "Parts are numbered from 1.");
