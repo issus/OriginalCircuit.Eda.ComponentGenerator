@@ -1046,6 +1046,12 @@ public static class SymbolGenerator
         List<PlacedPin> list = [.. pins];
         Dictionary<string, string> first = list.GroupBy(p => p.Pin.Name ?? "", StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(p => p.Pin.Number).Min(NaturalComparer.Instance)!, StringComparer.Ordinal);
+
+        // Supplies and grounds sort by name: a family (VddRF1-VddRF5) together, its numbers in natural
+        // order, the families at their first pin number (VddRF before VddIF; request 20261213-1800).
+        Dictionary<string, string> family = list.Where(SupplyByName).GroupBy(p => Family(p.Pin.Name), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(p => p.Pin.Number).Min(NaturalComparer.Instance)!, StringComparer.Ordinal);
+        string FirstNumber(PlacedPin p) => SupplyByName(p) ? family[Family(p.Pin.Name)] : first[p.Pin.Name ?? ""];
         return OutputSupplies.AboveBank(DischargeBesideOutput(BootAboveSwitch(Pairs(list
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
@@ -1056,10 +1062,22 @@ public static class SymbolGenerator
         .ThenBy(p => p.JoinsPort || p.BlockRole is not null ? 0 : Roles.BusOrder(p.RoleId))
         .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? 0)
         .ThenBy(p => p.BlockRole is null ? 0 : p.Role.Rank)
-        .ThenBy(p => first[p.Pin.Name ?? ""], NaturalComparer.Instance)
+        .ThenBy(FirstNumber, NaturalComparer.Instance)
+        .ThenBy(p => SupplyByName(p) ? p.Pin.Name ?? "" : "", NaturalComparer.Instance)
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
         .ToList()))));
     }
+
+    /// <summary>
+    /// Supply and ground pins, which sort by name within their role: inputs, core, reference,
+    /// negative and decoupling supplies and grounds; not outputs, switch nodes, bootstraps,
+    /// discharges or pumps, which follow their channel.
+    /// </summary>
+    private static bool SupplyByName(PlacedPin p) => p.Role.Id is "power.in" or "power.core" or "power.ref" or "power.negative" or "power.decouple"
+        || p.Role.Id.StartsWith("power.in.", StringComparison.Ordinal) || p.Role.Id == "ground" || p.Role.Id.StartsWith("ground.", StringComparison.Ordinal);
+
+    /// <summary>A supply name's family: the name without its trailing number (VddRF3 is VddRF, VDD_1 is VDD_).</summary>
+    private static string Family(string? name) => (name ?? "").TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
 
     private const string BootRole = "power.boot", SwitchRole = "power.switch", DischargeRole = "power.discharge", OutputRole = "power.out", SpiRole = "bus.spi", PortRoleId = "io.port";
 

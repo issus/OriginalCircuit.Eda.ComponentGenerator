@@ -99,6 +99,9 @@ or a current-sense input) is an error that asks for the role.
 The house style places power inputs top left, grounds at the bottom left with configuration
 straps above them, controls, inputs, clocks and buses on the left, and outputs, I/O ports and
 status signals on the right. Pins are grouped by role, port and bus with a gap between groups.
+Supplies and grounds sort by name: a family (VddRF1 to VddRF5) together, in natural number order
+(VDD9 before VDD10), the families in the order of their first pin number, and pins of one name
+together. Output, switch, bootstrap, discharge and pump pins follow their channel instead.
 Bus signals follow a canonical order. SPI stacks CS, SCLK, MOSI, MISO from the top; a part
 without some of them keeps that order (CS, SCLK, MISO on a read-only converter). Name the signal
 in the role (`bus.spi.cs`). A plain `bus.spi` pin takes it from its name, and a select may be
