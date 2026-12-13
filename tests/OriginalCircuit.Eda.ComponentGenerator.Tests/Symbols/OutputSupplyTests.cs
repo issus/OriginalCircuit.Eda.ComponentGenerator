@@ -179,6 +179,103 @@ public class OutputSupplyTests
         Assert.Equal(SymbolSide.Right, P(s, "10").Side);
     }
 
+    /// <summary>An LMK04828-style clock: seven groups of four outputs, CG0 supplying groups 0 and 6 (request 20261213-1900).</summary>
+    private static List<object> ClockGroups(bool indexed)
+    {
+        var pins = new List<object> { Pin("1", "VDD", "power.in"), Pin("2", "GND", "ground"), Pin("3", "IN", "clock.in"), Pin("4", "INb", "clock.in") };
+        var banks = new Dictionary<string, List<string>>(StringComparer.Ordinal) { ["CG0"] = [], ["CG1"] = [], ["CG2"] = [], ["CG3"] = [] };
+        for (int g = 0; g < 7; g++)
+        {
+            string bank = g switch { 0 or 6 => "CG0", 1 => "CG1", 2 or 3 => "CG2", _ => "CG3" };
+            for (int i = 0; i < 4; i++)
+            {
+                string name = $"OUT{g}_{i}";
+                banks[bank].Add(name);
+                pins.Add(indexed
+                    ? Pin($"{10 + (4 * g) + i}", name, "clock.out", new { group = $"CLKout{g}", index = i })
+                    : Pin($"{10 + (4 * g) + i}", name, "clock.out", new { group = $"CLKout{g}" }));
+            }
+        }
+
+        pins.Add(Pin("40", "OSCout", "clock.out"));
+        pins.Add(Pin("41", "OSCoutb", "clock.out"));
+        int n = 50;
+        foreach ((string bank, List<string> outputs) in banks)
+        {
+            pins.Add(Pin($"{n++}", $"Vcc_{bank}", "power.in", new { supplies = outputs }));
+        }
+
+        return pins;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_bank_of_several_groups_is_one_block_on_one_part(bool indexed)
+    {
+        (Symbol s, _) = Generate(ClockGroups(indexed));
+        Assert.True(s.Parts.Count > 1);
+
+        // CG0's groups 0 and 6 on one part, group 6 straight after group 0, the supply above them.
+        Above(s, "50", "10");
+        Assert.Equal(PartOf(s, "10"), PartOf(s, "34"));
+        Assert.Equal(P(s, "13").Location.Y - (2 * Pitch), P(s, "34").Location.Y, 6);
+        Above(s, "51", "14");
+    }
+
+    [Fact]
+    public void A_bank_spread_over_parts_takes_its_supply_to_the_part_with_most_of_it()
+    {
+        List<object> pins = Buffer(Pin("20", "VDDX", "power.in.io", new { supplies = new[] { "OUT0", "OUT0b", "OUT1", "OUT1b", "OUT4", "OUT4b" } }));
+        pins.Add(Pin("30", "OUT4", "clock.out", new { placement = new { part = 3 } }));
+        pins.Add(Pin("31", "OUT4b", "clock.out", new { placement = new { part = 3 } }));
+        var issues = new IssueList();
+        SymbolResult r = SymbolGenerator.Generate(SymbolGeneratorTests.Definition(pins), new StyleProfile(), issues)!;
+        Above(r.Symbol, "20", "10");
+        Assert.Contains(r.Notes, n => n.Contains("VDDX goes on part 2 above OUT0, with 4 of the 6 outputs it supplies (the rest are on part 3)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_supply_the_split_puts_on_its_bank_s_part_goes_above_the_bank()
+    {
+        // LMK03806 rev 3: so many supplies that the split puts the output supplies on part 2, the
+        // outputs' part, where they were left in a column with the others.
+        List<object> pins = Buffer(Pin("20", "VDDO0", "power.in.io"), Pin("21", "VDDO1", "power.in.io"), Pin("22", "VDDO2", "power.in.io"), Pin("23", "VDDO3", "power.in.io"));
+        for (int i = 1; i <= 26; i++)
+        {
+            pins.Add(Pin($"{100 + i}", $"VDDC{i}", "power.in"));
+        }
+
+        (Symbol s, _) = Generate(pins);
+        Above(s, "20", "10");
+        Above(s, "23", "16");
+    }
+
+    [Fact]
+    public void Bank_supplies_stay_with_the_supplies_where_their_outputs_part_would_be_too_tall()
+    {
+        // Twenty-four outputs and their six supplies put on part 2 by hand: 30 pins and 6 gaps is
+        // more than 3000 mil, so the supplies stay on part 1, and the report says why.
+        var pins = new List<object> { Pin("1", "VDD", "power.in"), Pin("2", "GND", "ground"), Pin("3", "IN", "clock.in") };
+        for (int i = 0; i < 12; i++)
+        {
+            pins.Add(Pin($"{10 + (2 * i)}", $"CLKout{i}", "clock.out", new { placement = new { part = 2, side = "right" } }));
+            pins.Add(Pin($"{11 + (2 * i)}", $"CLKout{i}*", "clock.out", new { placement = new { part = 2, side = "right" } }));
+        }
+
+        for (int b = 0; b < 6; b++)
+        {
+            pins.Add(Pin($"{50 + b}", $"Vcc{b}", "power.in", new { supplies = new[] { $"CLKout{2 * b}", $"CLKout{2 * b}*", $"CLKout{(2 * b) + 1}", $"CLKout{(2 * b) + 1}*" } }));
+        }
+
+        var issues = new IssueList();
+        SymbolResult r = SymbolGenerator.Generate(SymbolGeneratorTests.Definition(pins), new StyleProfile(), issues)!;
+        Assert.Equal(2, r.Symbol.Parts.Count);
+        Assert.Equal(1, PartOf(r.Symbol, "50"));
+        Assert.Contains(r.Notes, n => n.Contains("the bank supplies stay with the other supplies", StringComparison.Ordinal));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+    }
+
     [Fact]
     public void An_empty_supplies_entry_is_refused()
     {

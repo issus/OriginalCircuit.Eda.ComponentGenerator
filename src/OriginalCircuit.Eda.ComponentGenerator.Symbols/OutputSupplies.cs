@@ -74,9 +74,31 @@ internal static partial class OutputSupplies
     }
 
     /// <summary>
-    /// Moves each bank supply on a multi-part symbol to the part that holds its whole bank, on the
-    /// side and in the zone of the bank's first pin, where the ordering puts it directly above that
-    /// pin. A bank spread over parts leaves its supply where it is.
+    /// Marks each bank's pins with their supply and their bank's first group, so the ordering keeps the
+    /// bank's groups together (CG0's CLKout0_1 and CLKout12_13 before CG1's CLKout2_3) and a split
+    /// keeps them on one part (request 20261213-1900). A pin in two banks goes with the first.
+    /// </summary>
+    internal static List<PlacedPin> Marked(List<PlacedPin> pins, Dictionary<int, IReadOnlyList<int>> banks)
+    {
+        var of = new Dictionary<int, (int Supply, string? Lead)>();
+        foreach ((int supply, IReadOnlyList<int> targets) in banks.OrderBy(b => b.Key))
+        {
+            var members = pins.Where(p => targets.Contains(p.Index)).ToList();
+            string? lead = members.Select(p => p.Pin.Group).OfType<string>().Where(g => g.Length > 0).Min(NaturalComparer.Instance);
+            foreach (PlacedPin p in members)
+            {
+                of.TryAdd(p.Index, (supply, lead));
+            }
+        }
+
+        return [.. pins.Select(p => of.TryGetValue(p.Index, out var b) ? p with { BankOf = b.Supply, BankLead = b.Lead } : p)];
+    }
+
+    /// <summary>
+    /// Puts each bank supply on a multi-part symbol on the part that holds its bank, on the side and
+    /// in the zone of the bank's first pin, where the ordering puts it directly above that pin; a
+    /// supply the split already put there is placed so too. A bank still spread over parts takes its
+    /// supply to the part with most of it (request 20261213-1900).
     /// </summary>
     internal static List<List<PlacedPin>> WithBanks(List<List<PlacedPin>> parts, Dictionary<int, IReadOnlyList<int>> banks, List<string> notes)
     {
@@ -95,7 +117,6 @@ internal static partial class OutputSupplies
             }
         }
 
-        var spread = new SortedSet<string>(StringComparer.Ordinal);
         foreach ((int supply, IReadOnlyList<int> targets) in banks.OrderBy(b => b.Key))
         {
             var onParts = targets.Where(where.ContainsKey).Select(t => where[t]).Distinct().ToList();
@@ -105,28 +126,17 @@ internal static partial class OutputSupplies
             }
 
             PlacedPin s = result[from].First(p => p.Index == supply);
-            if (onParts.Count > 1)
-            {
-                spread.Add(s.Pin.Name.Trim());
-                continue;
-            }
-
-            int to = onParts[0];
-            if (to == from)
-            {
-                continue;
-            }
-
-            PlacedPin first = SymbolGenerator.Order(result[to].Where(p => targets.Contains(p.Index))).First();
+            int Held(int part) => targets.Count(t => where.TryGetValue(t, out int w) && w == part);
+            int to = onParts.OrderByDescending(Held).ThenBy(i => i).First();
+            var onTo = targets.Where(t => where.TryGetValue(t, out int w) && w == to).ToList();
+            PlacedPin first = SymbolGenerator.Order(result[to].Where(p => onTo.Contains(p.Index))).First();
             result[from].Remove(s);
-            result[to].Add(s with { Side = first.Side, Zone = first.Zone, Part = first.Part, Bank = targets, JoinKey = first.GroupKey });
+            result[to].Add(s with { Side = first.Side, Zone = first.Zone, Part = first.Part, Bank = onTo, JoinKey = first.GroupKey });
             where[supply] = to;
-            notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {s.Pin.Number} {s.Pin.Name} goes on part {to + 1} above {first.Pin.Name}, with the outputs it supplies"));
-        }
-
-        foreach (string name in spread)
-        {
-            notes.Add($"symbol: {name} supplies outputs on more than one part, so it stays with the supplies");
+            string with = onParts.Count > 1
+                ? string.Create(CultureInfo.InvariantCulture, $"with {onTo.Count} of the {targets.Count} outputs it supplies (the rest are on part{(onParts.Count > 2 ? "s" : "")} {string.Join(", ", onParts.Where(i => i != to).Order().Select(i => i + 1))})")
+                : "with the outputs it supplies";
+            notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {s.Pin.Number} {s.Pin.Name} goes on part {to + 1} above {first.Pin.Name}, {with}"));
         }
 
         return result;

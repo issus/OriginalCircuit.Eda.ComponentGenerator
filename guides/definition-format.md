@@ -242,8 +242,11 @@ bank comes from, in order:
     named once and none left over. Four VDDOs for twelve outputs don't say which bank each
     powers: give those `supplies`.
 
-A supply placed by hand, a bank spread over more than one part, and a single-part symbol are left
-as they are.
+A bank's groups are drawn as one block under their supply, in the order of its first group, and a
+split keeps them on one part where they fit one. A bank still spread over parts (its outputs put on
+several by hand) takes its supply to the part with most of it. Where drawing the supplies with their
+outputs would make a part too tall, they stay with the other supplies, and the report says so. A
+supply placed by hand and a single-part symbol are left as they are.
 
 ```json
 { "number": "4", "name": "VDDO1", "role": "power.in.io", "supplies": ["OUT0", "OUT1", "OUT2"] }

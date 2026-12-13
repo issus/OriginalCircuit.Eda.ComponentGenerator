@@ -35,6 +35,12 @@ public static class SymbolGenerator
         /// <summary>The group key a moved bank supply takes from its bank's first pin, so no gap parts them.</summary>
         public string? JoinKey { get; init; }
 
+        /// <summary>The supply (its pin index) whose bank holds the pin, so a split keeps the bank on one part.</summary>
+        public int? BankOf { get; init; }
+
+        /// <summary>The first group of the pin's bank, which its other groups sort with, so the bank is one block.</summary>
+        public string? BankLead { get; init; }
+
         /// <summary>An SPI pin's port, so each port stays together; "" for others and for the device's main port (see <see cref="SpiPorts"/>).</summary>
         public string BusPort { get; init; } = "";
 
@@ -163,6 +169,11 @@ public static class SymbolGenerator
             return null;
         }
 
+        // A supply's bank of outputs is one block: its groups sort together and a split keeps them on
+        // one part (requests 20261213-1300 and 1900).
+        Dictionary<int, IReadOnlyList<int>> banks = channelRows ? [] : OutputSupplies.Banks(placed, issues, notes);
+        placed = OutputSupplies.Marked(placed, banks);
+
         // Split by pins a side, then put fewer on a side until every part's body fits the height
         // (gaps between groups make a side taller than its pin count). Pins given a part keep it.
         var visible = placed.Where(p => !p.Pin.Hidden).ToList();
@@ -187,7 +198,6 @@ public static class SymbolGenerator
             }
         }
 
-        Dictionary<int, IReadOnlyList<int>> banks = channelRows ? [] : OutputSupplies.Banks(placed, issues, notes);
         var hiddenPins = placed.Where(p => p.Pin.Hidden).ToList();
         double PartHeight(int i, List<PlacedPin> ps) => Layout(i + 1, ps, i == 0 ? hiddenPins : [], style, channelRows, 0).Body.Height;
         List<SymbolPart> symbolParts;
@@ -200,11 +210,23 @@ public static class SymbolGenerator
                 parts = Consolidate(parts, PartHeight, maxHeight, perSide, tried);
             }
 
-            // A supply dedicated to a bank of outputs goes with them (request 20261213-1300).
-            parts = OutputSupplies.WithBanks(parts, banks, tried);
-
-            symbolParts = LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts);
-            bool fits = symbolParts.All(p => p.Body.Height <= maxHeight + 1e-6);
+            // A supply dedicated to a bank of outputs goes with them (request 20261213-1300), unless only
+            // the parts without that fit the height (request 20261213-1900).
+            var bankNotes = new List<string>();
+            List<List<PlacedPin>> banked = OutputSupplies.WithBanks(parts, banks, bankNotes);
+            bool Fits(List<SymbolPart> laid) => laid.All(p => p.Body.Height <= maxHeight + 1e-6);
+            symbolParts = LayoutParts(banked, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts);
+            bool fits = Fits(symbolParts);
+            if (!fits && bankNotes.Count > 0 && LayoutParts(parts, placed.Where(p => p.Pin.Hidden).ToList(), style, channelRows, channelParts) is var plain && Fits(plain))
+            {
+                symbolParts = plain;
+                fits = true;
+                tried.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the bank supplies stay with the other supplies: drawn with their outputs, a part would be over {maxHeight} mil"));
+            }
+            else
+            {
+                tried.AddRange(bankNotes);
+            }
             if (fits || !canSplit || perSide <= 4)
             {
                 notes.AddRange(tried);
@@ -576,7 +598,8 @@ public static class SymbolGenerator
         Part(1).AddRange(system.Where(p => p.Side is SymbolSide.Top or SymbolSide.Bottom));
 
         // Ports: whole groups, filling right then left of each part from part 1 on.
-        var groups = ports.GroupBy(p => p.GroupKey).OrderBy(g => g.Key, NaturalComparer.Instance)
+        var groups = ports.GroupBy(p => p.GroupKey)
+            .OrderBy(g => g.First().BankLead is { } lead && g.Key.IndexOf(':') is int colon and > 0 ? $"{g.Key[..colon]}:{lead}" : g.Key, NaturalComparer.Instance).ThenBy(g => g.Key, NaturalComparer.Instance)
             .Select(g => g.OrderBy(p => p.Port?.Index ?? 0).ThenBy(p => p.Pin.Number, NaturalComparer.Instance).ToList()).ToList();
         int part = 1;
         SymbolSide fill = SymbolSide.Right;
@@ -839,6 +862,26 @@ public static class SymbolGenerator
     /// </summary>
     private static List<List<PlacedPin>>? Spread(List<List<PlacedPin>> set, int maxPerSide)
     {
+        // A bank's groups, together in the order, go as one: a supply's outputs on one part (request
+        // 20261213-1900). Where a bank alone is too tall for a side, its groups go singly.
+        var units = new List<List<PlacedPin>>();
+        foreach (List<PlacedPin> group in set)
+        {
+            if (units.Count > 0 && group[0].BankOf is int bank && units[^1][^1].BankOf == bank)
+            {
+                units[^1].AddRange(group);
+            }
+            else
+            {
+                units.Add([.. group]);
+            }
+        }
+
+        return (units.Count < set.Count ? Pieces(units, maxPerSide) : null) ?? Pieces(set, maxPerSide);
+    }
+
+    private static List<List<PlacedPin>>? Pieces(List<List<PlacedPin>> set, int maxPerSide)
+    {
         int total = set.Sum(g => g.Count);
         for (int count = 2; count <= set.Count; count++)
         {
@@ -1056,7 +1099,9 @@ public static class SymbolGenerator
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
         .ThenBy(p => p.SortRole.Rank)
+        .ThenBy(p => p.Port is null ? "" : p.BankLead ?? p.Port.Value.Group, NaturalComparer.Instance)
         .ThenBy(p => p.Port is null ? "" : p.Port.Value.Group, NaturalComparer.Instance)
+        .ThenBy(p => p.Port is null ? p.BankLead ?? p.Pin.Group ?? "" : "", NaturalComparer.Instance)
         .ThenBy(p => p.Port is null ? p.Pin.Group ?? "" : "", NaturalComparer.Instance)
         .ThenBy(p => p.JoinsPort || p.BlockRole is not null ? "" : p.BusPort, NaturalComparer.Instance)
         .ThenBy(p => p.JoinsPort || p.BlockRole is not null ? 0 : Roles.BusOrder(p.RoleId))
