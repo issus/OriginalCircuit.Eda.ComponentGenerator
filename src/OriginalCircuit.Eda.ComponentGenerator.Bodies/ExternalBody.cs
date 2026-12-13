@@ -102,10 +102,53 @@ public static class ExternalBody
         }
 
         Check(min, max, geometry, issues, notes);
+        (string? opaque, IReadOnlyList<BodyLens> lenses) = SplitLenses(file, scale, notes);
         return new BodyResult(modelName, file.ToText(), Math.Round(max.Z, 6), [], notes)
         {
             External = new ExternalModelInfo(path, sha, bytes.Length),
+            OpaqueStepText = opaque,
+            Lenses = lenses,
         };
+    }
+
+    /// <summary>
+    /// The model's translucent solids (a lens a body.cs tinted with LedLensBands) split off, one model
+    /// per transparency, as the template bodies are: Altium sets opacity per body and ignores the
+    /// STEP file's transparency (request 20261214-0900). (null, []) when nothing is translucent, all
+    /// of it is, or the file's structure can't be split (then it stays one body, and the report says why).
+    /// </summary>
+    private static (string? Opaque, IReadOnlyList<BodyLens> Lenses) SplitLenses(StepFile file, double scale, List<string> notes)
+    {
+        TranslucencySplit split;
+        try
+        {
+            split = StepTranslucency.Split(file);
+        }
+#pragma warning disable CA1031 // As above: the model is untrusted, and a failed split only keeps it whole.
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+#pragma warning restore CA1031
+        {
+            notes.Add($"external model kept as one body: its translucent parts could not be split off ({ex.Message})");
+            return (null, []);
+        }
+
+        if (split.Note is string why)
+        {
+            notes.Add($"external model kept as one body: {why}");
+        }
+
+        if (split.Opaque is null || split.Translucent.Count == 0)
+        {
+            return (null, []);
+        }
+
+        var lenses = split.Translucent.Select((t, i) => new BodyLens(
+            i == 0 ? "lens" : string.Create(CultureInfo.InvariantCulture, $"lens {i + 1}"),
+            t.File.ToText(),
+            Math.Round(1 - t.Transparency, 3),
+            (Math.Round(t.Bounds.Min.X * scale, 6), Math.Round(t.Bounds.Min.Y * scale, 6), Math.Round(t.Bounds.Min.Z * scale, 6)),
+            (Math.Round(t.Bounds.Max.X * scale, 6), Math.Round(t.Bounds.Max.Y * scale, 6), Math.Round(t.Bounds.Max.Z * scale, 6)))).ToList();
+        return (split.Opaque.ToText(), lenses);
     }
 
     /// <summary>Warns when the model's extent does not fit the package.</summary>

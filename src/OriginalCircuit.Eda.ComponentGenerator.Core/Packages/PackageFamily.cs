@@ -152,6 +152,11 @@ public abstract class PackageFamily
             }
         }
 
+        if (package.EmitterAxis is not null && package.Emitters is null)
+        {
+            issues.Error($"{path}.emitterAxis", "The band axis needs package.emitters: without emitters the lens has no bands.");
+        }
+
         PackageGeometry? geometry = Build(reader);
         if (geometry is not null && ManufacturerOnly is string reason)
         {

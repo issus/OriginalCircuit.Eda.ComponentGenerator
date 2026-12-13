@@ -432,6 +432,14 @@
             ]
           }
         },
+        "emitterAxis": {
+          "description": "The axis the emitters' colour bands run along, in IPC zero orientation: x (from -X to +X) or y (from +Y down). Left out, the lens's longer side. Set it where the dice sit in a column along the other axis, as on many square or round lenses. Needs package.emitters.",
+          "enum": [
+            "x",
+            "y",
+            null
+          ]
+        },
         "body": {
           "description": "The 3D body's appearance overrides.",
           "type": [

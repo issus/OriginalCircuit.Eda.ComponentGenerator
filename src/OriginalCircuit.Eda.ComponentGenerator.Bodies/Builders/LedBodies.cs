@@ -70,6 +70,7 @@ internal static class LedBodies
             : null,
         Rotation = p.Params is not null && p.Params.TryGetValue("rotation", out JsonElement r) && r.TryGetInt32(out int degrees) ? degrees : 0,
         Emitters = Emitters(p),
+        EmitterAxis = EmitterAxis(p),
     };
 
     /// <summary>
@@ -103,6 +104,7 @@ internal static class LedBodies
             MarkSize = Opt(p, "M"),
             PinFunctions = anodeFirst ? ["A", "K"] : ["K", "A"],
             Emitters = Emitters(p),
+            EmitterAxis = EmitterAxis(p),
         };
     }
 
@@ -110,6 +112,14 @@ internal static class LedBodies
     /// The definition's emitter colours as the STEP library's, whose palette tints the lens (request
     /// 20261214-0500); null when it gives none, which keeps the plain lens.
     /// </summary>
+    /// <summary>The definition's band axis as the STEP library's (request 20261214-0910); null keeps the longer side.</summary>
+    public static LedEmitterAxis? EmitterAxis(PackageDefinition p) => p.EmitterAxis switch
+    {
+        Definitions.EmitterAxis.X => LedEmitterAxis.X,
+        Definitions.EmitterAxis.Y => LedEmitterAxis.Y,
+        _ => null,
+    };
+
     public static IReadOnlyList<LedColour>? Emitters(PackageDefinition p) => p.Emitters is { Count: > 0 } list
         ? [.. list.Select(c => c switch
         {

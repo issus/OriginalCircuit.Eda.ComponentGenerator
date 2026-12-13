@@ -160,6 +160,10 @@ public sealed class PackageDefinition
     [Description("The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.")]
     public List<EmitterColour>? Emitters { get; set; }
 
+    /// <summary>The axis the lens's colour bands run along (request 20261214-0910).</summary>
+    [Description("The axis the emitters' colour bands run along, in IPC zero orientation: x (from -X to +X) or y (from +Y down). Left out, the lens's longer side. Set it where the dice sit in a column along the other axis, as on many square or round lenses. Needs package.emitters.")]
+    public EmitterAxis? EmitterAxis { get; set; }
+
     /// <summary>The 3D body's appearance overrides.</summary>
     [Description("The 3D body's appearance overrides.")]
     public BodyOptions? Body { get; set; }
@@ -341,6 +345,19 @@ public sealed class BoardHoleDefinition
     /// <summary>Its centre's Y offset from the body centre.</summary>
     [Description("Its centre's Y offset from the body centre.")]
     public double Y { get; set; }
+}
+
+/// <summary>The axis an LED lens's colour bands run along.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<EmitterAxis>))]
+public enum EmitterAxis
+{
+    /// <summary>Along X, from -X to +X.</summary>
+    [JsonStringEnumMemberName("x")]
+    X,
+
+    /// <summary>Along Y, from +Y down.</summary>
+    [JsonStringEnumMemberName("y")]
+    Y,
 }
 
 /// <summary>An LED emitter's colour, which its 3D lens takes.</summary>

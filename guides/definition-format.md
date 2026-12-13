@@ -955,13 +955,20 @@ as a `radial` part.
 - Different colours stripe the lens, one equal share per emitter, across its longer side in plan:
   from −X to +X, or from +Y down when the lens is longer along Y. Neighbours that look the same
   join into one band, so two greens give a plain lens.
+- `package.emitterAxis` (`x` or `y`) sets the axis the bands run along, for a square or round lens
+  whose dice sit in a column along the other axis. The order along each axis stays the same:
+  from −X to +X, or from +Y down. It needs `package.emitters`.
 - List the emitters in the order they sit across the lens. Where the drawing shows no order,
   follow the order of `params.pinFunctions` or `package.terminals`. The list doesn't have to
   match the pins one for one: a common-anode RGB part has four pins and three emitters.
 - A `radial` part with emitters is drawn as a plain cylinder in the colour (diffused), not as an
   electrolytic can, even when polarised; `style: electrolytic` with emitters is an error.
 - The colours live in the STEP library's palette (`Palette.LedLens`), which a hand-written body
-  can use too: `LedLensBands.Split` splits any lens solid into the same bands.
+  can use too: `LedLensBands.Split` splits any lens solid into the same bands. Its `axis` argument is the same
+  as `emitterAxis`. A supplied model (`package.body.model`) with a translucent lens gets the same
+  treatment in the PcbLib: its translucent solids become a body of their own, one per transparency,
+  at one less that transparency. A file whose structure can't be split stays one body, and the
+  report says why.
 
 ### PLCC and mid-power LEDs
 

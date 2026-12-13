@@ -181,4 +181,86 @@ public class LedLensColourTests
         GenerationResult result = await new ComponentGenerator().GenerateAsync(ChipLed(new JsonArray("purple")).ToJsonString());
         Assert.False(result.Success);
     }
+
+    /// <summary>The centre of the model's faces drawn in a colour: red (mostly red) or blue (mostly blue).</summary>
+    private static (double X, double Y) Centre(string step, string colour)
+    {
+        var tessellator = new OriginalCircuit.Mech.STEP.Tessellation.Tessellator(new OriginalCircuit.Mech.STEP.Schema.StepModel(OriginalCircuit.Mech.STEP.Core.StepFile.Parse(step)));
+        var points = new List<OriginalCircuit.Mech.STEP.Geometry.Vec3>();
+        var stack = new Stack<(OriginalCircuit.Mech.STEP.Tessellation.SceneNode Node, OriginalCircuit.Mech.STEP.Geometry.Matrix4 Parent)>();
+        stack.Push((tessellator.TessellateScene(), OriginalCircuit.Mech.STEP.Geometry.Matrix4.Identity));
+        while (stack.Count > 0)
+        {
+            var (node, parent) = stack.Pop();
+            var world = parent * node.Transform;
+            if (node.Mesh is { } mesh)
+            {
+                foreach (var part in mesh.Parts.Where(p => p.Material is { } m && (colour == "red" ? m.Color.R > 0.6 && m.Color.G < 0.3 && m.Color.B < 0.3 : m.Color.B > 0.5 && m.Color.R < 0.4)))
+                {
+                    points.AddRange(Enumerable.Range(part.IndexOffset, part.IndexCount).Select(i => world.TransformPoint(mesh.Positions[mesh.Indices[i]])));
+                }
+            }
+
+            foreach (var child in node.Children)
+            {
+                stack.Push((child, world));
+            }
+        }
+
+        Assert.NotEmpty(points);
+        return (points.Average(p => p.X), points.Average(p => p.Y));
+    }
+
+    [Fact]
+    public async Task The_bands_run_along_the_longer_side_unless_an_axis_is_given()
+    {
+        // A 1.6 x 0.8 lens bands along X, red first at -X; along Y (request 20261214-0910), red
+        // first at +Y.
+        string along = await StepAsync(ChipLed(new JsonArray("red", "blue")));
+        Assert.True(Centre(along, "red").X < -0.1);
+        Assert.True(Centre(along, "blue").X > 0.1);
+
+        JsonObject definition = ChipLed(new JsonArray("red", "blue"));
+        definition["package"]!["emitterAxis"] = "y";
+        string across = await StepAsync(definition);
+        Assert.True(Centre(across, "red").Y > 0.05);
+        Assert.True(Centre(across, "blue").Y < -0.05);
+        Assert.Equal(0, Centre(across, "red").X, 2);
+    }
+
+    [Fact]
+    public async Task A_band_axis_needs_emitters()
+    {
+        JsonObject definition = ChipLed(null);
+        definition["package"]!["emitterAxis"] = "y";
+        Assert.Contains(await ErrorsAsync(definition), i => i.Path == "package.emitterAxis");
+    }
+
+    [Fact]
+    public async Task A_supplied_model_s_tinted_lens_becomes_a_translucent_body_of_its_own()
+    {
+        // A body.cs model: an opaque frame and a lens tinted through the STEP library's palette.
+        var palette = OriginalCircuit.Mech.STEP.Components.Palette.Default with { LedClearTransparency = 0.5 };
+        var part = new OriginalCircuit.Mech.STEP.Modeling.Part("hand LED")
+            .Add("frame", OriginalCircuit.Mech.STEP.Modeling.Primitives.Box(new(-0.8, -0.4, 0), new(0.8, 0.4, 0.2), "frame"), palette.Epoxy)
+            .Add("lens", OriginalCircuit.Mech.STEP.Modeling.Primitives.Box(new(-0.7, -0.3, 0.2), new(0.7, 0.3, 0.45), "lens"),
+                palette.LedLens(OriginalCircuit.Mech.STEP.Components.LedColour.Red, OriginalCircuit.Mech.STEP.Components.LedFill.Clear));
+        byte[] model = Encoding.ASCII.GetBytes(OriginalCircuit.Mech.STEP.Build.StepExporter.Export(part).ToText());
+
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(Generation.ExternalBodyTests.Definition(), new GenerationInputs { BodyModel = model });
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
+        var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
+        Assert.Empty(library.Diagnostics);
+        Assert.Equal(2, library.Models.Count);
+        var bodies = library.Components.Cast<PcbComponent>().First().ComponentBodies.Cast<PcbComponentBody>().ToList();
+        Assert.Equal(2, bodies.Count);
+        Assert.Equal(1, bodies[0].BodyOpacity3D, 6);
+        Assert.Equal(0.5, bodies[1].BodyOpacity3D, 6);
+        Assert.Equal(0.2, bodies[1].StandoffHeight.ToMm(), 4);
+        Assert.Equal(0.45, bodies[1].OverallHeight.ToMm(), 4);
+
+        // The standalone STEP is still the file as supplied.
+        Assert.Equal(OriginalCircuit.Mech.STEP.Core.StepFile.ParseBytes(model).ToText(), Encoding.UTF8.GetString(result.File(GeneratedFileKind.Step)!.Content));
+    }
 }

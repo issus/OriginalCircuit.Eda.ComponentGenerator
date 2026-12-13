@@ -163,7 +163,7 @@ public static class ThroughHoleBodies
             var part = new Part(name);
             if (LedBodies.Emitters(package) is { } emitters)
             {
-                foreach (LensBand band in LedLensBands.Split(can, emitters, LedFill.Diffused, ctx.Palette, "body"))
+                foreach (LensBand band in LedLensBands.Split(can, emitters, LedFill.Diffused, ctx.Palette, "body", LedBodies.EmitterAxis(package)))
                 {
                     part = part.Add(band.Name, band.Solid, band.Appearance);
                 }
