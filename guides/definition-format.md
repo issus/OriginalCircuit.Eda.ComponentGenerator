@@ -111,8 +111,9 @@ outright.
 
 That is a controller's layout. For an SPI peripheral (a slave-only device such as a DAC or
 ADC), set `symbol.spi: "peripheral"`: its select, clock and data in (MOSI, SDI, DIN) go on the
-left as inputs, in the same order, and data out (MISO, SDO) stays on the right as an output. A
-pin's own `placement` or `electrical` still wins.
+left as inputs, in the same order. Data out (MISO, SDO) is an output and stays with them at the
+bottom of the stack, so the port is drawn as one group. A pin's own `placement` or `electrical`
+still wins.
 
 A line transceiver reads from the controller on the left to the line on the right. Give the line
 pins and the logic pins the bus's role: `bus.can` (TXD, RXD, CANH, CANL), `bus.rs485` (RO or R,

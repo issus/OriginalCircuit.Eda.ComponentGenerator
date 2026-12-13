@@ -829,7 +829,7 @@ public sealed class SymbolOptions
     public double? MaxPartHeight { get; set; }
 
     /// <summary>The part's side of its SPI bus, which sets where its SPI pins go.</summary>
-    [Description("The part's side of its SPI bus: controller (the default: every SPI pin on the right) or peripheral (a slave-only device such as a DAC: select, clock and data in on the left as inputs, data out on the right as an output).")]
+    [Description("The part's side of its SPI bus: controller (the default: every SPI pin on the right) or peripheral (a slave-only device such as a DAC: the whole port on the left in bus order, select, clock and data in as inputs and data out as an output).")]
     public SpiBusRole? Spi { get; set; }
 }
 
@@ -841,7 +841,7 @@ public enum SpiBusRole
     [JsonStringEnumMemberName("controller")]
     Controller,
 
-    /// <summary>A peripheral (slave): select, clock and data in on the left, data out on the right.</summary>
+    /// <summary>A peripheral (slave): the whole port on the left in bus order; select, clock and data in are inputs, data out an output.</summary>
     [JsonStringEnumMemberName("peripheral")]
     Peripheral,
 }

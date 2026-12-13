@@ -333,11 +333,15 @@ public static class SymbolGenerator
             }
             if (spiPeripheral && roleId.StartsWith(SpiRole + ".", StringComparison.Ordinal))
             {
-                // A peripheral takes its select, clock and data in (inputs, on the left) and drives
-                // data out (an output, on the right). A signal its name doesn't give stays as it is.
-                role = roleId[(SpiRole.Length + 1)..] is "miso" or "sdo"
-                    ? role with { Electrical = PinElectrical.Output }
-                    : role with { Side = SymbolSide.Left, Electrical = PinElectrical.Input };
+                // A peripheral takes its select, clock and data in (inputs) and drives data out (an
+                // output), the whole port together on the left in bus order: data out isn't pulled
+                // across to the outputs (request 20261213-1000). A signal its name doesn't give stays
+                // as it is.
+                role = role with
+                {
+                    Side = SymbolSide.Left,
+                    Electrical = roleId[(SpiRole.Length + 1)..] is "miso" or "sdo" ? PinElectrical.Output : PinElectrical.Input,
+                };
             }
 
             SymbolSide side = pin.Placement?.Side ?? role.Side;

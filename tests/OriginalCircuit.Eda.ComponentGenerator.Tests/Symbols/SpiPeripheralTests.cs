@@ -8,8 +8,8 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Symbols;
 
 /// <summary>
 /// An SPI peripheral (a slave-only device) takes its select, clock and data in: they go on the
-/// left as inputs. Data out goes on the right as an output. A controller keeps every SPI pin on the
-/// right. TI TLV5618A (SOIC-8): DIN, SCLK, CS, OUTA, AGND, REF, OUTB, VDD.
+/// left as inputs. Data out is an output, kept with the port on the left in bus order (request
+/// 20261213-1000). A controller keeps every SPI pin on the right. TI TLV5618A (SOIC-8): DIN, SCLK, CS, OUTA, AGND, REF, OUTB, VDD.
 /// </summary>
 public class SpiPeripheralTests
 {
@@ -48,12 +48,17 @@ public class SpiPeripheralTests
     }
 
     [Fact]
-    public void A_peripheral_s_data_out_is_an_output_on_the_right()
+    public void A_peripheral_s_data_out_is_an_output_kept_with_its_port_on_the_left()
     {
         object[] pins = [.. s_tlv5618, SymbolGeneratorTests.Pin("9", "SDO", "bus.spi")];
         Symbol s = Generate(pins, "peripheral");
-        Assert.Equal(SymbolSide.Right, Pin(s, "SDO").Side);
+        Assert.Equal(SymbolSide.Left, Pin(s, "SDO").Side);
         Assert.Equal(PinElectrical.Output, Pin(s, "SDO").Electrical);
+
+        // One stack in bus order, data out last, with nothing between.
+        var left = s.AllPins.Where(p => p.Side == SymbolSide.Left).OrderByDescending(p => p.Location.Y).Select(p => p.Name).ToList();
+        int cs = left.IndexOf("CS");
+        Assert.Equal(["CS", "SCLK", "DIN", "SDO"], left.Skip(cs).Take(4));
     }
 
     [Theory]
