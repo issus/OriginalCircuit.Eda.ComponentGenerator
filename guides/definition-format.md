@@ -555,6 +555,15 @@ pad. A tab that no longer meets the pad after that is warned about. The tab land
 body edge. The `qfn` and `dfn` bodies draw the tabs as one piece with the pad, flush with the edge
 where they reach it; the other bodies leave them off, and the report says so.
 
+Some flip-chip QFNs run their VIN, SW and PGND strips under the body from one edge to the other:
+a wide strip, with a narrow neck out to the body edge at each end (Rohm VQFN11X3535A). A
+terminal can't reach the opposite edge, so give the strip as an exposed pad and each neck as a
+tab. The neck that runs out to y = 1.75 on a 3.5 mm body, from a strip 3.2 long and 0.4 wide at
+x = −0.325, is `{ "x": -0.325, "y": 1.675, "width": 0.2, "height": 0.15 }`, with its twin at
+`y: -1.675`. The body then shows the metal at both edges. Each IPC land pattern gains a land per
+neck, which carries the strip's number and runs out to the edge. A manufacturer land pattern
+keeps the pads it lists.
+
 A turned pad takes tabs too. They stay square to the body, given the same way, and each must
 overlap the turned outline (or share an edge with an earlier tab). Toshiba DFN5B's centre pad is
 a 0.63 square turned 45°, with a 0.20 wide stem running 0.18 out from its corner:
