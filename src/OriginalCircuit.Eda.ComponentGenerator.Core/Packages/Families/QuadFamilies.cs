@@ -699,6 +699,34 @@ public sealed class NoLeadFamily : PackageFamily
             return null;
         }
 
+        return Pulled(reader, l1);
+    }
+
+    /// <summary>The pull-back for terminals placed one by one: each (its length, the body across it) must stop short of the opposite edge.</summary>
+    private static Dimension? PullBack(PackageReader reader, IEnumerable<(double Length, double Across)> terminals)
+    {
+        if (reader.OptionalDim("L1") is not Dimension l1)
+        {
+            return null;
+        }
+
+        if (l1.Min < 0)
+        {
+            reader.Issues.Error(reader.DimPath("L1"), "The terminal pull-back can't be negative.");
+            return null;
+        }
+
+        foreach ((double length, double across) in terminals.Where(t => l1.Max + t.Length >= t.Across - 1e-9).Take(1))
+        {
+            reader.Issues.Error(reader.DimPath("L1"), FormattableString.Invariant($"A pulled-back terminal (L1 + its length = {l1.Max + length}) reaches the opposite edge of the {across} body."));
+            return null;
+        }
+
+        return Pulled(reader, l1);
+    }
+
+    private static Dimension? Pulled(PackageReader reader, Dimension l1)
+    {
         if (l1.Max <= 0)
         {
             return null;
@@ -834,7 +862,10 @@ public sealed class NoLeadFamily : PackageFamily
             return null;
         }
 
-        Dimension? pullBack = PullBack(reader, good.Max(g => g.T.Length.Max), Math.Min(e.Min, d.Min));
+        // Each placed terminal is pulled back from its own edge and checked against the body across
+        // it, as its length is above (MCC DFN1006-3, terminals on the short ends; requests
+        // 20261214-1020 and 1040).
+        Dimension? pullBack = PullBack(reader, good.Select(g => (g.T.Length.Max, (g.Side is PackageSide.Left or PackageSide.Right ? e : d).Min)));
         if (reader.Failed)
         {
             return null;

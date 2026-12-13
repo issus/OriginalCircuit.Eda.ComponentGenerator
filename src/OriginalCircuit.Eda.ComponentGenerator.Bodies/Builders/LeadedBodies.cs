@@ -109,7 +109,7 @@ internal static class LeadedBodies
         }
 
         t = p.Terminals is { Count: > 0 } placed
-            ? t with { Terminals = [.. placed.Select(x => Terminal(x, p.Dims["E"].Nominal, p.Dims["D"].Nominal))] }
+            ? t with { Terminals = [.. placed.Select(x => Terminal(x, p.Dims["E"].Nominal, p.Dims["D"].Nominal, p.Dims.TryGetValue("L1", out Dimension pb) ? pb.Nominal : 0))] }
             : t with
             {
                 Pitch = D(p, "e"), LeadWidth = D(p, "b"), L = D(p, "L"),
@@ -164,9 +164,12 @@ internal static class LeadedBodies
     }
 
     /// <summary>A placed terminal as the template takes it: a rectangle in top view, its exit end on the body edge.</summary>
-    private static FlatNoLeadTerminal Terminal(TerminalDefinition t, double e, double d)
+    private static FlatNoLeadTerminal Terminal(TerminalDefinition t, double e, double d, double pullBack = 0)
     {
+        // A pulled-back terminal (L1) starts that far in from its edge, where the template wants it.
         double l = t.Length.Nominal, b = t.Width.Nominal;
+        e -= 2 * pullBack;
+        d -= 2 * pullBack;
         FlatNoLeadTerminal x = t.Side switch
         {
             TerminalSide.Left => new(PackageSide.Left, (-e / 2) + (l / 2), t.Offset, l, b),
