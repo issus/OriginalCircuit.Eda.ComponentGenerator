@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "16";
+    public string Version { get; set; } = "17";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -139,16 +139,17 @@ public sealed class FootprintStyle
 
     /// <summary>
     /// The clearance from silkscreen to pad copper on the smallest parts, those whose body is no
-    /// longer than <see cref="SilkscreenSmallPartMaxLength"/> (EIA 0201 and smaller): the house
+    /// longer than <see cref="SilkscreenSmallPartMaxLength"/> (EIA 0402 and smaller): the house
     /// rule keeps their silkscreen within 0.10 mm of the pads.
     /// </summary>
     public double SilkscreenSmallPartPadClearance { get; set; } = 0.10;
 
     /// <summary>
     /// The longest body (its longer side, nominal) that takes <see cref="SilkscreenSmallPartPadClearance"/>:
-    /// 0.70 takes an EIA 0201 (0.60 long) and smaller, but not an 0402 (1.0).
+    /// 1.10 takes an EIA 0402 (1.0 long, up to 1.1 on some drawings) and smaller, but not an 0603
+    /// (1.6; request 20261213-0900).
     /// </summary>
-    public double SilkscreenSmallPartMaxLength { get; set; } = 0.70;
+    public double SilkscreenSmallPartMaxLength { get; set; } = 1.10;
 
     /// <summary>
     /// The two-terminal families whose silkscreen bars along the body's long edges sit at the pad

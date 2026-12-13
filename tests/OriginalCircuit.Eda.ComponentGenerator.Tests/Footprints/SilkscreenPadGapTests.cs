@@ -11,7 +11,7 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Footprints;
 
 /// <summary>
 /// The house rule for chip resistors and MLCCs (requests 20261212-2100 and 2130): silkscreen
-/// within 0.10 mm of the pads at EIA 0201 and smaller, and the long-edge bars at 0.20 mm from the
+/// within 0.10 mm of the pads at EIA 0402 and smaller (request 20261213-0900), and the long-edge bars at 0.20 mm from the
 /// pads on larger parts where the body edge is further out, unless that is well inside a large body.
 /// </summary>
 public class SilkscreenPadGapTests
@@ -54,9 +54,24 @@ public class SilkscreenPadGapTests
     }
 
     [Fact]
-    public void An_0402_keeps_the_0_20_clearance()
+    public void An_0402_keeps_its_silkscreen_0_10_from_the_pads_too()
     {
-        PackageGeometry g = Chip("chip-capacitor", Dimension.Tolerance(1.0, 0.05), Dimension.Tolerance(0.5, 0.05), new Dimension(null, null, 0.55), new Dimension(0.15, null, 0.35));
+        // YAGEO RC_L 0402 on 0.6 high pads at ±0.30: the bars are centred at 0.30 + 0.10 + 0.075.
+        PackageGeometry g = Chip("chip-resistor", Dimension.Tolerance(1.0, 0.05), Dimension.Tolerance(0.5, 0.05), Dimension.Tolerance(0.35, 0.05), Dimension.Tolerance(0.20, 0.10));
+        Footprint m = Generate(g, new ManufacturerLandPattern { PadLength = 0.5, PadWidth = 0.6, RowSpacing = 1.0 })[0];
+        Assert.Equal(FootprintVariant.Manufacturer, m.Variant);
+        Assert.Equal([0.475], Bars(m));
+        foreach (Footprint f in Generate(g))
+        {
+            Assert.All(Bars(f), y => Assert.Equal(PadTop(f) + 0.10 + (Line / 2), y, 4));
+            Assert.Equal(0.10, Clearance(f), 3);
+        }
+    }
+
+    [Fact]
+    public void An_0603_keeps_the_0_20_clearance()
+    {
+        PackageGeometry g = Chip("chip-capacitor", Dimension.Tolerance(1.6, 0.1), Dimension.Tolerance(0.8, 0.1), new Dimension(null, null, 0.9), new Dimension(0.2, null, 0.5));
         Assert.All(Generate(g), f => Assert.True(Clearance(f) >= 0.20 - 1e-6, $"{f.Variant}: {Clearance(f)}"));
     }
 
