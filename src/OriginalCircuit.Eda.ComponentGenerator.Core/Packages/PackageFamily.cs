@@ -134,7 +134,7 @@ public abstract class PackageFamily
 
         if (package.BoardHole is not null && !TakesBoardHole)
         {
-            issues.Error($"{path}.boardHole", $"The {Id} family takes no board hole: only a reverse-mount chip-led does.");
+            issues.Error($"{path}.boardHole", $"The {Id} family takes no board hole: only a reverse-mount chip-led and custom do.");
         }
 
         PackageGeometry? geometry = Build(reader);

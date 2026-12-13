@@ -879,7 +879,8 @@ turns the part so pin 1 sits at the top left, as IPC-7351 places it.
 ```
 
 A reverse-mount part's `boardHole` is the hole the lens hangs through, given as the land pattern
-drawing shows it from the top of the board. It is turned with the part.
+drawing shows it from the top of the board. It is turned with the part. A `custom` part takes
+one in the same form.
 
 | Field | Meaning |
 |---|---|
@@ -1012,6 +1013,9 @@ when the rule was used.
   - A pad with a `drill` is a through-hole pin; the 3D model puts a pin there, `L` long below the
     board.
   - A pad without one gets a thin terminal under it.
+  - A part that mounts over a hole in the board, such as a reverse-mount PLCC LED shining down
+    through it, gives `package.boardHole` as a reverse-mount `chip-led` does (see that family). It
+    is cut and kept out the same way, and a pad that reaches into it is an error.
 
 ## landPatterns.manufacturer
 

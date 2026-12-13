@@ -152,8 +152,8 @@ public sealed class PackageDefinition
     [Description("Terminals placed one by one: for a dfn or qfn whose terminals differ in size or pitch (large power terminals beside small signal ones, a switch-node strip out to one end, a qfn with pin 1 on a short side), in place of pinsPerSide (dfn) or nd and ne (qfn), and e, b and L; for a chip-led, its terminations (3 or 4 for a multi-colour part), on the left and right ends. Each terminal's outer end is at the body edge of its side.")]
     public List<TerminalDefinition>? Terminals { get; set; }
 
-    /// <summary>The hole in the board a reverse-mount chip LED's lens shines through, from its drawing.</summary>
-    [Description("The hole in the board a reverse-mount chip LED's lens shines through, as the land pattern drawing shows it from the top of the board (params.rotation turns it with the part): drawn as a board cutout.")]
+    /// <summary>The hole in the board a reverse-mount LED's lens shines through, from its drawing: a reverse-mount chip-led's, or a custom part's (a reverse-mount PLCC).</summary>
+    [Description("The hole in the board a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.")]
     public BoardHoleDefinition? BoardHole { get; set; }
 
     /// <summary>The 3D body's appearance overrides.</summary>

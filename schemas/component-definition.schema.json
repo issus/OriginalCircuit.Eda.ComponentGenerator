@@ -375,7 +375,7 @@
           }
         },
         "boardHole": {
-          "description": "The hole in the board a reverse-mount chip LED's lens shines through, as the land pattern drawing shows it from the top of the board (params.rotation turns it with the part): drawn as a board cutout.",
+          "description": "The hole in the board a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.",
           "type": [
             "object",
             "null"

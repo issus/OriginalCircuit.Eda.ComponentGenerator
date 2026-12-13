@@ -158,6 +158,9 @@ public sealed class CustomFamily : PackageFamily
     public override string? ManufacturerOnly => Coverage.Custom;
 
     /// <inheritdoc/>
+    public override bool TakesBoardHole => true;
+
+    /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
     [
         new("D", "Body length along Y"),
@@ -186,7 +189,10 @@ public sealed class CustomFamily : PackageFamily
             }
         }
 
-        return reader.Failed ? null : new PackageGeometry(Id, e, d, a.Max, []) { Standoff = a1?.Nominal ?? 0 };
+        // A hole through the board under the part, as for a reverse-mount PLCC LED shining down through
+        // it (SunLED XZMDKCBDDG45S-9; request 20261214-0300).
+        List<IReadOnlyList<Vec2>> holes = reader.Package.BoardHole is BoardHoleDefinition hole && BoardHoleReading.Outline(reader, hole) is { } outline ? [outline] : [];
+        return reader.Failed ? null : new PackageGeometry(Id, e, d, a.Max, []) { Standoff = a1?.Nominal ?? 0, BoardHoles = holes };
     }
 }
 
