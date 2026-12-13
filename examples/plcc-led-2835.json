@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "description": "Mid-power white LED, 2835 (3.5 x 2.8 x 0.70 mm), large cathode pad: Cree J Series 2835 dimensions",
+    "category": "LED"
+  },
+  "package": {
+    "family": "plcc-led",
+    "name": "J2835",
+    "dims": {
+      "L": { "nom": 3.50, "tol": 0.10 },
+      "W": { "nom": 2.80, "tol": 0.10 },
+      "A": { "nom": 0.70, "tol": 0.10 },
+      "T1": { "nom": 2.06, "tol": 0.10 },
+      "b1": { "nom": 2.10, "tol": 0.10 },
+      "T2": { "nom": 0.99, "tol": 0.10 },
+      "b2": { "nom": 2.10, "tol": 0.10 },
+      "H1": 0.35
+    },
+    "params": { "cavity": "chamfered" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Cree LED CLJ-DS40 Rev. 10B, p.57: recommended solder pad and stencil, centred on the body",
+      "pads": [
+        { "number": "1", "x": -0.845, "y": 0, "width": 2.20, "height": 1.80, "shape": "rect", "paste": false },
+        { "number": "2", "x": 1.395, "y": 0, "width": 1.10, "height": 1.80, "shape": "rect", "paste": false }
+      ],
+      "pasteApertures": [
+        { "x": -0.845, "y": 0, "width": 1.76, "height": 1.44 },
+        { "x": 1.395, "y": 0, "width": 0.88, "height": 1.44 }
+      ]
+    }
+  },
+  "orientation": { "pin1": "left" }
+}

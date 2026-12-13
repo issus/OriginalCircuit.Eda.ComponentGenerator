@@ -119,6 +119,7 @@
             "pin-header",
             "dip",
             "chip-led",
+            "plcc-led",
             "custom"
           ]
         },
@@ -3869,6 +3870,140 @@
                   "rotation": {
                     "type": "integer",
                     "description": "Degrees counter-clockwise (0, 90, 180 or 270) that turn a multi-colour part, as its drawing shows it, into IPC zero orientation with pin 1 at the top left"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "plcc-led"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "PLCC and mid-power LEDs (2016, 2835, 3014, 3030 and their kind): a moulded housing with a reflector cup, on two lead-frame pads flush with its underside, often of different sizes. Drawn from the top, the pads along X: pin 1 (the cathode, unless anodeFirst) on the left, T1 by b1, pin 2 on the right, T2 by b2. The IPC lands use the bottom-only rule, each pad's worked from the gap between them.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body length (X)"
+                  },
+                  "W": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Body width (Y)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height from the seating plane to the top of the housing"
+                  },
+                  "T1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pin 1's (left) pad length along X, from its outer end"
+                  },
+                  "b1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pin 1's pad width along Y"
+                  },
+                  "T2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pin 2's (right) pad length along X, from its outer end (default T1)"
+                  },
+                  "b2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pin 2's pad width along Y (default b1)"
+                  },
+                  "L1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The pads' overall span along X, outer end to outer end, when they stop short of the body's ends (default L)"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The gap between the two pads, when the drawing states it (REF or TYP taken as exact): it replaces the L1 − T1 − T2 tolerance stack in the IPC calculation where larger"
+                  },
+                  "C": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The reflector cup's opening along X, its diameter when round (for the 3D body; default in proportion to the body)"
+                  },
+                  "C1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The cup's opening along Y (for the 3D body; default in proportion to the body)"
+                  },
+                  "R": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The corner radius (rounded cup) or chamfer (chamfered cup) of the cup's opening (for the 3D body)"
+                  },
+                  "H1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The cup's depth from the top (for the 3D body)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The lead frame's thickness under the pads (for the 3D body; default min(0.2, 0.3 A))"
+                  },
+                  "M": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The polarity mark's size: the cut corner's leg or the dot's diameter (for the 3D body)"
+                  }
+                },
+                "required": [
+                  "L",
+                  "W",
+                  "A",
+                  "T1",
+                  "b1"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "anodeFirst": {
+                    "type": "boolean",
+                    "description": "Whether pin 1 (on the left) is the anode, as some makers number them; default false (pin 1 the cathode)"
+                  },
+                  "cavity": {
+                    "type": "string",
+                    "description": "The cup's plan shape, for the 3D body: rounded (a rounded rectangle, the default), round or chamfered",
+                    "enum": [
+                      "rounded",
+                      "round",
+                      "chamfered"
+                    ]
+                  },
+                  "fill": {
+                    "type": "string",
+                    "description": "What fills the cup, for the 3D body: phosphor (a white LED, the default), clear, diffused or none",
+                    "enum": [
+                      "phosphor",
+                      "clear",
+                      "diffused",
+                      "none"
+                    ]
+                  },
+                  "housing": {
+                    "type": "string",
+                    "description": "The housing's colour, for the 3D body: white (the default) or black",
+                    "enum": [
+                      "white",
+                      "black"
+                    ]
+                  },
+                  "mark": {
+                    "type": "string",
+                    "description": "The polarity mark on the top at the cathode end, for the 3D body: cut (a cut corner, the default), dot or none",
+                    "enum": [
+                      "cut",
+                      "dot",
+                      "none"
+                    ]
                   }
                 },
                 "additionalProperties": false

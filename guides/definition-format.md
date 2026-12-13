@@ -909,6 +909,45 @@ The examples show each mounting:
 [`chip-led-right-angle-3210.json`](../examples/chip-led-right-angle-3210.json) and
 [`chip-led-rgb-1010.json`](../examples/chip-led-rgb-1010.json).
 
+### PLCC and mid-power LEDs
+
+A `plcc-led` is a moulded LED (2016, 2835, 3014, 3030 and their kind): a white or black housing
+with a reflector cup in its top, on two lead-frame pads flush with its underside. The two pads
+often differ in size, the cathode's usually the larger. Read the drawing's top view with the pads
+along X, pin 1 on the left; a bottom view is mirrored left to right.
+
+| Dimension | Meaning |
+|---|---|
+| `L`, `W`, `A` | The body's length (X), width (Y) and height. |
+| `T1`, `b1` | Pin 1's pad (on the left): its length along X from its outer end, and its width along Y. |
+| `T2`, `b2` | Pin 2's pad (on the right). They default to `T1` and `b1`. |
+| `L1` | The pads' span, outer end to outer end, when they stop short of the body's ends (default `L`). |
+| `G` | The gap between the pads, where the drawing states it. It replaces the L1 − T1 − T2 stack where larger. |
+| `C`, `C1`, `R`, `H1` | For the 3D body: the cup's opening along X (its diameter when round) and Y, its corner radius or chamfer, and its depth. |
+| `c`, `M` | For the 3D body: the lead frame's thickness, and the polarity mark's size. |
+
+The parameters are `anodeFirst` (pin 1 is the anode, so the cathode is on the right), `cavity`
+(`rounded`, the default, `round` or `chamfered`), `fill` (`phosphor`, the default, `clear`,
+`diffused` or `none`), `housing` (`white` or `black`) and `mark` (`cut`, a cut corner at the
+cathode end and the default, `dot` or `none`). The pads are named `K` and `A`.
+
+The pads solder on the underside only, so the IPC lands use the bottom-only rule (Table 3-8). The
+standard works a two-terminal part's lands from the gap between its terminals, as if they were
+alike. With pads of different lengths the gap is off centre: on a 2835 the cathode pad runs past
+the body centre. So each end's lands are worked from the centre of the gap, where the equations
+see the real gap at both ends, and the toes still land at the ends of the span. The report notes
+it. Table 3-8's heel goals are large: on a gap under about 0.6 mm the lands meet the 0.2 mm floor
+at every level, which is the standard's answer, and the manufacturer's pattern is then usually the
+better footprint.
+
+The pads run past the body's ends, so the cathode bar beyond the cathode pad would lie outside a
+courtyard drawn round the body and pads. This family's courtyard takes in the silkscreen as well
+(the profile's `courtyardSilkscreenFamilies`).
+
+Give the package a `name`: IPC-7351 gives these parts no naming pattern. The example
+[`plcc-led-2835.json`](../examples/plcc-led-2835.json) is a 2835 with a large cathode pad and
+the manufacturer's pattern beside the IPC levels.
+
 ### Through-hole parts and connectors
 
 IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,

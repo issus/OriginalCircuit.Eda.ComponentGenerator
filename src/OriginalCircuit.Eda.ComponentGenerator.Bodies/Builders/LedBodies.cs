@@ -71,6 +71,39 @@ internal static class LedBodies
         Rotation = p.Params is not null && p.Params.TryGetValue("rotation", out JsonElement r) && r.TryGetInt32(out int degrees) ? degrees : 0,
     };
 
+    /// <summary>
+    /// A PLCC / mid-power LED: the STEP library's <see cref="PlccLed"/> template on two flat pads, from
+    /// the definition's L, W, A, the pads (T1 by b1 and T2 by b2 at the ends of the span L1), and
+    /// the optional cup (C, C1, R, H1), lead-frame thickness (c) and mark size (M). The mark goes on
+    /// the top corner at the cathode's end: the left, or the right with anodeFirst.
+    /// </summary>
+    public static PackageTemplate PlccLed(PackageDefinition p, string name, Palette palette)
+    {
+        bool anodeFirst = PlccLedFamily.AnodeFirst(p);
+        (double x1, double x2) = PlccLedFamily.PadCentres(p);
+        double t1 = p.Dims["T1"].Nominal, b1 = p.Dims["b1"].Nominal;
+        double t2 = p.Dims.TryGetValue("T2", out Dimension t) ? t.Nominal : t1, b2 = p.Dims.TryGetValue("b2", out Dimension b) ? b.Nominal : b1;
+        return new PlccLed
+        {
+            Name = name,
+            Terminals = LedTerminals.Pads,
+            L = D(p, "L"), W = D(p, "W"), A = D(p, "A"),
+            Pads = [new LedPad(x1, 0, t1, b1), new LedPad(x2, 0, t2, b2)],
+            PadThickness = Opt(p, "c"),
+            Cavity = Text(p, "cavity") switch { "round" => LedCavity.Round, "chamfered" => LedCavity.ChamferedRect, _ => LedCavity.RoundedRect },
+            CavityLength = Opt(p, "C"),
+            CavityWidth = Opt(p, "C1"),
+            CavityCorner = Opt(p, "R"),
+            CavityDepth = Opt(p, "H1"),
+            Fill = Text(p, "fill") switch { "clear" => LedFill.Clear, "diffused" => LedFill.Diffused, "none" => LedFill.None, _ => LedFill.Phosphor },
+            Housing = Text(p, "housing") == "black" ? LedHousing.Black : LedHousing.White,
+            Mark = Text(p, "mark") switch { "dot" => LedMark.Dot, "none" => LedMark.None, _ => LedMark.Corner },
+            MarkCorner = anodeFirst ? PackageCorner.TopRight : PackageCorner.TopLeft,
+            MarkSize = Opt(p, "M"),
+            PinFunctions = anodeFirst ? ["A", "K"] : ["K", "A"],
+        };
+    }
+
     private static StepDim D(PackageDefinition p, string key) => BodyGenerator.ToDim(p.Dims[key]);
 
     private static StepDim? Opt(PackageDefinition p, string key) => p.Dims.TryGetValue(key, out Dimension d) ? BodyGenerator.ToDim(d) : null;

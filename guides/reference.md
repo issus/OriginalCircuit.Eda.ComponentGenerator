@@ -46,6 +46,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`pin-header`](#pin-header) | Pin header (through-hole) |
 | [`dip`](#dip) | DIP / PDIP (dual in-line, through-hole) |
 | [`chip-led`](#chip-led) | Chip LED |
+| [`plcc-led`](#plcc-led) | PLCC / mid-power LED |
 | [`custom`](#custom) | Custom outline (manufacturer land pattern) |
 
 ### chip-resistor
@@ -922,6 +923,38 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `fill` | string | no | What the lens is, for the 3D body: clear (the default), diffused or phosphor One of: `clear`, `diffused`, `phosphor`. |
 | `bottomMark` | string | no | The polarity mark on the underside, for the 3D body: bar (the default), triangle, tab or none One of: `none`, `bar`, `triangle`, `tab`. |
 | `rotation` | integer | no | Degrees counter-clockwise (0, 90, 180 or 270) that turn a multi-colour part, as its drawing shows it, into IPC zero orientation with pin 1 at the top left |
+
+### plcc-led
+
+PLCC / mid-power LED. PLCC and mid-power LEDs (2016, 2835, 3014, 3030 and their kind): a moulded housing with a reflector cup, on two lead-frame pads flush with its underside, often of different sizes. Drawn from the top, the pads along X: pin 1 (the cathode, unless anodeFirst) on the left, T1 by b1, pin 2 on the right, T2 by b2. The IPC lands use the bottom-only rule, each pad's worked from the gap between them.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Body length (X) |
+| `W` | yes | Body width (Y) |
+| `A` | yes | Height from the seating plane to the top of the housing |
+| `T1` | yes | Pin 1's (left) pad length along X, from its outer end |
+| `b1` | yes | Pin 1's pad width along Y |
+| `T2` | no | Pin 2's (right) pad length along X, from its outer end (default T1) |
+| `b2` | no | Pin 2's pad width along Y (default b1) |
+| `L1` | no | The pads' overall span along X, outer end to outer end, when they stop short of the body's ends (default L) |
+| `G` | no | The gap between the two pads, when the drawing states it (REF or TYP taken as exact): it replaces the L1 − T1 − T2 tolerance stack in the IPC calculation where larger |
+| `C` | no | The reflector cup's opening along X, its diameter when round (for the 3D body; default in proportion to the body) |
+| `C1` | no | The cup's opening along Y (for the 3D body; default in proportion to the body) |
+| `R` | no | The corner radius (rounded cup) or chamfer (chamfered cup) of the cup's opening (for the 3D body) |
+| `H1` | no | The cup's depth from the top (for the 3D body) |
+| `c` | no | The lead frame's thickness under the pads (for the 3D body; default min(0.2, 0.3 A)) |
+| `M` | no | The polarity mark's size: the cut corner's leg or the dot's diameter (for the 3D body) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `anodeFirst` | boolean | no | Whether pin 1 (on the left) is the anode, as some makers number them; default false (pin 1 the cathode) |
+| `cavity` | string | no | The cup's plan shape, for the 3D body: rounded (a rounded rectangle, the default), round or chamfered One of: `rounded`, `round`, `chamfered`. |
+| `fill` | string | no | What fills the cup, for the 3D body: phosphor (a white LED, the default), clear, diffused or none One of: `phosphor`, `clear`, `diffused`, `none`. |
+| `housing` | string | no | The housing's colour, for the 3D body: white (the default) or black One of: `white`, `black`. |
+| `mark` | string | no | The polarity mark on the top at the cathode end, for the 3D body: cut (a cut corner, the default), dot or none One of: `cut`, `dot`, `none`. |
 
 ### custom
 

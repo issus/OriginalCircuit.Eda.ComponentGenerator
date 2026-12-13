@@ -165,7 +165,7 @@ public static class ExternalBody
         Rect2 r = geometry.BodyMaxRect;
         foreach (LeadRow row in geometry.Rows)
         {
-            double tip = row.TipDistance.Max;
+            double tip = row.TipDistance.Max + Vec2.Dot(row.Origin, row.Side.Outward());
             r = row.Side switch
             {
                 PackageSide.Left => r.Union(new Rect2(new Vec2(-tip, r.Min.Y), new Vec2(r.Min.X, r.Max.Y))),

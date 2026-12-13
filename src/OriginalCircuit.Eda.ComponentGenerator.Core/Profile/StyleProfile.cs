@@ -159,6 +159,13 @@ public sealed class FootprintStyle
     public List<string> SilkscreenPadGapFamilies { get; set; } = ["chip-resistor", "chip-capacitor"];
 
     /// <summary>
+    /// The families whose courtyard takes in the silkscreen as well as the body and pads: a PLCC LED's
+    /// pads run past its body's ends, so the cathode bar beyond the cathode pad would otherwise lie
+    /// outside the courtyard (request 20261214-0230).
+    /// </summary>
+    public List<string> CourtyardSilkscreenFamilies { get; set; } = ["plcc-led"];
+
+    /// <summary>
     /// How far inside the body <see cref="SilkscreenPadGapFamilies"/>' bars may move to sit at the pad
     /// clearance. A body edge further out than that (a large part on a much narrower pattern, as a
     /// high-voltage 1808) keeps its bars on the body, which they then follow.

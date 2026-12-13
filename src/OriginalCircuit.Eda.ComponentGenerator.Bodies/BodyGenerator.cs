@@ -169,6 +169,7 @@ public static class BodyGenerator
         "crystal-2" or "crystal-4" => LeadedBodies.Crystal,
         "bga" => AreaArrayBodies.Bga,
         "chip-led" => LedBodies.ChipLed,
+        "plcc-led" => LedBodies.PlccLed,
         _ => null,
     };
 

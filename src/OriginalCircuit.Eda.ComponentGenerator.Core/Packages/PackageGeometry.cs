@@ -124,6 +124,13 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
     /// </summary>
     public bool Placed { get; init; }
 
+    /// <summary>
+    /// The point the row's tip distance is measured from: the body centre by default. Two ends whose
+    /// terminals differ in length (a PLCC LED's large cathode and small anode pads) measure from the
+    /// centre of the gap between them, where the IPC calculation's symmetric S is the real gap.
+    /// </summary>
+    public Vec2 Origin { get; init; }
+
     /// <summary>The smallest centre-to-centre spacing between neighbouring leads, or null for a single lead.</summary>
     public double? Pitch
     {
@@ -135,7 +142,7 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
     }
 
     /// <summary>The position of a lead's tip centre on the board.</summary>
-    public Vec2 TipCentre(Lead lead, double tipDistance) => (Side.Outward() * tipDistance) + (Side.Along() * lead.Offset);
+    public Vec2 TipCentre(Lead lead, double tipDistance) => Origin + (Side.Outward() * tipDistance) + (Side.Along() * lead.Offset);
 }
 
 /// <summary>An exposed (thermal) pad under the body.</summary>

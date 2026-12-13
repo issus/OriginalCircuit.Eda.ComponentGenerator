@@ -25,9 +25,19 @@ public static class FootprintGraphics
         ArgumentNullException.ThrowIfNull(pads);
         ArgumentNullException.ThrowIfNull(style);
         var graphics = new List<FootprintGraphic>();
-        graphics.AddRange(Silkscreen(package, pads, SilkscreenStyle(package, style)));
+        List<FootprintGraphic> silkscreen = [.. Silkscreen(package, pads, SilkscreenStyle(package, style))];
+        graphics.AddRange(silkscreen);
         graphics.AddRange(Assembly(package, pads, style));
-        graphics.AddRange(Closed(FootprintLayer.TopCourtyard, CourtyardRect(package, pads, courtyardExcess, style, snapCourtyard).Corners, style.CourtyardLineWidth));
+        Rect2 courtyard = CourtyardRect(package, pads, courtyardExcess, style, snapCourtyard);
+        if (silkscreen.Count > 0 && style.CourtyardSilkscreenFamilies.Contains(package.Family, StringComparer.Ordinal))
+        {
+            // The profile's families whose courtyard takes in the silkscreen too (a PLCC LED's cathode bar
+            // beyond its cathode pad; request 20261214-0230).
+            Rect2 marks = silkscreen.Select(g => g.Bounds).Aggregate((a, b) => a.Union(b));
+            courtyard = snapCourtyard ? courtyard.Union(marks).SnapOutward(style.CourtyardGrid) : courtyard.Union(marks);
+        }
+
+        graphics.AddRange(Closed(FootprintLayer.TopCourtyard, courtyard.Corners, style.CourtyardLineWidth));
         graphics.AddRange(package.Round
             ? [Circle(FootprintLayer.TopComponentOutline, package.BodyRect.Width / 2, style.ComponentOutlineLineWidth)]
             : Closed(FootprintLayer.TopComponentOutline, BodyOutline(package), style.ComponentOutlineLineWidth));

@@ -43,6 +43,7 @@ public static class PackageFamilies
         new PinHeaderFamily(),
         new DipFamily(),
         new ChipLedFamily(),
+        new PlccLedFamily(),
         new CustomFamily(),
     ];
 
