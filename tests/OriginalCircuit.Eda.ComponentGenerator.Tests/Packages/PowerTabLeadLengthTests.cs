@@ -45,6 +45,67 @@ public class PowerTabLeadLengthTests
         Assert.Equal(8.636, tip.Max, 6);
     }
 
+    private static PackageDefinition Lfpak56(bool withL3 = false, bool withH = true, bool withL1 = true)
+    {
+        // Nexperia LFPAK56 (SOT669; request 20261214-1030): the leads from the body (1.05) and H
+        // overall, but no tab stand-out. Values as the STEP library's LFPAK example.
+        var dims = new Dictionary<string, Dimension>
+        {
+            ["D"] = Dimension.Range(4.45, 4.75), ["E"] = Dimension.Range(4.95, 5.25), ["A"] = Dimension.Range(0.95, 1.10),
+            ["e"] = 1.27, ["b"] = Dimension.Range(0.35, 0.50), ["c"] = 0.22, ["L"] = Dimension.Range(0.45, 0.75),
+            ["b3"] = 3.60, ["D1"] = Dimension.Range(3.55, 3.85),
+        };
+        if (withH)
+        {
+            dims["H"] = Dimension.Range(5.90, 6.20);
+        }
+
+        if (withL1)
+        {
+            dims["L1"] = Dimension.Range(0.95, 1.15);
+        }
+
+        if (withL3)
+        {
+            dims["L3"] = 0.40;
+        }
+
+        return PackageFamilyTests.Package("power-tab", dims, """{ "leads": 4, "tabPin": "5", "kind": "LFPAK56" }""");
+    }
+
+    [Fact]
+    public void Given_H_and_L1_the_tab_stands_out_what_is_left()
+    {
+        (PackageGeometry? g, IssueList issues) = Describe(Lfpak56());
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Dimension tab = g!.Rows.Single(r => r.IsTab).TipDistance;
+        Dimension leads = g.Rows.Single(r => r.Side == PackageSide.Left).TipDistance;
+
+        // L3 = 6.05 - 4.60 - 1.05 = 0.40: the tab's tip 2.70 from the centre, the leads' 3.35.
+        Assert.Equal(2.70, tab.Nominal, 6);
+        Assert.Equal(3.35, leads.Nominal, 6);
+        Assert.Equal(6.05, tab.Nominal + leads.Nominal, 6);
+        Assert.Contains(g.Notes, n => n.Contains("H − D − L1 = 0.4", StringComparison.Ordinal));
+
+        // The tip carries H's tolerance and the leads', D's once: 5.90 - (2.375 + 1.15) to 6.20 - (2.225 + 0.95).
+        Assert.Equal(2.375, tab.Min, 6);
+        Assert.Equal(3.025, tab.Max, 6);
+
+        BodyResult? body = BodyGenerator.Generate(Lfpak56(), "X", issues);
+        Assert.NotNull(body);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+    }
+
+    [Theory]
+    [InlineData(true, true, true, "package.dims.L1")]
+    [InlineData(false, false, true, "package.dims.L3")]
+    [InlineData(false, true, false, "package.dims.L3")]
+    public void The_length_is_given_by_two_of_H_L1_and_L3(bool withL3, bool withH, bool withL1, string path)
+    {
+        (_, IssueList issues) = Describe(Lfpak56(withL3, withH, withL1));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
     [Theory]
     [InlineData(0, 1.67, false)]
     [InlineData(-0.1, 1.67, true)]

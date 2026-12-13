@@ -499,7 +499,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 |---|---|---|
 | `D` | yes | Body length from the lead side to the tab side (X) |
 | `E` | yes | Body width along the row of leads (Y) |
-| `H` | no | Overall length from the lead tips to the tab end (X). Give H or L1 |
+| `H` | no | Overall length from the lead tips to the tab end (X). Give H or L1, or both without L3 |
 | `L1` | no | The leads' length from the body edge to their tips, instead of H, where the drawing gives that (LTC DD-Pak: .143 +.012/-.020 in). The lead tips are then D/2 + L1 from the centre |
 | `A2` | no | Height of the leads' centre line where they leave the body, for the 3D body (LTC DD-Pak: .095-.115 in; default 40 % of A) |
 | `A` | yes | Height (maximum) |
@@ -511,7 +511,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `c2` | no | Tab thickness (for the 3D body) |
 | `E2` | no | The tab's width where it leaves the body, where it is wider than its exposed underside b3, for the 3D body (TI KTT: about the body's width, 9.65-10.67, against b3 6.22; default b3) |
 | `b4` | no | The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default E2, square; the corners are chamfered at 15° to the end edge) |
-| `L3` | yes | How far the tab stands out of the body |
+| `L3` | no | How far the tab stands out of the body. Left out when H and L1 are both given, it is H − D − L1 (Nexperia LFPAK56: the drawing gives the leads from the body and H overall) |
 | `D1` | yes | Length of the tab's exposed underside, from its end inwards |
 | `L2` | no | How far a cut lead's stub stands out of the body, for the 3D body (ST D2PAK: 1.30-1.75; default 1 mm or less) |
 

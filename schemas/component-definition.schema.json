@@ -2294,7 +2294,7 @@
                   },
                   "H": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Overall length from the lead tips to the tab end (X). Give H or L1"
+                    "description": "Overall length from the lead tips to the tab end (X). Give H or L1, or both without L3"
                   },
                   "L1": {
                     "$ref": "#/$defs/dimension",
@@ -2342,7 +2342,7 @@
                   },
                   "L3": {
                     "$ref": "#/$defs/dimension",
-                    "description": "How far the tab stands out of the body"
+                    "description": "How far the tab stands out of the body. Left out when H and L1 are both given, it is H − D − L1 (Nexperia LFPAK56: the drawing gives the leads from the body and H overall)"
                   },
                   "D1": {
                     "$ref": "#/$defs/dimension",
@@ -2361,7 +2361,6 @@
                   "b",
                   "L",
                   "b3",
-                  "L3",
                   "D1"
                 ],
                 "additionalProperties": false

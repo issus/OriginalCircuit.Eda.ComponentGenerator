@@ -301,7 +301,8 @@ internal static class LeadedBodies
         LeadWidth = D(p, "b"), L = D(p, "L"),
         ExitHeight = Opt(p, "A2"),
         LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.5, "typical power package lead frame"),
-        TabWidth = D(p, "b3"), TabProtrusion = D(p, "L3"), TabLength = D(p, "D1"),
+        // Given H and L1 without L3, the tab stands out H − D − L1 (request 20261214-1030).
+        TabWidth = D(p, "b3"), TabProtrusion = Opt(p, "L3") ?? new StepDim(p.Dims["H"].Nominal - p.Dims["D"].Nominal - p.Dims["L1"].Nominal), TabLength = D(p, "D1"),
         TabEndWidth = Opt(p, "b4"),
         TabPlateWidth = Opt(p, "E2"),
         TabThickness = Opt(p, "c2") ?? StepDim.Assumed(0.5, "typical power package tab"),

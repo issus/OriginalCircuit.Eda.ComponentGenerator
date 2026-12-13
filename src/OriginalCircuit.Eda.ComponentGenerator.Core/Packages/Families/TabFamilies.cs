@@ -194,7 +194,7 @@ public sealed class PowerTabFamily : PackageFamily
     [
         new("D", "Body length from the lead side to the tab side (X)"),
         new("E", "Body width along the row of leads (Y)"),
-        new("H", "Overall length from the lead tips to the tab end (X). Give H or L1", Required: false),
+        new("H", "Overall length from the lead tips to the tab end (X). Give H or L1, or both without L3", Required: false),
         new("L1", "The leads' length from the body edge to their tips, instead of H, where the drawing gives that (LTC DD-Pak: .143 +.012/-.020 in). The lead tips are then D/2 + L1 from the centre", Required: false),
         new("A2", "Height of the leads' centre line where they leave the body, for the 3D body (LTC DD-Pak: .095-.115 in; default 40 % of A)", Required: false),
         new("A", "Height (maximum)"),
@@ -206,7 +206,7 @@ public sealed class PowerTabFamily : PackageFamily
         new("c2", "Tab thickness (for the 3D body)", Required: false),
         new("E2", "The tab's width where it leaves the body, where it is wider than its exposed underside b3, for the 3D body (TI KTT: about the body's width, 9.65-10.67, against b3 6.22; default b3)", Required: false),
         new("b4", "The width of the tab's end, where its corners are chamfered, for the 3D body (LTC DD-Pak: .256 in, 15° chamfers; default E2, square; the corners are chamfered at 15° to the end edge)", Required: false),
-        new("L3", "How far the tab stands out of the body"),
+        new("L3", "How far the tab stands out of the body. Left out when H and L1 are both given, it is H − D − L1 (Nexperia LFPAK56: the drawing gives the leads from the body and H overall)", Required: false),
         new("D1", "Length of the tab's exposed underside, from its end inwards"),
         new("L2", "How far a cut lead's stub stands out of the body, for the 3D body (ST D2PAK: 1.30-1.75; default 1 mm or less)", Required: false),
     ];
@@ -226,13 +226,30 @@ public sealed class PowerTabFamily : PackageFamily
         Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
         Dimension? h = reader.OptionalDim("H") is null ? null : reader.Positive("H");
         Dimension? l1 = reader.OptionalDim("L1") is null ? null : reader.Positive("L1");
-        if ((h is null) == (l1 is null))
+        bool hasL3 = reader.Package.Dims.ContainsKey("L3");
+        if (h is null && l1 is null)
         {
-            reader.Issues.Error(reader.DimPath(h is null ? "H" : "L1"), h is null ? "Give H, the overall length, or L1, the leads' length from the body." : "Give H or L1, not both.");
+            reader.Issues.Error(reader.DimPath("H"), "Give H, the overall length, or L1, the leads' length from the body.");
+        }
+        else if (h is not null && l1 is not null && hasL3)
+        {
+            reader.Issues.Error(reader.DimPath("L1"), "H, L1 and L3 together say the length twice: give two of them.");
+        }
+        else if (!hasL3 && (h is null || l1 is null))
+        {
+            reader.Issues.Error(reader.DimPath("L3"), "Give L3, how far the tab stands out of the body, or both H and L1 to derive it.");
         }
 
         Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), l = reader.Positive("L");
-        Dimension b3 = reader.Positive("b3"), l3 = reader.Dim("L3"), d1 = reader.Positive("D1");
+        Dimension b3 = reader.Positive("b3"), d1 = reader.Positive("D1");
+
+        // With H and L1, the tab stands out what is left: L3 = H − D − L1 (Nexperia LFPAK56, SOT669;
+        // request 20261214-1030), its tolerance the worst case of theirs.
+        Dimension l3 = hasL3 || h is null || l1 is null ? reader.Dim("L3") : DimensionMath.Difference(DimensionMath.Difference(h.Value, d), l1.Value);
+        if (!hasL3 && h is not null && l1 is not null && !reader.Failed && l3.Nominal <= 0)
+        {
+            reader.Issues.Error(reader.DimPath("H"), FormattableString.Invariant($"H must exceed D + L1: the tab would stand out {l3.Nominal:0.###} mm."));
+        }
 
         // The tab may stand flush with the body at its least (TO-263-5L: L3 0 to 1.67; request
         // 20261214-1070), but must stand out at its most.
@@ -264,7 +281,9 @@ public sealed class PowerTabFamily : PackageFamily
             return null;
         }
 
-        Dimension tabTip = DimensionMath.Sum(d.Scale(0.5), l3);
+        // Derived from H and L1, the tab's tip is H less the leads' tip, so D's tolerance counts once.
+        bool derived = !hasL3 && h is not null && l1 is not null;
+        Dimension tabTip = derived ? DimensionMath.Difference(h!.Value, DimensionMath.Sum(d.Scale(0.5), l1!.Value)) : DimensionMath.Sum(d.Scale(0.5), l3);
         // From L1 the tips carry half D's tolerance and L1's; from H, D's would count twice (H â D/2 â L3;
         // LTC DWG 05-08-1461, request 20261211-0620).
         Dimension leadTip = l1 is { } fromBody ? DimensionMath.Sum(d.Scale(0.5), fromBody) : DimensionMath.Difference(h!.Value, tabTip);
@@ -327,6 +346,6 @@ public sealed class PowerTabFamily : PackageFamily
         [
             new LeadRow(PackageSide.Left, LeadType.GullWing, leadTip, l, b, leadList),
             new LeadRow(PackageSide.Right, LeadType.FlatLug, tabTip, d1, b3, [new Lead(tabPin, 0)]) { IsTab = true },
-        ]) { Standoff = 0 };
+        ]) { Standoff = 0, Notes = derived ? [FormattableString.Invariant($"tab: L3 (its stand-out) = H − D − L1 = {Math.Round(l3.Nominal, 4)}; its tip from the centre {tabTip}.")] : [] };
     }
 }
