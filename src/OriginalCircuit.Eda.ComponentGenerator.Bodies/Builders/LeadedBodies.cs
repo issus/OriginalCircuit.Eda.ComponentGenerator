@@ -289,7 +289,7 @@ internal static class LeadedBodies
         Name = name,
         Kind = Str(p, "kind") ?? "PDIP",
         D = D(p, "D"), E1 = D(p, "E1"), A = D(p, "A"), A1 = Opt(p, "A1"), A2 = D(p, "A2"),
-        Pitch = D(p, "e"), RowSpacing = D(p, "eA"), LeadWidth = D(p, "b"), ShoulderWidth = D(p, "b1"), LeadThickness = D(p, "c"), L = D(p, "L"),
+        Pitch = D(p, "e"), RowSpacing = D(p, "eA"), LeadWidth = D(p, "b"), ShoulderWidth = D(p, "b1"), LeadThickness = D(p, "c"), L = BodyGenerator.CutTail(D(p, "L")),
         PinsPerSide = Int(p, "pinsPerSide"),
         Omit = IntList(p, "omit") is { Count: > 0 } omit ? omit : null,
         NumberByPlace = true,
@@ -316,16 +316,24 @@ internal static class LeadedBodies
         TabPin = Str(p, "tabPin"),
     };
 
-    /// <summary>A TO-92 (to-92): e1 is the formed leads' pitch between neighbours, as the template reads it.</summary>
-    public static PackageTemplate To92(PackageDefinition p, string name, Palette palette) => new To92
+    /// <summary>
+    /// A TO-92 (to-92): e1 is the formed leads' pitch between neighbours, as the template reads it.
+    /// The template's L runs from the body's underside, A1 above the board (its default 0, or 3.0 with
+    /// formed leads), so the leads are cut to A1 + 3.0 (request 20261214-1200).
+    /// </summary>
+    public static PackageTemplate To92(PackageDefinition p, string name, Palette palette)
     {
-        Name = name,
-        E = D(p, "E"), D = D(p, "D"), A = D(p, "A"), A1 = Opt(p, "A1"), E1 = Opt(p, "E1"), D1 = Opt(p, "D1"),
-        Pitch = D(p, "e"), FormedPitch = Str(p, "form") == "formed" ? Opt(p, "e1") : null,
-        LeadWidth = D(p, "b"), LeadThickness = D(p, "c"), L = D(p, "L"),
-        Leads = Int(p, "leads") is > 0 and var leads ? leads : 3,
-    };
-
+        StepDim? formed = Str(p, "form") == "formed" ? Opt(p, "e1") : null;
+        double a1 = p.Dims.TryGetValue("A1", out Dimension given) ? given.Nominal : formed is null ? 0 : 3.0;
+        return new To92
+        {
+            Name = name,
+            E = D(p, "E"), D = D(p, "D"), A = D(p, "A"), A1 = Opt(p, "A1"), E1 = Opt(p, "E1"), D1 = Opt(p, "D1"),
+            Pitch = D(p, "e"), FormedPitch = formed,
+            LeadWidth = D(p, "b"), LeadThickness = D(p, "c"), L = BodyGenerator.CutTail(D(p, "L"), a1),
+            Leads = Int(p, "leads") is > 0 and var leads ? leads : 3,
+        };
+    }
     public static PackageTemplate ChipArray(PackageDefinition p, string name, Palette palette) => new ChipArray
     {
         Name = name,

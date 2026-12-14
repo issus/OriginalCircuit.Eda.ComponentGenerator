@@ -1121,6 +1121,14 @@ its largest diameter (a round lead) or diagonal (a flat one) plus 0.30 mm. The p
 plus a 0.35 mm ring on each side, both rounded up to 0.05 mm, with pin 1 square. The report says
 when the rule was used.
 
+In the 3D body, a through-hole part's leads end 3.0 mm below the board, as they are cut on a
+finished board, not at their length as supplied. A shorter given tail is kept, so a DIP with
+`L` 3.18-3.81 ends at 3.0 and one with `L` 2.5-2.9 at 2.7. This applies to `radial` and
+`custom` (`L`), `axial` (`L1`), `to-220` (`L` - `L1`), `to-92` (`L` from the body's underside,
+so the leads end 3.0 mm below the board wherever the body stands) and `dip` (`L`). A
+`pin-header`'s tails keep their given length `L`, because a header is made with the tail it
+is soldered with.
+
 - **`pin-header`.** Straight headers and sockets.
   - `params.pins` is the number of pins in each row. `params.rows` is the number of rows
     (default 1).
@@ -1169,7 +1177,8 @@ when the rule was used.
   - Seen from above, the leads run down Y with pin 1 at the top and the tab's back toward +X,
     following IPC-7351's zero orientation for TO packages. The origin is the body centre.
   - `J1` places the leads from the tab's back (to their back faces).
-  - `L1` is the shoulder height the body sits at, and `L` is the full lead length.
+  - `L1` is the shoulder height the body sits at, and `L` is the full lead length; the body cuts
+    the leads 3.0 mm below the board.
   - `omit` leaves out lead places, for example `[2]` for TO-220AC.
   - Without `landPatterns.manufacturer` the through-hole rule sizes the holes from the lead
     section `b` × `c`.

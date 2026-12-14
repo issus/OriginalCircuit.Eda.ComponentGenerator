@@ -68,7 +68,7 @@ public static class ThroughHoleBodies
         PackageGeometry g = Describe(new CustomFamily(), package);
         double length = g.BodyLength.Nominal, width = g.BodyWidth.Nominal, height = g.Height, standoff = g.Standoff;
         bool throughHole = pads.Any(p => p.Drill is not null);
-        Dim? givenTail = package.Dims.TryGetValue("L", out Dimension l) ? new Dim(l.Max) : null;
+        Dim? givenTail = package.Dims.TryGetValue("L", out Dimension l) ? BodyGenerator.CutTail(new Dim(l.Max)) : null;
         Dim? givenPin = package.Dims.TryGetValue("b", out Dimension pb) ? BodyGenerator.ToDim(pb) : null;
         double tailBound = throughHole ? (givenTail?.Nominal ?? AssumedTail) : 0;
 
@@ -120,7 +120,7 @@ public static class ThroughHoleBodies
         ArgumentNullException.ThrowIfNull(package);
         PackageGeometry g = Describe(new RadialFamily(), package);
         Dimension b = package.Dims["b"];
-        Dim? givenTail = package.Dims.TryGetValue("L", out Dimension l) ? new Dim(l.Max) : null;
+        Dim? givenTail = package.Dims.TryGetValue("L", out Dimension l) ? BodyGenerator.CutTail(new Dim(l.Max)) : null;
         if (RadialFamily.Electrolytic(package))
         {
             // An aluminium electrolytic can: the STEP library's template, standing, pin 1 (the
@@ -195,7 +195,7 @@ public static class ThroughHoleBodies
         ArgumentNullException.ThrowIfNull(package);
         PackageGeometry g = Describe(new AxialFamily(), package);
         Dimension b = package.Dims["b"];
-        Dim? givenTail = package.Dims.TryGetValue("L1", out Dimension l1) ? new Dim(l1.Max) : null;
+        Dim? givenTail = package.Dims.TryGetValue("L1", out Dimension l1) ? BodyGenerator.CutTail(new Dim(l1.Max)) : null;
         double length = g.BodyLength.Nominal, radius = g.BodyWidth.Nominal / 2, gap = g.Standoff, axis = gap + radius;
         double spacing = g.Points[1].Centre.X - g.Points[0].Centre.X;
         double tailBound = givenTail?.Nominal ?? AssumedTail;
@@ -248,7 +248,7 @@ public static class ThroughHoleBodies
     /// <summary>
     /// Builds a <c>to-220</c> body standing on its lead shoulders: the metal tab at the back (+X)
     /// with its mounting hole, the moulding in front of it, and each lead a shoulder (b1) above the
-    /// board and the narrower lead (b) through it, to its full length L.
+    /// board and the narrower lead (b) through it, cut 3.0 mm below the board (L − L1 when shorter).
     /// </summary>
     public static ComponentModel To220(PackageDefinition package, string name, ComponentBuildOptions options, IReadOnlyList<Pad> pads)
     {
@@ -256,7 +256,7 @@ public static class ThroughHoleBodies
         PackageGeometry g = Describe(new To220Family(), package);
         Dimension Given(string key) => package.Dims[key];
         double thick = Given("A").Nominal, width = Given("E").Nominal, z0 = g.Standoff, top = z0 + Given("D").Nominal;
-        double tail = Given("L").Nominal - Given("L1").Nominal;
+        double tail = Math.Min(Given("L").Nominal - Given("L1").Nominal, BodyGenerator.BoardTail);
         double b = Given("b").Nominal, shoulder = package.Dims.TryGetValue("b1", out Dimension b1) ? Math.Max(b1.Nominal, b) : b;
         double halfY = Math.Max(width / 2, g.Points.Max(p => Math.Abs(p.Centre.Y)) + (shoulder / 2));
         var envelope = new Envelope(new Box3(new Vec3(-thick / 2, -halfY, -tail), new Vec3(thick / 2, halfY, top)));

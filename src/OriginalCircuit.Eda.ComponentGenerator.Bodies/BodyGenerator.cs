@@ -215,6 +215,29 @@ public static class BodyGenerator
     public static StepDim ToDim(Dimension d) =>
         d.GivenMin is null && d.GivenMax is null ? new StepDim(d.Nominal) : new StepDim(d.Nominal, d.Min, d.Max);
 
+    /// <summary>
+    /// How far a through-hole lead reaches below the seating plane in a body (mm): cut as on a
+    /// finished board, not its length as supplied (request 20261214-1200, Cree C503: "Leads should be
+    /// 3mm long, not full length. They should be as they would be on a finished PCB").
+    /// </summary>
+    public const double BoardTail = 3.0;
+
+    /// <summary>
+    /// A through-hole lead length cut to <see cref="BoardTail"/> below the board. <paramref name="above"/>
+    /// is how far above the board the length starts (a TO-92's L runs from the body's underside); a
+    /// shorter given length is kept as it is.
+    /// </summary>
+    public static StepDim CutTail(StepDim given, double above = 0)
+    {
+        double limit = above + BoardTail;
+        if (given.Nominal > limit + 1e-9)
+        {
+            return StepDim.Derived(Math.Round(limit, 6), string.Create(CultureInfo.InvariantCulture, $"cut to {BoardTail} mm below the board, as on a finished PCB (given {given.Nominal})"));
+        }
+
+        return given.Max is double max && max > limit ? given with { Max = limit } : given;
+    }
+
     private static Func<PackageDefinition, string, Palette, PackageTemplate>? TemplateFor(string family) => family switch
     {
         "chip-resistor" or "chip-capacitor" or "chip-inductor" => ChipBodies.Build,

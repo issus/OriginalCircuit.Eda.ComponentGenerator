@@ -347,7 +347,7 @@ public class ThroughHoleFamilyTests
     }
 
     [Fact]
-    public void To220_body_stands_on_its_shoulders_with_full_length_leads()
+    public void To220_body_stands_on_its_shoulders_with_its_leads_through_the_board()
     {
         var issues = new IssueList();
         BodyResult body = BodyGenerator.Generate(To220(), "TO220", issues)!;
