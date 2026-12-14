@@ -853,6 +853,18 @@ piece of lead frame in the model, so pads of different numbers must not touch.
 [`examples/diodes-powerdi5.json`](../examples/diodes-powerdi5.json) shows a PowerDI5: two anode
 leads and a cathode tab that is pin 1, joined to the exposed pad.
 
+### Metal-frame capacitors
+
+`metal-frame-capacitor` is a ceramic capacitor of one chip, or two stacked, held between two metal
+frames whose feet bend inward under the body (TDK CKG MegaCap, KEMET KPS, Murata KRM). Draw it with
+the frames at the left and right; pins 1 and 2 are not polarised and carry no marks. Give `L`,
+`W` and `T` over the frames, and `E`, each foot's length under the body from the end (TDK's
+"metal-frame width"). The lands are IPC-7351 Table 3-11's inward L-bend lands, as for a moulded
+capacitor. `F` is the foot's width across the part, which defaults to `W`. `params.stack` is 1
+(default) or 2 for stacked chips (TDK's CKG..N types). For the 3D body, `c` is the frame thickness
+and `A1` the chips' standoff above the board. A maker's land pattern goes in
+`landPatterns.manufacturer` as usual.
+
 ### DO-218 power diodes
 
 `do-218` covers DO-218AB/AC power diodes and TVS (Vishay SM8S and SM6S, Panjit SM5S, Bourns

@@ -104,6 +104,7 @@
             "sot-89",
             "power-tab",
             "do-218",
+            "metal-frame-capacitor",
             "chip-array",
             "aluminium-electrolytic",
             "wound-inductor",
@@ -2691,6 +2692,75 @@
                       "lead",
                       "heatsink"
                     ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "metal-frame-capacitor"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Ceramic capacitor of one or two stacked chips held between two metal frames, each frame's foot bent inward under the body (TDK CKG, KEMET KPS, Murata KRM). Draw it with the frames at the left and right, pin 1 on the left. L, W, T the part over its frames, E each foot's length under the body from the end.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Overall length over the frames (X)"
+                  },
+                  "W": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width (Y)"
+                  },
+                  "T": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height (maximum), from the board"
+                  },
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Frame foot length under the body, from the outer end (TDK's \"metal-frame width\")"
+                  },
+                  "F": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Frame foot width across the part (Y; default W)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Frame thickness, for the 3D body"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The chips' standoff above the board, for the 3D body"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × E tolerance stack in the IPC calculation where larger"
+                  }
+                },
+                "required": [
+                  "L",
+                  "W",
+                  "T",
+                  "E"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "stack": {
+                    "type": "integer",
+                    "description": "Chips between the frames: 1 (default) or 2 stacked (TDK CKG..N)"
                   }
                 },
                 "additionalProperties": false

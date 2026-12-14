@@ -28,6 +28,7 @@ public static class PackageFamilies
         new Sot89Family(),
         new PowerTabFamily(),
         new Do218Family(),
+        new MetalFrameCapacitorFamily(),
         new ChipArrayFamily(),
         new AluminiumElectrolyticFamily(),
         new WoundInductorFamily(),

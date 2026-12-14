@@ -31,6 +31,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`sot-89`](#sot-89) | SOT-89 |
 | [`power-tab`](#power-tab) | DPAK / D²PAK (TO-252 / TO-263) |
 | [`do-218`](#do-218) | DO-218 (heat-sink plate and one J-bend lead) |
+| [`metal-frame-capacitor`](#metal-frame-capacitor) | Metal-frame MLCC (single or stacked) |
 | [`chip-array`](#chip-array) | Chip array (resistor / capacitor network) |
 | [`aluminium-electrolytic`](#aluminium-electrolytic) | Aluminium electrolytic capacitor (V-chip) |
 | [`wound-inductor`](#wound-inductor) | Wire-wound power inductor |
@@ -561,6 +562,27 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 |---|---|---|---|
 | `polarised` | boolean | no | Whether the part is unidirectional, its cathode marked (a bar on the silkscreen, a band on the body); default false, as for bidirectional TVS |
 | `cathode` | string | no | Which terminal is the cathode on a polarised part (required with polarised): lead (pad 1) or heatsink (pad 2) One of: `lead`, `heatsink`. |
+
+### metal-frame-capacitor
+
+Metal-frame MLCC (single or stacked). Ceramic capacitor of one or two stacked chips held between two metal frames, each frame's foot bent inward under the body (TDK CKG, KEMET KPS, Murata KRM). Draw it with the frames at the left and right, pin 1 on the left. L, W, T the part over its frames, E each foot's length under the body from the end.
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Overall length over the frames (X) |
+| `W` | yes | Width (Y) |
+| `T` | yes | Height (maximum), from the board |
+| `E` | yes | Frame foot length under the body, from the outer end (TDK's "metal-frame width") |
+| `F` | no | Frame foot width across the part (Y; default W) |
+| `c` | no | Frame thickness, for the 3D body |
+| `A1` | no | The chips' standoff above the board, for the 3D body |
+| `G` | no | The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × E tolerance stack in the IPC calculation where larger |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `stack` | integer | no | Chips between the frames: 1 (default) or 2 stacked (TDK CKG..N) |
 
 ### chip-array
 
