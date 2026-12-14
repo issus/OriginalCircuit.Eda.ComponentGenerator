@@ -558,6 +558,14 @@ public sealed class BodyOptions
     [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show.")]
     public bool? Pin1Dot { get; set; }
 
+    /// <summary>Whether a flat no-lead or dual-row body is marked by a band at pin 1's end in place of the dot.</summary>
+    [Description("A printed band across the top at pin 1's end in place of the pin-1 dot, as two-terminal no-lead diodes mark their cathode (onsemi DSN2, Comchip CDBU00340): true for a qfn or dfn body, or a dual-row (soic, sop and the like) body. Its width defaults to 0.15 of the body across that end.")]
+    public bool? Pin1Band { get; set; }
+
+    /// <summary>The pin-1 band's width in mm, where the datasheet gives it.</summary>
+    [Description("The pin-1 band's width in mm (with pin1Band), where the datasheet gives it.")]
+    public double? Pin1BandWidth { get; set; }
+
     /// <summary>Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body.</summary>
     [Description("Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body: a step cut out of each terminal's outer end.")]
     public WettableFlank? WettableFlank { get; set; }

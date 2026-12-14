@@ -521,6 +521,16 @@ public static class BodyGenerator
     private static PackageTemplate WithPin1Mark(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
         template = WithPin1Bevel(template, package, issues);
+        if (package.Body?.Pin1BandWidth is not null && package.Body.Pin1Band != true)
+        {
+            issues.Error("package.body.pin1BandWidth", "pin1BandWidth sizes the pin-1 band: give pin1Band true with it.");
+        }
+
+        if (package.Body?.Pin1Band == true)
+        {
+            return WithPin1Band(template, package, issues);
+        }
+
         if (package.Body?.Pin1MarkDiameter is not double diameter)
         {
             return template;
@@ -551,6 +561,46 @@ public static class BodyGenerator
         }
 
         return marked ?? template;
+    }
+
+    /// <summary>
+    /// The template marked by a printed band across the top at pin 1's end in place of its dot
+    /// (package.body.pin1Band; flat no-lead and dual-row bodies), as two-terminal no-lead diodes
+    /// mark their cathode (request 20261214-1500).
+    /// </summary>
+    private static PackageTemplate WithPin1Band(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        BodyOptions body = package.Body!;
+        if (body.Pin1Dot == true || body.Pin1MarkDiameter is not null)
+        {
+            issues.Error("package.body.pin1Band", "The band replaces the pin-1 dot: leave out pin1Dot and pin1MarkDiameter.");
+            return template;
+        }
+
+        Dim? width = null;
+        if (body.Pin1BandWidth is double w)
+        {
+            if (!(w > 0) || !double.IsFinite(w))
+            {
+                issues.Error("package.body.pin1BandWidth", "The pin-1 band's width must be greater than zero.");
+                return template;
+            }
+
+            width = new Dim(w);
+        }
+
+        PackageTemplate? banded = template switch
+        {
+            FlatNoLead t => t with { Pin1 = Pin1Mark.Band, Pin1BandWidth = width },
+            DualRowPackage t => t with { Pin1 = Pin1Mark.Band, Pin1BandWidth = width },
+            _ => null,
+        };
+        if (banded is null)
+        {
+            issues.Warning("package.body.pin1Band", $"The {package.Family} 3D body draws no pin-1 band (flat no-lead and dual-row bodies only): pin1Band is ignored.");
+        }
+
+        return banded ?? template;
     }
 
     /// <summary>

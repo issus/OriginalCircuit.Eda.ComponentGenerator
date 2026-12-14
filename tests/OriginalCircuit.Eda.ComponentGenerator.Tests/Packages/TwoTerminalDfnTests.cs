@@ -53,4 +53,48 @@ public class TwoTerminalDfnTests
         Assert.Null(PackageFamilies.Find("qfn")!.Describe(p, issues));
         Assert.Contains(issues.All, i => i.Path == "package.dims.L" && i.Severity == IssueSeverity.Error);
     }
+
+    private static (BodyResult? Body, IssueList Issues) Body(PackageDefinition p)
+    {
+        var issues = new IssueList();
+        return (BodyGenerator.Generate(p, "X", issues), issues);
+    }
+
+    [Fact]
+    public void A_band_marks_pin_1_in_place_of_the_dot()
+    {
+        PackageDefinition banded = Cdbu00340();
+        banded.Body = new BodyOptions { Pin1Band = true };
+        (BodyResult? band, IssueList issues) = Body(banded);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.NotEqual(Body(Cdbu00340()).Body!.StepText, band!.StepText);
+
+        banded.Body.Pin1BandWidth = 0.2;
+        Assert.NotEqual(band.StepText, Body(banded).Body!.StepText);
+    }
+
+    [Theory]
+    [InlineData(null, 0.2, true, "package.body.pin1BandWidth")]
+    [InlineData(true, -0.1, true, "package.body.pin1BandWidth")]
+    [InlineData(true, null, false, "package.body.pin1Band")]
+    public void Band_inputs_that_cannot_be_drawn_are_errors(bool? band, double? width, bool alsoDot, string path)
+    {
+        PackageDefinition p = Cdbu00340();
+        p.Body = new BodyOptions { Pin1Band = band, Pin1BandWidth = width, Pin1Dot = alsoDot ? null : true };
+        Assert.Contains(Body(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void A_band_on_a_body_that_cannot_draw_one_is_ignored_with_a_warning()
+    {
+        PackageDefinition p = PackageFamilyTests.Package("chip-diode", new()
+        {
+            ["L"] = Dimension.Tolerance(2.0, 0.1), ["W"] = Dimension.Tolerance(1.25, 0.1), ["A"] = 1.0, ["T"] = Dimension.Tolerance(0.5, 0.1),
+        });
+        p.Body = new BodyOptions { Pin1Band = true };
+        (BodyResult? body, IssueList issues) = Body(p);
+        Assert.NotNull(body);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.body.pin1Band");
+    }
 }

@@ -544,6 +544,20 @@
                 "null"
               ]
             },
+            "pin1Band": {
+              "description": "A printed band across the top at pin 1's end in place of the pin-1 dot, as two-terminal no-lead diodes mark their cathode (onsemi DSN2, Comchip CDBU00340): true for a qfn or dfn body, or a dual-row (soic, sop and the like) body. Its width defaults to 0.15 of the body across that end.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "pin1BandWidth": {
+              "description": "The pin-1 band's width in mm (with pin1Band), where the datasheet gives it.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
             "wettableFlank": {
               "description": "Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body: a step cut out of each terminal's outer end.",
               "type": [

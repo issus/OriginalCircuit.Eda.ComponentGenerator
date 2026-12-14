@@ -438,6 +438,11 @@ QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
 `body.pin1Bevel` (mm) bevels a dual-row body's top edge on pin 1's side (`soic`, `sop`, `sot-23` and the like)
 at 45°, reaching that far in across the top, as NXP marks SOT96-1 (JEDEC MS-012 gives 0.25 to
 0.50). `body.pin1Dot: false` leaves the dot off, for a body marked by the bevel alone.
+`body.pin1Band: true` marks a `qfn` or `dfn` body, or a dual-row one, with a band printed across
+the top at pin 1's end in place of the dot, as two-terminal no-lead diodes mark their cathode
+(onsemi DSN2, Comchip CDBU00340). `body.pin1BandWidth` (mm) sets its width, by default 0.15 of
+the body across that end. Don't give `pin1Dot: true` or `pin1MarkDiameter` with it; other bodies
+warn and ignore it.
 
 For `qfn` and `dfn` bodies, `body.wettableFlank` draws wettable-flank (step-cut) terminals: `depth`
 is how far in from the body edge the step reaches, and `height` its height up from the
