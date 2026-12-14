@@ -231,6 +231,9 @@ internal static class LeadedBodies
         _ => PackageCorner.BottomRight,
     };
 
+    /// <summary>The lead frame thickness a do-214 body assumes where the drawing gives none.</summary>
+    private const double AssumedJBendLead = 0.2;
+
     public static PackageTemplate Sod(PackageDefinition p, string name, Palette palette)
     {
         bool do214 = p.Family == "do-214";
@@ -242,10 +245,12 @@ internal static class LeadedBodies
             E1 = D(p, "E1"), D = D(p, "D"), E = D(p, "E"), A = D(p, "A"),
 
             // J-bend leads fold under the body, which the template seats on them; a drawing's smaller
-            // A1 (measured to the lead's underside or the body's lowest point) is left to the template.
-            A1 = do214 && p.Dims.TryGetValue("A1", out Dimension a1) && p.Dims.TryGetValue("c", out Dimension c) && a1.Nominal < c.Nominal ? null : Opt(p, "A1"),
+            // A1 (measured to the lead's underside or the body's lowest point) is left to the template,
+            // whether the lead thickness is given or assumed (MCC SL310A: A1 0.051-0.203 on the assumed
+            // 0.2 lead; request 20261214-2100).
+            A1 = do214 && p.Dims.TryGetValue("A1", out Dimension a1) && a1.Nominal < (p.Dims.TryGetValue("c", out Dimension c) ? c.Nominal : AssumedJBendLead) ? null : Opt(p, "A1"),
             LeadWidth = D(p, "b"), L = D(p, "L"), Form = form,
-            LeadThickness = Opt(p, "c") ?? StepDim.Assumed(do214 ? 0.2 : 0.12, "typical lead frame thickness for the family"),
+            LeadThickness = Opt(p, "c") ?? StepDim.Assumed(do214 ? AssumedJBendLead : 0.12, "typical lead frame thickness for the family"),
 
             // An unpolarised part (bidirectional TVS) has no cathode band.
             BandWidth = Bool(p, "polarised", true) ? null : 0,
