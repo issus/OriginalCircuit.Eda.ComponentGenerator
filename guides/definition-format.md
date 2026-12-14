@@ -540,7 +540,8 @@ unless `exposedPadNumber` says otherwise. Thermal-pad small outlines (TI PowerPA
 HTSSOP, EPAD SO-8, PSOP-8) are `soic` or `sop` with `D2` and `E2`.
 In `qfn` and `dfn`, `params.exposedPadChamfer` (mm) chamfers the `D2` × `E2` pad's pin-1 corner at
 45° on the 3D body. The land stays rectangular. A pad listed in `exposedPads` gives its own
-`chamfer`.
+`chamfer`. `params.exposedPadChamferCorner` moves the chamfer to another corner, in top view:
+`top-right`, `bottom-left` or `bottom-right` (default `top-left`, pin 1's).
 
 Every land pattern gets the pad at its nominal size, cut back where needed to stay 0.2 mm from
 the lead lands. Only the edges that face a row of lands move: a pad between two rows gets

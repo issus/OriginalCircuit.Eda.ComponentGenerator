@@ -1871,6 +1871,16 @@
                     "type": "number",
                     "description": "A 45° chamfer on the D2 × E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular"
                   },
+                  "exposedPadChamferCorner": {
+                    "type": "string",
+                    "description": "The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right",
+                    "enum": [
+                      "top-left",
+                      "top-right",
+                      "bottom-left",
+                      "bottom-right"
+                    ]
+                  },
                   "cornerPadSize": {
                     "type": "number",
                     "description": "Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it"
@@ -1989,6 +1999,16 @@
                   "exposedPadChamfer": {
                     "type": "number",
                     "description": "A 45° chamfer on the D2 × E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular"
+                  },
+                  "exposedPadChamferCorner": {
+                    "type": "string",
+                    "description": "The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right",
+                    "enum": [
+                      "top-left",
+                      "top-right",
+                      "bottom-left",
+                      "bottom-right"
+                    ]
                   },
                   "cornerPadSize": {
                     "type": "number",

@@ -135,6 +135,16 @@ internal static class LeadedBodies
             return withPads ? t with { Pads = [.. list.Concat(corners).Select(x => Pad(x, p))] } : t;
         }
 
+        // A chamfer at a corner other than pin 1's (ST SPT02-236DDB's notch at the A2 end; request
+        // 20261214-2120): the template's D2 × E2 pad cuts pin 1's corner, so the pad joins the list
+        // with the corner it names.
+        if (PadChamferCorner(p) is PadCorner corner && corner != PadCorner.TopLeft && withPads
+            && p.Dims.TryGetValue("D2", out Dimension cd2) && p.Dims.TryGetValue("E2", out Dimension ce2))
+        {
+            var pad = new ExposedPadDefinition { Width = ce2, Height = cd2, Chamfer = PadChamfer(p)?.Nominal, ChamferCorner = corner };
+            return t with { Pads = [.. new[] { pad }.Concat(corners).Select(x => Pad(x, p))] };
+        }
+
         if (corners.Count == 0 || !withPads)
         {
             return t with { D2 = Opt(p, "D2"), E2 = Opt(p, "E2"), PadChamfer = PadChamfer(p) };
@@ -147,6 +157,16 @@ internal static class LeadedBodies
             : null;
         return t with { Pads = [.. (centre is null ? corners : [centre, .. corners]).Select(x => Pad(x, p))] };
     }
+
+    /// <summary>The corner params.exposedPadChamferCorner names, when given.</summary>
+    private static PadCorner? PadChamferCorner(PackageDefinition p) => Str(p, "exposedPadChamferCorner") switch
+    {
+        "top-left" => PadCorner.TopLeft,
+        "top-right" => PadCorner.TopRight,
+        "bottom-left" => PadCorner.BottomLeft,
+        "bottom-right" => PadCorner.BottomRight,
+        _ => null,
+    };
 
     /// <summary>The D2 by E2 pad's pin-1 chamfer (params.exposedPadChamfer), when given.</summary>
     private static StepDim? PadChamfer(PackageDefinition p) =>

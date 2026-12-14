@@ -18,6 +18,9 @@ internal static class QuadReading
 
     public static ParameterSpec ExposedPadChamfer { get; } = new("exposedPadChamfer", ParameterType.Number, "A 45\u00B0 chamfer on the D2 \u00D7 E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular");
 
+    /// <summary>Which corner of the D2 × E2 pad exposedPadChamfer cuts.</summary>
+    public static ParameterSpec ExposedPadChamferCorner { get; } = new("exposedPadChamferCorner", ParameterType.String, "The corner of the D2 \u00D7 E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right", Allowed: ["top-left", "top-right", "bottom-left", "bottom-right"]);
+
     public static ParameterSpec CornerPadSize { get; } = new("cornerPadSize", ParameterType.Number, "Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it");
 
     public static ParameterSpec CornerPadInset { get; } = new("cornerPadInset", ParameterType.Number, "How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize");
@@ -113,6 +116,12 @@ internal static class QuadReading
     {
         Dimension? d2 = reader.OptionalDim("D2"), e2 = reader.OptionalDim("E2");
         double? chamfer = reader.Package.Params?.ContainsKey(ExposedPadChamfer.Name) == true ? reader.Number(ExposedPadChamfer.Name) : null;
+        if (reader.String(ExposedPadChamferCorner.Name) is not null && chamfer is null)
+        {
+            reader.Issues.Error(reader.ParamPath(ExposedPadChamferCorner.Name), "exposedPadChamferCorner says where exposedPadChamfer cuts: give the chamfer too.");
+            return [];
+        }
+
         var leads = rows.SelectMany(r => r.Leads.Select(l => l.Designator)).ToList();
         if (reader.Package.ExposedPads is { Count: > 0 } list)
         {
@@ -593,8 +602,8 @@ public sealed class NoLeadFamily : PackageFamily
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind == NoLeadKind.Qfn
-        ? [Unless(QuadReading.Nd), Unless(QuadReading.Ne), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.CornerPadSize, QuadReading.CornerPadInset, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
-        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.CornerPadSize, QuadReading.CornerPadInset,
+        ? [Unless(QuadReading.Nd), Unless(QuadReading.Ne), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
+        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset,
            new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds)];
 
     /// <inheritdoc/>
