@@ -92,4 +92,13 @@ public partial class LeadTailTests
         p.Dims["L1"] = 25.4;
         Assert.Equal(-3.0, Lowest(p));
     }
+
+    [Fact]
+    public void The_cut_notes_the_given_length_without_float_noise()
+    {
+        // TO-92 #858 printed "given 14.094999999999999" (request 20261214-1300).
+        OriginalCircuit.Mech.STEP.Components.Dim cut = BodyGenerator.CutTail(new OriginalCircuit.Mech.STEP.Components.Dim(14.094999999999999), 2.0);
+        Assert.Equal(5.0, cut.Nominal);
+        Assert.Contains("(given 14.095)", cut.Note, StringComparison.Ordinal);
+    }
 }

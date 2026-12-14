@@ -232,7 +232,7 @@ public static class BodyGenerator
         double limit = above + BoardTail;
         if (given.Nominal > limit + 1e-9)
         {
-            return StepDim.Derived(Math.Round(limit, 6), string.Create(CultureInfo.InvariantCulture, $"cut to {BoardTail} mm below the board, as on a finished PCB (given {given.Nominal})"));
+            return StepDim.Derived(Math.Round(limit, 6), string.Create(CultureInfo.InvariantCulture, $"cut to {BoardTail} mm below the board, as on a finished PCB (given {Math.Round(given.Nominal, 6)})"));
         }
 
         return given.Max is double max && max > limit ? given with { Max = limit } : given;
