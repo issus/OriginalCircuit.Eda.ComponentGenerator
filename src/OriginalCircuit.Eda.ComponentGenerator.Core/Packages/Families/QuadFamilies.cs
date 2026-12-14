@@ -576,6 +576,7 @@ public sealed class NoLeadFamily : PackageFamily
         new("b", "Terminal width"),
         new("L", "Terminal length, from its outer end in"),
         new("L1", "Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0)", Required: false),
+        new("L3", "How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A; not with L1", Required: false),
         new("D2", "Exposed pad length along Y", Required: false),
         new("E2", "Exposed pad width along X", Required: false),
     ];
@@ -600,6 +601,11 @@ public sealed class NoLeadFamily : PackageFamily
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+        if (!RiseFits(reader, a))
+        {
+            return null;
+        }
+
         if (reader.Package.Terminals is { Count: > 0 } placed)
         {
             return Placed(reader, placed, d, e, a);
@@ -678,6 +684,33 @@ public sealed class NoLeadFamily : PackageFamily
         };
     }
 
+
+    /// <summary>
+    /// Checks L3, the terminals' rise up the end faces (request 20261214-1900): over the lead frame
+    /// (A3, the plating under the body), under the height, and not on pulled-back terminals.
+    /// </summary>
+    private static bool RiseFits(PackageReader reader, Dimension a)
+    {
+        if (reader.OptionalDim("L3") is not Dimension rise)
+        {
+            return true;
+        }
+
+        double frame = reader.OptionalDim("A3")?.Nominal ?? Math.Min(0.20, 0.4 * a.Nominal);
+        if (!(rise.Nominal > frame + 1e-9) || rise.Nominal >= a.Min - 1e-9)
+        {
+            reader.Issues.Error(reader.DimPath("L3"), FormattableString.Invariant($"The terminals' rise up the end faces (L3 {rise.Nominal}) must be over the lead frame (A3 {frame}) and under the height (A {a.Min})."));
+            return false;
+        }
+
+        if (reader.OptionalDim("L1") is { Nominal: > 0 })
+        {
+            reader.Issues.Error(reader.DimPath("L3"), "Pulled-back terminals (L1) don't reach the end faces, so they can't climb them (L3).");
+            return false;
+        }
+
+        return true;
+    }
     /// <summary>
     /// The terminals' pull-back (L1, as JEDEC MO-220's pull-back variants and TI's TQFN drawings
     /// give it), or null for none: how far their outer ends sit in from the body edge. IPC-7351

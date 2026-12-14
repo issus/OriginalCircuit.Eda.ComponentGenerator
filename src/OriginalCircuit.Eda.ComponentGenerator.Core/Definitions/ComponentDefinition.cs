@@ -566,6 +566,10 @@ public sealed class BodyOptions
     [Description("The pin-1 band's width in mm (with pin1Band), where the datasheet gives it.")]
     public double? Pin1BandWidth { get; set; }
 
+    /// <summary>The pin-1 band's offset in mm from pin 1's end of the body to its near edge.</summary>
+    [Description("The pin-1 band's offset in mm (with pin1Band): from pin 1's end of the top to the band's near edge, 0 for a band printed right to the end (Comchip CDBU0240). Default the smaller of 0.1 and 0.05 of the body's length across that end.")]
+    public double? Pin1BandOffset { get; set; }
+
     /// <summary>Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body.</summary>
     [Description("Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body: a step cut out of each terminal's outer end.")]
     public WettableFlank? WettableFlank { get; set; }

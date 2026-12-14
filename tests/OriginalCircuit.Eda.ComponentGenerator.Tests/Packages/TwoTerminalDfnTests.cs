@@ -97,4 +97,59 @@ public class TwoTerminalDfnTests
         Assert.NotNull(body);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.body.pin1Band");
     }
+
+    [Fact]
+    public void The_band_s_offset_places_it_from_pin_1_s_end()
+    {
+        // Comchip CDBU0240 prints its band right to the end (request 20261214-1900).
+        PackageDefinition banded = Cdbu00340();
+        banded.Body = new BodyOptions { Pin1Band = true };
+        string standard = Body(banded).Body!.StepText;
+        banded.Body.Pin1BandOffset = 0;
+        (BodyResult? flush, IssueList issues) = Body(banded);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(standard, flush!.StepText);
+    }
+
+    [Theory]
+    [InlineData(null, 0.0, "package.body.pin1BandOffset")]
+    [InlineData(true, -0.05, "package.body.pin1BandOffset")]
+    public void Band_offsets_that_cannot_be_drawn_are_errors(bool? band, double offset, string path)
+    {
+        PackageDefinition p = Cdbu00340();
+        p.Body = new BodyOptions { Pin1Band = band, Pin1BandOffset = offset };
+        Assert.Contains(Body(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void Terminals_may_climb_the_end_faces()
+    {
+        // CDBU0240's L-shaped terminals: 0.05 plating under the body, rising 0.28-0.35 up the ends.
+        PackageDefinition p = Cdbu00340();
+        p.Dims["A3"] = 0.05;
+        string flat = Body(p).Body!.StepText;
+        p.Dims["L3"] = Dimension.Range(0.28, 0.35);
+        (BodyResult? risen, IssueList issues) = Body(p);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(flat, risen!.StepText);
+    }
+
+    [Theory]
+    [InlineData(0.04, null)]
+    [InlineData(0.5, null)]
+    [InlineData(0.3, 0.05)]
+    public void A_rise_that_cannot_be_drawn_is_refused(double rise, double? pullBack)
+    {
+        PackageDefinition p = Cdbu00340();
+        p.Dims["A3"] = 0.05;
+        p.Dims["L3"] = rise;
+        if (pullBack is double l1)
+        {
+            p.Dims["L1"] = l1;
+        }
+
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("dfn")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.L3");
+    }
 }

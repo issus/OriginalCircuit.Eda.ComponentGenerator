@@ -524,6 +524,11 @@ public static class BodyGenerator
     private static PackageTemplate WithPin1Mark(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
         template = WithPin1Bevel(template, package, issues);
+        if (package.Body?.Pin1BandOffset is not null && package.Body.Pin1Band != true)
+        {
+            issues.Error("package.body.pin1BandOffset", "pin1BandOffset places the pin-1 band: give pin1Band true with it.");
+        }
+
         if (package.Body?.Pin1BandWidth is not null && package.Body.Pin1Band != true)
         {
             issues.Error("package.body.pin1BandWidth", "pin1BandWidth sizes the pin-1 band: give pin1Band true with it.");
@@ -592,10 +597,22 @@ public static class BodyGenerator
             width = new Dim(w);
         }
 
+        Dim? offset = null;
+        if (body.Pin1BandOffset is double o)
+        {
+            if (!(o >= 0) || !double.IsFinite(o))
+            {
+                issues.Error("package.body.pin1BandOffset", "The pin-1 band's offset must be at least zero.");
+                return template;
+            }
+
+            offset = new Dim(o);
+        }
+
         PackageTemplate? banded = template switch
         {
-            FlatNoLead t => t with { Pin1 = Pin1Mark.Band, Pin1BandWidth = width },
-            DualRowPackage t => t with { Pin1 = Pin1Mark.Band, Pin1BandWidth = width },
+            FlatNoLead t => t with { Pin1 = Pin1Mark.Band, Pin1BandWidth = width, Pin1BandOffset = offset },
+            DualRowPackage t => t with { Pin1 = Pin1Mark.Band, Pin1BandWidth = width, Pin1BandOffset = offset },
             _ => null,
         };
         if (banded is null)

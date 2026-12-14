@@ -558,6 +558,13 @@
                 "null"
               ]
             },
+            "pin1BandOffset": {
+              "description": "The pin-1 band's offset in mm (with pin1Band): from pin 1's end of the top to the band's near edge, 0 for a band printed right to the end (Comchip CDBU0240). Default the smaller of 0.1 and 0.05 of the body's length across that end.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
             "wettableFlank": {
               "description": "Wettable-flank (step-cut) terminals on a flat no-lead (qfn, dfn) body: a step cut out of each terminal's outer end.",
               "type": [
@@ -1819,6 +1826,10 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0)"
                   },
+                  "L3": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A; not with L1"
+                  },
                   "D2": {
                     "$ref": "#/$defs/dimension",
                     "description": "Exposed pad length along Y"
@@ -1937,6 +1948,10 @@
                   "L1": {
                     "$ref": "#/$defs/dimension",
                     "description": "Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0)"
+                  },
+                  "L3": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A; not with L1"
                   },
                   "D2": {
                     "$ref": "#/$defs/dimension",
