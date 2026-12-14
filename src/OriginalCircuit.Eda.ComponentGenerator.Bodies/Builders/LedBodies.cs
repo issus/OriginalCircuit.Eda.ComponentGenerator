@@ -89,6 +89,8 @@ internal static class LedBodies
         NotchDiameter = Opt(p, "d"),
         CoatThickness = Opt(p, "c"),
         BandWidth = Opt(p, "B"),
+        BandOffset = Opt(p, "B1"),
+        TerminalWidth = Opt(p, "b"),
         BottomMark = Text(p, "bottomMark") switch
         {
             "bar" => ChipLedBottomMark.Bar,

@@ -4242,9 +4242,17 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Plating thickness (for the 3D body)"
                   },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Termination width across Y, centred, where narrower than the body (for the 3D body; the lands follow IPC's chip rule on W; default W)"
+                  },
                   "B": {
                     "$ref": "#/$defs/dimension",
                     "description": "Width of the cathode band printed across the top at the cathode end (for the 3D body; default 0.15 L, 0 for none)"
+                  },
+                  "B1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The cathode band's offset: from the cathode end of the body to the band's near edge (for the 3D body; default the top termination plus 0.05)"
                   },
                   "M": {
                     "$ref": "#/$defs/dimension",

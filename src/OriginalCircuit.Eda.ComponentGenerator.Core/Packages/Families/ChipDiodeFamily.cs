@@ -34,7 +34,9 @@ public sealed class ChipDiodeFamily : ChipLedFamily
         new("G", "The space between the two terminations on the underside, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger", Required: false),
         new("d", "Castellation diameter (for the 3D body; 0 for plain ends)", Required: false),
         new("c", "Plating thickness (for the 3D body)", Required: false),
+        new("b", "Termination width across Y, centred, where narrower than the body (for the 3D body; the lands follow IPC's chip rule on W; default W)", Required: false),
         new("B", "Width of the cathode band printed across the top at the cathode end (for the 3D body; default 0.15 L, 0 for none)", Required: false),
+        new("B1", "The cathode band's offset: from the cathode end of the body to the band's near edge (for the 3D body; default the top termination plus 0.05)", Required: false),
         new("M", "Bottom mark size: the bar's width, the triangle's length or the tab's side (for the 3D body)", Required: false),
     ];
 
@@ -59,6 +61,51 @@ public sealed class ChipDiodeFamily : ChipLedFamily
     /// <summary>Always two terminations.</summary>
     public override bool HasTwoTerminals(PackageDefinition package) => true;
 
+
+    /// <summary>
+    /// chip-led's reading, then the body's termination width (b) and band offset (B1), from
+    /// request 20261214-1700. b runs at most the body's width, and the band (B1 + B) stays in the
+    /// cathode half of the top.
+    /// </summary>
+    protected override PackageGeometry? Build(PackageReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        PackageGeometry? geometry = base.Build(reader);
+        Dimension? b = reader.OptionalDim("b"), offset = reader.OptionalDim("B1"), band = reader.OptionalDim("B");
+        if (geometry is null)
+        {
+            return null;
+        }
+
+        PackageDefinition p = reader.Package;
+        if (b is { } width && (!(width.Nominal > 0) || width.Nominal > p.Dims["W"].Nominal + 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("b"), "The termination width (b) must be greater than zero and at most the body's width W.");
+            return null;
+        }
+
+        if (offset is { } o)
+        {
+            double l = p.Dims["L"].Nominal, bw = band?.Nominal ?? Math.Round(0.15 * l, 2);
+            if (o.Nominal < 0)
+            {
+                reader.Issues.Error(reader.DimPath("B1"), "The band offset (B1) must be at least zero.");
+                return null;
+            }
+
+            if (bw <= 0)
+            {
+                reader.Issues.Warning(reader.DimPath("B1"), "B1 places the cathode band, and B is 0 (no band): it is ignored.");
+            }
+            else if (o.Nominal + bw > (l / 2) + 1e-9)
+            {
+                reader.Issues.Error(reader.DimPath("B1"), "The cathode band (B1 + B) must end by the middle of the top (L / 2).");
+                return null;
+            }
+        }
+
+        return geometry;
+    }
     /// <summary>The IPC-7351 name for a chip diode: DIOC, L and W in tenths of a millimetre, X, A in hundredths ("DIOC2012X100").</summary>
     public override string? DefaultPackageName(PackageDefinition package)
     {

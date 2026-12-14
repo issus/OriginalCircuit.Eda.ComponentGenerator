@@ -1114,10 +1114,17 @@ as a `radial` part.
 moulded block with a termination at each end and a cathode band, but no lens. It is read and
 landed as a top-mounted `chip-led` is:
 
-- `L`, `W`, `A` and `T` as for a chip LED, with the optional `T2` (the top length), `G` (the
-  drawing's terminal gap), `d` (castellations, default none), `c` (plating), `B` (the cathode
-  band printed across the top, default 0.15 `L`, 0 for none) and `M` (the bottom mark, which
-  `params.bottomMark` turns on; default none).
+- `L`, `W`, `A` and `T` as for a chip LED, with these optional dims:
+  - `T2`: the top length.
+  - `G`: the drawing's terminal gap.
+  - `b`: the termination width across Y, centred (default `W`). The 3D body only: the lands
+    still follow IPC's chip rule on `W`.
+  - `d`: castellations (default none).
+  - `c`: plating.
+  - `B`: the cathode band printed across the top (default 0.15 `L`, 0 for none).
+  - `B1`: the band's offset from the cathode end (default the top termination plus 0.05). The
+    band must end by the middle of the top.
+  - `M`: the bottom mark, which `params.bottomMark` turns on (default none).
 - IPC-7351's chip rule (Tables 3-5 and 3-6), or Table 3-8 with `params.wrapRound: false`.
 - Pin 1 is the cathode on the left, its pads named K and A (`anodeFirst` and `pinFunctions` as
   for a chip LED), with the cathode bar on the silkscreen.

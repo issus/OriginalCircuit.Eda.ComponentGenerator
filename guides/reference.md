@@ -967,7 +967,9 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `G` | no | The space between the two terminations on the underside, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger |
 | `d` | no | Castellation diameter (for the 3D body; 0 for plain ends) |
 | `c` | no | Plating thickness (for the 3D body) |
+| `b` | no | Termination width across Y, centred, where narrower than the body (for the 3D body; the lands follow IPC's chip rule on W; default W) |
 | `B` | no | Width of the cathode band printed across the top at the cathode end (for the 3D body; default 0.15 L, 0 for none) |
+| `B1` | no | The cathode band's offset: from the cathode end of the body to the band's near edge (for the 3D body; default the top termination plus 0.05) |
 | `M` | no | Bottom mark size: the bar's width, the triangle's length or the tab's side (for the 3D body) |
 
 | Parameter | Type | Required | Meaning |

@@ -85,6 +85,31 @@ public class ChipDiodeFamilyTests
         Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.emitters");
     }
 
+    [Fact]
+    public async Task The_termination_width_and_band_offset_shape_the_body()
+    {
+        // SD0805 (request 20261214-1700): 1.00 mm castellated terminations, the band 0.54–0.63 in.
+        static string Step(GenerationResult r) => System.Text.Encoding.UTF8.GetString(r.File(GeneratedFileKind.Step)!.Content);
+        string plain = Step((await GenerateAsync(Sd0805())).Result);
+        string narrow = Step((await GenerateAsync(Sd0805(p => p["dims"]!["b"] = 1.0))).Result);
+        string offset = Step((await GenerateAsync(Sd0805(p => p["dims"]!["B1"] = new JsonObject { ["min"] = 0.54, ["max"] = 0.63 }))).Result);
+        Assert.NotEqual(plain, narrow);
+        Assert.NotEqual(plain, offset);
+    }
+
+    [Theory]
+    [InlineData("b", "1.4")]
+    [InlineData("b", "0")]
+    [InlineData("B1", "0.8")]
+    [InlineData("B1", "-0.1")]
+    public async Task A_termination_wider_than_the_body_or_a_band_past_the_middle_is_refused(string key, string value)
+    {
+        JsonObject definition = Sd0805(p => p["dims"]![key] = JsonNode.Parse(value));
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
+        Assert.False(result.Success);
+        Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == $"package.dims.{key}");
+    }
+
     private static Bodies.BodyResult Body(PackageDefinition package)
     {
         var issues = new IssueList();
