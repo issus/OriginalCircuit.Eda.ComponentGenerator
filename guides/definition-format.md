@@ -858,7 +858,7 @@ Lead 1 and Lead 2); name them through `package.pinout`.
 - `E2` is the heat sink's length along X, and `E3` runs from the moulding's left end to the heat
   sink's right end. The heat sink is set in `E3` − `E2` from the left end.
 - `b` is the lead's width, and `L` its foot on the board, measured in from the tip.
-- `A1` (the moulding's standoff), `A2` (the lead's top where it leaves the body), `c` (lead
+- `A1` (the moulding's standoff, default 0.1), `A2` (the lead's top where it leaves the body), `c` (lead
   thickness) and `c2` (heat-sink thickness) shape the 3D model only.
 
 The lead's land uses IPC-7351 (2005) Table 3-4 (J leads). The heat sink lies flat on the board
@@ -869,8 +869,9 @@ theirs.
 
 A bidirectional part has no polarity marks. For a unidirectional one, set `params.polarised`
 to `true` and `params.cathode` to `lead` or `heatsink` (from the datasheet). The silkscreen then
-draws a bar at the cathode's end. The 3D model is not yet generated: give `body.model` until it
-is.
+draws a bar at the cathode's end, and the 3D model a band there. The 3D model draws the heat
+sink with its ears and the J lead; `A2` defaults to 60 % of `A`.
+[`examples/vishay-sm8s-do218.json`](../examples/vishay-sm8s-do218.json) shows a Vishay DO-218AC TVS.
 
 ### Crystals and oscillators
 

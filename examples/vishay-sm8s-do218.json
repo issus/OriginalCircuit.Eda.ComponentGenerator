@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": { "manufacturer": "Vishay", "description": "DO-218AC bidirectional TVS: heat-sink plate wider than the moulding, one J-bend lead", "category": "Diodes - TVS" },
+  "orientation": { "rotation": 0 },
+  "package": {
+    "family": "do-218",
+    "name": "DO-218AC",
+    "dims": {
+      "E": { "min": 13.3, "max": 13.7 }, "D": { "min": 8.3, "max": 8.7 }, "A": { "min": 4.7, "max": 5.0 },
+      "H": { "min": 15.0, "max": 16.0 }, "D2": { "min": 9.5, "max": 10.5 }, "E2": { "min": 8.7, "max": 9.3 },
+      "E3": { "min": 9.7, "max": 10.3 }, "b": { "min": 2.4, "max": 3.0 }, "L": { "min": 1.5, "max": 2.5 },
+      "A1": 0.1, "A2": { "min": 2.5, "max": 3.5 }
+    },
+    "pinout": { "1": "A1", "2": "A2" }
+  }
+}

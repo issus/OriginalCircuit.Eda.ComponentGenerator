@@ -1,0 +1,92 @@
+PcbLib components=3 models=1
+mechanical 1 name="Top 3D Body" enabled=True kind=3DBodyTop
+mechanical 2 name="Bottom 3D Body" enabled=True kind=3DBodyBottom
+mechanical 3 name="Top Component Center" enabled=True kind=ComponentCenterTop
+mechanical 4 name="Bottom Component Center" enabled=True kind=ComponentCenterBottom
+mechanical 5 name="Top Component Outline" enabled=True kind=ComponentOutlineTop
+mechanical 6 name="Bottom Component Outline" enabled=True kind=ComponentOutlineBottom
+mechanical 7 name="Top Designator" enabled=True kind=DesignatorTop
+mechanical 8 name="Bottom Designator" enabled=True kind=DesignatorBottom
+mechanical 13 name="Top Assembly" enabled=True kind=AssemblyTop
+mechanical 14 name="Bottom Assembly" enabled=True kind=AssemblyBottom
+mechanical 15 name="Top Courtyard" enabled=True kind=CourtyardTop
+mechanical 16 name="Bottom Courtyard" enabled=True kind=CourtyardBottom
+pair 1/2
+pair 3/4
+pair 5/6
+pair 7/8
+pair 13/14
+pair 15/16
+model Checksum=1384660158 Id={75F90AB7-18FD-5FB4-8435-D24A07D5363C} IsEmbedded=True ModelSource=Undefined Name="VISHAY DO-218AC.step" stepBytes=47551
+
+component ComponentType=Standard Description="DO-218 (heat-sink plate and one J-bend lead), 13.5 x 8.5 x 5 mm, IPC-7351 least density (L)" Enabled=True Height=5 JumpersVisible=True Name="VISHAY DO-218AC A1A2-L"
+  pad ComponentIndex=-1 CornerRadiusPercentage=5 Designator=A2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.075,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(11.25,10.45) SizeMiddle=(11.25,10.45) SizeTop=(11.25,10.45) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=16 Designator=A1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(7.75,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(3.7,3.05) SizeMiddle=(3.7,3.05) SizeTop=(3.7,3.05) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(-6.75,5.5) IsFreePrimitive=True Layer=33 LengthMils=531.496 NetIndex=65535 Start=(6.75,5.5) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-6.75,-5.5) IsFreePrimitive=True Layer=33 LengthMils=531.496 NetIndex=65535 Start=(6.75,-5.5) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(6.75,-1.8) IsFreePrimitive=True Layer=33 LengthMils=145.6693 NetIndex=65535 Start=(6.75,-5.5) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(6.75,5.5) IsFreePrimitive=True Layer=33 LengthMils=145.6693 NetIndex=65535 Start=(6.75,1.8) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(6.75,-4.25) IsFreePrimitive=True Layer=69 LengthMils=531.496 NetIndex=65535 Start=(-6.75,-4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(6.75,4.25) IsFreePrimitive=True Layer=69 LengthMils=334.6456 NetIndex=65535 Start=(6.75,-4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-6.75,4.25) IsFreePrimitive=True Layer=69 LengthMils=531.496 NetIndex=65535 Start=(6.75,4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-6.75,-4.25) IsFreePrimitive=True Layer=69 LengthMils=334.6456 NetIndex=65535 Start=(-6.75,4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(9.7,-5.35) IsFreePrimitive=True Layer=71 LengthMils=655.5118 NetIndex=65535 Start=(-6.95,-5.35) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(9.7,5.35) IsFreePrimitive=True Layer=71 LengthMils=421.2598 NetIndex=65535 Start=(9.7,-5.35) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.95,5.35) IsFreePrimitive=True Layer=71 LengthMils=655.5118 NetIndex=65535 Start=(9.7,5.35) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.95,-5.35) IsFreePrimitive=True Layer=71 LengthMils=421.2598 NetIndex=65535 Start=(-6.95,5.35) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(6.75,-4.25) IsFreePrimitive=True Layer=61 LengthMils=531.496 NetIndex=65535 Start=(-6.75,-4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(6.75,4.25) IsFreePrimitive=True Layer=61 LengthMils=334.6456 NetIndex=65535 Start=(6.75,-4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.75,4.25) IsFreePrimitive=True Layer=61 LengthMils=531.496 NetIndex=65535 Start=(6.75,4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.75,-4.25) IsFreePrimitive=True Layer=61 LengthMils=334.6456 NetIndex=65535 Start=(-6.75,4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=1384660158 ModelEmbed=True ModelId={75F90AB7-18FD-5FB4-8435-D24A07D5363C} ModelName="VISHAY DO-218AC.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=5 StandoffHeight=0.1 SubPolyIndex=-1 outline=[(-6.75,-4.25) (6.75,-4.25) (6.75,4.25) (-6.75,4.25)]
+
+component ComponentType=Standard Description="DO-218 (heat-sink plate and one J-bend lead), 13.5 x 8.5 x 5 mm, IPC-7351 nominal density (N)" Enabled=True Height=5 JumpersVisible=True Name="VISHAY DO-218AC A1A2-N"
+  pad ComponentIndex=-1 CornerRadiusPercentage=5 Designator=A2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.125,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(11.55,10.55) SizeMiddle=(11.55,10.55) SizeTop=(11.55,10.55) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=16 Designator=A1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(7.8,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(4,3.1) SizeMiddle=(4,3.1) SizeTop=(4,3.1) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(-6.75,5.55) IsFreePrimitive=True Layer=33 LengthMils=531.496 NetIndex=65535 Start=(6.75,5.55) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-6.75,-5.55) IsFreePrimitive=True Layer=33 LengthMils=531.496 NetIndex=65535 Start=(6.75,-5.55) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(6.75,-1.825) IsFreePrimitive=True Layer=33 LengthMils=146.6535 NetIndex=65535 Start=(6.75,-5.55) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(6.75,5.55) IsFreePrimitive=True Layer=33 LengthMils=146.6535 NetIndex=65535 Start=(6.75,1.825) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(6.75,-4.25) IsFreePrimitive=True Layer=69 LengthMils=531.496 NetIndex=65535 Start=(-6.75,-4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(6.75,4.25) IsFreePrimitive=True Layer=69 LengthMils=334.6456 NetIndex=65535 Start=(6.75,-4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-6.75,4.25) IsFreePrimitive=True Layer=69 LengthMils=531.496 NetIndex=65535 Start=(6.75,4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-6.75,-4.25) IsFreePrimitive=True Layer=69 LengthMils=334.6456 NetIndex=65535 Start=(-6.75,4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(10.05,-5.55) IsFreePrimitive=True Layer=71 LengthMils=677.1654 NetIndex=65535 Start=(-7.15,-5.55) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(10.05,5.55) IsFreePrimitive=True Layer=71 LengthMils=437.0078 NetIndex=65535 Start=(10.05,-5.55) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-7.15,5.55) IsFreePrimitive=True Layer=71 LengthMils=677.1654 NetIndex=65535 Start=(10.05,5.55) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-7.15,-5.55) IsFreePrimitive=True Layer=71 LengthMils=437.0078 NetIndex=65535 Start=(-7.15,5.55) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(6.75,-4.25) IsFreePrimitive=True Layer=61 LengthMils=531.496 NetIndex=65535 Start=(-6.75,-4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(6.75,4.25) IsFreePrimitive=True Layer=61 LengthMils=334.6456 NetIndex=65535 Start=(6.75,-4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.75,4.25) IsFreePrimitive=True Layer=61 LengthMils=531.496 NetIndex=65535 Start=(6.75,4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.75,-4.25) IsFreePrimitive=True Layer=61 LengthMils=334.6456 NetIndex=65535 Start=(-6.75,4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=1384660158 ModelEmbed=True ModelId={75F90AB7-18FD-5FB4-8435-D24A07D5363C} ModelName="VISHAY DO-218AC.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=5 StandoffHeight=0.1 SubPolyIndex=-1 outline=[(-6.75,-4.25) (6.75,-4.25) (6.75,4.25) (-6.75,4.25)]
+
+component ComponentType=Standard Description="DO-218 (heat-sink plate and one J-bend lead), 13.5 x 8.5 x 5 mm, IPC-7351 most density (M)" Enabled=True Height=5 JumpersVisible=True Name="VISHAY DO-218AC A1A2-M"
+  pad ComponentIndex=-1 CornerRadiusPercentage=5 Designator=A2 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(-1.175,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(11.85,10.65) SizeMiddle=(11.85,10.65) SizeTop=(11.85,10.65) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=16 Designator=A1 Enabled=True HasRoundedRectByte=1 HasSizeShapeBlock=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=1 Location=(7.85,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=RoundedRectangle ShapeMiddle=RoundedRectangle ShapeTop=RoundedRectangle SizeBottom=(4.3,3.15) SizeMiddle=(4.3,3.15) SizeTop=(4.3,3.15) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(-6.75,5.6) IsFreePrimitive=True Layer=33 LengthMils=531.496 NetIndex=65535 Start=(6.75,5.6) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-6.75,-5.6) IsFreePrimitive=True Layer=33 LengthMils=531.496 NetIndex=65535 Start=(6.75,-5.6) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(6.75,-1.85) IsFreePrimitive=True Layer=33 LengthMils=147.6378 NetIndex=65535 Start=(6.75,-5.6) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(6.75,5.6) IsFreePrimitive=True Layer=33 LengthMils=147.6378 NetIndex=65535 Start=(6.75,1.85) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(6.75,-4.25) IsFreePrimitive=True Layer=69 LengthMils=531.496 NetIndex=65535 Start=(-6.75,-4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(6.75,4.25) IsFreePrimitive=True Layer=69 LengthMils=334.6456 NetIndex=65535 Start=(6.75,-4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-6.75,4.25) IsFreePrimitive=True Layer=69 LengthMils=531.496 NetIndex=65535 Start=(6.75,4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-6.75,-4.25) IsFreePrimitive=True Layer=69 LengthMils=334.6456 NetIndex=65535 Start=(-6.75,4.25) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(10.5,-5.85) IsFreePrimitive=True Layer=71 LengthMils=712.5984 NetIndex=65535 Start=(-7.6,-5.85) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(10.5,5.85) IsFreePrimitive=True Layer=71 LengthMils=460.63 NetIndex=65535 Start=(10.5,-5.85) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-7.6,5.85) IsFreePrimitive=True Layer=71 LengthMils=712.5984 NetIndex=65535 Start=(10.5,5.85) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-7.6,-5.85) IsFreePrimitive=True Layer=71 LengthMils=460.63 NetIndex=65535 Start=(-7.6,5.85) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(6.75,-4.25) IsFreePrimitive=True Layer=61 LengthMils=531.496 NetIndex=65535 Start=(-6.75,-4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(6.75,4.25) IsFreePrimitive=True Layer=61 LengthMils=334.6456 NetIndex=65535 Start=(6.75,-4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.75,4.25) IsFreePrimitive=True Layer=61 LengthMils=531.496 NetIndex=65535 Start=(6.75,4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.75,-4.25) IsFreePrimitive=True Layer=61 LengthMils=334.6456 NetIndex=65535 Start=(-6.75,4.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=1384660158 ModelEmbed=True ModelId={75F90AB7-18FD-5FB4-8435-D24A07D5363C} ModelName="VISHAY DO-218AC.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=5 StandoffHeight=0.1 SubPolyIndex=-1 outline=[(-6.75,-4.25) (6.75,-4.25) (6.75,4.25) (-6.75,4.25)]

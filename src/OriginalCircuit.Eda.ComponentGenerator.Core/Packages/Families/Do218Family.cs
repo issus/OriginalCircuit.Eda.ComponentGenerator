@@ -43,7 +43,7 @@ public sealed class Do218Family : PackageFamily
         new("E3", "From the moulding's left end to the heat sink's right end (Vishay 9.7-10.3): the heat sink is set in E3 − E2 from the left end"),
         new("b", "Lead width (Y) (Vishay 2.4-3.0)"),
         new("L", "The J lead's foot on the board, from its tip inwards (Vishay 1.5-2.5)"),
-        new("A1", "Moulding standoff above the seating plane, for the 3D body (Vishay 0.10 nominal; default 0)", Required: false),
+        new("A1", "Moulding standoff above the seating plane, for the 3D body (Vishay 0.10 nominal; default 0.1)", Required: false),
         new("A2", "Height of the lead's top where it leaves the body, for the 3D body (Vishay 2.5-3.5; default 60 % of A)", Required: false),
         new("c", "Lead thickness, for the 3D body (default 0.5)", Required: false),
         new("c2", "Heat-sink thickness, for the 3D body (default 40 % of A)", Required: false),
@@ -133,7 +133,7 @@ public sealed class Do218Family : PackageFamily
             new LeadRow(PackageSide.Right, LeadType.JLead, leadTip, l, b, [new Lead("1", 0)]),
         ])
         {
-            Standoff = reader.OptionalDim("A1")?.Nominal ?? 0,
+            Standoff = reader.OptionalDim("A1")?.Nominal ?? 0.1,
             Polarised = polarised,
             PolarityDesignator = cathode == "heatsink" ? "2" : "1",
         };

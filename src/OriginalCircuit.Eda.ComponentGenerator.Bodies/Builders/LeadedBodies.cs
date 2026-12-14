@@ -138,6 +138,27 @@ internal static class LeadedBodies
     private static bool Touches(Geometry.Rect2 a, Geometry.Rect2 b) =>
         a.Min.X <= b.Max.X + 1e-4 && b.Min.X <= a.Max.X + 1e-4 && a.Min.Y <= b.Max.Y + 1e-4 && b.Min.Y <= a.Max.Y + 1e-4;
 
+    /// <summary>
+    /// A DO-218 power diode (request 20261214-2140): the STEP library's DO-218 template, its
+    /// moulding, heat-sink plate and J lead as the do-218 family reads them, with a band at the
+    /// cathode's end on a polarised part. A2 defaults to 60 % of A when the drawing gives none.
+    /// </summary>
+    public static PackageTemplate Do218(PackageDefinition p, string name, Palette palette)
+    {
+        bool polarised = p.Params is not null && p.Params.TryGetValue("polarised", out JsonElement pol) && pol.ValueKind == JsonValueKind.True;
+        return new OriginalCircuit.Mech.STEP.Components.Do218
+        {
+            Name = name,
+            E = D(p, "E"), D = D(p, "D"), A = D(p, "A"), A1 = Opt(p, "A1"),
+            H = D(p, "H"), E2 = D(p, "E2"), E3 = D(p, "E3"), D2 = D(p, "D2"),
+            HeatSinkThickness = Opt(p, "c2"),
+            LeadWidth = D(p, "b"), LeadThickness = Opt(p, "c"),
+            A2 = Opt(p, "A2") ?? StepDim.Assumed(Math.Round(0.6 * p.Dims["A"].Nominal, 2), "60 % of A: the lead's top where it leaves the body"),
+            L = D(p, "L"),
+            Band = !polarised ? Do218Band.None : Str(p, "cathode") == "heatsink" ? Do218Band.HeatSink : Do218Band.Lead,
+        };
+    }
+
     public static PackageTemplate Sot143(PackageDefinition p, string name, Palette palette) => Common(new Sot143
     {
         Pitch1 = D(p, "e1"),

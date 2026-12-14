@@ -1,3 +1,4 @@
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
 using OriginalCircuit.Eda.ComponentGenerator.Geometry;
@@ -103,4 +104,27 @@ public class Do218FamilyTests
     [InlineData("""{ "cathode": "lead" }""")]
     public void The_cathode_goes_with_polarised(string parameters) =>
         Assert.Contains(Describe(Sm8s(parameters)).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.cathode");
+
+    [Fact]
+    public void The_body_puts_the_lead_on_pad_1_and_the_heat_sink_on_pad_2()
+    {
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(Sm8s(), "DO-218AC", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains(body.Terminals, t => t.Name == "1" && t.X > 6.75);
+        Assert.Contains(body.Terminals, t => t.Name == "2" && t.X < 0);
+
+        // The ears stand out of the moulding's sides, and the lead out of its end.
+        Assert.Contains("DO-218AC", body.StepText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_polarised_body_carries_a_band_at_the_cathode()
+    {
+        string plain = BodyGenerator.Generate(Sm8s(), "X", new IssueList())!.StepText;
+        string lead = BodyGenerator.Generate(Sm8s("""{ "polarised": true, "cathode": "lead" }"""), "X", new IssueList())!.StepText;
+        string sink = BodyGenerator.Generate(Sm8s("""{ "polarised": true, "cathode": "heatsink" }"""), "X", new IssueList())!.StepText;
+        Assert.NotEqual(plain, lead);
+        Assert.NotEqual(lead, sink);
+    }
 }

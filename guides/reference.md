@@ -550,7 +550,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `E3` | yes | From the moulding's left end to the heat sink's right end (Vishay 9.7-10.3): the heat sink is set in E3 − E2 from the left end |
 | `b` | yes | Lead width (Y) (Vishay 2.4-3.0) |
 | `L` | yes | The J lead's foot on the board, from its tip inwards (Vishay 1.5-2.5) |
-| `A1` | no | Moulding standoff above the seating plane, for the 3D body (Vishay 0.10 nominal; default 0) |
+| `A1` | no | Moulding standoff above the seating plane, for the 3D body (Vishay 0.10 nominal; default 0.1) |
 | `A2` | no | Height of the lead's top where it leaves the body, for the 3D body (Vishay 2.5-3.5; default 60 % of A) |
 | `c` | no | Lead thickness, for the 3D body (default 0.5) |
 | `c2` | no | Heat-sink thickness, for the 3D body (default 40 % of A) |
