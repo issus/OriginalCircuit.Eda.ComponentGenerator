@@ -2270,6 +2270,10 @@
                   "T": {
                     "$ref": "#/$defs/dimension",
                     "description": "End cap length"
+                  },
+                  "B": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Cathode band width, by pin 1's cap (polarised; for the 3D body; default 0.15 L)"
                   }
                 },
                 "required": [
@@ -2284,6 +2288,14 @@
                   "polarised": {
                     "type": "boolean",
                     "description": "Whether pin 1 is marked (diodes); default false"
+                  },
+                  "material": {
+                    "type": "string",
+                    "description": "The body, for the 3D model: glass (translucent amber with a black band; the default when polarised) or plastic (opaque; the default otherwise)",
+                    "enum": [
+                      "glass",
+                      "plastic"
+                    ]
                   }
                 },
                 "additionalProperties": false

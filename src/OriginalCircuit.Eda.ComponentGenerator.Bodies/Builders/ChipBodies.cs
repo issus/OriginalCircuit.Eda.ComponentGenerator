@@ -1,5 +1,7 @@
+using System.Text.Json;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Mech.STEP.Components;
+using OriginalCircuit.Mech.STEP.Modeling;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
 
@@ -38,6 +40,41 @@ internal static class ChipBodies
         CoatThickness = Opt(package, "Hc"),
         Turns = package.Params is not null && package.Params.TryGetValue("turns", out System.Text.Json.JsonElement turns) && turns.TryGetInt32(out int n) ? n : null,
     };
+
+    /// <summary>
+    /// A MELF or MiniMELF: the STEP library's <see cref="Melf"/> template (request 20261214-1600), a
+    /// cylinder with a tin cap at each end and, when polarised, a cathode band by pin 1's cap.
+    /// params.material glass (the default when polarised) is translucent amber with a black band,
+    /// plastic (the default otherwise) opaque; body.colour paints the body, tinting glass, and
+    /// body.stripeColour the band. B sets the band's width.
+    /// </summary>
+    public static PackageTemplate Melf(PackageDefinition package, string name, Palette palette)
+    {
+        bool polarised = Flag(package, "polarised");
+        string material = Text(package, "material") ?? (polarised ? "glass" : "plastic");
+        bool glass = material == "glass";
+        Appearance? body = package.Body?.Colour is null ? null
+            : glass ? palette.Epoxy with { Transparency = palette.Glass.Transparency } : palette.Epoxy;
+
+        // Glass's default band is the template's black epoxy, which body.colour repaints: keep it black.
+        Appearance? band = package.Body?.StripeColour is not null ? palette.Band
+            : glass && package.Body?.Colour is not null ? Palette.Default.Epoxy : null;
+        return new Melf
+        {
+            Name = name,
+            L = BodyGenerator.ToDim(package.Dims["L"]), D = BodyGenerator.ToDim(package.Dims["D"]), T = BodyGenerator.ToDim(package.Dims["T"]),
+            BandWidth = polarised ? Opt(package, "B") : new Dim(0),
+            Body = glass ? MelfBody.Glass : MelfBody.Plastic,
+            BodyColour = body,
+            BandColour = band,
+        };
+    }
+
+    private static bool Flag(PackageDefinition package, string key) =>
+        package.Params is not null && package.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.True;
+
+    private static string? Text(PackageDefinition package, string key) =>
+        package.Params is not null && package.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
 
     private static Dim? Opt(PackageDefinition package, string key) =>
         package.Dims.TryGetValue(key, out Dimension d) ? BodyGenerator.ToDim(d) : null;

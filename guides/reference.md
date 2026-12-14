@@ -457,10 +457,12 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `L` | yes | Overall length (X) |
 | `D` | yes | Diameter |
 | `T` | yes | End cap length |
+| `B` | no | Cathode band width, by pin 1's cap (polarised; for the 3D body; default 0.15 L) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `polarised` | boolean | no | Whether pin 1 is marked (diodes); default false |
+| `material` | string | no | The body, for the 3D model: glass (translucent amber with a black band; the default when polarised) or plastic (opaque; the default otherwise) One of: `glass`, `plastic`. |
 
 ### sot-89
 

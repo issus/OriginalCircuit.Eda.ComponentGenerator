@@ -296,12 +296,14 @@ public sealed class MelfFamily : PackageFamily
         new("L", "Overall length (X)"),
         new("D", "Diameter"),
         new("T", "End cap length"),
+        new("B", "Cathode band width, by pin 1's cap (polarised; for the 3D body; default 0.15 L)", Required: false),
     ];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("polarised", ParameterType.Boolean, "Whether pin 1 is marked (diodes); default false"),
+        new("material", ParameterType.String, "The body, for the 3D model: glass (translucent amber with a black band; the default when polarised) or plastic (opaque; the default otherwise)", Allowed: ["glass", "plastic"]),
     ];
 
     /// <inheritdoc/>
@@ -317,6 +319,9 @@ public sealed class MelfFamily : PackageFamily
         }
 
         bool polarised = reader.Bool("polarised");
+        Dimension? band = reader.OptionalDim("B");
+        LeadedReading.Positive(reader, ("B", band));
+        reader.String("material");
         if (reader.Failed)
         {
             return null;
@@ -326,6 +331,20 @@ public sealed class MelfFamily : PackageFamily
         {
             reader.Issues.Error(reader.DimPath("T"), "The end caps (2 × T) must be shorter than the length L.");
             return null;
+        }
+
+        // The band (B, request 20261214-1600) stays in the cathode half, clear of pin 1's cap.
+        if (band is { } bw)
+        {
+            if (!polarised)
+            {
+                reader.Issues.Warning(reader.DimPath("B"), "B is the cathode band's width, drawn only on a polarised part: it is ignored.");
+            }
+            else if (bw.Nominal >= (l.Nominal / 2) - t.Nominal)
+            {
+                reader.Issues.Error(reader.DimPath("B"), "The cathode band (B) must be narrower than half the length less an end cap (L / 2 − T).");
+                return null;
+            }
         }
 
         // IPC-7351 (2005) Table 3-7: cylindrical end cap terminations; the land width uses the diameter.

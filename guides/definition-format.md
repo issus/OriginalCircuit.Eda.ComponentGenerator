@@ -1126,6 +1126,21 @@ The default name is IPC-7351's `DIOC` (DIOC2012X100 for 2.0 × 1.25 × 1.0), and
 description starts "Chip diode". The 3D body is the STEP library's chip diode: an opaque block with
 the terminations and the band. There is no lens, emitter colour, board hole or mounting.
 
+### MELF and MiniMELF
+
+`melf` covers cylindrical end-cap parts (MiniMELF / SOD-80 diodes, MELF resistors): `L` the
+overall length, `D` the diameter and `T` each end cap's length, lying along X with pin 1 on the
+left. The lands follow IPC-7351 Table 3-7. `params.polarised` makes pin 1 the cathode, marked
+on the silkscreen.
+
+The 3D body is the STEP library's MELF: a cylinder with a tin cap at each end and, when
+polarised, a cathode band beside pin 1's cap. `B` sets the band's width (default 0.15 `L`); it
+must stay in the cathode half, and is ignored, with a warning, on a part that isn't polarised.
+`params.material` is `glass` (translucent amber with a black band, the default when polarised)
+or `plastic` (opaque, the default otherwise). `body.colour` paints the body, tinting glass, and
+`body.stripeColour` paints the band. In the PcbLib, glass becomes a body of its own at 0.6
+opacity. Resistor colour rings aren't drawn.
+
 ### PLCC and mid-power LEDs
 
 A `plcc-led` is a moulded LED (2016, 2835, 3014, 3030 and their kind): a white or black housing

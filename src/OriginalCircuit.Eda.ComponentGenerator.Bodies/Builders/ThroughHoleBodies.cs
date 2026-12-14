@@ -114,12 +114,6 @@ public static class ThroughHoleBodies
     /// <summary>The share of an axial body's length given to a polarised part's band.</summary>
     private const double BandShare = 0.15;
 
-    /// <summary>A glass diode body's amber (DO-35, glass DO-41).</summary>
-    private static readonly Appearance Glass = Appearance.FromHex("#D9862B", "amber glass");
-
-    /// <summary>A glass body's transparency: Altium draws its body at one less (0.6 opaque).</summary>
-    private const double GlassTransparency = 0.4;
-
     /// <summary>The cathode band printed on a glass diode.</summary>
     private static readonly Appearance GlassBand = Appearance.FromHex("#1A1A1A", "cathode band");
 
@@ -226,7 +220,7 @@ public static class ThroughHoleBodies
             // tints the glass and body.stripeColour paints the band (request 20261214-1600).
             bool glass = package.Params is not null && package.Params.TryGetValue("material", out System.Text.Json.JsonElement m) && m.ValueKind == System.Text.Json.JsonValueKind.String && m.GetString() == "glass";
             Appearance shell = !glass ? ctx.Palette.Epoxy
-                : (package.Body?.Colour is null ? Glass : ctx.Palette.Epoxy) with { Transparency = GlassTransparency };
+                : package.Body?.Colour is null ? ctx.Palette.Glass : ctx.Palette.Epoxy with { Transparency = ctx.Palette.Glass.Transparency };
             Appearance marking = glass && package.Body?.StripeColour is null ? GlassBand : ctx.Palette.Band;
             if (band > 0)
             {
