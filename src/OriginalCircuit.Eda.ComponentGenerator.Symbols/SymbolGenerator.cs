@@ -1341,7 +1341,7 @@ public static class SymbolGenerator
         return [.. placed.Select(p => moving.Contains(p.Index) ? p with { Side = SymbolSide.Left, Zone = last.Zone, Part = p.Part ?? last.Part, JoinKey = ChipEnableKey } : p)];
     }
 
-    private const string GateRole = "power.gate", LowGateRole = "power.gate.low", SenseRole = "power.sense";
+    private const string GateRole = "power.gate", LowGateRole = "power.gate.low", SenseRole = "power.sense", OutputSenseRole = "feedback.sense", FeedbackRole = "feedback";
 
     private const string BootRole = "power.boot", SwitchRole = "power.switch", DischargeRole = "power.discharge", OutputRole = "power.out", SpiRole = "bus.spi", PortRoleId = "io.port";
 
@@ -1547,11 +1547,41 @@ public static class SymbolGenerator
     /// <summary>A side's slots from the top: pins, with null for a gap. Returns the top block and the bottom (lower zone) block.</summary>
     internal static (List<PlacedPin?> Top, List<PlacedPin?> Bottom) Column(IEnumerable<PlacedPin> pins, int gap, int bootGap = 0, int switchGap = 0)
     {
+        var ordered = Order(pins).ToList();
+
+        // The channels with a gate drive: a controller's synchronous stage rather than an
+        // integrated regulator's BOOT and SW (request 20261214-1200).
+        var gated = ordered.Where(p => p.Role.Id is GateRole or LowGateRole).Select(Channel).ToHashSet(StringComparer.Ordinal);
+
         // A bootstrap pin and its switch node are drawn apart (bootGap) so the bootstrap capacitor
         // fits across them, and the switch node clears the next pin (switchGap) for the inductor
         // and the parts that join there.
         int Gap(PlacedPin previous, PlacedPin p)
         {
+            bool sameStage = Channel(previous) == Channel(p) || Channel(previous).Length == 0 || Channel(p).Length == 0;
+            bool together = previous.SameBlock(p) || sameStage;
+
+            // The owner's rules (request 20261214-1200): a controller's synchronous stage leaves two
+            // rows between each of BOOT, HO, SW and LO (TPS40305: "BOOT/HDRV/SW/LDRV need 2 grid gap
+            // between each of them"); an integrated regulator keeps BOOT, a row, SW. Two switch-node
+            // pins of different names (SiC461 PHASE and SW) stand two rows apart, the pins of each
+            // name together.
+            static bool Power(PlacedPin x) => x.Role.Id is BootRole or GateRole or LowGateRole or SwitchRole;
+            if (together && Power(previous) && Power(p))
+            {
+                if (previous.Role.Id == SwitchRole && p.Role.Id == SwitchRole)
+                {
+                    if (!string.Equals(previous.Pin.Name.Trim(), p.Pin.Name.Trim(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        return switchGap;
+                    }
+                }
+                else if (gated.Contains(Channel(previous)) || gated.Contains(Channel(p)))
+                {
+                    return previous.Role.Id == GateRole && p.Role.Id == GateRole && SplitDrive(previous.Pin, p.Pin) ? 0 : switchGap;
+                }
+            }
+
             // A block's pins (a phase: BST, GH, SH, GL) sit together; a bootstrap pin directly
             // above its switch node still leaves room for the capacitor.
             if (previous.SameBlock(p))
@@ -1565,12 +1595,24 @@ public static class SymbolGenerator
                 return bootGap;
             }
 
-            // A controller's power stage (BOOT, HO, SW, LO, then its sense pins) is drawn without gaps,
-            // and the switch-node gap follows its last pin (request 20261214-0600). A plain regulator's
-            // switch node is a stage of one, as before.
-            // A pin of no channel (a single CS) belongs to whichever stage it follows.
-            bool sameStage = Channel(previous) == Channel(p) || Channel(previous).Length == 0 || Channel(p).Length == 0;
+            // An output sense (feedback.sense) stands one row below the switch node or output, and
+            // feedback two rows below it (request 20261214-1200: BD95841 "VOUT can have a single grid
+            // gap between SW, and FB needs a two grid gap between VOUT and FB"). A remote-sense pair
+            // stays together.
+            if (p.Role.Id == OutputSenseRole && previous.Role.Id != OutputSenseRole)
+            {
+                return Math.Max(between, gap);
+            }
 
+            if (previous.Role.Id == OutputSenseRole && p.Role.Id == FeedbackRole)
+            {
+                return Math.Max(between, switchGap);
+            }
+
+            // A controller's power stage (BOOT, HO, SW, LO, then its sense pins) is drawn as one
+            // stage, and the switch-node gap follows its last pin (request 20261214-0600). A plain
+            // regulator's switch node is a stage of one, as before.
+            // A pin of no channel (a single CS) belongs to whichever stage it follows.
             // The owner's rules (request 20261214-1100): two rows between a gate drive or switch node
             // and the sense pins below it, and between two separate gate drives; a sense pair stays
             // together.
@@ -1613,7 +1655,6 @@ public static class SymbolGenerator
             return slots;
         }
 
-        var ordered = Order(pins).ToList();
         return (Block(ordered.Where(p => p.Zone != SymbolZone.Lower)), Block(ordered.Where(p => p.Zone == SymbolZone.Lower)));
     }
 

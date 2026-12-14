@@ -164,8 +164,9 @@ A switching controller that drives external FETs draws its power stage on the ri
 - `power.gate` is a gate drive: a single one (PGATE, DR, a current-mode controller's OUTPUT)
   heads the group. A synchronous controller's high-side drive (HO, HDRV) goes between its
   bootstrap pin and its switch node. Two separate drives (OUT and AUX) stand two rows apart; one drive's split source and sink outputs (OUTH and OUTL, OUT1H and OUT1L, GATE_H and GATE_L, or pins described as source and sink) stay together.
-- `power.gate.low` is a synchronous controller's low-side drive (LO, LDRV), directly below the
-  switch node: BOOT, HO, SW, LO with no rows between. Without a high-side drive, a bootstrap pin
+- `power.gate.low` is a synchronous controller's low-side drive (LO, LDRV), below the switch
+  node. A synchronous stage leaves two empty rows between each of its pins: BOOT, two rows, HO,
+  two rows, SW, two rows, LO. Without a gate drive (an integrated regulator), a bootstrap pin
   keeps its one empty row above the switch node.
 - `power.sense` is a current-sense input (ISENSE, CS, CSP and CSN), two rows below the drives
   and switch node. A pair stays together, positive first, with a ground return (CSG) directly
@@ -173,9 +174,18 @@ A switching controller that drives external FETs draws its power stage on the ri
 
 A stage that ends in a drive or switch node leaves the regulator's two empty rows before
 `feedback`; one that ends in sense pins leaves the ordinary one. So a current-mode controller
-reads OUTPUT, two rows, ISENSE, a row, VFB, and a synchronous one BOOT, HO, SW, LO, two rows,
-CS, CSG, a row, FB. On a part with a feedback or compensation pin and a gate drive, these names take the
+reads OUTPUT, two rows, ISENSE, a row, VFB, and a synchronous one BOOT, HO, SW, LO (two rows
+between each), two rows, CS, CSG, a row, FB. On a part with a feedback or compensation pin and a gate drive, these names take the
 roles without being given them; on other parts CS stays a chip select.
+
+Switch-node pins of two different names (a bootstrap return PHASE and the switch node SW) stand
+two empty rows apart, the pins of each name together; pins of one name follow their first pin
+number, so use `placement.order` to change which name comes first.
+
+`feedback.sense` is an output sense that connects straight to the output (VOUT or VSNS as a
+sense input, a boost's OUTS). It sits one empty row below the switch node or supply output,
+with two empty rows before `feedback`: BOOT, a row, PHASE, PHASE, two rows, SW, SW, SW, a row,
+VSNS, two rows, VFB. A remote-sense pair (VSEN+ and VSEN-) stays together.
 
 A port pin on the ports' side stays with its port in bit order, whatever its role there. With
 `PA19/SWDIO` and `PA20/SWCLK` given the role `debug`, the right side reads PA0, PA19, PA20, PA24,

@@ -81,7 +81,8 @@ public class ControllerStageTests
     [Fact]
     public void A_synchronous_stage_is_drawn_as_its_fets_with_the_sense_return_below()
     {
-        // TI LM5116 (HTSSOP-20): HB, HO, SW, LO as one block (group DRV), CS and CSG below, then FB and VOUT.
+        // TI LM5116 (HTSSOP-20): HB, HO, SW, LO as one block (group DRV), two rows between each (request
+        // 20261214-1200), CS and CSG below, then FB and VOUT.
         SymbolResult r = Generate(
         [
             Pin("1", "VIN", "power.in"), Pin("2", "UVLO", "control.other"), Pin("3", "RT/SYNC", "config.strap"), Pin("4", "EN", "control.enable"),
@@ -91,7 +92,7 @@ public class ControllerStageTests
             Pin("15", "LO", "power.gate.low", "DRV", 3), Pin("16", "VCC", "power.out"), Pin("17", "VCCX", "power.in"),
             Pin("18", "HB", "power.boot", "DRV", 0), Pin("19", "HO", "power.gate", "DRV", 1), Pin("20", "SW", "power.switch", "DRV", 2),
         ]);
-        Assert.Equal(["VCC", null, "HB", "HO", "SW", "LO", null, null, "CS", "CSG", null, "FB", "VOUT"], RightColumn(r));
+        Assert.Equal(["VCC", null, "HB", null, null, "HO", null, null, "SW", null, null, "LO", null, null, "CS", "CSG", null, "FB", "VOUT"], RightColumn(r));
     }
 
     [Fact]
@@ -105,7 +106,7 @@ public class ControllerStageTests
             Pin("5", "LO", "power.gate.low"), Pin("6", "SW", "power.switch"), Pin("7", "HO", "power.gate"), Pin("8", "BOOT", "power.boot"),
             Pin("9", "GND", "ground"),
         ]);
-        Assert.Equal(["BOOT", "HO", "SW", "LO", null, null, "CSP", "CSN", null, "FB"], RightColumn(r));
+        Assert.Equal(["BOOT", null, null, "HO", null, null, "SW", null, null, "LO", null, null, "CSP", "CSN", null, "FB"], RightColumn(r));
     }
 
     [Fact]
@@ -187,6 +188,67 @@ public class ControllerStageTests
             Pin("1", "VIN", "power.in"), Pin("2", "BOOT", "power.boot"), Pin("3", "SW", "power.switch"), Pin("4", "FB", "feedback"), Pin("5", "GND", "ground"),
         ]);
         Assert.Equal(["BOOT", null, "SW", null, null, "FB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void A_synchronous_stage_with_only_a_low_drive_still_spaces_boot_and_switch()
+    {
+        // A gate drive in the stage makes it a controller's: two rows between BOOT, SW and LO.
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("2", "BOOT", "power.boot"), Pin("3", "SW", "power.switch"), Pin("4", "LO", "power.gate.low"),
+            Pin("5", "FB", "feedback"), Pin("6", "GND", "ground"),
+        ]);
+        Assert.Equal(["BOOT", null, null, "SW", null, null, "LO", null, null, "FB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void An_output_sense_sits_one_row_below_the_switch_node_and_two_above_feedback()
+    {
+        // Rohm BD95841 (request 20261214-1200): "VOUT can have a single grid gap between SW, and FB
+        // needs a two grid gap between VOUT and FB".
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("2", "BOOT", "power.boot"), Pin("3", "SW", "power.switch"), Pin("4", "VOUT", "feedback.sense"),
+            Pin("5", "FB", "feedback"), Pin("6", "GND", "ground"),
+        ]);
+        Assert.Equal(["BOOT", null, "SW", null, "VOUT", null, null, "FB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void An_output_sense_below_a_supply_output_keeps_one_row()
+    {
+        // MAX8627-style: POUT, a row, OUTS (the supply taken from the output), two rows, FB.
+        SymbolResult r = Generate(
+        [
+            Pin("1", "IN", "power.in"), Pin("2", "POUT", "power.out"), Pin("3", "OUTS", "feedback.sense"), Pin("4", "FB", "feedback"), Pin("5", "GND", "ground"),
+        ]);
+        Assert.Equal(["POUT", null, "OUTS", null, null, "FB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void A_remote_sense_pair_stays_together()
+    {
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("2", "SW", "power.switch"), Pin("3", "VSEN+", "feedback.sense"), Pin("4", "VSEN-", "feedback.sense"),
+            Pin("5", "FB", "feedback"), Pin("6", "GND", "ground"),
+        ]);
+        Assert.Equal(["SW", null, "VSEN+", "VSEN-", null, null, "FB"], RightColumn(r));
+    }
+
+    [Fact]
+    public void Switch_node_pins_of_two_names_stand_two_rows_apart()
+    {
+        // Vishay SiC461 (request 20261214-1200): "Two grid gap between PHASE and SW", "2 grid gap
+        // between VSNS and VFB".
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("2", "BOOT", "power.boot"), Pin("3", "PHASE", "power.switch"), Pin("4", "PHASE", "power.switch"),
+            Pin("5", "SW", "power.switch"), Pin("6", "SW", "power.switch"), Pin("7", "SW", "power.switch"),
+            Pin("8", "VSNS", "feedback.sense"), Pin("9", "VFB", "feedback"), Pin("10", "GND", "ground"),
+        ]);
+        Assert.Equal(["BOOT", null, "PHASE", "PHASE", null, null, "SW", "SW", "SW", null, "VSNS", null, null, "VFB"], RightColumn(r));
     }
 
     [Theory]

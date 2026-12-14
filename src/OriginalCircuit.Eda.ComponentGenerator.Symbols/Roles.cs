@@ -56,10 +56,11 @@ public static class Roles
         new("power.switch", "Switch node (SW, LX, PH)", SymbolSide.Right, SymbolZone.Upper, 11, PinElectrical.Output),
         new("power.boot", "Bootstrap capacitor (BOOT, BST, CB); placed above its switch node, one empty row between", SymbolSide.Right, SymbolZone.Upper, 12, PinElectrical.Passive),
         new("power.discharge", "Quick output discharge (QOD): connects, directly or through a resistor, to the output it discharges; placed directly below that output", SymbolSide.Right, SymbolZone.Upper, 13, PinElectrical.Passive),
-        new("power.gate", "Gate drive output of a switching controller (PGATE, DR, OUT, GATE, AUX; a synchronous controller's high-side HO, HDRV, UG): above feedback, the high side between its bootstrap and switch node", SymbolSide.Right, SymbolZone.Upper, 11, PinElectrical.Output),
-        new("power.gate.low", "Low-side gate drive of a synchronous controller (LO, LDRV, LG): directly below its switch node", SymbolSide.Right, SymbolZone.Upper, 13, PinElectrical.Output),
+        new("power.gate", "Gate drive output of a switching controller (PGATE, DR, OUT, GATE, AUX; a synchronous controller's high-side HO, HDRV, UG): above feedback, the high side between its bootstrap and switch node, two rows between each in a synchronous stage", SymbolSide.Right, SymbolZone.Upper, 11, PinElectrical.Output),
+        new("power.gate.low", "Low-side gate drive of a synchronous controller (LO, LDRV, LG): below its switch node, two rows between", SymbolSide.Right, SymbolZone.Upper, 13, PinElectrical.Output),
         new("power.sense", "Current-sense input of a switching controller (ISENSE, ISEN, CS, CSP and CSN, CSG): below the gate drives and switch node, above feedback; a pair positive first, a ground return (CSG) below its sense pin", SymbolSide.Right, SymbolZone.Upper, 14, PinElectrical.Input),
-        new("feedback", "Feedback or output sense (FB, VSENSE, VOS)", SymbolSide.Right, SymbolZone.Upper, 15, PinElectrical.Input),
+        new("feedback.sense", "Output sense of a regulator that connects straight to the output (VOUT or VSNS as a sense input, OUTS): one row below the switch node or supply output, two rows above feedback; a remote-sense pair stays together", SymbolSide.Right, SymbolZone.Upper, 15, PinElectrical.Input),
+        new("feedback", "Feedback or output sense (FB, VSENSE, VOS)", SymbolSide.Right, SymbolZone.Upper, 16, PinElectrical.Input),
 
         // Right, middle: outputs, I/O, host interfaces and debug, status. v2 draws digital interfaces on
         // the right: 103 of 121 SCL, 166 of 196 SWDIO and 38 of 39 DP pins in the v2 symbols.

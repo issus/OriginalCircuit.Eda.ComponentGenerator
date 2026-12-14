@@ -1026,9 +1026,10 @@ settle is an error asking for the role.
 | `power.switch` | right | upper | Switch node (SW, LX, PH) |
 | `power.boot` | right | upper | Bootstrap capacitor (BOOT, BST, CB); placed above its switch node, one empty row between |
 | `power.discharge` | right | upper | Quick output discharge (QOD): connects, directly or through a resistor, to the output it discharges; placed directly below that output |
-| `power.gate` | right | upper | Gate drive output of a switching controller (PGATE, DR, OUT, GATE, AUX; a synchronous controller's high-side HO, HDRV, UG): above feedback, the high side between its bootstrap and switch node |
-| `power.gate.low` | right | upper | Low-side gate drive of a synchronous controller (LO, LDRV, LG): directly below its switch node |
+| `power.gate` | right | upper | Gate drive output of a switching controller (PGATE, DR, OUT, GATE, AUX; a synchronous controller's high-side HO, HDRV, UG): above feedback, the high side between its bootstrap and switch node, two rows between each in a synchronous stage |
+| `power.gate.low` | right | upper | Low-side gate drive of a synchronous controller (LO, LDRV, LG): below its switch node, two rows between |
 | `power.sense` | right | upper | Current-sense input of a switching controller (ISENSE, ISEN, CS, CSP and CSN, CSG): below the gate drives and switch node, above feedback; a pair positive first, a ground return (CSG) below its sense pin |
+| `feedback.sense` | right | upper | Output sense of a regulator that connects straight to the output (VOUT or VSNS as a sense input, OUTS): one row below the switch node or supply output, two rows above feedback; a remote-sense pair stays together |
 | `feedback` | right | upper | Feedback or output sense (FB, VSENSE, VOS) |
 | `signal.out` | right | middle | Digital output |
 | `analog.out` | right | middle | Analog output (AOUT, DAC) |
