@@ -204,7 +204,7 @@ public sealed class DieBumpDefinition
 public sealed class ExposedPadDefinition
 {
     /// <summary>Its pad number (default: numbered on from the last lead, in list order).</summary>
-    [Description("Its pad number (default: numbered on from the last lead, in list order). A letter designator (D, S) is given through package.pinout, keyed by this number.")]
+    [Description("Its pad number (default: numbered on from the last lead, in list order). A letter designator (D, S) is given through package.pinout, keyed by this number. Pads may share a number, as one pin in several pieces: their lands keep no spacing from each other.")]
     public string? Number { get; set; }
 
     /// <summary>Its size along X (E2), with tolerances.</summary>

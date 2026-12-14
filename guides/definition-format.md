@@ -819,7 +819,15 @@ An exposed pad (`D2` and `E2`, or `package.exposedPads`) may sit off centre. Its
 or tab it is one piece with. Name both alike through `package.pinout`, or give their pins the same
 name. The IPC lands use
 IPC-7351 (2005) Table 3-12 (flat lug leads): the toe beyond the lead tip, the heel in under the
-moulding. The 3D model draws one exposed pad, square and plain, joined to its leads.
+moulding.
+
+One pin's exposed pad may come in several pieces (TO-277A's heat sink and the tie bar along
+its far end): list each piece in `package.exposedPads` with the same `number`. Pieces of one pin
+keep no spacing from each other, so their lands may touch or overlap, and each keeps clear of the
+leads only where no piece joins them. A pad or its `tabs` may run out past the moulding as
+lead-frame ears: out to the lead tips in X, and out of the long sides in Y as far as the leads
+stand out of the ends. The 3D model draws the first exposed pad, square and plain, joined to its
+leads, inside the moulding. It warns about any piece or ear it leaves off.
 [`examples/diodes-powerdi5.json`](../examples/diodes-powerdi5.json) shows a PowerDI5: two anode
 leads and a cathode tab that is pin 1, joined to the exposed pad.
 

@@ -187,7 +187,7 @@
             "type": "object",
             "properties": {
               "number": {
-                "description": "Its pad number (default: numbered on from the last lead, in list order). A letter designator (D, S) is given through package.pinout, keyed by this number.",
+                "description": "Its pad number (default: numbered on from the last lead, in list order). A letter designator (D, S) is given through package.pinout, keyed by this number. Pads may share a number, as one pin in several pieces: their lands keep no spacing from each other.",
                 "type": [
                   "string",
                   "null"

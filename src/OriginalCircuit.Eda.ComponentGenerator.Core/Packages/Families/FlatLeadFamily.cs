@@ -146,7 +146,10 @@ public sealed class FlatLeadFamily : PackageFamily
         return new PackageGeometry(Id, e1, d, a.Max, rows)
         {
             Standoff = a1.Nominal,
-            ExposedPads = QuadReading.ExposedPads(reader, rows, e1.Nominal, d.Nominal),
+            // A pad or its tabs may run out of the moulding as lead-frame ears (TO-277A's tie bar;
+            // request 20261214-2110): out to the lead tips in X, and out of the sides in Y as far as
+            // the leads stand out of the ends.
+            ExposedPads = QuadReading.ExposedPads(reader, rows, e1.Nominal, d.Nominal, (e.Nominal, d.Nominal + e.Nominal - e1.Nominal)),
         };
     }
 

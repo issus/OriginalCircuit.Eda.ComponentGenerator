@@ -132,6 +132,7 @@ public static class BodyGenerator
         try
         {
             Palette palette = PaletteFor(package, issues);
+            WarnUndrawnPads(package, issues);
             var options = new ComponentBuildOptions(
                 BuildVariant.Nominal,
                 package.Body?.Simplified == true ? DetailLevel.Simplified : DetailLevel.Full,
@@ -521,6 +522,36 @@ public static class BodyGenerator
     /// The template with package.body.pin1MarkDiameter as its pin-1 dot, for the templates that
     /// draw one (no-lead, dual-row, quad flat, LGA, BGA, DIP, crystal); a warning on any other.
     /// </summary>
+    /// <summary>
+    /// The flat-lead template takes one exposed pad, inside the moulding: a further piece of the
+    /// pad (TO-277A's tie bar; request 20261214-2110), or a pad out past the moulding's sides, has
+    /// its land but is left off the body, which says so.
+    /// </summary>
+    private static void WarnUndrawnPads(PackageDefinition package, IssueList issues)
+    {
+        if (package.Family != "flat-lead" || package.ExposedPads is not { Count: > 0 } list)
+        {
+            return;
+        }
+
+        double halfX = package.Dims.TryGetValue("E1", out Dimension e1) ? e1.Nominal / 2 : double.MaxValue;
+        double halfY = package.Dims.TryGetValue("D", out Dimension d) ? d.Nominal / 2 : double.MaxValue;
+        for (int i = 0; i < list.Count; i++)
+        {
+            ExposedPadDefinition p = list[i];
+            bool outside = Math.Abs(p.X) + (p.Width.Nominal / 2) > halfX + 1e-9 || Math.Abs(p.Y) + (p.Height.Nominal / 2) > halfY + 1e-9
+                || (p.Tabs ?? []).Any(t => Math.Abs(t.X) + (t.Width.Nominal / 2) > halfX + 1e-9 || Math.Abs(t.Y) + (t.Height.Nominal / 2) > halfY + 1e-9);
+            if (i > 0)
+            {
+                issues.Warning($"package.exposedPads[{i}]", "The flat-lead 3D body draws only the first exposed pad: this one has its land but is not on the body.");
+            }
+            else if (outside)
+            {
+                issues.Warning($"package.exposedPads[{i}]", "The flat-lead 3D body draws the exposed pad inside the moulding only: the part out past the moulding's sides is not on the body.");
+            }
+        }
+    }
+
     private static PackageTemplate WithPin1Mark(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
         template = WithPin1Bevel(template, package, issues);

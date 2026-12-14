@@ -216,9 +216,12 @@ public static class LandPatterns
             }
 
             // An exposed pad keeps clear of the lead lands and of the exposed pads before it, but
-            // not of the leads it is one piece with.
+            // not of the leads it is one piece with, nor of an earlier piece of the same pin (pads that
+            // share a number; request 20261214-2110).
             var joined = ep.Joins.ToHashSet(StringComparer.Ordinal);
-            List<Pad> others = [.. pads.Where(p => !joined.Contains(p.Designator)), .. exposed];
+            bool piece = ep.Designator != PackageGeometry.MechanicalDesignator;
+            var pinJoins = piece ? package.ExposedPads.Where(x => x.Designator == ep.Designator).SelectMany(x => x.Joins).ToHashSet(StringComparer.Ordinal) : joined;
+            List<Pad> others = [.. pads.Where(p => !pinJoins.Contains(p.Designator)), .. exposed.Where(p => !piece || p.Designator != ep.Designator)];
             (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, others, style);
             bool room = pad.Width > 1e-6 && pad.Height > 1e-6;
             if (issues is not null && room && (Math.Abs(pad.Width - ep.Width.Nominal) > 1e-6 || Math.Abs(pad.Height - ep.Height.Nominal) > 1e-6))
@@ -256,9 +259,10 @@ public static class LandPatterns
                 }
             }
 
-            if (met.Count > 0)
+            string joinedNote = FormattableString.Invariant($"{pattern.Variant.Id()}: the lands of leads {string.Join(", ", met)} run in to join exposed pad {ep.Designator}.");
+            if (met.Count > 0 && issues?.All.Any(i => i.Message == joinedNote) != true)
             {
-                issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: the lands of leads {string.Join(", ", met)} run in to join exposed pad {ep.Designator}."));
+                issues?.Info("package", joinedNote);
             }
 
             if (ep.Designator == PackageGeometry.MechanicalDesignator)

@@ -290,4 +290,64 @@ public class FlatLeadFamilyTests
         DefinitionValidator.Validate(definition, issues);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path.StartsWith("landPatterns.manufacturer.pads[0].number", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void Pieces_of_one_pin_keep_no_spacing_between_their_lands()
+    {
+        // PowerDI5's cathode pad with a strip of the same pin along its far side (TO-277A's tie bar;
+        // request 20261214-2110): both are pad 4, touching, and joined through the tab, lead 1.
+        PackageDefinition p = PowerDi5();
+        p.ExposedPads!.Add(new ExposedPadDefinition { Number = "4", Width = Dimension.Exact(0.25), Height = Dimension.Exact(3.6), X = 2.53 });
+        (PackageGeometry? g, IssueList issues) = Describe(p);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Footprint n = FootprintGenerator.Generate(g!, "X", null, Rotation.None, new StyleProfile(), issues).Select(r => r.Footprint).Single(f => f.Variant == FootprintVariant.IpcNominal);
+        List<Pad> pieces = [.. n.Pads.Where(x => x.Designator == "4")];
+        Assert.Equal(2, pieces.Count);
+        Pad strip = pieces.Single(x => x.Width < 1);
+        Assert.Equal(0.25, strip.Width, 6);
+        Assert.Equal(3.6, strip.Height, 6);
+    }
+
+    [Fact]
+    public void An_exposed_pad_can_t_take_a_lead_s_number()
+    {
+        PackageDefinition p = PowerDi5();
+        p.ExposedPads!.Add(new ExposedPadDefinition { Number = "2", Width = Dimension.Exact(0.25), Height = Dimension.Exact(1.0), X = 2.53 });
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.exposedPads[1].number");
+    }
+
+    [Fact]
+    public void A_tab_may_stand_out_of_the_moulding_s_sides_as_a_lead_frame_ear()
+    {
+        // The tie-bar strip's ears out through the long sides (TO-277A; request 20261214-2110).
+        PackageDefinition p = PowerDi5();
+        double halfD = p.Dims["D"].Nominal / 2;
+        // From the pad's top edge (1.525) to 0.2 out of the moulding.
+        p.ExposedPads![0].Tabs = [new PadTabDefinition { Width = Dimension.Exact(0.4), Height = Dimension.Exact(halfD - 1.525 + 0.2), X = 0.63, Y = (1.525 + halfD + 0.2) / 2 }];
+        (PackageGeometry? g, IssueList issues) = Describe(p);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.True(g!.ExposedPads[0].Tabs[0].Max.Y > halfD);
+
+        var bodyIssues = new IssueList();
+        BodyGenerator.Generate(p, "X", bodyIssues);
+        Assert.Contains(bodyIssues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.exposedPads[0]");
+    }
+
+    [Fact]
+    public void A_pad_can_t_reach_past_the_lead_tips()
+    {
+        PackageDefinition p = PowerDi5();
+        p.ExposedPads![0].X = p.Dims["E"].Nominal / 2;
+        Assert.Contains(Describe(p).Issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.exposedPads[0]");
+    }
+
+    [Fact]
+    public void A_second_pad_is_left_off_the_body_with_a_warning()
+    {
+        PackageDefinition p = PowerDi5();
+        p.ExposedPads!.Add(new ExposedPadDefinition { Number = "4", Width = Dimension.Exact(0.25), Height = Dimension.Exact(3.6), X = 2.53 });
+        var issues = new IssueList();
+        Assert.NotNull(BodyGenerator.Generate(p, "X", issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.exposedPads[1]");
+    }
 }

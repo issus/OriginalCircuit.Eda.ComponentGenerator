@@ -112,7 +112,7 @@ internal static class QuadReading
     /// The exposed pads: the <c>exposedPads</c> list if the package gives one, or the centred pad
     /// D2 × E2 (an error if only one of them is given), numbered after the leads.
     /// </summary>
-    public static IReadOnlyList<ExposedPad> ExposedPads(PackageReader reader, IReadOnlyList<LeadRow> rows, double bodyX, double bodyY)
+    public static IReadOnlyList<ExposedPad> ExposedPads(PackageReader reader, IReadOnlyList<LeadRow> rows, double bodyX, double bodyY, (double X, double Y)? reach = null)
     {
         Dimension? d2 = reader.OptionalDim("D2"), e2 = reader.OptionalDim("E2");
         double? chamfer = reader.Package.Params?.ContainsKey(ExposedPadChamfer.Name) == true ? reader.Number(ExposedPadChamfer.Name) : null;
@@ -143,7 +143,7 @@ internal static class QuadReading
                 return [];
             }
 
-            return Listed(reader, list, leads, bodyX, bodyY);
+            return Listed(reader, list, leads, reach?.X ?? bodyX, reach?.Y ?? bodyY, reach is not null);
         }
 
         if (d2 is null && e2 is null)
@@ -179,7 +179,7 @@ internal static class QuadReading
     }
 
     /// <summary>The pads of an <c>exposedPads</c> list, each checked to lie within the body.</summary>
-    private static List<ExposedPad> Listed(PackageReader reader, List<ExposedPadDefinition> list, List<string> leads, double bodyX, double bodyY)
+    private static List<ExposedPad> Listed(PackageReader reader, List<ExposedPadDefinition> list, List<string> leads, double bodyX, double bodyY, bool frame = false)
     {
         var pads = new List<ExposedPad>();
         string root = $"{reader.Path}.exposedPads";
@@ -217,13 +217,15 @@ internal static class QuadReading
             }
             else if (ok && (Math.Abs(p.X) + HalfExtent(p, true) > (bodyX / 2) + 1e-9 || Math.Abs(p.Y) + HalfExtent(p, false) > (bodyY / 2) + 1e-9))
             {
-                reader.Issues.Error(path, FormattableString.Invariant($"The pad ({p.Width.Max} x {p.Height.Max} at {p.X}, {p.Y}) must lie within the {bodyX} x {bodyY} body."));
+                reader.Issues.Error(path, FormattableString.Invariant($"The pad ({p.Width.Max} x {p.Height.Max} at {p.X}, {p.Y}) must lie within the {bodyX} x {bodyY} {(frame ? "lead frame (the lead tips, and as far out of the sides as the leads stand out of the ends)" : "body")}."));
                 ok = false;
             }
 
-            if (string.IsNullOrWhiteSpace(number) || (!taken.Add(number) && number != PackageGeometry.MechanicalDesignator))
+            // Exposed pads may share a number, one pin in several pieces (TO-277A's heat sink and its
+            // tie bar; request 20261214-2110): their lands then need no spacing between them.
+            if (string.IsNullOrWhiteSpace(number) || (!taken.Add(number) && number != PackageGeometry.MechanicalDesignator && !pads.Any(x => x.Designator == number)))
             {
-                reader.Issues.Error($"{path}.number", $"Pad number '{number}' is empty or already used by a lead or another exposed pad (only {PackageGeometry.MechanicalDesignator}, a mechanical pad, may repeat).");
+                reader.Issues.Error($"{path}.number", $"Pad number '{number}' is empty or already used by a lead (exposed pads may repeat each other's number, as one pin in pieces, and {PackageGeometry.MechanicalDesignator}, a mechanical pad, may repeat).");
                 ok = false;
             }
 
@@ -254,7 +256,7 @@ internal static class QuadReading
             IReadOnlyList<Rect2> tabs = [];
             if (ok && p.Tabs is { Count: > 0 })
             {
-                if (Tabs(reader, path, p, bodyX, bodyY) is { } read)
+                if (Tabs(reader, path, p, bodyX, bodyY, frame) is { } read)
                 {
                     tabs = read;
                 }
@@ -290,7 +292,7 @@ internal static class QuadReading
     /// wrong. Each lies within the body and shares an edge with the pad or an earlier tab, so the
     /// pad and its tabs are one piece of copper.
     /// </summary>
-    private static List<Rect2>? Tabs(PackageReader reader, string path, ExposedPadDefinition p, double bodyX, double bodyY)
+    private static List<Rect2>? Tabs(PackageReader reader, string path, ExposedPadDefinition p, double bodyX, double bodyY, bool frame = false)
     {
         List<PadTabDefinition> list = p.Tabs!;
         if (list.Count > MaxTabs)
@@ -334,7 +336,7 @@ internal static class QuadReading
             }
             else if (good && (Math.Abs(t.X) + (t.Width.Max / 2) > (bodyX / 2) + 1e-9 || Math.Abs(t.Y) + (t.Height.Max / 2) > (bodyY / 2) + 1e-9))
             {
-                reader.Issues.Error(at, FormattableString.Invariant($"The tab ({t.Width.Max} x {t.Height.Max} at {t.X}, {t.Y}) must lie within the {bodyX} x {bodyY} body."));
+                reader.Issues.Error(at, FormattableString.Invariant($"The tab ({t.Width.Max} x {t.Height.Max} at {t.X}, {t.Y}) must lie within the {bodyX} x {bodyY} {(frame ? "lead frame (the lead tips, and as far out of the sides as the leads stand out of the ends)" : "body")}."));
                 good = false;
             }
 
