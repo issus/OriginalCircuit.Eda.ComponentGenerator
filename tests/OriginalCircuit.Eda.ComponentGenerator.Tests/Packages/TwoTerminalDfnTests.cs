@@ -1,0 +1,56 @@
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Packages;
+using OriginalCircuit.Eda.ComponentGenerator.Validation;
+
+namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
+
+/// <summary>
+/// A two-terminal DFN longer than it is wide (request 20261214-1500): a dfn's terminals need only
+/// clear E, the body across its rows, not D.
+/// </summary>
+public class TwoTerminalDfnTests
+{
+    /// <summary>Comchip CDBU00340 (0603 two-terminal DFN): E 1.60-1.80, D 0.80-1.00, L 0.30-0.45.</summary>
+    private static PackageDefinition Cdbu00340() => PackageFamilyTests.Package("dfn", new()
+    {
+        ["E"] = Dimension.Range(1.60, 1.80), ["D"] = Dimension.Range(0.80, 1.00), ["A"] = Dimension.Range(0.45, 0.55),
+        ["e"] = 0.5, ["b"] = Dimension.Range(0.55, 0.65), ["L"] = Dimension.Range(0.30, 0.45),
+    }, """{ "pinsPerSide": 1 }""");
+
+    [Fact]
+    public void Its_terminals_are_checked_against_e_only()
+    {
+        var issues = new IssueList();
+        PackageGeometry? g = PackageFamilies.Find("dfn")!.Describe(Cdbu00340(), issues);
+        Assert.True(g is not null, string.Join("; ", issues.All));
+        Assert.Equal(["1", "2"], g.AllLeads.Select(x => x.Lead.Designator).Order(StringComparer.Ordinal));
+
+        BodyResult? body = BodyGenerator.Generate(Cdbu00340(), "X", issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(2, body!.Terminals.Count);
+    }
+
+    [Fact]
+    public void Terminals_that_meet_across_e_are_still_refused()
+    {
+        PackageDefinition p = Cdbu00340();
+        p.Dims["L"] = Dimension.Range(0.70, 0.80);
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("dfn")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Path == "package.dims.L" && i.Severity == IssueSeverity.Error);
+    }
+
+    [Fact]
+    public void A_qfn_still_checks_its_terminals_against_the_shorter_side()
+    {
+        PackageDefinition p = PackageFamilyTests.Package("qfn", new()
+        {
+            ["E"] = Dimension.Range(1.60, 1.80), ["D"] = Dimension.Range(0.80, 1.00), ["A"] = Dimension.Range(0.45, 0.55),
+            ["e"] = 0.5, ["b"] = Dimension.Range(0.2, 0.3), ["L"] = Dimension.Range(0.30, 0.45),
+        }, """{ "nd": 1, "ne": 1 }""");
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("qfn")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Path == "package.dims.L" && i.Severity == IssueSeverity.Error);
+    }
+}

@@ -652,13 +652,17 @@ public sealed class NoLeadFamily : PackageFamily
             return null;
         }
 
-        if (l.Max * 2 >= Math.Min(e.Min, d.Min))
+        // A dfn's rows run across E only, so its terminals need only clear E: a two-terminal DFN may
+        // be longer than it is wide (Comchip CDBU00340: E 1.60-1.80, D 0.80-1.00, L to 0.45; request
+        // 20261214-1500). A qfn's run across both.
+        double across = Kind == NoLeadKind.Dfn ? e.Min : Math.Min(e.Min, d.Min);
+        if (l.Max * 2 >= across)
         {
             reader.Issues.Error(reader.DimPath("L"), "The terminals (2 × L) must be shorter than the body.");
             return null;
         }
 
-        Dimension? pullBack = PullBack(reader, l.Max, Math.Min(e.Min, d.Min));
+        Dimension? pullBack = PullBack(reader, l.Max, across);
         if (reader.Failed)
         {
             return null;
