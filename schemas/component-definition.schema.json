@@ -510,7 +510,7 @@
               ]
             },
             "stripeColour": {
-              "description": "The polarity stripe's colour as #RRGGBB, on a radial electrolytic's sleeve (default light grey).",
+              "description": "The polarity stripe's or band's colour as #RRGGBB: on a radial electrolytic's sleeve, and the cathode band of an axial, moulded or chip diode (default light grey; black on a glass axial body).",
               "type": [
                 "string",
                 "null"
@@ -3630,6 +3630,14 @@
                     "enum": [
                       "cathode-first",
                       "positive-first"
+                    ]
+                  },
+                  "material": {
+                    "type": "string",
+                    "description": "What the body is, for the 3D model: moulded (the default, opaque) or glass (translucent amber, a black band: DO-35, glass DO-41); body.colour and body.stripeColour override either",
+                    "enum": [
+                      "moulded",
+                      "glass"
                     ]
                   }
                 },

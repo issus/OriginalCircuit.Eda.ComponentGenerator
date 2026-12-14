@@ -114,6 +114,15 @@ public static class ThroughHoleBodies
     /// <summary>The share of an axial body's length given to a polarised part's band.</summary>
     private const double BandShare = 0.15;
 
+    /// <summary>A glass diode body's amber (DO-35, glass DO-41).</summary>
+    private static readonly Appearance Glass = Appearance.FromHex("#D9862B", "amber glass");
+
+    /// <summary>A glass body's transparency: Altium draws its body at one less (0.6 opaque).</summary>
+    private const double GlassTransparency = 0.4;
+
+    /// <summary>The cathode band printed on a glass diode.</summary>
+    private static readonly Appearance GlassBand = Appearance.FromHex("#1A1A1A", "cathode band");
+
     /// <summary>Builds a <c>radial</c> body: a cylinder standing on the board with a lead out of the bottom under each hole.</summary>
     public static ComponentModel Radial(PackageDefinition package, string name, ComponentBuildOptions options, IReadOnlyList<Pad> pads)
     {
@@ -213,12 +222,18 @@ public static class ThroughHoleBodies
             // The band marks a diode's cathode (pin 1) or a polarised capacitor's negative lead (pin 2).
             double band = g.Polarised ? Math.Round(BandShare * length, 3) : 0;
             bool atPin2 = AxialFamily.PositiveFirst(package);
+            // A glass body (DO-35, glass DO-41) is translucent amber with a black band; body.colour
+            // tints the glass and body.stripeColour paints the band (request 20261214-1600).
+            bool glass = package.Params is not null && package.Params.TryGetValue("material", out System.Text.Json.JsonElement m) && m.ValueKind == System.Text.Json.JsonValueKind.String && m.GetString() == "glass";
+            Appearance shell = !glass ? ctx.Palette.Epoxy
+                : (package.Body?.Colour is null ? Glass : ctx.Palette.Epoxy) with { Transparency = GlassTransparency };
+            Appearance marking = glass && package.Body?.StripeColour is null ? GlassBand : ctx.Palette.Band;
             if (band > 0)
             {
-                part = part.Add("band", Primitives.Cylinder(radius, band, AlongX(atPin2 ? (length / 2) - band : -length / 2), "band"), ctx.Palette.Band);
+                part = part.Add("band", Primitives.Cylinder(radius, band, AlongX(atPin2 ? (length / 2) - band : -length / 2), "band"), marking);
             }
 
-            part = part.Add("body", Primitives.Cylinder(radius, length - band, AlongX((-length / 2) + (atPin2 ? 0 : band)), "body"), ctx.Palette.Epoxy);
+            part = part.Add("body", Primitives.Cylinder(radius, length - band, AlongX((-length / 2) + (atPin2 ? 0 : band)), "body"), shell);
 
             // The right lead: from inside the body along the axis, a bend of one lead diameter, then
             // straight down through the hole; the left lead is the same turned half a turn.

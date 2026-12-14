@@ -811,6 +811,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 |---|---|---|---|
 | `polarised` | boolean | no | Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false |
 | `polarity` | string | no | What pin 1 is on a polarised part: cathode-first (the default: a diode, pin 1 its banded cathode) or positive-first (a polarised capacitor, pin 1 its positive lead, the band at the negative end; implies polarised) One of: `cathode-first`, `positive-first`. |
+| `material` | string | no | What the body is, for the 3D model: moulded (the default, opaque) or glass (translucent amber, a black band: DO-35, glass DO-41); body.colour and body.stripeColour override either One of: `moulded`, `glass`. |
 
 ### to-220
 

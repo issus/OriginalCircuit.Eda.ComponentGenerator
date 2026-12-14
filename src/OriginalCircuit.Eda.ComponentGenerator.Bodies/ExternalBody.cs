@@ -202,7 +202,10 @@ public static class ExternalBody
 
     private static bool Inside(Rect2 outer, Rect2 inner) => outer.Contains(inner.Min) && outer.Contains(inner.Max);
 
-    /// <summary>The package's extent in plan: the body at its largest and the lead tips.</summary>
+    /// <summary>
+    /// The package's extent in plan: the body at its largest, the lead tips, and the through-hole
+    /// leads at their holes (an axial part's formed leads reach past its body to the hole spacing).
+    /// </summary>
     private static Rect2 Extent(PackageGeometry geometry)
     {
         Rect2 r = geometry.BodyMaxRect;
@@ -216,6 +219,12 @@ public static class ExternalBody
                 PackageSide.Bottom => r.Union(new Rect2(new Vec2(r.Min.X, -tip), new Vec2(r.Max.X, r.Min.Y))),
                 _ => r.Union(new Rect2(new Vec2(r.Min.X, r.Max.Y), new Vec2(r.Max.X, tip))),
             };
+        }
+
+        double lead = (geometry.HoleLead?.Width.Max ?? 0) / 2;
+        foreach (PointTerminal p in geometry.Points)
+        {
+            r = r.Union(new Rect2(new Vec2(p.Centre.X - lead, p.Centre.Y - lead), new Vec2(p.Centre.X + lead, p.Centre.Y + lead)));
         }
 
         return r;

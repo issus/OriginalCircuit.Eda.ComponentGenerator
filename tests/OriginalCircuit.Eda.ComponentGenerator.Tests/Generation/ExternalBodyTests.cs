@@ -91,6 +91,21 @@ public class ExternalBodyTests
         Assert.Contains(message, warning.Message, StringComparison.Ordinal);
     }
 
+
+    [Fact]
+    public async Task An_axial_model_s_formed_leads_are_within_the_package()
+    {
+        // Vishay DO-41 formed to 10.16 mm, its 0.86 mm leads reaching 5.51 mm either side and 3 mm
+        // below the board (request 20261214-1600: the leads used to be left out of the extent).
+        JsonNode node = JsonNode.Parse(File.ReadAllText(TestPaths.Example("vishay-1n4007-do-41.json")))!;
+        node["package"]!["body"] = new JsonObject { ["model"] = "body.step" };
+        GenerationResult result = await GenerateAsync(node.ToJsonString(), Box(new Vec3(-5.51, -1.35, -3), new Vec3(5.51, 1.35, 2.7)));
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        Assert.DoesNotContain(ModelIssues(result), i => i.Severity == IssueSeverity.Warning);
+
+        GenerationResult past = await GenerateAsync(node.ToJsonString(), Box(new Vec3(-7, -1.35, -3), new Vec3(7, 1.35, 2.7)));
+        Assert.Contains(ModelIssues(past), i => i.Message.Contains("past the package", StringComparison.Ordinal));
+    }
     [Fact]
     public async Task The_model_s_length_unit_is_read()
     {

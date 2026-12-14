@@ -302,6 +302,31 @@ public class ThroughHoleFamilyTests
         Assert.Contains("'band'", body.StepText, StringComparison.Ordinal);
         Assert.Contains(body.Notes, n => n.StartsWith("assumed L1 = 3 mm", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void A_glass_axial_body_is_translucent_amber_with_a_black_band()
+    {
+        // onsemi 1N914 DO-35 (request 20261214-1600): amber glass, a black cathode band.
+        PackageDefinition glass = Axial();
+        glass.Params!["material"] = System.Text.Json.JsonSerializer.SerializeToElement("glass");
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(glass, "DO35", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        BodyLens lens = Assert.Single(body.Lenses);
+        Assert.Equal(0.6, lens.Opacity);
+        Assert.Empty(BodyGenerator.Generate(Axial(), "DO41", new IssueList())!.Lenses);
+    }
+
+    [Fact]
+    public void The_stripe_colour_paints_an_axial_band()
+    {
+        PackageDefinition red = Axial();
+        red.Body = new BodyOptions { StripeColour = "#C00000" };
+        string plain = BodyGenerator.Generate(Axial(), "DO41", new IssueList())!.StepText;
+        string painted = BodyGenerator.Generate(red, "DO41", new IssueList())!.StepText;
+        Assert.NotEqual(plain, painted);
+        Assert.Contains("0.752941", painted, StringComparison.Ordinal);
+    }
     /// <summary>ST TO-220 dual gauge, DS0422 Rev 38 Table 19.</summary>
     internal static PackageDefinition To220(string parameters = "{}") => PackageFamilyTests.Package("to-220", new()
     {

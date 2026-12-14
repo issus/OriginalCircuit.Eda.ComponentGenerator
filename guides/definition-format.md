@@ -430,7 +430,8 @@ end instead.
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. The colour paints the
 moulding whatever the template's default: epoxy, a resistor's overcoat, ceramic, ferrite, and a
 tantalum capacitor's yellow (`#1C1C1C` for a black MnO2 part such as Vishay TMCP), and a radial
-electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe.
+electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe, and a printed
+cathode band: an `axial`, moulded or `chip-diode` diode's.
 `body.markColour` paints the polarity mark on an SMD aluminium electrolytic's can top (KEMET
 prints it red), leaving the vent as it is. `body.pin1MarkDiameter` (mm) sizes the pin-1
 dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyworks Si5344's
@@ -749,7 +750,8 @@ the package:
 
 - it looks turned a quarter turn;
 - it doesn't cover the body (wrong units, origin or orientation);
-- it reaches past the body and the lead tips;
+- it reaches past the body, the lead tips and the through-hole leads at their holes (an axial
+  part's formed leads included);
 - its underside floats above the board;
 - it is taller than the package's `A`, or under half of it.
 
@@ -1223,6 +1225,9 @@ is soldered with.
   - `params.polarity: "positive-first"` makes the part a polarised capacitor instead. Pin 1 is
     then the positive lead and its pads are named A and K, with the 3D model's band at the
     negative end.
+  - `params.material: "glass"` draws a glass body (DO-35, glass DO-41): translucent amber with a
+    black band. `body.colour` tints the glass and `body.stripeColour` paints the band, on either
+    material. In the PcbLib the glass becomes a body of its own at 0.6 opacity.
   - [`examples/vishay-1n4007-do-41.json`](../examples/vishay-1n4007-do-41.json) shows a complete
     axial part.
 - **`to-220`.** TO-220 and TO-247 power packages standing on their lead shoulders. The

@@ -314,7 +314,9 @@ public static class BodyGenerator
 
         if (Colour(package.Body?.StripeColour, "package.body.stripeColour", "polarity stripe") is Appearance stripe)
         {
-            palette = palette with { SleeveStripe = stripe };
+            // The stripe colour paints an electrolytic sleeve's stripe and a printed polarity band: an
+            // axial diode's, a moulded diode's and a chip diode's (request 20261214-1600).
+            palette = palette with { SleeveStripe = stripe, Band = stripe };
         }
 
         if (Colour(package.Body?.MarkColour, "package.body.markColour", "polarity mark") is Appearance mark)

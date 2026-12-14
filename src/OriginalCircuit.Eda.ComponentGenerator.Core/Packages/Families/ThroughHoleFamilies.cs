@@ -447,6 +447,7 @@ public sealed class AxialFamily : PackageFamily
     [
         LeadedReading.Polarised,
         new("polarity", ParameterType.String, "What pin 1 is on a polarised part: cathode-first (the default: a diode, pin 1 its banded cathode) or positive-first (a polarised capacitor, pin 1 its positive lead, the band at the negative end; implies polarised)", Allowed: s_polarities),
+        new("material", ParameterType.String, "What the body is, for the 3D model: moulded (the default, opaque) or glass (translucent amber, a black band: DO-35, glass DO-41); body.colour and body.stripeColour override either", Allowed: ["moulded", "glass"]),
     ];
 
     /// <inheritdoc/>
@@ -455,6 +456,7 @@ public sealed class AxialFamily : PackageFamily
         Dimension l = reader.Positive("L"), d = reader.Positive("D"), e = reader.Positive("e"), b = reader.Positive("b");
         Dimension? a1 = reader.OptionalDim("A1"), l1 = reader.OptionalDim("L1");
         bool polarised = reader.Bool("polarised") || reader.String("polarity", "cathode-first") == "positive-first";
+        reader.String("material");
         LeadedReading.Positive(reader, ("L1", l1));
         if (a1 is { } s && s.Min < 0)
         {

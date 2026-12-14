@@ -538,8 +538,8 @@ public sealed class BodyOptions
     [Description("The moulding colour as #RRGGBB.")]
     public string? Colour { get; set; }
 
-    /// <summary>The polarity stripe's colour as #RRGGBB, on a radial electrolytic's sleeve.</summary>
-    [Description("The polarity stripe's colour as #RRGGBB, on a radial electrolytic's sleeve (default light grey).")]
+    /// <summary>The polarity stripe's or band's colour as #RRGGBB.</summary>
+    [Description("The polarity stripe's or band's colour as #RRGGBB: on a radial electrolytic's sleeve, and the cathode band of an axial, moulded or chip diode (default light grey; black on a glass axial body).")]
     public string? StripeColour { get; set; }
 
     /// <summary>The polarity mark's colour as #RRGGBB, on an SMD aluminium electrolytic's can top.</summary>
