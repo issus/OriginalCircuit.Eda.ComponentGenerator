@@ -21,6 +21,19 @@ public sealed record RowLand(LeadRow Row, double Inner, double Outer, IReadOnlyD
 
     /// <summary>The distance from the body centre to the lands' centres.</summary>
     public double Centre => (Outer + Inner) / 2;
+
+    /// <summary>
+    /// How far each land's centre moves along the row from its lead (by designator): an end land
+    /// wider than its pitch allows grows outward, away from its neighbour (request 20261214-1300).
+    /// </summary>
+    public IReadOnlyDictionary<string, double> Shifts { get; init; } = new Dictionary<string, double>();
+
+    /// <summary>The lead as its land is placed: moved along the row by its <see cref="Shifts"/> entry.</summary>
+    public Lead Placed(Lead lead)
+    {
+        ArgumentNullException.ThrowIfNull(lead);
+        return Shifts.TryGetValue(lead.Designator, out double shift) ? lead with { Offset = lead.Offset + shift } : lead;
+    }
 }
 
 /// <summary>A density level's land pattern for a package.</summary>
@@ -182,6 +195,7 @@ public static class IpcCalculator
 
         double pitch = row.Pitch ?? double.PositiveInfinity;
         var widths = new Dictionary<string, double>(StringComparer.Ordinal);
+        var shifts = new Dictionary<string, double>(StringComparer.Ordinal);
         foreach (Lead lead in row.Leads)
         {
             Dimension w = lead.Width ?? row.TerminalWidth;
@@ -205,7 +219,19 @@ public static class IpcCalculator
             if (x > limit)
             {
                 // The goal would leave less than the minimum copper gap between neighbours.
+                double goal = x;
                 x = Snap.Down(limit, 0.01);
+
+                // An end lead with a width of its own (a chip array's wider end terminations, b1)
+                // keeps the gap to its neighbour and grows outward, where it has none in its row,
+                // to its goal (request 20261214-1300).
+                double first = row.Leads.Min(l => l.Offset), last = row.Leads.Max(l => l.Offset);
+                if (lead.Width is not null && !row.Placed && !row.IsTab && row.Leads.Count > 1 && (lead.Offset == first || lead.Offset == last))
+                {
+                    double grow = Snap.Clean(goal - x);
+                    shifts[lead.Designator] = Snap.Clean((lead.Offset == last ? 1 : -1) * grow / 2);
+                    x += grow;
+                }
             }
 
             widths[lead.Designator] = Snap.Clean(x);
@@ -215,7 +241,7 @@ public static class IpcCalculator
             $"Table {goals.Table}: JT={Fmt(jt)} JH={Fmt(jh)}{(underBody ? " (heel under body)" : "")} JS={Fmt(js)}; " +
             $"L={Fmt(l.Min)}..{Fmt(l.Max)} T={Fmt(t.Min)}..{Fmt(t.Max)} Smin={Fmt(sMin)} Stol(RMS)={Fmt(sTolRms)}{stated}; " +
             $"Z={Fmt(z)}→{Fmt(zr)} G={Fmt(g)}→{Fmt(ipcGap)}{raised}{clipped}";
-        return new RowLand(row, Snap.Clean(gr / 2), Snap.Clean(zr / 2), widths, goals, explanation);
+        return new RowLand(row, Snap.Clean(gr / 2), Snap.Clean(zr / 2), widths, goals, explanation) { Shifts = shifts };
     }
 
     /// <summary>

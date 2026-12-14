@@ -84,8 +84,8 @@ public static class LandPatterns
     private static double? HoleReach(PackageGeometry package, RowLand land)
     {
         Vec2 outward = land.Row.Side.Outward(), along = land.Row.Side.Along();
-        double lo = land.Row.Leads.Min(l => l.Offset - (land.Widths[l.Designator] / 2));
-        double hi = land.Row.Leads.Max(l => l.Offset + (land.Widths[l.Designator] / 2));
+        double lo = land.Row.Leads.Min(l => land.Placed(l).Offset - (land.Widths[l.Designator] / 2));
+        double hi = land.Row.Leads.Max(l => land.Placed(l).Offset + (land.Widths[l.Designator] / 2));
         double? reach = null;
         foreach (IReadOnlyList<Vec2> hole in package.BoardHoles)
         {
@@ -185,7 +185,7 @@ public static class LandPatterns
             {
                 double inner = inners[lead.Designator];
                 double length = Snap.Clean(land.Outer - inner), width = land.Widths[lead.Designator];
-                Vec2 centre = land.Row.TipCentre(lead, (land.Outer + inner) / 2);
+                Vec2 centre = land.Row.TipCentre(land.Placed(lead), (land.Outer + inner) / 2);
                 pads.Add(alongY
                     ? StyledPad(lead.Designator, centre, length, width, style)
                     : StyledPad(lead.Designator, centre, width, length, style));
@@ -692,7 +692,7 @@ public static class LandPatterns
     private static Rect2 LandRect(RowLand land, Lead lead, double inner)
     {
         double length = land.Outer - inner, width = land.Widths[lead.Designator];
-        Vec2 centre = land.Row.TipCentre(lead, (land.Outer + inner) / 2);
+        Vec2 centre = land.Row.TipCentre(land.Placed(lead), (land.Outer + inner) / 2);
         return land.Row.Side is PackageSide.Left or PackageSide.Right
             ? Rect2.Centred(centre, length, width)
             : Rect2.Centred(centre, width, length);

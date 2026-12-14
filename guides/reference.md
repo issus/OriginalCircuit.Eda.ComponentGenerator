@@ -537,11 +537,13 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `e` | yes | Termination pitch |
 | `b` | yes | Termination width |
 | `L` | yes | Termination length on the underside, in from the edge |
+| `b1` | no | Width of the end terminations, the first and last of each row (default b) |
+| `L1` | no | Termination length along the top, for the 3D body (default L) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `pinsPerSide` | integer | yes | Terminations on each side |
-| `style` | string | no | convex (default: terminations wrap the straight edge) or concave (terminations in half-round notches) One of: `convex`, `concave`. |
+| `style` | string | no | convex (default: terminations wrap the straight edge), concave (terminations in half-round notches) or flat (a flat terminal type, sized and drawn as convex) One of: `convex`, `concave`, `flat`. |
 
 ### aluminium-electrolytic
 

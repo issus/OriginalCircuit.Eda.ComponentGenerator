@@ -840,6 +840,29 @@ multilayer chip inductor's (`chip-inductor`, `IND …`). The 3D model's terminal
 flanges, and its wire ends aren't run out to them.
 [`examples/chip-coil-1005.json`](../examples/chip-coil-1005.json) shows a complete part.
 
+### Chip arrays
+
+`chip-array` covers resistor and capacitor networks with terminations along both long sides.
+Draw the part with its rows vertical and pin 1 at the top of the left row.
+
+- `E` is the width across the rows, `D` the length along them, `e` the pitch and `b` the
+  termination width.
+- `L` is each termination's length on the underside, in from the edge. Use the underside length,
+  which the lands need (YAGEO's W1). An optional `L1` gives the length along the top (YAGEO's B)
+  for the 3D model.
+- `b1` gives the end terminations, the first and last of each row, a width of their own when
+  they are wider than the inner ones (CTS D, YAGEO H, Bourns A', Panasonic A1). In the IPC lands
+  an end land that would come closer than the minimum gap to its neighbour keeps that gap and
+  grows outward, toward the body end, where it has no neighbour.
+- `params.style` is `convex` (the default), `concave` (terminations in half-round notches,
+  sized as castellations by Table 3-9) or `flat` (a flat terminal type such as Panasonic
+  EXB18V). Convex and flat terminations are sized as chip terminations (Table 3-5).
+
+The terminations may meet at their tolerance limits: 2 × `L` max may equal `E` min. Where the
+datasheet's tolerances stack past each other (CTS 741X083: C 0.25 ±0.20 under E 1.00 ±0.20), the
+longest `L` is taken as half the narrowest `E`, with a warning. Terminations that meet at
+nominal are refused.
+
 ### SMD aluminium electrolytics (V-chips)
 
 `aluminium-electrolytic` is a can on a seat plate, with a flat terminal out of each side and pin 1

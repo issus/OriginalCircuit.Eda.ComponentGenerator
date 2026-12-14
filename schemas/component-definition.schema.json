@@ -2556,6 +2556,14 @@
                   "L": {
                     "$ref": "#/$defs/dimension",
                     "description": "Termination length on the underside, in from the edge"
+                  },
+                  "b1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width of the end terminations, the first and last of each row (default b)"
+                  },
+                  "L1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Termination length along the top, for the 3D body (default L)"
                   }
                 },
                 "required": [
@@ -2576,10 +2584,11 @@
                   },
                   "style": {
                     "type": "string",
-                    "description": "convex (default: terminations wrap the straight edge) or concave (terminations in half-round notches)",
+                    "description": "convex (default: terminations wrap the straight edge), concave (terminations in half-round notches) or flat (a flat terminal type, sized and drawn as convex)",
                     "enum": [
                       "convex",
-                      "concave"
+                      "concave",
+                      "flat"
                     ]
                   }
                 },

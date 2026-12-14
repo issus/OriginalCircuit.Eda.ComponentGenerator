@@ -10,7 +10,7 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
 /// </summary>
 public sealed class ChipArrayFamily : PackageFamily
 {
-    private static readonly string[] s_styles = ["convex", "concave"];
+    private static readonly string[] s_styles = ["convex", "concave", "flat"];
 
     /// <inheritdoc/>
     public override string Id => "chip-array";
@@ -32,13 +32,15 @@ public sealed class ChipArrayFamily : PackageFamily
         new("e", "Termination pitch"),
         new("b", "Termination width"),
         new("L", "Termination length on the underside, in from the edge"),
+        new("b1", "Width of the end terminations, the first and last of each row (default b)", Required: false),
+        new("L1", "Termination length along the top, for the 3D body (default L)", Required: false),
     ];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("pinsPerSide", ParameterType.Integer, "Terminations on each side", Required: true),
-        new("style", ParameterType.String, "convex (default: terminations wrap the straight edge) or concave (terminations in half-round notches)", Allowed: s_styles),
+        new("style", ParameterType.String, "convex (default: terminations wrap the straight edge), concave (terminations in half-round notches) or flat (a flat terminal type, sized and drawn as convex)", Allowed: s_styles),
     ];
 
     /// <inheritdoc/>
@@ -60,16 +62,68 @@ public sealed class ChipArrayFamily : PackageFamily
             return null;
         }
 
-        if (l.Max * 2 >= e.Min)
+        // The terminations may meet at their tolerance limits (YAGEO YC102: W1 0.15 ±0.10 under W2
+        // 0.60 ±0.10 meet at 0.50 = 0.50). Where the stated tolerances stack past each other (CTS
+        // 741X083: C 0.25 ±0.20 under E 1.00 ±0.20) the longest L is taken as half the narrowest E
+        // (request 20261214-1300); only terminations that meet at nominal are refused.
+        if (l.Max * 2 > e.Min + 1e-9)
         {
-            reader.Issues.Error(reader.DimPath("L"), "The terminations (2 × L) must be shorter than the width E.");
+            if (l.Nominal * 2 >= e.Nominal - 1e-9)
+            {
+                reader.Issues.Error(reader.DimPath("L"), "The terminations (2 × L) must be shorter than the width E.");
+                return null;
+            }
+
+            double cap = e.Min / 2;
+            reader.Issues.Warning(reader.DimPath("L"), FormattableString.Invariant(
+                $"2 × L max ({PackageReader.F(2 * l.Max)}) is more than E min ({PackageReader.F(e.Min)}): the tolerances stack past each other, so L max is taken as {PackageReader.F(cap)}."));
+            l = new Dimension(Math.Min(l.Min, cap), Math.Min(l.Nominal, cap), cap);
+        }
+
+        // The end terminations, the first and last of each row, may be wider than the inner ones
+        // (CTS 741X083: A 0.30 inner, D 0.40 end; request 20261214-1300).
+        Dimension? end = reader.OptionalDim("b1");
+        if (end is Dimension b1)
+        {
+            if (!(b1.Min > 0))
+            {
+                reader.Issues.Error(reader.DimPath("b1"), "The end terminations' width must be positive.");
+                return null;
+            }
+
+            if (perSide > 1 && !((b.Max + b1.Max) / 2 < pitch.Nominal))
+            {
+                reader.Issues.Error(reader.DimPath("b1"), FormattableString.Invariant(
+                    $"The end and inner terminations ({PackageReader.F(b1.Max)} and {PackageReader.F(b.Max)} wide) overlap at the {PackageReader.F(pitch.Nominal)} pitch."));
+                return null;
+            }
+        }
+
+        if (reader.OptionalDim("L1") is Dimension top && !(top.Min > 0 && top.Max * 2 < e.Nominal))
+        {
+            reader.Issues.Error(reader.DimPath("L1"), "The top terminations (2 × L1) must be positive and shorter than the width E.");
             return null;
         }
 
-        // IPC-7351 (2005) has no chip array table: convex terminations wrap the edge like a chip's
-        // (Table 3-5); concave ones form a castellation (Table 3-9).
+        // IPC-7351 (2005) has no chip array table: convex and flat terminations wrap the edge like
+        // a chip's (Table 3-5); concave ones form a castellation (Table 3-9).
         LeadType type = reader.String("style", "convex") == "concave" ? LeadType.Castellated : LeadType.Chip;
         Dictionary<PackageSide, List<Lead>> rows = LeadLayout.Number(LeadLayout.Dual(perSide, pitch.Nominal), []);
+        if (end is Dimension endWidth)
+        {
+            foreach (List<Lead> row in rows.Values)
+            {
+                double first = row.Min(x => x.Offset), last = row.Max(x => x.Offset);
+                for (int i = 0; i < row.Count; i++)
+                {
+                    if (row[i].Offset == first || row[i].Offset == last)
+                    {
+                        row[i] = row[i] with { Width = endWidth };
+                    }
+                }
+            }
+        }
+
         return new PackageGeometry(Id, e, d, a.Max, rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, type, e.Scale(0.5), l, b, r.Value)).ToList())
         {
             Standoff = 0,
