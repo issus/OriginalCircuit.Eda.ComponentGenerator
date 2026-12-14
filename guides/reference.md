@@ -336,7 +336,8 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | no | Terminal width (required unless package.terminals is given) |
 | `L` | no | Terminal length, from its outer end in (required unless package.terminals is given) |
 | `L1` | no | Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0) |
-| `L3` | no | How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A; not with L1 |
+| `L3` | no | How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A. With L1, a strip b3 wide joins the pulled-back terminal to the end face |
+| `b3` | no | The width of the strip a terminal climbs the end face by (L3), centred on the terminal, for the 3D body (Nexperia SOD1608's narrower side pads; default the terminal's width) |
 | `D2` | no | Exposed pad length along Y |
 | `E2` | no | Exposed pad width along X |
 
@@ -369,7 +370,8 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | no | Terminal width (required unless package.terminals is given) |
 | `L` | no | Terminal length, from its outer end in (required unless package.terminals is given) |
 | `L1` | no | Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0) |
-| `L3` | no | How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A; not with L1 |
+| `L3` | no | How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A. With L1, a strip b3 wide joins the pulled-back terminal to the end face |
+| `b3` | no | The width of the strip a terminal climbs the end face by (L3), centred on the terminal, for the 3D body (Nexperia SOD1608's narrower side pads; default the terminal's width) |
 | `D2` | no | Exposed pad length along Y |
 | `E2` | no | Exposed pad width along X |
 

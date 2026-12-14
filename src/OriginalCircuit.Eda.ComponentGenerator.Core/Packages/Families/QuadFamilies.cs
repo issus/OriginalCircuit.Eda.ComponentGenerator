@@ -587,7 +587,8 @@ public sealed class NoLeadFamily : PackageFamily
         new("b", "Terminal width"),
         new("L", "Terminal length, from its outer end in"),
         new("L1", "Terminal pull-back: how far the terminals' outer ends sit in from the body edge (TQFN, pull-back QFN; default 0)", Required: false),
-        new("L3", "How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A; not with L1", Required: false),
+        new("L3", "How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A. With L1, a strip b3 wide joins the pulled-back terminal to the end face", Required: false),
+        new("b3", "The width of the strip a terminal climbs the end face by (L3), centred on the terminal, for the 3D body (Nexperia SOD1608's narrower side pads; default the terminal's width)", Required: false),
         new("D2", "Exposed pad length along Y", Required: false),
         new("E2", "Exposed pad width along X", Required: false),
     ];
@@ -698,12 +699,19 @@ public sealed class NoLeadFamily : PackageFamily
 
     /// <summary>
     /// Checks L3, the terminals' rise up the end faces (request 20261214-1900): over the lead frame
-    /// (A3, the plating under the body), under the height, and not on pulled-back terminals.
+    /// (A3, the plating under the body) and under the height; and b3, the strip it climbs by, no
+    /// wider than the terminals.
     /// </summary>
     private static bool RiseFits(PackageReader reader, Dimension a)
     {
         if (reader.OptionalDim("L3") is not Dimension rise)
         {
+            if (reader.OptionalDim("b3") is not null)
+            {
+                reader.Issues.Error(reader.DimPath("b3"), "b3 is the width of the strip a terminal climbs the end face by: give L3 with it.");
+                return false;
+            }
+
             return true;
         }
 
@@ -714,11 +722,21 @@ public sealed class NoLeadFamily : PackageFamily
             return false;
         }
 
-        if (reader.OptionalDim("L1") is { Nominal: > 0 })
+        // A narrower strip up the end face (Nexperia SOD1608's side pads; request 20261214-2220),
+        // which also joins a pulled-back terminal (L1) to the end face.
+        if (reader.OptionalDim("b3") is Dimension strip)
         {
-            reader.Issues.Error(reader.DimPath("L3"), "Pulled-back terminals (L1) don't reach the end faces, so they can't climb them (L3).");
-            return false;
+            IEnumerable<double> widths = reader.Package.Terminals is { Count: > 0 } placed
+                ? placed.Select(t => t.Width.Min)
+                : reader.OptionalDim("b") is Dimension b ? [b.Min] : [];
+            double narrowest = widths.DefaultIfEmpty(double.MaxValue).Min();
+            if (!(strip.Min > 0) || strip.Nominal > narrowest + 1e-9)
+            {
+                reader.Issues.Error(reader.DimPath("b3"), FormattableString.Invariant($"The end-face strip b3 ({strip.Nominal}) must be wider than zero and no wider than the narrowest terminal ({narrowest})."));
+                return false;
+            }
         }
+
 
         return true;
     }

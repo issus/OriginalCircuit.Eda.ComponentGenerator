@@ -525,8 +525,11 @@ can't be cut on pulled-back terminals.
 
 Terminals that climb the end faces (Comchip CDBU0240's L-shaped plating) take `L3`: how far each
 terminal's plating rises up the end face it exits by, from the underside. Give `A3` as the
-plating's thickness under the body. `L3` must be over `A3` and under `A`, and pulled-back
-terminals (`L1`) can't take it. It is for the 3D body only.
+plating's thickness under the body. `L3` must be over `A3` and under `A`. `b3` narrows the strip
+that climbs the end face, centred on the terminal (default the terminal's width; no wider than the
+narrowest terminal). Pulled-back terminals (`L1`) take `L3` too, as Nexperia's SOD1608 side pads:
+a strip `b3` wide joins each terminal to the end face across the pull-back. The 3D model counts the
+strip as seating metal. These are for the 3D body only.
 
 ### Corner pads
 

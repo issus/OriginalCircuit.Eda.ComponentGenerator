@@ -1829,7 +1829,11 @@
                   },
                   "L3": {
                     "$ref": "#/$defs/dimension",
-                    "description": "How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A; not with L1"
+                    "description": "How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A. With L1, a strip b3 wide joins the pulled-back terminal to the end face"
+                  },
+                  "b3": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The width of the strip a terminal climbs the end face by (L3), centred on the terminal, for the 3D body (Nexperia SOD1608's narrower side pads; default the terminal's width)"
                   },
                   "D2": {
                     "$ref": "#/$defs/dimension",
@@ -1962,7 +1966,11 @@
                   },
                   "L3": {
                     "$ref": "#/$defs/dimension",
-                    "description": "How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A; not with L1"
+                    "description": "How far each terminal's plating climbs the end face it exits by, from the underside, for the 3D body (Comchip CDBU0240's L-shaped terminals; default none). Over A3 and under A. With L1, a strip b3 wide joins the pulled-back terminal to the end face"
+                  },
+                  "b3": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The width of the strip a terminal climbs the end face by (L3), centred on the terminal, for the 3D body (Nexperia SOD1608's narrower side pads; default the terminal's width)"
                   },
                   "D2": {
                     "$ref": "#/$defs/dimension",

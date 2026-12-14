@@ -137,7 +137,6 @@ public class TwoTerminalDfnTests
     [Theory]
     [InlineData(0.04, null)]
     [InlineData(0.5, null)]
-    [InlineData(0.3, 0.05)]
     public void A_rise_that_cannot_be_drawn_is_refused(double rise, double? pullBack)
     {
         PackageDefinition p = Cdbu00340();
@@ -151,5 +150,41 @@ public class TwoTerminalDfnTests
         var issues = new IssueList();
         Assert.Null(PackageFamilies.Find("dfn")!.Describe(p, issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.L3");
+    }
+
+    [Fact]
+    public void Pulled_back_terminals_climb_the_end_faces_by_a_narrower_strip()
+    {
+        // Nexperia PMEG4020EPK (SOD1608; request 20261214-2220): the terminals stop 0.05 short of the
+        // ends, and a narrower strip joins each to the end face it climbs.
+        PackageDefinition p = Cdbu00340();
+        p.Dims["A3"] = 0.05;
+        p.Dims["L1"] = 0.05;
+        p.Dims["L3"] = 0.3;
+        (BodyResult? full, IssueList issues) = Body(p);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        p.Dims["b3"] = 0.3;
+        (BodyResult? strip, issues) = Body(p);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(full!.StepText, strip!.StepText);
+    }
+
+    [Theory]
+    [InlineData(0.3, null)]  // no rise to climb by
+    [InlineData(0.0, 0.3)]   // no width
+    [InlineData(0.7, 0.3)]   // wider than the terminals (b 0.55-0.65)
+    public void A_strip_that_cannot_be_drawn_is_refused(double strip, double? rise)
+    {
+        PackageDefinition p = Cdbu00340();
+        p.Dims["A3"] = 0.05;
+        p.Dims["b3"] = strip;
+        if (rise is double l3)
+        {
+            p.Dims["L3"] = l3;
+        }
+
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("dfn")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.b3");
     }
 }
