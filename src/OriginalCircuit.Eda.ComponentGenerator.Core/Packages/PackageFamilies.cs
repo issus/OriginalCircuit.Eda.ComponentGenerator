@@ -27,6 +27,7 @@ public static class PackageFamilies
         new MelfFamily(),
         new Sot89Family(),
         new PowerTabFamily(),
+        new Do218Family(),
         new ChipArrayFamily(),
         new AluminiumElectrolyticFamily(),
         new WoundInductorFamily(),

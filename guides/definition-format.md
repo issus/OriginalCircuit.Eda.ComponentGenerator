@@ -833,6 +833,35 @@ piece of lead frame in the model, so pads of different numbers must not touch.
 [`examples/diodes-powerdi5.json`](../examples/diodes-powerdi5.json) shows a PowerDI5: two anode
 leads and a cathode tab that is pin 1, joined to the exposed pad.
 
+### DO-218 power diodes
+
+`do-218` covers DO-218AB/AC power diodes and TVS (Vishay SM8S and SM6S, Panjit SM5S, Bourns
+15KPA-SD). These have a metal heat-sink plate on the underside and one J-bend lead folded under
+the other end. Draw the part as the makers do, with the heat sink on the left and the lead on the
+right. The origin is the moulding's centre. Pad 1 is the lead and pad 2 the heat sink (Vishay's
+Lead 1 and Lead 2); name them through `package.pinout`.
+
+- `E` is the moulding along X, `D` along Y, and `A` the height.
+- `H` is the overall length, from the moulding's left end to the lead tip.
+- `D2` is the heat sink's width along Y. It may be wider than the moulding, with ears standing
+  out of the long sides.
+- `E2` is the heat sink's length along X, and `E3` runs from the moulding's left end to the heat
+  sink's right end. The heat sink is set in `E3` − `E2` from the left end.
+- `b` is the lead's width, and `L` its foot on the board, measured in from the tip.
+- `A1` (the moulding's standoff), `A2` (the lead's top where it leaves the body), `c` (lead
+  thickness) and `c2` (heat-sink thickness) shape the 3D model only.
+
+The lead's land uses IPC-7351 (2005) Table 3-4 (J leads). The heat sink lies flat on the board
+under the body, which the 2005 standard has no table for, so its land uses Table 3-12 (flat lug),
+as a `power-tab` tab does. The drawings' tolerances stack worst case from the moulding's centre,
+so the lands come out larger than the makers' own patterns. Give `landPatterns.manufacturer` for
+theirs.
+
+A bidirectional part has no polarity marks. For a unidirectional one, set `params.polarised`
+to `true` and `params.cathode` to `lead` or `heatsink` (from the datasheet). The silkscreen then
+draws a bar at the cathode's end. The 3D model is not yet generated: give `body.model` until it
+is.
+
 ### Crystals and oscillators
 
 `crystal-2` (a pad across each end) and `crystal-4` (a pad in each corner) cover ceramic SMD

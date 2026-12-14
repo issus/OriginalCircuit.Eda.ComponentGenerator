@@ -30,6 +30,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`melf`](#melf) | MELF / MiniMELF |
 | [`sot-89`](#sot-89) | SOT-89 |
 | [`power-tab`](#power-tab) | DPAK / D²PAK (TO-252 / TO-263) |
+| [`do-218`](#do-218) | DO-218 (heat-sink plate and one J-bend lead) |
 | [`chip-array`](#chip-array) | Chip array (resistor / capacitor network) |
 | [`aluminium-electrolytic`](#aluminium-electrolytic) | Aluminium electrolytic capacitor (V-chip) |
 | [`wound-inductor`](#wound-inductor) | Wire-wound power inductor |
@@ -531,6 +532,33 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `cutLead` | integer | no | The place (1 at the top) whose lead is cut to a stub, if any |
 | `tabPin` | string | no | The tab's pin number (default: the cut lead's number, else one past the last lead) |
 | `kind` | string | no | The package name for the 3D model One of: `TO-252`, `TO-263`, `TO-268`, `DPAK`, `D2PAK`, `D3PAK`. |
+
+### do-218
+
+DO-218 (heat-sink plate and one J-bend lead). Power diodes and TVS in DO-218AB/AC: a heat-sink plate under the body, set in from the left end and possibly wider than the moulding, and one J-bend lead folded under the right end. Pad 1 is the lead, pad 2 the heat sink. Name them through package.pinout (A1/A2, or A/K).
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `E` | yes | Moulding length along X (Vishay 13.3-13.7) |
+| `D` | yes | Moulding width along Y (Vishay 8.3-8.7) |
+| `A` | yes | Height (maximum) |
+| `H` | yes | Overall length from the moulding's left (heat-sink) end to the lead tip (Vishay 15.0-16.0) |
+| `D2` | yes | Heat-sink width along Y; may be wider than the moulding (Vishay 9.5-10.5) |
+| `E2` | yes | Heat-sink length along X (Vishay 8.7-9.3) |
+| `E3` | yes | From the moulding's left end to the heat sink's right end (Vishay 9.7-10.3): the heat sink is set in E3 − E2 from the left end |
+| `b` | yes | Lead width (Y) (Vishay 2.4-3.0) |
+| `L` | yes | The J lead's foot on the board, from its tip inwards (Vishay 1.5-2.5) |
+| `A1` | no | Moulding standoff above the seating plane, for the 3D body (Vishay 0.10 nominal; default 0) |
+| `A2` | no | Height of the lead's top where it leaves the body, for the 3D body (Vishay 2.5-3.5; default 60 % of A) |
+| `c` | no | Lead thickness, for the 3D body (default 0.5) |
+| `c2` | no | Heat-sink thickness, for the 3D body (default 40 % of A) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `polarised` | boolean | no | Whether the part is unidirectional, its cathode marked (a bar on the silkscreen, a band on the body); default false, as for bidirectional TVS |
+| `cathode` | string | no | Which terminal is the cathode on a polarised part (required with polarised): lead (pad 1) or heatsink (pad 2) One of: `lead`, `heatsink`. |
 
 ### chip-array
 

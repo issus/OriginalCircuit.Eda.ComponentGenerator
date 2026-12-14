@@ -103,6 +103,7 @@
             "melf",
             "sot-89",
             "power-tab",
+            "do-218",
             "chip-array",
             "aluminium-electrolytic",
             "wound-inductor",
@@ -2585,6 +2586,108 @@
             "required": [
               "params"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "do-218"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Power diodes and TVS in DO-218AB/AC: a heat-sink plate under the body, set in from the left end and possibly wider than the moulding, and one J-bend lead folded under the right end. Pad 1 is the lead, pad 2 the heat sink. Name them through package.pinout (A1/A2, or A/K).",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Moulding length along X (Vishay 13.3-13.7)"
+                  },
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Moulding width along Y (Vishay 8.3-8.7)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height (maximum)"
+                  },
+                  "H": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Overall length from the moulding's left (heat-sink) end to the lead tip (Vishay 15.0-16.0)"
+                  },
+                  "D2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Heat-sink width along Y; may be wider than the moulding (Vishay 9.5-10.5)"
+                  },
+                  "E2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Heat-sink length along X (Vishay 8.7-9.3)"
+                  },
+                  "E3": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "From the moulding's left end to the heat sink's right end (Vishay 9.7-10.3): the heat sink is set in E3 − E2 from the left end"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead width (Y) (Vishay 2.4-3.0)"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The J lead's foot on the board, from its tip inwards (Vishay 1.5-2.5)"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Moulding standoff above the seating plane, for the 3D body (Vishay 0.10 nominal; default 0)"
+                  },
+                  "A2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height of the lead's top where it leaves the body, for the 3D body (Vishay 2.5-3.5; default 60 % of A)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead thickness, for the 3D body (default 0.5)"
+                  },
+                  "c2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Heat-sink thickness, for the 3D body (default 40 % of A)"
+                  }
+                },
+                "required": [
+                  "E",
+                  "D",
+                  "A",
+                  "H",
+                  "D2",
+                  "E2",
+                  "E3",
+                  "b",
+                  "L"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "polarised": {
+                    "type": "boolean",
+                    "description": "Whether the part is unidirectional, its cathode marked (a bar on the silkscreen, a band on the body); default false, as for bidirectional TVS"
+                  },
+                  "cathode": {
+                    "type": "string",
+                    "description": "Which terminal is the cathode on a polarised part (required with polarised): lead (pad 1) or heatsink (pad 2)",
+                    "enum": [
+                      "lead",
+                      "heatsink"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
           }
         },
         {
