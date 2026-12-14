@@ -265,7 +265,7 @@ public static class BodyGenerator
         "bga" => AreaArrayBodies.Bga,
         "die" => AreaArrayBodies.Die,
         "chip-led" => LedBodies.ChipLed,
-        "chip-diode" => ChipBodies.Diode,
+        "chip-diode" => LedBodies.ChipDiode,
         "plcc-led" => LedBodies.PlccLed,
         _ => null,
     };

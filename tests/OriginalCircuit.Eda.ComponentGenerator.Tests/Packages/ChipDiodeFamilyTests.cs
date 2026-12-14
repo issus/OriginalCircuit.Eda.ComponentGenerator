@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
@@ -82,5 +83,44 @@ public class ChipDiodeFamilyTests
         GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
         Assert.False(result.Success);
         Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.emitters");
+    }
+
+    private static Bodies.BodyResult Body(PackageDefinition package)
+    {
+        var issues = new IssueList();
+        Bodies.BodyResult? body = Bodies.BodyGenerator.Generate(package, "X", issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        return body!;
+    }
+
+    private static PackageDefinition Package(double l, double w, double a, double t, string? band = null)
+    {
+        PackageDefinition p = PackageFamilyTests.Package("chip-diode", new()
+        {
+            ["L"] = Dimension.Tolerance(l, 0.05), ["W"] = Dimension.Tolerance(w, 0.05), ["A"] = new Dimension(null, null, a), ["T"] = Dimension.Tolerance(t, 0.05),
+        });
+        if (band is not null)
+        {
+            p.Dims["B"] = double.Parse(band, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return p;
+    }
+
+    [Fact]
+    public void The_body_is_the_chip_diode_template_with_its_cathode_band()
+    {
+        Bodies.BodyResult body = Body(Package(2.0, 1.25, 1.0, 0.5));
+        Assert.Equal(2, body.Terminals.Count);
+        Assert.Contains("MANIFOLD_SOLID_BREP('body'", body.StepText, StringComparison.Ordinal);
+        Assert.DoesNotContain("lens", body.StepText, StringComparison.OrdinalIgnoreCase);
+        Assert.NotEqual(body.StepText, Body(Package(2.0, 1.25, 1.0, 0.5, band: "0")).StepText);
+    }
+
+    [Fact]
+    public void An_0201_builds_with_its_default_band()
+    {
+        // MCC RB751S-40DP (0201): 0.6 × 0.3 × 0.3.
+        Assert.Equal(2, Body(Package(0.6, 0.3, 0.3, 0.15)).Terminals.Count);
     }
 }

@@ -23,22 +23,6 @@ internal static class ChipBodies
         BandBottom = package.Dims.ContainsKey("T1") ? BodyGenerator.ToDim(package.Dims["T"]) : null,
     };
 
-    /// <summary>
-    /// A lead-less chip diode (request 20261214-1500), as the template's thick-film resistor: a
-    /// substrate under a black coat with its terminations wrapped round the ends, T along the
-    /// underside and T2 along the top.
-    /// </summary>
-    public static PackageTemplate Diode(PackageDefinition package, string name, Palette palette) => new ChipPassive
-    {
-        Name = name,
-        Kind = ChipKind.Resistor,
-        L = BodyGenerator.ToDim(package.Dims["L"]),
-        W = BodyGenerator.ToDim(package.Dims["W"]),
-        T = BodyGenerator.ToDim(package.Dims["A"]),
-        Band = BodyGenerator.ToDim(package.Dims.TryGetValue("T2", out Dimension top) ? top : package.Dims["T"]),
-        BandBottom = package.Dims.ContainsKey("T2") ? BodyGenerator.ToDim(package.Dims["T"]) : null,
-    };
-
     /// <summary>A wire-wound chip inductor: the STEP library's <see cref="WireWoundChipInductor"/> template.</summary>
     public static PackageTemplate Coil(PackageDefinition package, string name, Palette palette) => new WireWoundChipInductor
     {

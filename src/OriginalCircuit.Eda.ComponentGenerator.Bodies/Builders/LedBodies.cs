@@ -74,6 +74,36 @@ internal static class LedBodies
     };
 
     /// <summary>
+    /// A lead-less chip diode (request 20261214-1500): the STEP library's <see cref="ChipDiode"/>
+    /// template, an opaque block with its terminations and a cathode band on top. L, W, A and T,
+    /// and the optional T2 (TopTerminalLength), d (NotchDiameter), c (CoatThickness), B (BandWidth,
+    /// 0 for none) and M (the bottom mark's size).
+    /// </summary>
+    public static PackageTemplate ChipDiode(PackageDefinition p, string name, Palette palette) => new ChipDiode
+    {
+        Name = name,
+        L = D(p, "L"), W = D(p, "W"), A = D(p, "A"),
+        WrapRound = Flag(p, "wrapRound") ?? true,
+        TerminalLength = D(p, "T"),
+        TopTerminalLength = Opt(p, "T2"),
+        NotchDiameter = Opt(p, "d"),
+        CoatThickness = Opt(p, "c"),
+        BandWidth = Opt(p, "B"),
+        BottomMark = Text(p, "bottomMark") switch
+        {
+            "bar" => ChipLedBottomMark.Bar,
+            "triangle" => ChipLedBottomMark.Triangle,
+            "tab" => ChipLedBottomMark.Tab,
+            _ => ChipLedBottomMark.None,
+        },
+        BottomMarkSize = Opt(p, "M"),
+        AnodeFirst = Flag(p, "anodeFirst") ?? false,
+        PinFunctions = p.Params is not null && p.Params.TryGetValue("pinFunctions", out JsonElement f) && f.ValueKind == JsonValueKind.Array
+            ? [.. f.EnumerateArray().Select(x => x.GetString() ?? "")]
+            : null,
+    };
+
+    /// <summary>
     /// A PLCC / mid-power LED: the STEP library's <see cref="PlccLed"/> template on two flat pads, from
     /// the definition's L, W, A, the pads (T1 by b1 and T2 by b2 at the ends of the span L1), and
     /// the optional cup (C, C1, R, H1), lead-frame thickness (c) and mark size (M). The mark goes on

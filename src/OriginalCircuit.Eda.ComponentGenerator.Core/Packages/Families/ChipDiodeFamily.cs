@@ -6,7 +6,7 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
 /// <summary>
 /// Lead-less chip diodes (KYOCERA AVX SD0805, Comchip CDBU, MCC RB751S-40DP; request
 /// 20261214-1500): a laminate or moulded block with a termination at each end and a cathode band,
-/// no lens. Read and landed as a top-mounted chip LED is: IPC-7351's chip rule (Tables 3-5 and 3-6,
+/// no lens, its body the STEP library's ChipDiode. Read and landed as a top-mounted chip LED is: IPC-7351's chip rule (Tables 3-5 and 3-6,
 /// split at 1608) or the bottom-only rule (Table 3-8), pin 1 the cathode on the left, its pads
 /// named K and A.
 /// </summary>
@@ -34,6 +34,7 @@ public sealed class ChipDiodeFamily : ChipLedFamily
         new("G", "The space between the two terminations on the underside, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger", Required: false),
         new("d", "Castellation diameter (for the 3D body; 0 for plain ends)", Required: false),
         new("c", "Plating thickness (for the 3D body)", Required: false),
+        new("B", "Width of the cathode band printed across the top at the cathode end (for the 3D body; default 0.15 L, 0 for none)", Required: false),
         new("M", "Bottom mark size: the bar's width, the triangle's length or the tab's side (for the 3D body)", Required: false),
     ];
 

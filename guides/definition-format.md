@@ -1108,13 +1108,16 @@ moulded block with a termination at each end and a cathode band, but no lens. It
 landed as a top-mounted `chip-led` is:
 
 - `L`, `W`, `A` and `T` as for a chip LED, with the optional `T2` (the top length), `G` (the
-  drawing's terminal gap), `d` (castellations), `c` (plating) and `M` (the bottom mark).
+  drawing's terminal gap), `d` (castellations, default none), `c` (plating), `B` (the cathode
+  band printed across the top, default 0.15 `L`, 0 for none) and `M` (the bottom mark, which
+  `params.bottomMark` turns on; default none).
 - IPC-7351's chip rule (Tables 3-5 and 3-6), or Table 3-8 with `params.wrapRound: false`.
 - Pin 1 is the cathode on the left, its pads named K and A (`anodeFirst` and `pinFunctions` as
   for a chip LED), with the cathode bar on the silkscreen.
 
 The default name is IPC-7351's `DIOC` (DIOC2012X100 for 2.0 × 1.25 × 1.0), and the footprint
-description starts "Chip diode". There is no lens, emitter colour, board hole or mounting.
+description starts "Chip diode". The 3D body is the STEP library's chip diode: an opaque block with
+the terminations and the band. There is no lens, emitter colour, board hole or mounting.
 
 ### PLCC and mid-power LEDs
 

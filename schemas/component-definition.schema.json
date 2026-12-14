@@ -4208,6 +4208,10 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Plating thickness (for the 3D body)"
                   },
+                  "B": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width of the cathode band printed across the top at the cathode end (for the 3D body; default 0.15 L, 0 for none)"
+                  },
                   "M": {
                     "$ref": "#/$defs/dimension",
                     "description": "Bottom mark size: the bar's width, the triangle's length or the tab's side (for the 3D body)"
