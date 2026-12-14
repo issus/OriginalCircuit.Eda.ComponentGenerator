@@ -252,14 +252,25 @@ public static class LandPatterns
                 // The lead runs in to the nearest piece of the pad: its main land or one of its
                 // tabs (Vishay PowerPAK MLP's GL arm, a tab its lead 25 meets; request 20261214-1000).
                 Pad lead = pads[i];
-                Pad? nearest = new[] { pad }.Concat(ep.Tabs.Select(t => pad with { Centre = t.Centre, Width = t.Width, Height = t.Height, Rotation = 0 }))
+                List<Pad> runs = [.. new[] { pad }.Concat(ep.Tabs.Select(t => pad with { Centre = t.Centre, Width = t.Width, Height = t.Height, Rotation = 0 }))
                     .Select(target => JoinedLand(lead, target))
-                    .OfType<Pad>()
+                    .OfType<Pad>()];
+
+                // A run that would come nearer another land than the lead did, or than the profile's
+                // spacing, is no join (AOS QFN3x3-18L-EP2: lead 6 run in over the heels of 4 and 5;
+                // request 20261214-2210).
+                Pad? nearest = runs
+                    .Where(r => Enumerable.Range(0, pads.Count).All(k => k == i || pinJoins.Contains(pads[k].Designator) || pads[k].Designator == ep.Designator
+                        || Gap(r.Bounds, pads[k].Bounds) >= Math.Min(Gap(lead.Bounds, pads[k].Bounds), style.MinPadSpacing) - 1e-9))
                     .MinBy(r => (r.Width * r.Height) - (lead.Width * lead.Height));
                 if (nearest is Pad run)
                 {
                     pads[i] = run;
                     met.Add(run.Designator);
+                }
+                else if (runs.Count > 0)
+                {
+                    issues?.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: lead {pads[i].Designator}'s land can't run in to exposed pad {ep.Designator}'s land without coming nearer than {style.MinPadSpacing} mm to another land, so it is not joined to it: the copper is joined on the board, or give the manufacturer's land pattern."));
                 }
                 else
                 {

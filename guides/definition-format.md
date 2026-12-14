@@ -582,7 +582,8 @@ Each pad's land stays 0.2 mm from the lead lands and from the exposed pads liste
 later pad gives way to an earlier one. A joined lead's land isn't kept clear: it runs in along
 its lead until it overlaps the pad's land by 0.05 mm, so they are one piece of copper. It runs to
 the nearest piece of the pad, its main land or one of its `tabs`, so a lead can join an arm
-running out from the paddle.
+running out from the paddle. A run that would come nearer another land than the lead's own land
+did, or than the profile's pad spacing, is not made: the lead keeps its land, with a warning.
 
 #### One pad per land
 
@@ -597,7 +598,8 @@ numbers are never stacked on one land. The numbers that share copper are:
 The report names the pads folded into each. A `pinout` entry for a folded number must name it as
 the pad it joins does, and a symbol pin for a folded number is refused ("no pad for pin 4"),
 with the pad it joined. A generated footprint whose pads of different numbers overlap gets a
-warning. A profile with `footprint.onePadPerLand` set to `false` keeps a pad for each number
+warning; pads are compared outline against outline, so an L-shaped pad's neighbours inside its
+bounds are clear. A profile with `footprint.onePadPerLand` set to `false` keeps a pad for each number
 instead: it stacks the land once per number with the paste opening on the first, and then a joined
 lead and its pad must be one net, through a shared `pinout` letter or pins of the same name.
 

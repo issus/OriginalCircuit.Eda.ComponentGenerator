@@ -272,7 +272,11 @@ public sealed class ComponentGenerator
         return definition.Symbol?.Footprint is { Length: > 0 } existing ? [new SymbolFootprintLink(existing.Trim(), true)] : [];
     }
 
-    /// <summary>Warns of each pair of pads of different numbers whose copper overlaps.</summary>
+    /// <summary>
+    /// Warns of each pair of pads of different numbers whose copper overlaps or touches, outline
+    /// against outline: a custom pad's shape, not its bounds, which an L-shaped pad's neighbours lie
+    /// within (request 20261214-2210).
+    /// </summary>
     private static void WarnOverlappingPads(Footprint footprint, IssueList issues)
     {
         static IReadOnlyList<Vec2> Shape(Pad p) => p.PlacedOutline ?? (Math.Abs(Math.IEEERemainder(p.Rotation, 90)) < 1e-9
@@ -284,7 +288,7 @@ public sealed class ComponentGenerator
         {
             for (int j = i + 1; j < pads.Count; j++)
             {
-                if (pads[i].Designator != pads[j].Designator && pads[i].Bounds.Overlaps(pads[j].Bounds) && Polygon2.Overlaps(Shape(pads[i]), Shape(pads[j])))
+                if (pads[i].Designator != pads[j].Designator && pads[i].Bounds.Inflate(1e-6).Overlaps(pads[j].Bounds) && Polygon2.Distance(Shape(pads[i]), Shape(pads[j])) < 1e-6)
                 {
                     pairs.Add($"{pads[i].Designator} and {pads[j].Designator}");
                 }
