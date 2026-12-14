@@ -88,19 +88,25 @@ public static class IpcCalculator
         }
 
         double f = style.FabricationTolerance, p = style.PlacementTolerance;
+        bool unequal = UnequalPair(package);
         var rows = new List<RowLand>();
         double courtyard = 0;
         foreach (LeadRow row in package.Rows)
         {
             IpcLeadTypeData goals = data.For(row.LeadType, row.Pitch);
-            rows.Add(CalculateRow(package, row, goals, level, f, p, style, issues));
+            rows.Add(CalculateRow(package, row, goals, level, f, p, style, issues, unequal));
             courtyard = Math.Max(courtyard, goals.Courtyard[level]);
+        }
+
+        if (unequal)
+        {
+            rows = Balance(package, rows, level, style, issues);
         }
 
         return new IpcLandPattern(variant, rows, courtyard);
     }
 
-    private static RowLand CalculateRow(PackageGeometry package, LeadRow row, IpcLeadTypeData goals, int level, double f, double p, FootprintStyle style, IssueList issues)
+    private static RowLand CalculateRow(PackageGeometry package, LeadRow row, IpcLeadTypeData goals, int level, double f, double p, FootprintStyle style, IssueList issues, bool unequal = false)
     {
         Dimension l = row.TipDistance.Scale(2), t = row.TerminalLength;
         double jt = goals.Outer[level], jh = goals.Inner[level], js = goals.Side[level];
@@ -141,7 +147,7 @@ public static class IpcCalculator
         // Opposite lands must keep the minimum copper gap across the centre (tabs may cross it).
         string raised = "";
         bool floored = false;
-        if (gr < style.MinPadSpacing - 1e-9 && !row.IsTab)
+        if (gr < style.MinPadSpacing - 1e-9 && !row.IsTab && !unequal)
         {
             // But not past the terminations' nominal inner edges (L − 2T nominal): on the smallest
             // chips (Murata GRM011, 008004) the minimum spacing exceeds the space between the
@@ -212,7 +218,10 @@ public static class IpcCalculator
             }
         }
 
-        WarnClosedGap(package, row, level, l, t, sMin, g, gr, floored, style, issues);
+        if (!unequal)
+        {
+            WarnClosedGap(package, row, level, l, t, sMin, g, gr, floored, style, issues);
+        }
 
         double pitch = row.Pitch ?? double.PositiveInfinity;
         var widths = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -323,6 +332,82 @@ public static class IpcCalculator
     }
 
     private static double Rss(double c, double f, double p) => Math.Sqrt((c * c) + (f * f) + (p * p));
+
+    /// <summary>
+    /// Whether the package is two opposite terminals of unequal length (a MicroSMP's long cathode
+    /// pad against its short anode, as placed dfn or flat-lead terminals): each land's heel already
+    /// comes from its own terminal, but the minimum gap and the closed-gap warning must look at the
+    /// pair, E − T1 − T2, not one terminal's E − 2 × T (request 20261214-1910).
+    /// </summary>
+    private static bool UnequalPair(PackageGeometry package)
+    {
+        if (package.Rows.Count != 2 || package.Rows.Any(r => r.IsTab || r.Leads.Count != 1 || r.Origin != default))
+        {
+            return false;
+        }
+
+        LeadRow a = package.Rows[0], b = package.Rows[1];
+        return a.Side.Opposite() == b.Side
+            && a.LeadType == b.LeadType
+            && Math.Abs(a.TipDistance.Nominal - b.TipDistance.Nominal) < 1e-9
+            && (Math.Abs(a.TerminalLength.Nominal - b.TerminalLength.Nominal) > 1e-9 || Math.Abs(a.TerminalLength.Max - b.TerminalLength.Max) > 1e-9);
+    }
+
+    /// <summary>
+    /// The lands of an unequal pair (<see cref="UnequalPair"/>) kept the minimum pad spacing apart.
+    /// Each row's inner edge (its distance from the centre on its own side, negative past it) is its
+    /// own IPC heel; where the two come closer than the spacing, the gap between them is set to the
+    /// spacing, centred in the terminals' nominal gap (E − T1 − T2), or, where that gap is smaller,
+    /// to the terminals' own inner edges. Lands under 0.3 mm apart though the terminals are 0.3 mm
+    /// further apart are warned about, as <see cref="WarnClosedGap"/> does for a matched pair.
+    /// </summary>
+    private static List<RowLand> Balance(PackageGeometry package, List<RowLand> rows, int level, FootprintStyle style, IssueList issues)
+    {
+        RowLand a = rows[0], b = rows[1];
+        double e = a.Row.TipDistance.Nominal * 2;
+        double ta = a.Row.TerminalLength.Nominal, tb = b.Row.TerminalLength.Nominal;
+        double terminals = Snap.Clean(e - ta - tb);
+        double da = (e / 2) - ta, db = (e / 2) - tb;
+        double gap = a.Inner + b.Inner;
+        string name = level switch { 0 => "IPC least (L)", 1 => "IPC nominal (N)", _ => "IPC most (M)" };
+        if (gap < style.MinPadSpacing - 1e-9)
+        {
+            double ia, ib;
+            string why;
+            if (terminals >= style.MinPadSpacing - 1e-9)
+            {
+                double back = (terminals - style.MinPadSpacing) / 2;
+                ia = Snap.Clean(da - back);
+                ib = Snap.Clean(db - back);
+                why = $" (the pair's lands {Fmt(gap)} apart, set {Fmt(style.MinPadSpacing)} apart, the minimum pad spacing, centred in the terminals' {Fmt(terminals)} gap, E − T1 − T2)";
+            }
+            else
+            {
+                ia = Snap.Clean(da);
+                ib = Snap.Clean(db);
+                why = $" (the pair's lands {Fmt(gap)} apart, set to the terminals' own inner edges, {Fmt(terminals)} apart, E − T1 − T2: the minimum pad spacing would leave them off the lands)";
+                if (level == 1)
+                {
+                    issues.Warning("package", $"The lands are {Fmt(terminals)} mm apart, under the profile's {Fmt(style.MinPadSpacing)} mm minimum pad spacing: the terminals are only {Fmt(terminals)} mm apart (E − T1 − T2 nominal), and a wider gap would leave them off the lands. Check the spacing against your fabricator's limits.");
+                }
+            }
+
+            a = a with { Inner = ia, Explanation = a.Explanation + why };
+            b = b with { Inner = ib, Explanation = b.Explanation + why };
+            gap = Snap.Clean(ia + ib);
+        }
+
+        if (gap < ClosedGapLimit - 1e-9 && terminals - gap >= ClosedGapMargin - 1e-9)
+        {
+            string message = $"The {name} lands are {Fmt(gap)} mm apart, under {Fmt(ClosedGapLimit)} mm though the terminals are {Fmt(terminals)} mm apart (E − T1 − T2): IPC-7351 runs each land's heel in from its own terminal's inner end, and the heel goals and tolerances close the gap. Check T1, T2 and their tolerances, or prefer the manufacturer's land pattern where it leaves more room.";
+            if (!issues.All.Any(i => i.Message == message))
+            {
+                issues.Warning("package", message);
+            }
+        }
+
+        return [a, b];
+    }
 
     /// <summary>
     /// Warns when a level's lands come out under <see cref="ClosedGapLimit"/> apart (raised to the

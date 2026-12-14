@@ -99,9 +99,18 @@ public sealed class FlatLeadFamily : PackageFamily
             {
                 reader.Issues.Error(Where(reader, lead.Number, "length", "L"), FormattableString.Invariant($"Lead {lead.Number}'s exposed underside ({lead.Length.Nominal}) is shorter than it stands out of the moulding ({Math.Round(standOut, 4)}): a flat lead's underside runs at least to the moulding."));
             }
-            else if (lead.Length.Max >= (e.Nominal / 2) - 1e-9)
+            else
             {
-                reader.Issues.Error(Where(reader, lead.Number, "length", "L"), FormattableString.Invariant($"Lead {lead.Number}'s exposed underside ({lead.Length.Max}) reaches the middle of the part."));
+                // A long terminal may run past the middle (a MicroSMP's cathode pad, 1.10–1.50 on a
+                // 2.30–2.70 part) so long as it stops short of the leads facing it across the part
+                // (request 20261214-1910); with none facing it, short of the far end.
+                var facing = leads.Where(o => o.Side == lead.Side.Opposite() && Math.Abs(o.Offset - lead.Offset) < ((o.Width.Max + lead.Width.Max) / 2) - 1e-9).ToList();
+                double reach = facing.Count > 0 ? e.Nominal - facing.Max(o => o.Length.Max) : e.Nominal;
+                if (lead.Length.Max >= reach - 1e-9)
+                {
+                    string what = facing.Count > 0 ? $"meets lead {facing.MaxBy(o => o.Length.Max).Number} across the part" : "reaches the far end of the part";
+                    reader.Issues.Error(Where(reader, lead.Number, "length", "L"), FormattableString.Invariant($"Lead {lead.Number}'s exposed underside ({lead.Length.Max}) {what}."));
+                }
             }
 
             if (Math.Abs(lead.Offset) + (lead.Width.Max / 2) > (d.Nominal / 2) + 1e-9)

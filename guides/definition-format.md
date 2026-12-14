@@ -395,6 +395,11 @@ stops its heels at that smallest gap instead: the lands are never closer than Sm
 `G` min, else L min − 2 × T max, rounded down to 0.1 mm), as power inductors' own layouts leave
 them (Bourns SRN3015: 1.0 mm). The report notes the clip.
 
+Two terminals of unequal length (placed `dfn` or `flat-lead` terminals, a MicroSMP's long
+cathode against its short anode) each take their heel from their own terminal. Where the two
+lands would come closer than the minimum pad spacing, they are set that far apart, centred in the
+terminals' nominal gap (E − T1 − T2). The closed-gap warning measures against that gap too.
+
 On a small quad no-lead or LGA package, the IPC lands of two perpendicular rows can meet at
 the corners. The generator trims only the heels of the lands that come within 0.2 mm of each
 other. Every other land keeps its full IPC length. For each pair that is too close:
@@ -785,7 +790,8 @@ leads at the left and right:
 
 - `E1` is the moulding along X and `D` along Y. `E` is the overall length over the lead tips.
 - `L` is each lead's exposed underside, measured from its tip. It must reach the moulding, so it
-  is at least the stand-out, (`E` − `E1`)/2.
+  is at least the stand-out, (`E` − `E1`)/2. A lead may run past the middle (a MicroSMP's
+  long cathode pad) so long as it stops short of the lead facing it across the part.
 - `A` is the seated height. `A1` is the moulding's standoff (default 0, flush with the leads).
   `c` (lead frame thickness) and `params.draft` (the moulding's side draft in degrees) shape the
   3D model only.
