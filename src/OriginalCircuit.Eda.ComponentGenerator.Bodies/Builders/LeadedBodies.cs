@@ -339,7 +339,9 @@ internal static class LeadedBodies
         Name = name,
         Style = Str(p, "style") == "concave" ? ChipArrayStyle.Concave : ChipArrayStyle.Convex,
         D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), Pitch = D(p, "e"), PinsPerSide = Int(p, "pinsPerSide"),
-        LeadWidth = D(p, "b"), L = D(p, "L"),
+        // b1 (the end terminations' width) and L1 (the top length; L is the underside's), request
+        // 20261214-1300. A flat terminal type is the template's convex strip on a straight edge.
+        LeadWidth = D(p, "b"), L = D(p, "L"), EndLeadWidth = Opt(p, "b1"), TopLength = Opt(p, "L1"),
     };
 
     public static PackageTemplate Electrolytic(PackageDefinition p, string name, Palette palette) => new AluminiumElectrolytic

@@ -854,15 +854,21 @@ Draw the part with its rows vertical and pin 1 at the top of the left row.
 - `b1` gives the end terminations, the first and last of each row, a width of their own when
   they are wider than the inner ones (CTS D, YAGEO H, Bourns A', Panasonic A1). In the IPC lands
   an end land that would come closer than the minimum gap to its neighbour keeps that gap and
-  grows outward, toward the body end, where it has no neighbour.
+  grows outward, toward the body end, where it has no neighbour. The 3D model draws the end
+  terminations at this width too.
 - `params.style` is `convex` (the default), `concave` (terminations in half-round notches,
   sized as castellations by Table 3-9) or `flat` (a flat terminal type such as Panasonic
-  EXB18V). Convex and flat terminations are sized as chip terminations (Table 3-5).
+  EXB18V). Convex and flat terminations are sized as chip terminations (Table 3-5), and both
+  are modelled as a flat strip round the substrate's straight edge.
 
 The terminations may meet at their tolerance limits: 2 × `L` max may equal `E` min. Where the
 datasheet's tolerances stack past each other (CTS 741X083: C 0.25 ±0.20 under E 1.00 ±0.20), the
 longest `L` is taken as half the narrowest `E`, with a warning. Terminations that meet at
 nominal are refused.
+
+In the 3D model an end termination that reaches past the body's end (pitch × (n − 1) plus the
+end width over `D`, as on Panasonic EXB14V) is cut off flush with the end, so the part still
+builds.
 
 ### SMD aluminium electrolytics (V-chips)
 

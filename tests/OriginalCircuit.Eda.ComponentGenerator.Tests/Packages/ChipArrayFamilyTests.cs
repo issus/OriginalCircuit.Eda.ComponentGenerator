@@ -143,4 +143,36 @@ public class ChipArrayFamilyTests
         Assert.True(Land("1").Centre.Y > 1.2 && Land("4").Centre.Y < -1.2, $"{Land("1").Centre} {Land("4").Centre}");
         Assert.Equal(Land("1").Centre.Y, -Land("4").Centre.Y, 6);
     }
+
+    [Theory]
+    [InlineData("convex")]
+    [InlineData("flat")]
+    [InlineData("concave")]
+    public void The_body_takes_the_end_width_and_top_length(string style)
+    {
+        var issues = new IssueList();
+        Bodies.BodyResult? body = Bodies.BodyGenerator.Generate(Yc124(style), "X", issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotNull(body);
+        Assert.Equal(8, body.Terminals.Count);
+        PackageDefinition plain = Yc124(style, end: false);
+        plain.Dims.Remove("L1");
+        Bodies.BodyResult? without = Bodies.BodyGenerator.Generate(plain, "X", issues);
+        Assert.NotEqual(without!.StepText, body.StepText);
+    }
+
+    [Fact]
+    public void End_terminations_past_the_body_ends_are_cut_off_rather_than_refused()
+    {
+        // Panasonic EXB14V: two terminations 0.35 wide at 0.50 pitch on a 0.80 body reach 0.025 past each end.
+        PackageDefinition p = PackageFamilyTests.Package("chip-array", new()
+        {
+            ["D"] = Dimension.Tolerance(0.8, 0.1), ["E"] = Dimension.Tolerance(0.6, 0.1), ["A"] = Dimension.Tolerance(0.35, 0.1), ["e"] = 0.5,
+            ["b"] = Dimension.Tolerance(0.35, 0.05), ["L"] = Dimension.Tolerance(0.15, 0.1),
+        }, """{ "pinsPerSide": 2 }""");
+        var issues = new IssueList();
+        Bodies.BodyResult? body = Bodies.BodyGenerator.Generate(p, "X", issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(4, body!.Terminals.Count);
+    }
 }
