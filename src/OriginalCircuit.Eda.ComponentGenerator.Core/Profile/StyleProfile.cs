@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "65";
+    public string Version { get; set; } = "66";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -94,6 +94,14 @@ public sealed class FootprintStyle
     /// footprint keeps the package's shared name, without an AK suffix.
     /// </summary>
     public bool AnodeCathodeCapacitorPads { get; set; } = true;
+
+    /// <summary>
+    /// Whether pin numbers that share one piece of copper (a manufacturer land's numbers, a fused
+    /// terminal, an exposed pad with the leads it joins) become one pad, numbered with the lowest of
+    /// them, the symbol having one pin for it. Otherwise each number keeps its own pad, stacked on the
+    /// land.
+    /// </summary>
+    public bool OnePadPerLand { get; set; } = true;
 
     /// <summary>
     /// The courtyard excess for area arrays (BGA) at each density level [least, nominal, most]. IPC-7351

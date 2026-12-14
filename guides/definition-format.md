@@ -582,14 +582,24 @@ Each pad's land stays 0.2 mm from the lead lands and from the exposed pads liste
 later pad gives way to an earlier one. A joined lead's land isn't kept clear: it runs in along
 its lead until it overlaps the pad's land by 0.05 mm, so they are one piece of copper. It runs to
 the nearest piece of the pad, its main land or one of its `tabs`, so a lead can join an arm
-running out from the paddle. A joined lead and its pad must be one net, in one of two ways:
+running out from the paddle.
 
-- They share a designator, usually a letter given to both through `pinout`.
-- They keep their own numbers, and the definition's pins give them the same name (Vishay
-  PowerPAK MLP: VIN on 7 and 8 and on paddle 29). The report reminds you to wire those pins to
-  one net.
+#### One pad per land
 
-Otherwise the two are refused, because they would short.
+Pin numbers that share one piece of copper become **one pad**, numbered with the lowest of them
+(numbers in natural order, so 2 before 10), and the symbol has one pin for it. Pads of different
+numbers are never stacked on one land. The numbers that share copper are:
+
+- an exposed pad and the leads it `joins` (PowerDI5's cathode tab 1 and pad 4 become pad 1);
+- a fused terminal's `numbers` (`dfn`, `qfn`);
+- a manufacturer land's `numbers`.
+
+The report names the pads folded into each. A `pinout` entry for a folded number must name it as
+the pad it joins does, and a symbol pin for a folded number is refused ("no pad for pin 4"),
+with the pad it joined. A generated footprint whose pads of different numbers overlap gets a
+warning. A profile with `footprint.onePadPerLand` set to `false` keeps a pad for each number
+instead: it stacks the land once per number with the paste opening on the first, and then a joined
+lead and its pad must be one net, through a shared `pinout` letter or pins of the same name.
 
 A turned pad (`rotation` not a multiple of 90, such as the 45° diamond under TI's X2SON-4
 DQN0004A) keeps its full size and outline: its land is a polygon pad. The lead lands give way
@@ -674,7 +684,7 @@ or `bottom`) and gives:
 | `width` | Its width along the edge (b), with tolerances. |
 | `length` | Its length in from the edge (L), with tolerances. |
 | `number` | Its pad number (default: its place in the list, from 1). |
-| `numbers` | For a fused lead, one terminal that is several pins, its pad numbers in place of `number` (Infineon PG-TDSON-8 FL, source pins 1 to 3: `["1", "2", "3"]`). The body draws one bar; every footprint has one land for it, written once for each number with the paste opening on the first. A manufacturer pattern gives the land under the first number. |
+| `numbers` | For a fused lead, one terminal that is several pins, its pad numbers in place of `number` (Infineon PG-TDSON-8 FL, source pins 1 to 3: `["1", "2", "3"]`). The body draws one bar; every footprint has one pad for it, numbered with the lowest number (see one pad per land). A manufacturer pattern gives the land under the first number. |
 | `corners` | Shaped corners for the 3D body, such as pin 1's notch (as for exposed pads). |
 
 ```json
@@ -1447,8 +1457,8 @@ its own `paste`, `pasteExpansion` or mask-defined opening keeps those. [`example
 [`examples/diodes-sot-89.json`](../examples/diodes-sot-89.json) show both.
 
 One land may carry several pad numbers, as when a datasheet draws one cathode land over a tab and
-the exposed pad it is joined to. Give `numbers` (two or more) in place of `number`. The land is
-written once for each number, with the same copper, and only the first gets the paste opening:
+the exposed pad it is joined to. Give `numbers` (two or more) in place of `number`. The land is one
+pad, numbered with the lowest of them, carrying the land's paste (see one pad per land):
 
 ```json
 { "numbers": ["4", "1"], "x": 1.12, "y": 0, "width": 4.86, "height": 3.36, "exposedPad": true }

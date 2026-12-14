@@ -99,6 +99,7 @@ public sealed class ComponentGenerator
         var footprints = new List<ManifestFootprint>();
         ManifestPackage? manifestPackage = null;
         IReadOnlyList<Footprint>? generatedFootprints = null;
+        IReadOnlyDictionary<string, string> folded = new Dictionary<string, string>();
         string category = definition.Part.Category ?? "";
 
         if (definition.Wants(OutputKind.PcbLib) || definition.Wants(OutputKind.Step))
@@ -122,6 +123,7 @@ public sealed class ComponentGenerator
                     string name = Names.File(_profile.Naming.PcbLibFileTemplate, category, new Dictionary<string, string?> { ["footprint"] = package.BaseName });
                     files.Add(new GeneratedFile(GeneratedFileKind.PcbLib, name, bytes));
                     generatedFootprints = package.Footprints;
+                    folded = package.Folded;
                     footprints.AddRange(package.Footprints.Select(f => new ManifestFootprint(f.Name, f.Variant.Id(), f.Pads.Count, f.Height, f.Body?.ModelName is string m ? m + ".step" : null)));
                 }
 
@@ -162,7 +164,7 @@ public sealed class ComponentGenerator
                 {
                     foreach (Footprint fp in linked)
                     {
-                        CheckPinsAgainstPads(symbol.Symbol, fp.Name, fp.Pads.Select(p => p.Designator), "pins", issues);
+                        CheckPinsAgainstPads(symbol.Symbol, fp.Name, fp.Pads.Select(p => p.Designator), "pins", issues, folded);
                     }
                 }
                 else if (inputs?.FootprintLibrary is byte[] existing)
@@ -270,12 +272,37 @@ public sealed class ComponentGenerator
         return definition.Symbol?.Footprint is { Length: > 0 } existing ? [new SymbolFootprintLink(existing.Trim(), true)] : [];
     }
 
+    /// <summary>Warns of each pair of pads of different numbers whose copper overlaps.</summary>
+    private static void WarnOverlappingPads(Footprint footprint, IssueList issues)
+    {
+        static IReadOnlyList<Vec2> Shape(Pad p) => p.PlacedOutline ?? (Math.Abs(Math.IEEERemainder(p.Rotation, 90)) < 1e-9
+            ? p.Bounds.Corners
+            : [.. Rect2.Centred(Vec2.Zero, p.Width, p.Height).Corners.Select(v => Rotation.FromDegrees(p.Rotation).Apply(v) + p.Centre)]);
+        var pairs = new List<string>();
+        IReadOnlyList<Pad> pads = footprint.Pads;
+        for (int i = 0; i < pads.Count; i++)
+        {
+            for (int j = i + 1; j < pads.Count; j++)
+            {
+                if (pads[i].Designator != pads[j].Designator && pads[i].Bounds.Overlaps(pads[j].Bounds) && Polygon2.Overlaps(Shape(pads[i]), Shape(pads[j])))
+                {
+                    pairs.Add($"{pads[i].Designator} and {pads[j].Designator}");
+                }
+            }
+        }
+
+        if (pairs.Count > 0)
+        {
+            issues.Warning("package", $"{footprint.Name}: pads of different numbers overlap ({string.Join("; ", pairs.Distinct(StringComparer.Ordinal))}): one land must be one pad, and separate pads must not touch.");
+        }
+    }
+
     /// <summary>
     /// Every symbol pin must have a pad of its number on every footprint; a numbered pad with no
     /// pin is reported too (a thermal pad left off the symbol is usually a mistake), except a
     /// mechanical pad (MP), which is no pin.
     /// </summary>
-    private static void CheckPinsAgainstPads(Symbol symbol, string footprint, IEnumerable<string> padDesignators, string path, IssueList issues)
+    private static void CheckPinsAgainstPads(Symbol symbol, string footprint, IEnumerable<string> padDesignators, string path, IssueList issues, IReadOnlyDictionary<string, string>? folded = null)
     {
         var pins = symbol.AllPins.Select(p => p.Number).ToHashSet(StringComparer.Ordinal);
         var pads = padDesignators.Where(d => !string.IsNullOrEmpty(d)).ToHashSet(StringComparer.Ordinal);
@@ -283,7 +310,9 @@ public sealed class ComponentGenerator
         var noPin = pads.Where(p => !pins.Contains(p) && p != PackageGeometry.MechanicalDesignator).Order(NaturalComparer.Instance).ToList();
         if (noPad.Count > 0)
         {
-            issues.Error(path, $"{footprint}: no pad for pin{(noPad.Count > 1 ? "s" : "")} {string.Join(", ", noPad)}.");
+            var joined = noPad.Where(p => folded?.ContainsKey(p) == true).ToList();
+            string why = joined.Count == 0 ? "" : $" Pin{(joined.Count > 1 ? "s" : "")} {string.Join(", ", joined.Select(p => $"{p} (one land with pad {folded![p]})"))} share{(joined.Count > 1 ? "" : "s")} a pad, numbered with the lowest of its numbers (one pad per land): give the symbol one pin for each such pad.";
+            issues.Error(path, $"{footprint}: no pad for pin{(noPad.Count > 1 ? "s" : "")} {string.Join(", ", noPad)}.{why}");
         }
 
         if (noPin.Count > 0)
@@ -328,7 +357,11 @@ public sealed class ComponentGenerator
         CheckPinsAgainstPads(symbol, footprint.Name, footprint.Pads.Select(p => p.Designator ?? ""), "pins", issues);
     }
 
-    private sealed record PackageOutputs(string BaseName, BodyResult? Body, IReadOnlyList<Footprint> Footprints);
+    private sealed record PackageOutputs(string BaseName, BodyResult? Body, IReadOnlyList<Footprint> Footprints)
+    {
+        /// <summary>Pin numbers folded into another pad (one pad per land), mapped to it, by the name it ends up with.</summary>
+        public IReadOnlyDictionary<string, string> Folded { get; init; } = new Dictionary<string, string>();
+    }
 
     private PackageOutputs? BuildPackage(ComponentDefinition definition, GenerationInputs? inputs, IssueList issues, List<string> report)
     {
@@ -514,7 +547,9 @@ public sealed class ComponentGenerator
             string Named(string position) => package.Pinout?.GetValueOrDefault(position)?.Trim() ?? position;
             string? Net(string position) => pinNames.GetValueOrDefault(Named(position));
             var shared = new List<string>();
-            foreach (string lead in ep.Joins.Where(l => Named(l) != Named(ep.Designator)))
+            // With one pad per land the joined leads become the pad's own number, so they can't short:
+            // only names given apart (pinout, checked when the pads are merged) can.
+            foreach (string lead in ep.Joins.Where(l => Named(l) != Named(ep.Designator) && !_profile.Footprint.OnePadPerLand))
             {
                 if (Net(lead) is string net && Net(ep.Designator) is string padNet && string.Equals(net, padNet, StringComparison.OrdinalIgnoreCase))
                 {
@@ -525,7 +560,7 @@ public sealed class ComponentGenerator
                 issues.Error($"package.exposedPads[{i}].joins", $"Lead {lead} ({Named(lead)}) is joined to exposed pad {ep.Designator} ({Named(ep.Designator)}), one piece of copper: give their pins the same name (one net, each keeping its number), or name the pads alike through package.pinout (e.g. both D); otherwise they short.");
             }
 
-            if (shared.Count > 0)
+            if (shared.Count > 0 && !_profile.Footprint.OnePadPerLand)
             {
                 report.Add($"pads {string.Join(", ", shared)} and {Named(ep.Designator)} are one piece of copper with their own numbers: wire their pins ({Net(ep.Designator)}) to one net, or the board shorts");
             }
@@ -536,7 +571,36 @@ public sealed class ComponentGenerator
             return null;
         }
 
-        if (package.Pinout is { Count: > 0 } pinout)
+        // One pad per land (request 20261214-2200, the library's rule #1229): numbers that share a
+        // piece of copper become one pad, numbered with the lowest, instead of pads stacked on it.
+        Dictionary<string, string>? pinout = package.Pinout;
+        var folded = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (_profile.Footprint.OnePadPerLand && JoinedPads.Aliases(definition, geometry) is { Count: > 0 } aliases)
+        {
+            footprints = [.. footprints.Select(f => JoinedPads.Merge(f, aliases))];
+            foreach (IGrouping<string, KeyValuePair<string, string>> g in aliases.GroupBy(a => a.Value, StringComparer.Ordinal).OrderBy(g => g.Key, NaturalComparer.Instance))
+            {
+                string foldedList = string.Join(", ", g.Select(x => x.Key).Order(NaturalComparer.Instance));
+                report.Add($"pad{(g.Count() > 1 ? "s" : "")} {foldedList} {(g.Count() > 1 ? "are" : "is")} one land with pad {g.Key}: one pad, numbered {g.Key} (one pad per land); the symbol has one pin for {g.Key}");
+            }
+
+            string Named(string n) => package.Pinout?.GetValueOrDefault(n)?.Trim() ?? n;
+            foreach ((string fold, string keep) in aliases)
+            {
+                if (Named(fold) != Named(keep))
+                {
+                    folded[Named(fold)] = Named(keep);
+                }
+            }
+
+            pinout = JoinedPads.Pinout(pinout, aliases, issues);
+            if (pinout is null && package.Pinout is not null)
+            {
+                return null;
+            }
+        }
+
+        if (pinout is { Count: > 0 })
         {
             if (!ApplyPinout(pinout, footprints, issues))
             {
@@ -546,8 +610,15 @@ public sealed class ComponentGenerator
             report.Add($"pinout: {string.Join(", ", pinout.Select(p => $"{p.Key} = {p.Value.Trim()}"))}");
         }
 
+        // Pads of different numbers on one land are a short or a stacked copy (request
+        // 20261214-2200): reported, whatever made them.
+        foreach (Footprint f in footprints)
+        {
+            WarnOverlappingPads(f, issues);
+        }
+
         report.Add(string.Create(CultureInfo.InvariantCulture, $"orientation: pin 1 rotated {rotation.Value.Degrees:0.#}° from IPC zero orientation"));
-        return new PackageOutputs(baseName, body, footprints);
+        return new PackageOutputs(baseName, body, footprints) { Folded = folded };
     }
 
     /// <summary>

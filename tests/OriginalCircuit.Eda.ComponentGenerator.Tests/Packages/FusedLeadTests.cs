@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
@@ -50,9 +51,9 @@ public class FusedLeadTests
         return definition;
     }
 
-    private static async Task<(GenerationResult Result, List<PcbComponent> Footprints)> GenerateAsync(JsonObject definition)
+    private static async Task<(GenerationResult Result, List<PcbComponent> Footprints)> GenerateAsync(JsonObject definition, StyleProfile? profile = null)
     {
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
+        GenerationResult result = await new ComponentGenerator(profile).GenerateAsync(definition.ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
         var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
@@ -61,16 +62,17 @@ public class FusedLeadTests
     }
 
     [Fact]
-    public async Task Every_ipc_pattern_has_one_land_for_the_fused_pins()
+    public async Task Every_ipc_pattern_has_one_pad_for_the_fused_pins()
     {
         (_, List<PcbComponent> footprints) = await GenerateAsync(Tdson());
         Assert.Equal(3, footprints.Count);
         foreach (PcbComponent fp in footprints)
         {
             var pads = fp.Pads.Cast<PcbPad>().ToList();
-            Assert.Equal(["1", "2", "3", "4", "5", "6", "7", "8"], pads.Select(p => p.Designator).Order(StringComparer.Ordinal));
-            var fused = pads.Where(p => p.Designator is "1" or "2" or "3").ToList();
-            Assert.Single(fused.Select(p => (p.Location.X, p.Location.Y, p.SizeTop.X, p.SizeTop.Y)).Distinct());
+            // One pad per land (request 20261214-2200): the fused pins 1-3 are pad 1.
+            Assert.Equal(["1", "4", "5", "6", "7", "8"], pads.Select(p => p.Designator).Order(StringComparer.Ordinal));
+            var fused = pads.Where(p => p.Designator == "1").ToList();
+            Assert.Single(fused);
 
             // The bar is the 3.0-wide terminal's land, wider across than a 0.4 lead's.
             Assert.True(fused[0].SizeTop.Y.ToMm() > 2.9 || fused[0].SizeTop.X.ToMm() > 2.9);
@@ -91,11 +93,20 @@ public class FusedLeadTests
                 new JsonObject { ["number"] = "7", ["x"] = 2.9, ["y"] = 0.635, ["width"] = 0.8, ["height"] = 0.6 },
                 new JsonObject { ["number"] = "8", ["x"] = 2.9, ["y"] = 1.905, ["width"] = 0.8, ["height"] = 0.6 }),
         };
-        (_, List<PcbComponent> footprints) = await GenerateAsync(Tdson(mfr));
+        (GenerationResult merged, List<PcbComponent> footprints) = await GenerateAsync(Tdson(mfr));
+        Assert.DoesNotContain(merged.Issues, i => i.Message.Contains("pads of different numbers overlap", StringComparison.Ordinal));
         PcbComponent manufacturer = footprints.First();
         var pads = manufacturer.Pads.Cast<PcbPad>().ToList();
-        Assert.Equal(["1", "2", "3", "4", "5", "6", "7", "8"], pads.Select(p => p.Designator).Order(StringComparer.Ordinal));
-        Assert.Equal(3, pads.Count(p => p.Location == pads.Single(q => q.Designator == "1").Location));
+        Assert.Equal(["1", "4", "5", "6", "7", "8"], pads.Select(p => p.Designator).Order(StringComparer.Ordinal));
+
+        // A profile that keeps a pad per number writes the fused land once for each.
+        var each = new StyleProfile();
+        each.Footprint.OnePadPerLand = false;
+        (GenerationResult copied, List<PcbComponent> stacked) = await GenerateAsync(Tdson(mfr.DeepClone()), each);
+        Assert.Contains(copied.Issues, i => i.Severity == IssueSeverity.Warning && i.Message.Contains("pads of different numbers overlap (1 and 2", StringComparison.Ordinal));
+        var copies = stacked.First().Pads.Cast<PcbPad>().ToList();
+        Assert.Equal(["1", "2", "3", "4", "5", "6", "7", "8"], copies.Select(p => p.Designator).Order(StringComparer.Ordinal));
+        Assert.Equal(3, copies.Count(p => p.Location == copies.Single(q => q.Designator == "1").Location));
     }
 
     [Theory]

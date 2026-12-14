@@ -137,7 +137,10 @@ public class ExposedPadListTests
     [Fact]
     public async Task Joined_leads_named_differently_from_their_pad_are_refused()
     {
-        GenerationResult result = await GenerateAsync(PowerPak(pinout: null));
+        // Where the profile keeps a pad per number (by default they are one pad, so nothing shorts).
+        var each = new StyleProfile();
+        each.Footprint.OnePadPerLand = false;
+        GenerationResult result = await GenerateAsync(PowerPak(pinout: null), profile: each);
         Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.exposedPads[0].joins" && i.Message.Contains("Lead 5", StringComparison.Ordinal));
 
         GenerationResult named = await GenerateAsync(PowerPak());
@@ -155,14 +158,32 @@ public class ExposedPadListTests
     public async Task Joined_leads_keep_their_own_numbers_when_their_pins_are_one_net()
     {
         // Vishay PowerPAK MLP: VIN 7 and 8 with paddle 29, each keeping its number (request
-        // 20261214-1000). Pins of one name are one net, so the copper shorts nothing.
-        GenerationResult result = await GenerateAsync(PowerPak(pinout: null), PowerPakPins("D"));
+        // 20261214-1000), where the profile keeps a pad per number. Pins of one name are one net, so
+        // the copper shorts nothing.
+        var each = new StyleProfile();
+        each.Footprint.OnePadPerLand = false;
+        GenerationResult result = await GenerateAsync(PowerPak(pinout: null), PowerPakPins("D"), each);
         Assert.True(result.Success, string.Join("\n", result.Issues));
         string report = System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content);
         Assert.Contains("pads 5, 6, 7, 8 and 9 are one piece of copper with their own numbers: wire their pins (D) to one net", report, StringComparison.Ordinal);
 
-        GenerationResult apart = await GenerateAsync(PowerPak(pinout: null), PowerPakPins("PAD"));
+        GenerationResult apart = await GenerateAsync(PowerPak(pinout: null), PowerPakPins("PAD"), each);
         Assert.Contains(apart.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.exposedPads[0].joins" && i.Message.Contains("same name", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Joined_leads_and_their_pad_are_one_pad_by_default()
+    {
+        // One pad per land (request 20261214-2200, the library's rule #1229): the paddle and the leads
+        // it joins become pad 5, the lowest, and a symbol pin for each number is refused.
+        PackageDefinition p = PowerPak(pinout: null);
+        GenerationResult pads = await GenerateAsync(p);
+        Assert.True(pads.Success, string.Join("\n", pads.Issues));
+        string report = System.Text.Encoding.UTF8.GetString(pads.File(GeneratedFileKind.Report)!.Content);
+        Assert.Contains("pads 6, 7, 8, 9 are one land with pad 5: one pad, numbered 5", report, StringComparison.Ordinal);
+
+        GenerationResult pins = await GenerateAsync(PowerPak(pinout: null), PowerPakPins("D"));
+        Assert.Contains(pins.Issues, i => i.Severity == IssueSeverity.Error && i.Message.Contains("6 (one land with pad 5)", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -302,7 +323,7 @@ public class ExposedPadListTests
         Assert.Equal(8, body.Terminals.Count);
     }
 
-    private static async Task<GenerationResult> GenerateAsync(PackageDefinition package, JsonArray? pins = null)
+    private static async Task<GenerationResult> GenerateAsync(PackageDefinition package, JsonArray? pins = null, StyleProfile? profile = null)
     {
         var definition = new JsonObject
         {
@@ -314,7 +335,7 @@ public class ExposedPadListTests
             ["orientation"] = new JsonObject { ["pin1"] = "top-left" },
         };
         definition["package"]!["name"] = "DFN";
-        return await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
+        return await new ComponentGenerator(profile).GenerateAsync(definition.ToJsonString());
     }
 
     /// <summary>

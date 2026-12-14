@@ -235,7 +235,7 @@ public sealed class ExposedPadDefinition
     /// The lead positions the pad is one piece with (a drain paddle that runs out to leads 5–8):
     /// their lands are run in to meet the pad's land instead of keeping clear of it.
     /// </summary>
-    [Description("The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. A lead runs in to the nearest piece of the pad (its land or a tab). Each must be one net with the pad: the same designator (through package.pinout), or pins of the same name, each keeping its own number.")]
+    [Description("The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. A lead runs in to the nearest piece of the pad (its land or a tab). The pad and its joined leads are one pad, numbered with the lowest (unless the profile keeps a pad per number, when each must be one net with the pad: the same designator through package.pinout, or pins of the same name).")]
     public List<string>? Joins { get; set; }
 
     /// <summary>Shaped corners (a pin-1 notch, rounded corners), for the 3D body: the lands stay rectangular.</summary>
@@ -291,7 +291,7 @@ public sealed class TerminalDefinition
     public string? Number { get; set; }
 
     /// <summary>The pad numbers of a fused lead, one terminal for several pins (request 20261214-1120).</summary>
-    [Description("For a fused lead, one terminal that is several pins (Infineon PG-TDSON-8 FL: source pins 1 to 3 as one bar), its pad numbers, in place of number: two or more. The body draws one bar and the footprint one land, written once for each number (the paste opening with the first), so every pin has its pad. For dfn and qfn.")]
+    [Description("For a fused lead, one terminal that is several pins (Infineon PG-TDSON-8 FL: source pins 1 to 3 as one bar), its pad numbers, in place of number: two or more. The body draws one bar and the footprint one pad for it, numbered with the lowest (unless the profile keeps a pad per number). For dfn and qfn.")]
     public List<string>? Numbers { get; set; }
 
     /// <summary>The body edge it runs in from.</summary>
@@ -832,7 +832,7 @@ public sealed class ManufacturerPad
     public string Number { get; set; } = "";
 
     /// <summary>Several pad numbers for one land, in place of number.</summary>
-    [Description("Several pad numbers for one land, in place of number: one piece of copper written once for each (Diodes PowerDI5's cathode land covers its tab, 1, and its exposed pad, 4: [\"1\", \"4\"]). The paste opening goes with the first only.")]
+    [Description("Several pad numbers for one land, in place of number: one pad numbered with the lowest of them, carrying the land's paste, unless the profile keeps a pad per number (Diodes PowerDI5's cathode land covers its tab, 1, and its exposed pad, 4: [\"1\", \"4\"]).")]
     public List<string>? Numbers { get; set; }
 
     /// <summary>A copy carrying one number (a shallow copy: its lists are shared).</summary>

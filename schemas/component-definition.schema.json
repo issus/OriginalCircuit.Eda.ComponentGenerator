@@ -228,7 +228,7 @@
                 ]
               },
               "joins": {
-                "description": "The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. A lead runs in to the nearest piece of the pad (its land or a tab). Each must be one net with the pad: the same designator (through package.pinout), or pins of the same name, each keeping its own number.",
+                "description": "The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. A lead runs in to the nearest piece of the pad (its land or a tab). The pad and its joined leads are one pad, numbered with the lowest (unless the profile keeps a pad per number, when each must be one net with the pad: the same designator through package.pinout, or pins of the same name).",
                 "type": [
                   "array",
                   "null"
@@ -335,7 +335,7 @@
                 ]
               },
               "numbers": {
-                "description": "For a fused lead, one terminal that is several pins (Infineon PG-TDSON-8 FL: source pins 1 to 3 as one bar), its pad numbers, in place of number: two or more. The body draws one bar and the footprint one land, written once for each number (the paste opening with the first), so every pin has its pad. For dfn and qfn.",
+                "description": "For a fused lead, one terminal that is several pins (Infineon PG-TDSON-8 FL: source pins 1 to 3 as one bar), its pad numbers, in place of number: two or more. The body draws one bar and the footprint one pad for it, numbered with the lowest (unless the profile keeps a pad per number). For dfn and qfn.",
                 "type": [
                   "array",
                   "null"
@@ -4749,7 +4749,7 @@
                     "type": "string"
                   },
                   "numbers": {
-                    "description": "Several pad numbers for one land, in place of number: one piece of copper written once for each (Diodes PowerDI5's cathode land covers its tab, 1, and its exposed pad, 4: [\"1\", \"4\"]). The paste opening goes with the first only.",
+                    "description": "Several pad numbers for one land, in place of number: one pad numbered with the lowest of them, carrying the land's paste, unless the profile keeps a pad per number (Diodes PowerDI5's cathode land covers its tab, 1, and its exposed pad, 4: [\"1\", \"4\"]).",
                     "type": [
                       "array",
                       "null"
