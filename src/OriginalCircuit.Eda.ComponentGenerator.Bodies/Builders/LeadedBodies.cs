@@ -34,6 +34,12 @@ internal static class LeadedBodies
         double standOut = (p.Dims["E"].Nominal - p.Dims["E1"].Nominal) / 2;
         double length = g.Rows.Max(r => r.TerminalLength.Nominal);
         Packages.ExposedPad? pad = g.ExposedPads.FirstOrDefault();
+
+        // Several pads, tabs, or a pad out past the moulding (TO-277A's tie bar and its ears;
+        // request 20261214-2110) go to the template as a pad list; one plain pad inside the
+        // moulding stays the D2 × E2 pad.
+        double halfX = p.Dims["E1"].Nominal / 2, halfY = p.Dims["D"].Nominal / 2;
+        bool listed = g.ExposedPads.Count > 1 || g.ExposedPads.Any(x => x.Tabs.Count > 0 || Math.Abs(x.Centre.X) + (x.Width.Nominal / 2) > halfX + 1e-9 || Math.Abs(x.Centre.Y) + (x.Height.Nominal / 2) > halfY + 1e-9);
         var number = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < ordered.Count; i++)
         {
@@ -51,11 +57,12 @@ internal static class LeadedBodies
             L = new StepDim(Math.Max(0.01, length - standOut)),
             Leads = [.. ordered.Select(x => new LeadPlacement(x.Row.Side == PlaceSide.Left ? PackageSide.Left : PackageSide.Right, x.Lead.Offset, BodyGenerator.ToDim(x.Lead.Width ?? x.Row.TerminalWidth)))],
             Draft = p.Params is not null && p.Params.TryGetValue("draft", out JsonElement draft) && draft.TryGetDouble(out double degrees) ? new StepDim(degrees) : null,
-            E2 = pad is null ? null : BodyGenerator.ToDim(pad.Width),
-            D2 = pad is null ? null : BodyGenerator.ToDim(pad.Height),
-            PadX = pad is null ? null : new StepDim(pad.Centre.X),
-            PadY = pad is null ? null : new StepDim(pad.Centre.Y),
-            PadJoins = pad is { Joins.Count: > 0 } ? [.. pad.Joins.Select(j => number[j])] : null,
+            E2 = pad is null || listed ? null : BodyGenerator.ToDim(pad.Width),
+            D2 = pad is null || listed ? null : BodyGenerator.ToDim(pad.Height),
+            PadX = pad is null || listed ? null : new StepDim(pad.Centre.X),
+            PadY = pad is null || listed ? null : new StepDim(pad.Centre.Y),
+            PadJoins = pad is { Joins.Count: > 0 } && !listed ? [.. pad.Joins.Select(j => number[j])] : null,
+            Pads = listed ? FlatLeadPads(g, ordered, number, p.Dims["E"].Nominal) : null,
 
             // A laser dot at pin 1, as a dfn body has (onsemi DFNW5, CASE 507BD; request
             // 20261214-1130): the flat-lead template marks none of its own.
@@ -66,6 +73,70 @@ internal static class LeadedBodies
                 : null,
         };
     }
+
+    /// <summary>
+    /// The flat-lead template's pad list. Each pad joins the leads it lists and also any lead a
+    /// piece of its pin joins that it touches, since pieces of one pin share their leads.
+    /// </summary>
+    private static List<FlatLeadPad> FlatLeadPads(Packages.PackageGeometry g, List<(Packages.LeadRow Row, Packages.Lead Lead)> ordered, Dictionary<string, int> number, double e)
+    {
+        var leads = ordered.Select(x =>
+        {
+            double length = x.Row.TerminalLength.Nominal, width = (x.Lead.Width ?? x.Row.TerminalWidth).Nominal;
+            double inner = x.Row.Side == PlaceSide.Left ? (-e / 2) + length : (e / 2) - length;
+            double outer = x.Row.Side == PlaceSide.Left ? -e / 2 : e / 2;
+            return (x.Lead.Designator, Rect: new Geometry.Rect2(new Geometry.Vec2(Math.Min(inner, outer), x.Lead.Offset - (width / 2)), new Geometry.Vec2(Math.Max(inner, outer), x.Lead.Offset + (width / 2))));
+        }).ToList();
+        var list = new List<FlatLeadPad>();
+        foreach (Packages.ExposedPad pad in g.ExposedPads)
+        {
+            var pin = g.ExposedPads.Where(x => x.Designator == pad.Designator).SelectMany(x => x.Joins).ToHashSet(StringComparer.Ordinal);
+            List<Geometry.Rect2> pieces = [FlatLeadPieceRects(pad)[0], .. pad.Tabs];
+            var joins = pad.Joins
+                .Concat(leads.Where(l => pin.Contains(l.Designator) && pieces.Any(r => Touches(r, l.Rect))).Select(l => l.Designator))
+                .Distinct(StringComparer.Ordinal)
+                .Select(j => number[j])
+                .ToList();
+            list.Add(new FlatLeadPad(pad.Centre.X, pad.Centre.Y, pad.Width.Nominal, pad.Height.Nominal)
+            {
+                Joins = joins.Count > 0 ? joins : null,
+                Tabs = pad.Tabs.Count > 0 ? [.. pad.Tabs.Select(t => new FlatNoLeadTab(t.Centre.X, t.Centre.Y, t.Width, t.Height))] : null,
+            });
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// The pad numbers of the flat-lead body's pad pieces, in the template's order: pads whose
+    /// outlines (with their tabs) touch are one piece, numbered by the first of them.
+    /// </summary>
+    public static IReadOnlyList<string> FlatLeadPieceDesignators(Packages.PackageGeometry g)
+    {
+        IReadOnlyList<Packages.ExposedPad> pads = g.ExposedPads;
+        int[] root = [.. Enumerable.Range(0, pads.Count)];
+        int Find(int i) => root[i] == i ? i : root[i] = Find(root[i]);
+        for (int i = 0; i < pads.Count; i++)
+        {
+            for (int j = i + 1; j < pads.Count; j++)
+            {
+                if (FlatLeadPieceRects(pads[i]).Any(a => FlatLeadPieceRects(pads[j]).Any(b => Touches(a, b))))
+                {
+                    (int ri, int rj) = (Find(i), Find(j));
+                    root[Math.Max(ri, rj)] = Math.Min(ri, rj);
+                }
+            }
+        }
+
+        return [.. Enumerable.Range(0, pads.Count).Where(i => Find(i) == i).Select(i => pads[i].Designator)];
+    }
+
+    private static List<Geometry.Rect2> FlatLeadPieceRects(Packages.ExposedPad pad) =>
+        [Geometry.Rect2.Centred(pad.Centre, pad.Width.Nominal, pad.Height.Nominal), .. pad.Tabs];
+
+    /// <summary>Whether two rectangles touch or overlap, within the template's 1e-4.</summary>
+    private static bool Touches(Geometry.Rect2 a, Geometry.Rect2 b) =>
+        a.Min.X <= b.Max.X + 1e-4 && b.Min.X <= a.Max.X + 1e-4 && a.Min.Y <= b.Max.Y + 1e-4 && b.Min.Y <= a.Max.Y + 1e-4;
 
     public static PackageTemplate Sot143(PackageDefinition p, string name, Palette palette) => Common(new Sot143
     {

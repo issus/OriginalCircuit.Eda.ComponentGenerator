@@ -202,11 +202,16 @@ public static class BodyGenerator
             names[dieNames[i]] = package.Bumps![i].Number;
         }
 
-        IReadOnlyList<ExposedPad> exposed = PackageFamilies.Find(package.Family)?.Describe(package, new IssueList())?.ExposedPads ?? [];
+        PackageGeometry? described = PackageFamilies.Find(package.Family)?.Describe(package, new IssueList());
+        IReadOnlyList<ExposedPad> exposed = described?.ExposedPads ?? [];
+
+        // The flat-lead body unions touching pads into one piece, a terminal each (request
+        // 20261214-2110), named by the first pad of the piece.
+        IReadOnlyList<string> padNames = package.Family == "flat-lead" && described is not null ? LeadedBodies.FlatLeadPieceDesignators(described) : [.. exposed.Select(x => x.Designator)];
         var padTerminals = model.Terminals.Where(t => t.Function == "pad").ToList();
-        for (int k = 0; k < padTerminals.Count && k < exposed.Count; k++)
+        for (int k = 0; k < padTerminals.Count && k < padNames.Count; k++)
         {
-            names[padTerminals[k].Name] = exposed[k].Designator;
+            names[padTerminals[k].Name] = padNames[k];
         }
 
         return names;
@@ -523,32 +528,28 @@ public static class BodyGenerator
     /// draw one (no-lead, dual-row, quad flat, LGA, BGA, DIP, crystal); a warning on any other.
     /// </summary>
     /// <summary>
-    /// The flat-lead template takes one exposed pad, inside the moulding: a further piece of the
-    /// pad (TO-277A's tie bar; request 20261214-2110), or a pad out past the moulding's sides, has
-    /// its land but is left off the body, which says so.
+    /// The flat-lead body unions touching exposed pads into one piece of lead frame (request
+    /// 20261214-2110), named by the first: pads of different numbers that touch are one piece
+    /// there, which says so.
     /// </summary>
     private static void WarnUndrawnPads(PackageDefinition package, IssueList issues)
     {
-        if (package.Family != "flat-lead" || package.ExposedPads is not { Count: > 0 } list)
+        if (package.Family != "flat-lead" || package.ExposedPads is not { Count: > 1 })
         {
             return;
         }
 
-        double halfX = package.Dims.TryGetValue("E1", out Dimension e1) ? e1.Nominal / 2 : double.MaxValue;
-        double halfY = package.Dims.TryGetValue("D", out Dimension d) ? d.Nominal / 2 : double.MaxValue;
-        for (int i = 0; i < list.Count; i++)
+        PackageGeometry? g = PackageFamilies.Find(package.Family)?.Describe(package, new IssueList());
+        if (g is null || g.ExposedPads.Count != package.ExposedPads.Count)
         {
-            ExposedPadDefinition p = list[i];
-            bool outside = Math.Abs(p.X) + (p.Width.Nominal / 2) > halfX + 1e-9 || Math.Abs(p.Y) + (p.Height.Nominal / 2) > halfY + 1e-9
-                || (p.Tabs ?? []).Any(t => Math.Abs(t.X) + (t.Width.Nominal / 2) > halfX + 1e-9 || Math.Abs(t.Y) + (t.Height.Nominal / 2) > halfY + 1e-9);
-            if (i > 0)
-            {
-                issues.Warning($"package.exposedPads[{i}]", "The flat-lead 3D body draws only the first exposed pad: this one has its land but is not on the body.");
-            }
-            else if (outside)
-            {
-                issues.Warning($"package.exposedPads[{i}]", "The flat-lead 3D body draws the exposed pad inside the moulding only: the part out past the moulding's sides is not on the body.");
-            }
+            return;
+        }
+
+        IReadOnlyList<string> pieces = LeadedBodies.FlatLeadPieceDesignators(g);
+        int distinct = g.ExposedPads.Select(x => x.Designator).Distinct(StringComparer.Ordinal).Count();
+        if (pieces.Count < distinct)
+        {
+            issues.Warning("package.exposedPads", "Exposed pads of different numbers touch: the flat-lead 3D body makes them one piece of lead frame, named by the first. Give the pieces of one pin the same number, and keep other pads apart.");
         }
     }
 

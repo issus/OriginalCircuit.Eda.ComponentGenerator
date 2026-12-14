@@ -826,8 +826,9 @@ its far end): list each piece in `package.exposedPads` with the same `number`. P
 keep no spacing from each other, so their lands may touch or overlap, and each keeps clear of the
 leads only where no piece joins them. A pad or its `tabs` may run out past the moulding as
 lead-frame ears: out to the lead tips in X, and out of the long sides in Y as far as the leads
-stand out of the ends. The 3D model draws the first exposed pad, square and plain, joined to its
-leads, inside the moulding. It warns about any piece or ear it leaves off.
+stand out of the ends. The 3D model draws every exposed pad and its tabs, square and plain, each
+joined to its leads. Ears stand out of the side wall as bare lead frame. Pads that touch are one
+piece of lead frame in the model, so pads of different numbers must not touch.
 [`examples/diodes-powerdi5.json`](../examples/diodes-powerdi5.json) shows a PowerDI5: two anode
 leads and a cathode tab that is pin 1, joined to the exposed pad.
 

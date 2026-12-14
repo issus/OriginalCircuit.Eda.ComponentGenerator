@@ -328,9 +328,13 @@ public class FlatLeadFamilyTests
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
         Assert.True(g!.ExposedPads[0].Tabs[0].Max.Y > halfD);
 
+        // The body draws the ear out of the side wall, one piece with the pad (terminal 4).
         var bodyIssues = new IssueList();
-        BodyGenerator.Generate(p, "X", bodyIssues);
-        Assert.Contains(bodyIssues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.exposedPads[0]");
+        BodyResult body = BodyGenerator.Generate(p, "X", bodyIssues)!;
+        Assert.False(bodyIssues.HasErrors, string.Join("; ", bodyIssues.All));
+        Assert.DoesNotContain(bodyIssues.All, i => i.Severity == IssueSeverity.Warning && i.Path.StartsWith("package.exposedPads", StringComparison.Ordinal));
+        Assert.NotEqual(BodyGenerator.Generate(PowerDi5(), "X", new IssueList())!.StepText, body.StepText);
+        Assert.Contains(body.Terminals, t => t.Name == "4");
     }
 
     [Fact]
@@ -342,12 +346,31 @@ public class FlatLeadFamilyTests
     }
 
     [Fact]
-    public void A_second_pad_is_left_off_the_body_with_a_warning()
+    public void Touching_pieces_of_one_pin_are_one_piece_in_the_body()
     {
         PackageDefinition p = PowerDi5();
         p.ExposedPads!.Add(new ExposedPadDefinition { Number = "4", Width = Dimension.Exact(0.25), Height = Dimension.Exact(3.6), X = 2.53 });
         var issues = new IssueList();
-        Assert.NotNull(BodyGenerator.Generate(p, "X", issues));
-        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.exposedPads[1]");
+        BodyResult body = BodyGenerator.Generate(p, "X", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path.StartsWith("package.exposedPads", StringComparison.Ordinal));
+        Assert.Contains("'pad'", body.StepText, StringComparison.Ordinal);
+        Assert.DoesNotContain("'pad 2'", body.StepText, StringComparison.Ordinal);
+        Assert.Single(body.Terminals, t => t.Name == "4");
+    }
+
+    [Fact]
+    public void Apart_pads_are_pieces_of_their_own_numbered_in_order()
+    {
+        PackageDefinition p = PowerDi5();
+        p.ExposedPads![0] = new ExposedPadDefinition { Number = "4", Width = Dimension.Exact(2.0), Height = Dimension.Exact(3.05), X = 1.405, Joins = ["1"] };
+        p.ExposedPads.Add(new ExposedPadDefinition { Number = "5", Width = Dimension.Exact(0.6), Height = Dimension.Exact(1.0), X = -1.2 });
+        p.Pinout!["5"] = "NC";
+        var issues = new IssueList();
+        BodyResult body = BodyGenerator.Generate(p, "X", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains("'pad 2'", body.StepText, StringComparison.Ordinal);
+        Assert.Contains(body.Terminals, t => t.Name == "4" && t.X > 0);
+        Assert.Contains(body.Terminals, t => t.Name == "5" && t.X < 0);
     }
 }
