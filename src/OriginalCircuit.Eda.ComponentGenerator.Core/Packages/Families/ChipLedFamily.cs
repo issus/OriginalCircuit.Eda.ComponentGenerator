@@ -37,7 +37,7 @@ public enum ChipLedMounting
 /// its terminations, so the only footprint is the manufacturer's.</item>
 /// </list>
 /// </remarks>
-public sealed class ChipLedFamily : PackageFamily
+public class ChipLedFamily : PackageFamily
 {
     /// <summary>The smallest gap the template leaves between terminations on one end.</summary>
     private const double TerminationGap = 0.05;

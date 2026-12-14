@@ -47,6 +47,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`pin-header`](#pin-header) | Pin header (through-hole) |
 | [`dip`](#dip) | DIP / PDIP (dual in-line, through-hole) |
 | [`chip-led`](#chip-led) | Chip LED |
+| [`chip-diode`](#chip-diode) | Chip diode |
 | [`plcc-led`](#plcc-led) | PLCC / mid-power LED |
 | [`custom`](#custom) | Custom outline (manufacturer land pattern) |
 
@@ -946,6 +947,31 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `fill` | string | no | What the lens is, for the 3D body: clear (the default), diffused or phosphor One of: `clear`, `diffused`, `phosphor`. |
 | `bottomMark` | string | no | The polarity mark on the underside, for the 3D body: bar (the default), triangle, tab or none One of: `none`, `bar`, `triangle`, `tab`. |
 | `rotation` | integer | no | Degrees counter-clockwise (0, 90, 180 or 270) that turn a multi-colour part, as its drawing shows it, into IPC zero orientation with pin 1 at the top left |
+
+### chip-diode
+
+Chip diode. Lead-less chip diode: a block with a termination at each end and a cathode band, no lens. Drawn with the terminations at the left and right ends, pin 1 the cathode on the left (anodeFirst numbers the anode 1).
+
+Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Length over the terminations (X) |
+| `W` | yes | Width (Y) |
+| `A` | yes | Height |
+| `T` | yes | Termination length along the underside, from each end |
+| `T2` | no | Termination length along the top, from each end (for the 3D body; default T) |
+| `G` | no | The space between the two terminations on the underside, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger |
+| `d` | no | Castellation diameter (for the 3D body; 0 for plain ends) |
+| `c` | no | Plating thickness (for the 3D body) |
+| `M` | no | Bottom mark size: the bar's width, the triangle's length or the tab's side (for the 3D body) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `anodeFirst` | boolean | no | Whether pin 1 is the anode (on the left), as some makers number them; default false (pin 1 the cathode) |
+| `pinFunctions` | string list | no | What each pin is, in pin order (default K, A; A, K with anodeFirst): the pads take them as designators when they are distinct, 1 to 6 letters or digits |
+| `wrapRound` | boolean | no | Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only |
+| `bottomMark` | string | no | The polarity mark on the underside, for the 3D body: bar, triangle, tab or none (the default) One of: `none`, `bar`, `triangle`, `tab`. |
 
 ### plcc-led
 

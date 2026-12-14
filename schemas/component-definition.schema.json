@@ -120,6 +120,7 @@
             "pin-header",
             "dip",
             "chip-led",
+            "chip-diode",
             "plcc-led",
             "custom"
           ]
@@ -4152,6 +4153,100 @@
                   "rotation": {
                     "type": "integer",
                     "description": "Degrees counter-clockwise (0, 90, 180 or 270) that turn a multi-colour part, as its drawing shows it, into IPC zero orientation with pin 1 at the top left"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "chip-diode"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Lead-less chip diode: a block with a termination at each end and a cathode band, no lens. Drawn with the terminations at the left and right ends, pin 1 the cathode on the left (anodeFirst numbers the anode 1).",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Length over the terminations (X)"
+                  },
+                  "W": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width (Y)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height"
+                  },
+                  "T": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Termination length along the underside, from each end"
+                  },
+                  "T2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Termination length along the top, from each end (for the 3D body; default T)"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The space between the two terminations on the underside, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger"
+                  },
+                  "d": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Castellation diameter (for the 3D body; 0 for plain ends)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Plating thickness (for the 3D body)"
+                  },
+                  "M": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Bottom mark size: the bar's width, the triangle's length or the tab's side (for the 3D body)"
+                  }
+                },
+                "required": [
+                  "L",
+                  "W",
+                  "A",
+                  "T"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "anodeFirst": {
+                    "type": "boolean",
+                    "description": "Whether pin 1 is the anode (on the left), as some makers number them; default false (pin 1 the cathode)"
+                  },
+                  "pinFunctions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "What each pin is, in pin order (default K, A; A, K with anodeFirst): the pads take them as designators when they are distinct, 1 to 6 letters or digits"
+                  },
+                  "wrapRound": {
+                    "type": "boolean",
+                    "description": "Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only"
+                  },
+                  "bottomMark": {
+                    "type": "string",
+                    "description": "The polarity mark on the underside, for the 3D body: bar, triangle, tab or none (the default)",
+                    "enum": [
+                      "none",
+                      "bar",
+                      "triangle",
+                      "tab"
+                    ]
                   }
                 },
                 "additionalProperties": false
