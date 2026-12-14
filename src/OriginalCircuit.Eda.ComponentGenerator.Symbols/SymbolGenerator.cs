@@ -1245,7 +1245,7 @@ public static class SymbolGenerator
         Dictionary<string, string> family = list.Where(SupplyByName).GroupBy(p => Family(p.Pin.Name), StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Select(p => p.Pin.Number).Min(NaturalComparer.Instance)!, StringComparer.Ordinal);
         string FirstNumber(PlacedPin p) => SupplyByName(p) ? family[Family(p.Pin.Name)] : first[p.Pin.Name ?? ""];
-        return OutputSupplies.AboveBank(DischargeBesideOutput(SenseReturnBelow(GatesAroundSwitch(BootAboveSwitch(Pairs(list
+        return OutputSupplies.AboveBank(DischargeBesideOutput(SenseReturnBelow(GatesAroundSwitch(BootAboveSwitch(BootReturnFirst(Pairs(list
         .OrderBy(p => p.Zone)
         .ThenBy(p => p.Order ?? int.MaxValue)
         .ThenBy(p => p.SortRole.Rank)
@@ -1260,7 +1260,7 @@ public static class SymbolGenerator
         .ThenBy(FirstNumber, NaturalComparer.Instance)
         .ThenBy(p => SupplyByName(p) ? p.Pin.Name ?? "" : "", NaturalComparer.Instance)
         .ThenBy(p => p.Pin.Number, NaturalComparer.Instance)
-        .ToList()))))));
+        .ToList())))))));
     }
 
     /// <summary>
@@ -1368,6 +1368,45 @@ public static class SymbolGenerator
 
         return result;
     }
+
+    /// <summary>
+    /// Puts a channel's bootstrap-return switch node (PHASE, BOOT_RTN, BST_RTN) ahead of its other
+    /// switch-node pins (SW, LX), so it sits directly below the bootstrap pin with the switch node
+    /// below it: BOOT, PHASE, two rows, SW (request 20261214-1310, SiC461 #1436). Only a channel with
+    /// switch-node pins of two names moves; a pin placed or ordered by hand stays where it was put.
+    /// </summary>
+    internal static List<PlacedPin> BootReturnFirst(List<PlacedPin> ordered)
+    {
+        var result = new List<PlacedPin>(ordered);
+        foreach (IGrouping<(SymbolSide, SymbolZone, int?, string), PlacedPin> node in ordered.Where(p => p.Role.Id == SwitchRole && p.Movable).GroupBy(p => (p.Side, p.Zone, p.Part, Channel(p))))
+        {
+            var returns = node.Where(BootReturn).ToList();
+            if (returns.Count == 0 || returns.Count == node.Count())
+            {
+                continue;
+            }
+
+            int at = result.IndexOf(node.First());
+            foreach (PlacedPin p in returns)
+            {
+                result.Remove(p);
+            }
+
+            result.InsertRange(at, returns);
+        }
+
+        return result;
+    }
+
+    /// <summary>Whether a switch-node pin is the bootstrap return: PHASE, BOOT_RTN, BST_RTN, or described as the bootstrap return.</summary>
+    private static bool BootReturn(PlacedPin p)
+    {
+        string name = p.Pin.Name.Trim().ToUpperInvariant().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+        return name == "PHASE" || s_bootReturn.IsMatch(name)
+            || p.Pin.Description?.Contains("bootstrap return", StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex s_bootReturn = new(@"^(BOOT|BST|CB)[_-]?(RTN|RET|RETURN)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Puts each bootstrap pin (BOOT, BST, VBST) directly above the switch node of its channel

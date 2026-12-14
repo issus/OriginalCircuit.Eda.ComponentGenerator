@@ -267,4 +267,24 @@ public class ControllerStageTests
     {
         Assert.NotEqual("power.sense", PinClassifier.Classify("CS", ["VCC", "CS", "SCK", "MOSI", "MISO", "GND"]).Role);
     }
+
+    [Theory]
+    [InlineData("PHASE", null)]
+    [InlineData("BST_RTN", null)]
+    [InlineData("BOOT_RTN", null)]
+    [InlineData("VSWH", "Bootstrap return")]
+    public void The_bootstrap_return_sits_below_boot_above_the_switch_node(string name, string? description)
+    {
+        // SiC438A-style numbering (request 20261214-1310): SW (pin 5) before PHASE (pin 24) by number.
+        object Return(string number) => description is null
+            ? new { number, name, role = "power.switch" }
+            : new { number, name, role = "power.switch", description };
+        SymbolResult r = Generate(
+        [
+            Pin("1", "VIN", "power.in"), Pin("5", "SW", "power.switch"), Pin("6", "SW", "power.switch"),
+            Pin("20", "VSNS", "feedback.sense"), Pin("21", "VFB", "feedback"), Pin("23", "BOOT", "power.boot"), Return("24"),
+            Pin("25", "GND", "ground"),
+        ]);
+        Assert.Equal(["BOOT", null, name, null, null, "SW", "SW", null, "VSNS", null, null, "VFB"], RightColumn(r));
+    }
 }

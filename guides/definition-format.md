@@ -179,8 +179,9 @@ between each), two rows, CS, CSG, a row, FB. On a part with a feedback or compen
 roles without being given them; on other parts CS stays a chip select.
 
 Switch-node pins of two different names (a bootstrap return PHASE and the switch node SW) stand
-two empty rows apart, the pins of each name together; pins of one name follow their first pin
-number, so use `placement.order` to change which name comes first.
+two empty rows apart, the pins of each name together. The bootstrap return (PHASE, BOOT_RTN,
+BST_RTN, or a pin described as the bootstrap return) comes first, directly below the bootstrap
+pin, whatever its pin numbers; the other names follow their first pin number.
 
 `feedback.sense` is an output sense that connects straight to the output (VOUT or VSNS as a
 sense input, a boost's OUTS). It sits one empty row below the switch node or supply output,
