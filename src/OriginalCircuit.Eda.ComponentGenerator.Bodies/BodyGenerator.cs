@@ -260,6 +260,7 @@ public static class BodyGenerator
         "qfn" or "dfn" => LeadedBodies.NoLead,
         "sod" or "do-214" => LeadedBodies.Sod,
         "moulded-capacitor" => LeadedBodies.MouldedCapacitor,
+        "metal-frame-capacitor" => LeadedBodies.MetalFrameCapacitor,
         "sot-89" => LeadedBodies.Sot89,
         "power-tab" => LeadedBodies.PowerTab,
         "to-92" => LeadedBodies.To92,

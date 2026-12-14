@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
 using OriginalCircuit.Eda.ComponentGenerator.Geometry;
@@ -111,6 +112,30 @@ public class MetalFrameCapacitorFamilyTests
         };
         GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
-        Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning && i.Path != "package.family");
+        Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
+    }
+
+    [Theory]
+    [InlineData(2, "'chip 2 end 2'")]
+    [InlineData(1, "'chip end 1'")]
+    public void The_body_holds_its_chips_between_the_frames(int stack, string chip)
+    {
+        var issues = new IssueList();
+        BodyResult? body = BodyGenerator.Generate(Ckg45n($$"""{ "stack": {{stack}} }"""), "X", issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains(chip, body!.StepText, StringComparison.Ordinal);
+        Assert.Contains("'pin1'", body.StepText, StringComparison.Ordinal);
+        Assert.Contains("'pin2'", body.StepText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_foot_no_longer_than_the_frame_is_thick_is_refused_by_the_body()
+    {
+        PackageDefinition p = Ckg45n();
+        p.Dims["c"] = 0.3;
+        p.Dims["E"] = Dimension.Tolerance(0.3, 0.05);
+        var issues = new IssueList();
+        BodyGenerator.Generate(p, "X", issues);
+        Assert.True(issues.HasErrors);
     }
 }

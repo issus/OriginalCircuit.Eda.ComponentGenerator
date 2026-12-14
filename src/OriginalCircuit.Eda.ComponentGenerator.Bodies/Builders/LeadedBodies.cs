@@ -160,6 +160,19 @@ internal static class LeadedBodies
         };
     }
 
+    /// <summary>
+    /// A metal-frame MLCC (request 20261214-2240): one chip or two stacked between frames whose
+    /// feet fold under the body. F is the foot's width (default W, across the whole frame), c the
+    /// frame's thickness and A1 the chips' standoff, each defaulted by the template when absent.
+    /// </summary>
+    public static PackageTemplate MetalFrameCapacitor(PackageDefinition p, string name, Palette palette) => new OriginalCircuit.Mech.STEP.Components.MetalFrameCapacitor
+    {
+        Name = name,
+        L = D(p, "L"), W = D(p, "W"), T = D(p, "T"), FootLength = D(p, "E"),
+        FootWidth = Opt(p, "F"), FrameThickness = Opt(p, "c"), Standoff = Opt(p, "A1"),
+        Stack = Math.Max(1, Int(p, "stack")),
+    };
+
     public static PackageTemplate Sot143(PackageDefinition p, string name, Palette palette) => Common(new Sot143
     {
         Pitch1 = D(p, "e1"),

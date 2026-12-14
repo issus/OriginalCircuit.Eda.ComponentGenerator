@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": { "manufacturer": "TDK", "description": "CKG45N MegaCap: two stacked MLCC chips between metal frames whose feet fold under the body", "category": "Capacitors - Ceramic" },
+  "orientation": { "rotation": 0 },
+  "package": {
+    "family": "metal-frame-capacitor",
+    "name": "CKG 1812 5.00",
+    "dims": {
+      "L": { "nom": 5.00, "tol": 0.50 }, "W": { "nom": 3.50, "tol": 0.50 },
+      "T": { "nom": 5.00, "tol": 0.50 }, "E": { "nom": 1.10, "tol": 0.30 }
+    },
+    "params": { "stack": 2 }
+  }
+}

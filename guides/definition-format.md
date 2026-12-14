@@ -863,7 +863,11 @@ the frames at the left and right; pins 1 and 2 are not polarised and carry no ma
 capacitor. `F` is the foot's width across the part, which defaults to `W`. `params.stack` is 1
 (default) or 2 for stacked chips (TDK's CKG..N types). For the 3D body, `c` is the frame thickness
 and `A1` the chips' standoff above the board. A maker's land pattern goes in
-`landPatterns.manufacturer` as usual.
+`landPatterns.manufacturer` as usual. The 3D body draws each frame as a plate up the end with its
+foot on the board, and the chips between them; the frame is 0.1 thick and the chips stand 0.2 off
+the board unless `c` and `A1` say otherwise.
+[`examples/tdk-ckg45n-metal-frame.json`](../examples/tdk-ckg45n-metal-frame.json) shows a TDK
+CKG45N, two chips stacked.
 
 ### DO-218 power diodes
 
