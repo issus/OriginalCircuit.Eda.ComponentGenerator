@@ -132,7 +132,7 @@ public static class BodyGenerator
         try
         {
             Palette palette = PaletteFor(package, issues);
-            WarnUndrawnPads(package, issues);
+            CheckFlatLead(package, issues);
             var options = new ComponentBuildOptions(
                 BuildVariant.Nominal,
                 package.Body?.Simplified == true ? DetailLevel.Simplified : DetailLevel.Full,
@@ -529,13 +529,33 @@ public static class BodyGenerator
     /// draw one (no-lead, dual-row, quad flat, LGA, BGA, DIP, crystal); a warning on any other.
     /// </summary>
     /// <summary>
-    /// The flat-lead body unions touching exposed pads into one piece of lead frame (request
+    /// Flat-lead body checks: its pin-1 mark must sit at a diode's cathode (request 20261214-2230),
+    /// and it unions touching exposed pads into one piece of lead frame (request
     /// 20261214-2110), named by the first: pads of different numbers that touch are one piece
     /// there, which says so.
     /// </summary>
-    private static void WarnUndrawnPads(PackageDefinition package, IssueList issues)
+    private static void CheckFlatLead(PackageDefinition package, IssueList issues)
     {
-        if (package.Family != "flat-lead" || package.ExposedPads is not { Count: > 1 })
+        if (package.Family != "flat-lead")
+        {
+            return;
+        }
+
+        // A flat-lead body marks pin 1's end: the template's first lead, the first placed terminal.
+        // On a diode (a pinout naming K) that must be the cathode, or the dot or band sits at the
+        // anode end (Diodes PowerDI5; request 20261214-2230).
+        if (package.Body is { } options && (options.Pin1Dot == true || options.Pin1MarkDiameter is not null || options.Pin1Band == true)
+            && package.Pinout is { } names && names.Values.Any(v => v.Trim() == "K"))
+        {
+            string first = package.Terminals is [var t, ..] ? t.Number ?? "1" : "1";
+            if (names.GetValueOrDefault(first)?.Trim() != "K")
+            {
+                string mark = options.Pin1Band == true ? "pin1Band" : options.Pin1Dot == true ? "pin1Dot" : "pin1MarkDiameter";
+                issues.Error($"package.body.{mark}", $"The flat-lead body marks the end of its first lead ({first}, {names.GetValueOrDefault(first)?.Trim() ?? "unnamed"}), not the cathode: list the cathode's terminal (K) first in package.terminals, or leave the mark off.");
+            }
+        }
+
+        if (package.ExposedPads is not { Count: > 1 })
         {
             return;
         }

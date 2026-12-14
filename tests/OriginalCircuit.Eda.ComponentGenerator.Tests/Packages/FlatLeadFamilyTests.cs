@@ -199,18 +199,38 @@ public class FlatLeadFamilyTests
     }
 
     [Fact]
-    public void The_body_marks_pin_1_with_a_dot_unless_told_not_to()
+    public void The_body_marks_pin_1_only_when_asked()
     {
-        // onsemi DFNW5 (CASE 507BD; request 20261214-1130): the drawing shows a pin-1 mark.
+        // Most flat-lead drawings show no mark (request 20261214-2230); onsemi DFNW5 (CASE 507BD;
+        // request 20261214-1130) shows a dot, given by pin1Dot.
         var issues = new IssueList();
-        BodyResult marked = BodyGenerator.Generate(PowerDi5(), "X", issues)!;
-        PackageDefinition plainPackage = PowerDi5();
-        plainPackage.Body = new BodyOptions { Pin1Dot = false };
-        BodyResult plain = BodyGenerator.Generate(plainPackage, "X", issues)!;
+        BodyResult plain = BodyGenerator.Generate(PowerDi5(), "X", issues)!;
+        PackageDefinition markedPackage = PowerDi5();
+        markedPackage.Body = new BodyOptions { Pin1Dot = true };
+        BodyResult marked = BodyGenerator.Generate(markedPackage, "X", issues)!;
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
         Assert.Contains(marked.Notes, n => n.StartsWith("assumed pin-1 mark diameter", StringComparison.Ordinal));
         Assert.DoesNotContain(plain.Notes, n => n.StartsWith("assumed pin-1 mark diameter", StringComparison.Ordinal));
         Assert.NotEqual(plain.StepText, marked.StepText);
+    }
+
+    [Fact]
+    public void A_diode_s_band_goes_on_its_cathode_lead_listed_first()
+    {
+        // PowerDI5's cathode tab is pin 1, listed first: the band marks it.
+        var issues = new IssueList();
+        PackageDefinition banded = PowerDi5();
+        banded.Body = new BodyOptions { Pin1Band = true };
+        Assert.NotNull(BodyGenerator.Generate(banded, "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+
+        // Listed anode first, the mark would sit at the anode end: refused.
+        PackageDefinition anodeFirst = PowerDi5();
+        anodeFirst.Terminals = [anodeFirst.Terminals![1], anodeFirst.Terminals[0], anodeFirst.Terminals[2]];
+        anodeFirst.Body = new BodyOptions { Pin1Dot = true };
+        var refused = new IssueList();
+        BodyGenerator.Generate(anodeFirst, "X", refused);
+        Assert.Contains(refused.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.body.pin1Dot" && i.Message.Contains("list the cathode", StringComparison.Ordinal));
     }
 
     [Fact]

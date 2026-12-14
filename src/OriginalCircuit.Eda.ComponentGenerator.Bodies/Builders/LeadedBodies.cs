@@ -64,9 +64,10 @@ internal static class LeadedBodies
             PadJoins = pad is { Joins.Count: > 0 } && !listed ? [.. pad.Joins.Select(j => number[j])] : null,
             Pads = listed ? FlatLeadPads(g, ordered, number, p.Dims["E"].Nominal) : null,
 
-            // A laser dot at pin 1, as a dfn body has (onsemi DFNW5, CASE 507BD; request
-            // 20261214-1130): the flat-lead template marks none of its own.
-            Pin1 = Pin1Mark.Dot,
+            // A laser dot at pin 1 only when asked (body.pin1Dot or pin1MarkDiameter; onsemi DFNW5,
+            // CASE 507BD, request 20261214-1130): most flat-lead drawings show none, and a diode's
+            // corner dot fell at its anode end (request 20261214-2230). pin1Band marks the cathode.
+            Pin1 = p.Body?.Pin1Dot == true || p.Body?.Pin1MarkDiameter is not null ? Pin1Mark.Dot : Pin1Mark.None,
             // A TOLL's source comb (request 20261214-1040), its leads as the template numbers them.
             LeadCombs = p.Body?.LeadCombs is { Count: > 0 } combs
                 ? [.. combs.Select((comb, k) => new LeadComb([.. comb.Pins.Select(pin => number.TryGetValue(pin, out int n) ? n : throw new ArgumentException($"lead comb {k + 1}: there is no lead {pin}."))], comb.Length) { SlotLength = comb.SlotLength })]

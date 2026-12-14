@@ -489,6 +489,11 @@ the slot is open. A power-tab body has no pin-1 mark unless `body.pin1Dot` is `t
 gives the leads' length from the body (`L1`) and `H` overall but not the tab's stand-out, leave out
 `L3`: it is H − D − L1.
 
+A `flat-lead` body has no pin-1 mark unless `body.pin1Dot` is `true` or `body.pin1MarkDiameter` is
+given (a dot), or `body.pin1Band` is `true` (a band across the top). The mark goes at the end of
+the first lead, the first terminal in `package.terminals`. On a diode (a `pinout` naming K) that
+must be the cathode, so list the cathode's terminal first; a mark at the anode end is refused.
+
 A `flat-lead` body takes `body.leadCombs`, bars joining leads along the moulding's side, as a
 TOLL's source comb: `[{ "pins": ["2", "3", "4", "5", "6", "7", "8"], "length": 0.45 }]`. Each comb
 joins two or more leads on one side, with no other lead between them, in the gaps between them,
