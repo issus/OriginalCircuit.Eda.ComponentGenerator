@@ -416,6 +416,14 @@ public sealed class WoundInductorFamily : PackageFamily
         }
 
         IReadOnlyList<LeadRow> rows = TwoTerminal.Rows(type, l.Scale(0.5), t, b);
+
+        // Bottom-only terminals under a power inductor: the IPC heel goals would run the lands inward
+        // to the 0.2 mm floor, well inside the part's own terminal gap (Bourns SRN3015: 1.0 REF), a
+        // bridge risk; they stop at the smallest terminal gap instead (request 20261214-1810).
+        if (type == LeadType.BottomOnly)
+        {
+            rows = [.. rows.Select(r => r with { HeelWithinTerminalGap = true })];
+        }
         if (gap is not null)
         {
             rows = [.. rows.Select(r => r with { InnerGap = gap })];

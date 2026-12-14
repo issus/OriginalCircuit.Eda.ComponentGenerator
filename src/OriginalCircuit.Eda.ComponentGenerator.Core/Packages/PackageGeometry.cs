@@ -118,6 +118,13 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
     public Dimension? InnerGap { get; init; }
 
     /// <summary>
+    /// Whether the IPC heel goals stop at the terminals' smallest gap (Smin: the drawing's G min, or
+    /// L min − 2 × T max), so the lands never reach further in than the terminals can: a wound
+    /// inductor's bottom-only terminations (request 20261214-1810).
+    /// </summary>
+    public bool HeelWithinTerminalGap { get; init; }
+
+    /// <summary>
     /// Whether the row's terminals were placed one by one (a dfn's terminals list): their lands
     /// are kept apart from their neighbours along the side, in any row, by splitting the gap
     /// between the terminals, rather than by the row's pitch.

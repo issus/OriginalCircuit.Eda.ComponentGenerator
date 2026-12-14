@@ -67,13 +67,41 @@ public class ClosedGapTests
     }
 
     [Fact]
-    public void Bottom_only_heels_that_reach_the_floor_are_reported_with_the_computed_gap()
+    public void A_wound_inductor_s_bottom_only_heels_stop_at_the_terminals_smallest_gap()
     {
-        // Table 3-8 most: JH 0.45 a side; Smin = 2.9 − 2 × 1.1 = 0.7; G = −0.21, raised to 0.2.
+        // Table 3-8 most: JH 0.45 a side; Smin = 2.9 − 2 × 1.1 = 0.7; G = −0.21, which would be raised
+        // to the 0.2 floor. The lands stop at Smin instead (request 20261214-1810), with a note.
         (IpcLandPattern p, IssueList issues) = Lands(Srn3015(), FootprintVariant.IpcMost);
-        Assert.Equal(0.1, p.Rows[0].Inner, 6);
-        Issue warning = Assert.Single(issues.All, i => i.Severity == IssueSeverity.Warning);
-        Assert.Contains("(computed -0.21, raised to the 0.2 mm minimum pad spacing)", warning.Message, StringComparison.Ordinal);
+        Assert.Equal(0.35, p.Rows[0].Inner, 6);
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Issue note = Assert.Single(issues.All, i => i.Severity == IssueSeverity.Info);
+        Assert.Contains("(Smin 0.7 mm, L min − 2 × T max)", note.Message, StringComparison.Ordinal);
+        Assert.Contains("heel stopped at the terminals' smallest gap", p.Rows[0].Explanation, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(FootprintVariant.IpcLeast)]
+    [InlineData(FootprintVariant.IpcNominal)]
+    [InlineData(FootprintVariant.IpcMost)]
+    public void A_stated_terminal_gap_keeps_bottom_only_lands_that_far_apart(FootprintVariant variant)
+    {
+        // Bourns SRN3015TA: the drawing's terminal gap 1.0 REF, Bourns' layout 1.0 apart. The heel
+        // goals used to close the N and M lands to 0.2 (request 20261214-1810).
+        PackageDefinition p = Srn3015();
+        p.Dims["G"] = 1.0;
+        (IpcLandPattern lands, IssueList issues) = Lands(p, variant);
+        Assert.Equal(0.5, lands.Rows[0].Inner, 6);
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+    }
+
+    [Fact]
+    public void Wraparound_wound_inductor_heels_keep_the_IPC_goals()
+    {
+        PackageDefinition p = Srn3015();
+        p.Params!["terminations"] = System.Text.Json.JsonSerializer.SerializeToElement("wraparound");
+        (IpcLandPattern lands, IssueList issues) = Lands(p, FootprintVariant.IpcMost);
+        Assert.True(lands.Rows[0].Inner < 0.35);
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Info && i.Message.Contains("smallest gap", StringComparison.Ordinal));
     }
 
     [Fact]

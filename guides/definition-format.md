@@ -390,6 +390,11 @@ L − 2 × T stack where larger, and a value with no tolerance (REF, TYP) is tak
 warning says the heel goals alone do it (Table 3-8's bottom-only heels on a short part), and
 the manufacturer's pattern may leave more room.
 
+A `wound-inductor` with bottom-only terminations (the unshielded and semi-shielded default)
+stops its heels at that smallest gap instead: the lands are never closer than Smin (the drawing's
+`G` min, else L min − 2 × T max, rounded down to 0.1 mm), as power inductors' own layouts leave
+them (Bourns SRN3015: 1.0 mm). The report notes the clip.
+
 On a small quad no-lead or LGA package, the IPC lands of two perpendicular rows can meet at
 the corners. The generator trims only the heels of the lands that come within 0.2 mm of each
 other. Every other land keeps its full IPC length. For each pair that is too close:

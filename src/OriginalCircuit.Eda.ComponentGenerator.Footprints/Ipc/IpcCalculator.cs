@@ -191,6 +191,27 @@ public static class IpcCalculator
             }
         }
 
+        // A row whose heel stays within the terminals' smallest gap (a wound inductor's bottom-only
+        // terminals): the lands' inner edges stop at Smin, rounded down, rather than run further in
+        // than the terminals can reach. A departure from the plain IPC-7351 calculation, so the
+        // explanation and an information note say so (request 20261214-1810).
+        if (row.HeelWithinTerminalGap && !row.IsTab)
+        {
+            double within = Snap.Down(sMin, goals.Round.Inner);
+            string source = stated.Length > 0 ? ", the drawing's G min" : ", L min − 2 × T max";
+            if (gr < within - 1e-9)
+            {
+                clipped += $"; heel stopped at the terminals' smallest gap (Smin {Fmt(sMin)}{source}): G {Fmt(gr)}→{Fmt(within)}";
+                const string Head = "The IPC lands' heels are stopped at the terminals' smallest gap";
+                if (!issues.All.Any(i => i.Message.StartsWith(Head, StringComparison.Ordinal)))
+                {
+                    issues.Info("package", $"{Head} (Smin {Fmt(sMin)} mm{source}): the bottom-only heel goals would bring the lands to {Fmt(gr)} mm apart, inside the terminals' own gap, so they are set {Fmt(within)} mm apart.");
+                }
+
+                gr = within;
+            }
+        }
+
         WarnClosedGap(package, row, level, l, t, sMin, g, gr, floored, style, issues);
 
         double pitch = row.Pitch ?? double.PositiveInfinity;
