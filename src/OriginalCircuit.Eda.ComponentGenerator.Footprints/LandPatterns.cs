@@ -204,8 +204,16 @@ public static class LandPatterns
 
         var paste = new List<FootprintGraphic>();
         var exposed = new List<Pad>();
+        var pasteOwner = new List<string>();
+        string? owner = null;
         foreach (ExposedPad ep in package.ExposedPads)
         {
+            while (pasteOwner.Count < paste.Count)
+            {
+                pasteOwner.Add(owner!);
+            }
+
+            owner = ep.Designator;
             if (ep.Turned)
             {
                 // A turned pad's tabs (Toshiba DFN5B's stem; request 20261212-0030) keep clear of the
@@ -275,8 +283,55 @@ public static class LandPatterns
             exposed.AddRange(WithTabs(ep, pad, others, paste, style, pattern.Variant.Id(), issues));
         }
 
+        while (pasteOwner.Count < paste.Count)
+        {
+            pasteOwner.Add(owner!);
+        }
+
+        // Pieces of one pin (TO-277A's heat sink and tie bar; request 20261214-2150) each lay out
+        // their own paste grid, so where they meet a later piece's openings would fall on an earlier
+        // piece's: those are dropped, leaving one opening wherever the pieces overlap.
+        int dropped = DropOverlappingPaste(paste, pasteOwner);
+        if (dropped > 0)
+        {
+            issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: {dropped} paste opening(s) dropped where pieces of one exposed pad overlap another piece's openings."));
+        }
+
         pads.AddRange(exposed);
         return new LandPattern(pads, paste);
+    }
+
+    /// <summary>
+    /// Drops each paste opening that overlaps an earlier opening of the same exposed pad number
+    /// (another piece of the pin), returning how many went. Mechanical pads, which repeat a number
+    /// without being one piece, are left alone.
+    /// </summary>
+    private static int DropOverlappingPaste(List<FootprintGraphic> paste, List<string> owners)
+    {
+        var kept = new List<(string Owner, Rect2 Box)>();
+        int dropped = 0;
+        for (int i = 0, k = 0; k < owners.Count; k++)
+        {
+            FootprintGraphic g = paste[i];
+            if (g is not FootprintPolygon { Points.Count: > 2 } polygon || owners[k] == PackageGeometry.MechanicalDesignator)
+            {
+                i++;
+                continue;
+            }
+
+            Rect2 box = Rect2.Bounding(polygon.Points);
+            if (kept.Any(x => x.Owner == owners[k] && Math.Min(x.Box.Max.X, box.Max.X) - Math.Max(x.Box.Min.X, box.Min.X) > 1e-6 && Math.Min(x.Box.Max.Y, box.Max.Y) - Math.Max(x.Box.Min.Y, box.Min.Y) > 1e-6))
+            {
+                paste.RemoveAt(i);
+                dropped++;
+                continue;
+            }
+
+            kept.Add((owners[k], box));
+            i++;
+        }
+
+        return dropped;
     }
 
     /// <summary>

@@ -824,7 +824,8 @@ moulding.
 One pin's exposed pad may come in several pieces (TO-277A's heat sink and the tie bar along
 its far end): list each piece in `package.exposedPads` with the same `number`. Pieces of one pin
 keep no spacing from each other, so their lands may touch or overlap, and each keeps clear of the
-leads only where no piece joins them. A pad or its `tabs` may run out past the moulding as
+leads only where no piece joins them. Each piece lays out its own paste grid, less any opening
+that would fall on an earlier piece's. A pad or its `tabs` may run out past the moulding as
 lead-frame ears: out to the lead tips in X, and out of the long sides in Y as far as the leads
 stand out of the ends. The 3D model draws every exposed pad and its tabs, square and plain, each
 joined to its leads. Ears stand out of the side wall as bare lead frame. Pads that touch are one

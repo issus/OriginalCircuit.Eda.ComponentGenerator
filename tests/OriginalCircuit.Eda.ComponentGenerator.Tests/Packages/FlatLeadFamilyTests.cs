@@ -373,4 +373,30 @@ public class FlatLeadFamilyTests
         Assert.Contains(body.Terminals, t => t.Name == "4" && t.X > 0);
         Assert.Contains(body.Terminals, t => t.Name == "5" && t.X < 0);
     }
+
+    [Fact]
+    public void Overlapping_pieces_of_one_pin_lay_no_paste_opening_on_another()
+    {
+        // A tie bar overlapping the heat sink's far edge (TO-277A; request 20261214-2150).
+        PackageDefinition p = PowerDi5();
+        p.ExposedPads!.Add(new ExposedPadDefinition { Number = "4", Width = Dimension.Exact(0.6), Height = Dimension.Exact(3.6), X = 2.2 });
+        (PackageGeometry? g, IssueList issues) = Describe(p);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        foreach (Footprint f in FootprintGenerator.Generate(g!, "X", null, Rotation.None, new StyleProfile(), issues).Select(r => r.Footprint))
+        {
+            List<Rect2> openings = [.. f.On(FootprintLayer.TopPaste).OfType<FootprintPolygon>().Select(x => Rect2.Bounding(x.Points))];
+            Assert.NotEmpty(openings);
+            for (int i = 0; i < openings.Count; i++)
+            {
+                for (int j = i + 1; j < openings.Count; j++)
+                {
+                    bool overlap = Math.Min(openings[i].Max.X, openings[j].Max.X) - Math.Max(openings[i].Min.X, openings[j].Min.X) > 1e-6
+                        && Math.Min(openings[i].Max.Y, openings[j].Max.Y) - Math.Max(openings[i].Min.Y, openings[j].Min.Y) > 1e-6;
+                    Assert.False(overlap, $"{f.Variant}: paste openings {openings[i]} and {openings[j]} overlap");
+                }
+            }
+        }
+
+        Assert.Contains(issues.All, i => i.Message.Contains("paste opening(s) dropped", StringComparison.Ordinal));
+    }
 }
