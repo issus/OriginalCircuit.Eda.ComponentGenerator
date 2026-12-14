@@ -2064,6 +2064,10 @@
                   "L": {
                     "$ref": "#/$defs/dimension",
                     "description": "Lead contact length on the board, from its outer end"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The space between the two leads' contacts under the body, when the drawing states it (REF or TYP taken as exact): it replaces the E − 2 × L tolerance stack in the IPC calculation where larger"
                   }
                 },
                 "required": [
@@ -2147,6 +2151,10 @@
                   "L": {
                     "$ref": "#/$defs/dimension",
                     "description": "Lead contact length on the board, from its outer end"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The space between the two leads' contacts under the body, when the drawing states it (REF or TYP taken as exact): it replaces the E − 2 × L tolerance stack in the IPC calculation where larger"
                   }
                 },
                 "required": [

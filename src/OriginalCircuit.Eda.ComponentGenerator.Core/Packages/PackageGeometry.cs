@@ -118,11 +118,10 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
     public Dimension? InnerGap { get; init; }
 
     /// <summary>
-    /// Whether the IPC heel goals stop at the terminals' smallest gap (Smin: the drawing's G min, or
-    /// L min − 2 × T max), so the lands never reach further in than the terminals can: a wound
-    /// inductor's bottom-only terminations (request 20261214-1810).
+    /// Where the IPC heel goals stop short of the terminals' smallest gap (Smin: the drawing's G min,
+    /// or L min − 2 × T max), so the lands don't reach further in than the terminals can.
     /// </summary>
-    public bool HeelWithinTerminalGap { get; init; }
+    public HeelStop HeelStop { get; init; }
 
     /// <summary>
     /// Whether the row's terminals were placed one by one (a dfn's terminals list): their lands
@@ -328,4 +327,20 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
 
     /// <summary>Every pin number: leads, points, then exposed pads.</summary>
     public IEnumerable<string> Designators => AllLeads.Select(x => x.Lead.Designator).Concat(AllLeads.SelectMany(x => SharedNumbers.GetValueOrDefault(x.Lead.Designator) ?? [])).Concat(Points.Select(b => b.Designator)).Concat(ExposedPads.Select(p => p.Designator));
+}
+
+/// <summary>Where a row's IPC heel goals stop at the terminals' smallest gap (see <see cref="LeadRow.HeelStop"/>).</summary>
+public enum HeelStop
+{
+    /// <summary>Never: the plain IPC-7351 heel goals.</summary>
+    None,
+
+    /// <summary>Always: a wound inductor's bottom-only terminations (request 20261214-1810).</summary>
+    Always,
+
+    /// <summary>
+    /// Only where the heel goals would close the lands under 0.3 mm apart: flat leads lying almost
+    /// wholly under a micro body (SOD-923; request 20261214-2000), while a SOD-123F keeps its heels.
+    /// </summary>
+    WhenClosed,
 }

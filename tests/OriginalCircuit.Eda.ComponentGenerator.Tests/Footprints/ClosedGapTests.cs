@@ -176,4 +176,56 @@ public class ClosedGapTests
         PackageFamilies.Find("chip-led")!.Describe(Tlm1100(1.0, "right-angle"), issues);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.G");
     }
+
+    /// <summary>A flat-lead sod: overall E, body E1, leads b wide with L of contact (request 20261214-2000).</summary>
+    private static PackageDefinition FlatSod(Dimension e, Dimension e1, Dimension d, double a, Dimension b, Dimension l) => PackageFamilyTests.Package("sod", new()
+    {
+        ["E"] = e, ["E1"] = e1, ["D"] = d, ["A"] = new Dimension(null, null, a), ["b"] = b, ["L"] = l,
+    }, """{ "form": "flat" }""");
+
+    // onsemi NSR0340P2T5G, SOD-923 (case 514AB): 1.0 over the leads, a 0.8 body, 0.19 (REF) leads.
+    private static PackageDefinition Sod923() => FlatSod(Dimension.Tolerance(1.0, 0.05), Dimension.Tolerance(0.8, 0.05), Dimension.Tolerance(0.6, 0.05), 0.4, Dimension.Tolerance(0.2, 0.05), 0.19);
+
+    [Theory]
+    [InlineData(FootprintVariant.IpcLeast)]
+    [InlineData(FootprintVariant.IpcNominal)]
+    [InlineData(FootprintVariant.IpcMost)]
+    public void A_micro_sod_s_flat_lead_heels_stop_at_the_leads_smallest_gap(FootprintVariant variant)
+    {
+        // Table 3-12's heels give G −0.18/−0.38/−0.58, raised to the 0.2 floor; Smin = 0.95 − 2 × 0.19
+        // = 0.57, rounded down to 0.5 (onsemi's pads are 0.48 apart).
+        (IpcLandPattern p, IssueList issues) = Lands(Sod923(), variant);
+        Assert.Equal(0.25, p.Rows[0].Inner, 6);
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Info && i.Message.Contains("smallest gap", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_sod_with_its_stand_out_as_L_keeps_the_leads_gap()
+    {
+        // ROHM RB521SM (EMD2 / SOD-523): no contact length on the drawing, so L is the stand-out
+        // (1.6 − 1.2) / 2 = 0.2; Smin = 1.5 − 0.4 = 1.1, ROHM's own gap.
+        PackageDefinition p = FlatSod(Dimension.Tolerance(1.6, 0.1), Dimension.Tolerance(1.2, 0.1), Dimension.Tolerance(0.8, 0.1), 0.7, Dimension.Tolerance(0.3, 0.05), 0.2);
+        (IpcLandPattern lands, _) = Lands(p, FootprintVariant.IpcMost);
+        Assert.Equal(0.55, lands.Rows[0].Inner, 6);
+    }
+
+    [Fact]
+    public void A_sod_123f_keeps_its_ipc_heels()
+    {
+        // Diodes SOD-123F: E 3.3–3.7, L 0.35–0.85; Table 3-12 nominal G 0.892, rounded down to 0.8.
+        PackageDefinition p = FlatSod(new Dimension(3.3, 3.5, 3.7), new Dimension(2.6, 2.7, 2.8), new Dimension(1.7, 1.8, 1.9), 1.0, Dimension.Range(0.8, 1.05), Dimension.Range(0.35, 0.85));
+        (IpcLandPattern lands, IssueList issues) = Lands(p, FootprintVariant.IpcNominal);
+        Assert.Equal(0.4, lands.Rows[0].Inner, 6);
+        Assert.DoesNotContain(issues.All, i => i.Message.Contains("smallest gap", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_sod_takes_the_drawing_s_lead_gap()
+    {
+        PackageDefinition p = Sod923();
+        p.Dims["G"] = 0.6;
+        (IpcLandPattern lands, _) = Lands(p, FootprintVariant.IpcNominal);
+        Assert.Equal(0.3, lands.Rows[0].Inner, 6);
+    }
 }

@@ -428,7 +428,7 @@ public sealed class WoundInductorFamily : PackageFamily
         // bridge risk; they stop at the smallest terminal gap instead (request 20261214-1810).
         if (type == LeadType.BottomOnly)
         {
-            rows = [.. rows.Select(r => r with { HeelWithinTerminalGap = true })];
+            rows = [.. rows.Select(r => r with { HeelStop = HeelStop.Always })];
         }
         if (gap is not null)
         {

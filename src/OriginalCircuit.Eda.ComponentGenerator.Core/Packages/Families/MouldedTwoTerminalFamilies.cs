@@ -89,6 +89,7 @@ public sealed class MouldedDiodeFamily : PackageFamily
         new("b", "Lead width"),
         new("c", "Lead thickness (for the 3D body)", Required: false),
         new("L", "Lead contact length on the board, from its outer end"),
+        new("G", "The space between the two leads' contacts under the body, when the drawing states it (REF or TYP taken as exact): it replaces the E − 2 × L tolerance stack in the IPC calculation where larger", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -142,7 +143,29 @@ public sealed class MouldedDiodeFamily : PackageFamily
         LeadType type = Kind == MouldedDiodeKind.Do214 ? LeadType.InwardL
             : reader.String("form", "gull-wing") == "flat" ? LeadType.FlatLug : LeadType.GullWing;
         Dimension a1 = reader.OptionalDim("A1") ?? Dimension.Exact(type == LeadType.GullWing ? 0.05 : 0);
-        return new PackageGeometry(Id, e1, d, a.Max, TwoTerminal.Rows(type, e.Scale(0.5), l, b)) { Standoff = a1.Nominal, Polarised = reader.Bool("polarised", fallback: true) };
+        Dimension? gap = TwoTerminal.StatedGap(reader, e, l, "L", out bool badGap);
+        if (badGap)
+        {
+            return null;
+        }
+
+        IReadOnlyList<LeadRow> rows = TwoTerminal.Rows(type, e.Scale(0.5), l, b);
+        if (gap is not null)
+        {
+            rows = [.. rows.Select(r => r with { InnerGap = gap })];
+        }
+
+        // Flat leads lying almost wholly under a micro body (SOD-923's 0.19 leads, or a stand-out
+        // taken as L where the drawing gives no contact length): Table 3-12's heel goals would run
+        // the lands in to the 0.2 mm floor, far inside the leads' own gap (onsemi NSR0340P2T5G: pads
+        // 0.48 apart). Where they would, the heels stop at the leads' smallest gap instead; a
+        // SOD-123F, whose lands stay well apart, keeps its heels (request 20261214-2000).
+        if (type == LeadType.FlatLug)
+        {
+            rows = [.. rows.Select(r => r with { HeelStop = HeelStop.WhenClosed })];
+        }
+
+        return new PackageGeometry(Id, e1, d, a.Max, rows) { Standoff = a1.Nominal, Polarised = reader.Bool("polarised", fallback: true) };
     }
 }
 

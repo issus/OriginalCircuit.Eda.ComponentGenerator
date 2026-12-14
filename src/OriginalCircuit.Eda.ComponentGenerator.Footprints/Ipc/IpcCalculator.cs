@@ -197,11 +197,12 @@ public static class IpcCalculator
             }
         }
 
-        // A row whose heel stays within the terminals' smallest gap (a wound inductor's bottom-only
-        // terminals): the lands' inner edges stop at Smin, rounded down, rather than run further in
-        // than the terminals can reach. A departure from the plain IPC-7351 calculation, so the
-        // explanation and an information note say so (request 20261214-1810).
-        if (row.HeelWithinTerminalGap && !row.IsTab)
+        // A row whose heel stays within the terminals' smallest gap: always for a wound inductor's
+        // bottom-only terminals (request 20261214-1810), and for a micro SOD's flat leads where the
+        // heel goals would close the lands under 0.3 mm (request 20261214-2000). The lands' inner
+        // edges stop at Smin, rounded down, rather than run further in than the terminals reach. A
+        // departure from the plain IPC-7351 calculation, so the explanation and a note say so.
+        if (!row.IsTab && (row.HeelStop == HeelStop.Always || (row.HeelStop == HeelStop.WhenClosed && gr < ClosedGapLimit - 1e-9)))
         {
             double within = Snap.Down(sMin, goals.Round.Inner);
             string source = stated.Length > 0 ? ", the drawing's G min" : ", L min − 2 × T max";
@@ -211,7 +212,7 @@ public static class IpcCalculator
                 const string Head = "The IPC lands' heels are stopped at the terminals' smallest gap";
                 if (!issues.All.Any(i => i.Message.StartsWith(Head, StringComparison.Ordinal)))
                 {
-                    issues.Info("package", $"{Head} (Smin {Fmt(sMin)} mm{source}): the bottom-only heel goals would bring the lands to {Fmt(gr)} mm apart, inside the terminals' own gap, so they are set {Fmt(within)} mm apart.");
+                    issues.Info("package", $"{Head} (Smin {Fmt(sMin)} mm{source}): the heel goals would bring the lands to {Fmt(floored ? g : gr)} mm apart, inside the terminals' own gap, so they are set {Fmt(within)} mm apart.");
                 }
 
                 gr = within;

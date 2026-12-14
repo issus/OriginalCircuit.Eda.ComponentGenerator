@@ -397,6 +397,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `b` | yes | Lead width |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Lead contact length on the board, from its outer end |
+| `G` | no | The space between the two leads' contacts under the body, when the drawing states it (REF or TYP taken as exact): it replaces the E − 2 × L tolerance stack in the IPC calculation where larger |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -420,6 +421,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `b` | yes | Lead width |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Lead contact length on the board, from its outer end |
+| `G` | no | The space between the two leads' contacts under the body, when the drawing states it (REF or TYP taken as exact): it replaces the E − 2 × L tolerance stack in the IPC calculation where larger |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
