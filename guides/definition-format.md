@@ -1384,6 +1384,10 @@ is soldered with.
   - A part that mounts over a hole in the board, such as a reverse-mount PLCC LED shining down
     through it, gives `package.boardHole` as a reverse-mount `chip-led` does (see that family). It
     is cut and kept out the same way, and a pad that reaches into it is an error.
+  - Pad 1 is marked with a silkscreen dot and an assembly-layer chamfer. Set `params.polarised`
+    to `false` for a part with no polarity, such as a bidirectional TVS, to leave both off. For a
+    diode, `params.polarityMark: "bar"` draws a cathode bar across the body's end at pad 1 in
+    place of the dot: on the body's edge where it is clear of the pads, else just beyond pad 1.
 
 ## landPatterns.manufacturer
 

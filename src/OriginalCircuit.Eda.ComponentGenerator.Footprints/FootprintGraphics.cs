@@ -252,6 +252,16 @@ public static class FootprintGraphics
         }
 
         // Pin 1: a dot outside the body, and a filled chamfer under it where one fits clear of the pads.
+        if (package.Polarised && package.PolarityBar && MarkedPad(package, pads) is Pad cathode)
+        {
+            foreach (FootprintLine bar in CathodeBar(package, cathode, pads, style))
+            {
+                yield return bar;
+            }
+
+            yield break;
+        }
+
         if (package.Polarised && MarkedPad(package, pads) is Pad pin1)
         {
             yield return Pin1Dot(package, pin1, keepouts, style);
@@ -673,6 +683,35 @@ public static class FootprintGraphics
     /// one (<see cref="PackageGeometry.PolarityDesignator"/>: a right-angle chip LED numbered anode
     /// first marks its cathode end, as a top-mount one does; request 20261214-0200), else pin 1's.
     /// </summary>
+    /// <summary>
+    /// A cathode bar (custom outlines; request 20261214-2140): a bold line across the body's end
+    /// that faces the marked pad, on the body's edge where that is clear of the pads, else just
+    /// beyond the marked pad, broken where it would come near any pad.
+    /// </summary>
+    private static IEnumerable<FootprintLine> CathodeBar(PackageGeometry package, Pad mark, IReadOnlyList<Pad> pads, FootprintStyle style)
+    {
+        Rect2 body = package.BodyRect;
+        double bold = Math.Max(style.SilkscreenLineWidth, style.SilkscreenPolarityLineWidth), min = style.SilkscreenMinSegment;
+        List<Rect2> keepouts = [.. pads.Select(p => p.Bounds.Inflate(style.SilkscreenToPadClearance + (bold / 2)))];
+        Vec2 c = mark.Centre;
+        bool alongX = Math.Abs(c.X) / (body.Width / 2) >= Math.Abs(c.Y) / (body.Height / 2);
+        double sign = (alongX ? c.X : c.Y) >= 0 ? 1 : -1;
+        (Vec2, Vec2) Across(double at) => alongX ? (new Vec2(at, body.Min.Y), new Vec2(at, body.Max.Y)) : (new Vec2(body.Min.X, at), new Vec2(body.Max.X, at));
+        double edge = sign * (alongX ? body.Width : body.Height) / 2;
+        (Vec2 a, Vec2 b) = Across(edge);
+        if (Length(Clip(a, b, keepouts, min)) < (b - a).Length - 1e-9)
+        {
+            double outer = alongX ? (sign > 0 ? mark.Bounds.Max.X : mark.Bounds.Min.X) : (sign > 0 ? mark.Bounds.Max.Y : mark.Bounds.Min.Y);
+            double beyond = outer + (sign * (style.SilkscreenToPadClearance + (bold / 2)));
+            (a, b) = Across(sign > 0 ? Math.Max(edge, beyond) : Math.Min(edge, beyond));
+        }
+
+        foreach ((Vec2 s, Vec2 e) in Clip(a, b, keepouts, min))
+        {
+            yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(s), Clean(e), bold);
+        }
+    }
+
     private static Pad? MarkedPad(PackageGeometry package, IReadOnlyList<Pad> pads) =>
         pads.FirstOrDefault(p => p.Designator == (package.PolarityDesignator ?? package.Pin1Designator))
         ?? pads.FirstOrDefault(p => p.Designator == package.Pin1Designator)

@@ -171,6 +171,15 @@ public sealed class CustomFamily : PackageFamily
         new("b", "Through-hole pin diameter, for the 3D model (default 0.7 × the drill)", Required: false),
     ];
 
+    private static readonly string[] s_marks = ["dot", "bar"];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("polarised", ParameterType.Boolean, "Whether pin 1 is marked (default true): false for a part with no polarity, such as a bidirectional TVS, leaves off the silkscreen mark and the assembly chamfer"),
+        new("polarityMark", ParameterType.String, "The silkscreen's pin-1 mark: dot (default), or bar, a diode's cathode bar across the body's end at pad 1", Allowed: s_marks),
+    ];
+
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
     {
@@ -192,7 +201,15 @@ public sealed class CustomFamily : PackageFamily
         // A hole through the board under the part, as for a reverse-mount PLCC LED shining down through
         // it (SunLED XZMDKCBDDG45S-9; request 20261214-0300).
         List<IReadOnlyList<Vec2>> holes = reader.Package.BoardHole is BoardHoleDefinition hole && BoardHoleReading.Outline(reader, hole) is { } outline ? [outline] : [];
-        return reader.Failed ? null : new PackageGeometry(Id, e, d, a.Max, []) { Standoff = a1?.Nominal ?? 0, BoardHoles = holes };
+        // A part with no polarity (a bidirectional TVS), or a diode marked with a cathode bar
+        // (request 20261214-2140).
+        bool polarised = reader.Bool("polarised", fallback: true);
+        if (!polarised && reader.String("polarityMark") is not null)
+        {
+            reader.Issues.Error(reader.ParamPath("polarityMark"), "polarityMark says how pin 1 is marked: leave it out when polarised is false.");
+        }
+
+        return reader.Failed ? null : new PackageGeometry(Id, e, d, a.Max, []) { Standoff = a1?.Nominal ?? 0, BoardHoles = holes, Polarised = polarised, PolarityBar = reader.String("polarityMark") == "bar" };
     }
 }
 

@@ -4658,7 +4658,20 @@
                 "additionalProperties": false
               },
               "params": {
-                "properties": {},
+                "properties": {
+                  "polarised": {
+                    "type": "boolean",
+                    "description": "Whether pin 1 is marked (default true): false for a part with no polarity, such as a bidirectional TVS, leaves off the silkscreen mark and the assembly chamfer"
+                  },
+                  "polarityMark": {
+                    "type": "string",
+                    "description": "The silkscreen's pin-1 mark: dot (default), or bar, a diode's cathode bar across the body's end at pad 1",
+                    "enum": [
+                      "dot",
+                      "bar"
+                    ]
+                  }
+                },
                 "additionalProperties": false
               }
             }

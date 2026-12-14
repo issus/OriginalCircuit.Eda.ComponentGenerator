@@ -254,6 +254,12 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>Whether pin 1 matters (polarised parts and ICs); false for resistors and non-polarised capacitors.</summary>
     public bool Polarised { get; init; } = true;
 
+    /// <summary>
+    /// Whether a polarised part's silkscreen mark is a bold bar across the body's end at the marked
+    /// pad (a diode's cathode bar) instead of a pin-1 dot (custom outlines; request 20261214-2140).
+    /// </summary>
+    public bool PolarityBar { get; init; }
+
     /// <summary>The body's outline seen from above, counter-clockwise (default its nominal rectangle).</summary>
     public IReadOnlyList<Vec2>? Outline { get; init; }
 

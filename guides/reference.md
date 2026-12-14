@@ -1066,6 +1066,11 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `L` | no | Through-hole pin length below the seating plane, for the 3D model |
 | `b` | no | Through-hole pin diameter, for the 3D model (default 0.7 × the drill) |
 
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `polarised` | boolean | no | Whether pin 1 is marked (default true): false for a part with no polarity, such as a bidirectional TVS, leaves off the silkscreen mark and the assembly chamfer |
+| `polarityMark` | string | no | The silkscreen's pin-1 mark: dot (default), or bar, a diode's cathode bar across the body's end at pad 1 One of: `dot`, `bar`. |
+
 ## Pin roles
 
 A pin's `role` decides where the symbol puts it. Bus roles may name the signal (`bus.spi.sck`,
