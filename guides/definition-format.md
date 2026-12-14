@@ -394,8 +394,9 @@ A `wound-inductor` with bottom-only terminations (the unshielded and semi-shield
 stops its heels at that smallest gap instead: the lands are never closer than Smin (the drawing's
 `G` min, else L min − 2 × T max, rounded down to 0.1 mm), as power inductors' own layouts leave
 them (Bourns SRN3015: 1.0 mm). The report notes the clip. A `sod` with flat leads does the same
-where Table 3-12's heels would close the lands under 0.3 mm: micro packages whose leads lie
-almost wholly under the body (onsemi SOD-923), or where `L` is only the stand-out because the
+where Table 3-12's heels would close the lands under 0.3 mm at any density level (then on every
+level, so they stay in order): micro packages whose leads lie almost wholly under the body
+(onsemi SOD-923), or where `L` is only the stand-out because the
 drawing gives no contact length. A SOD-123F keeps its IPC heels. `sod` and `do-214` take the
 drawing's lead gap as `G`.
 

@@ -111,39 +111,10 @@ public static class IpcCalculator
         Dimension l = row.TipDistance.Scale(2), t = row.TerminalLength;
         double jt = goals.Outer[level], jh = goals.Inner[level], js = goals.Side[level];
 
-        double sMin = l.Min - (2 * t.Max);
-        double sTolRms = Math.Sqrt((l.Spread * l.Spread) + (2 * t.Spread * t.Spread));
-        double sMax = sMin + sTolRms;
-
-        // A stated terminal gap (the drawing's S min, and S max if it gives one) is known better than
-        // the stack of L and T tolerances: it replaces Smin when larger, and bounds Smax. A departure
-        // from the plain IPC-7351 calculation (which derives S), so the explanation says so.
-        string stated = "";
-        if (row.InnerGap is { } gap && gap.Min > sMin + 1e-9)
-        {
-            sMin = gap.Min;
-            sMax = Math.Max(sMin, gap.GivenMax is double givenMax ? Math.Min(sMax, givenMax) : sMax);
-            sTolRms = sMax - sMin;
-            stated = " (S from the drawing)";
-        }
-
-        // Tables 3-2 and 3-3 note 1: gull-wing leads whose heels reach under the body (Smin ≤ Amax)
-        // use smaller heel goals, unless the terminal tolerance exceeds 0.5 mm.
-        bool underBody = false;
-        if (goals.InnerWhenLeadsUnderBody is { } reduced && t.Spread <= 0.5 + 1e-9)
-        {
-            double aMax = row.Side is PackageSide.Left or PackageSide.Right ? package.BodyLength.Max : package.BodyWidth.Max;
-            if (sMin <= aMax + 1e-9)
-            {
-                jh = reduced[level];
-                underBody = true;
-            }
-        }
-
+        (double sMin, double sMax, double sTolRms, string stated, double jhUsed, bool underBody, double g, double gr) = Gap(package, row, goals, level, f, p);
+        jh = jhUsed;
         double z = l.Min + (2 * jt) + Rss(l.Spread, f, p);
-        double g = sMax - (2 * jh) - Rss(sTolRms, f, p);
         double zr = Snap.Up(z, goals.Round.Outer);
-        double gr = Snap.Down(g, goals.Round.Inner);
         // Opposite lands must keep the minimum copper gap across the centre (tabs may cross it).
         string raised = "";
         bool floored = false;
@@ -199,10 +170,11 @@ public static class IpcCalculator
 
         // A row whose heel stays within the terminals' smallest gap: always for a wound inductor's
         // bottom-only terminals (request 20261214-1810), and for a micro SOD's flat leads where the
-        // heel goals would close the lands under 0.3 mm (request 20261214-2000). The lands' inner
+        // heel goals would close the lands under 0.3 mm at any density level, so the levels stay in
+        // order, L ≥ N ≥ M (requests 20261214-2000 and 2130). The lands' inner
         // edges stop at Smin, rounded down, rather than run further in than the terminals reach. A
         // departure from the plain IPC-7351 calculation, so the explanation and a note say so.
-        if (!row.IsTab && (row.HeelStop == HeelStop.Always || (row.HeelStop == HeelStop.WhenClosed && gr < ClosedGapLimit - 1e-9)))
+        if (!row.IsTab && (row.HeelStop == HeelStop.Always || (row.HeelStop == HeelStop.WhenClosed && ClosesAtAnyLevel(package, row, goals, f, p))))
         {
             double within = Snap.Down(sMin, goals.Round.Inner);
             string source = stated.Length > 0 ? ", the drawing's G min" : ", L min − 2 × T max";
@@ -334,6 +306,58 @@ public static class IpcCalculator
 
     private static double Rss(double c, double f, double p) => Math.Sqrt((c * c) + (f * f) + (p * p));
 
+
+    /// <summary>
+    /// A row's terminal gap S and its IPC inner land gap G at a density level, before the minimum
+    /// spacing and the clips: Smin = L min − 2 × T max (or the drawing's stated gap where larger),
+    /// G = Smax − 2 × JH − the tolerance allowance, rounded down.
+    /// </summary>
+    private static (double SMin, double SMax, double STolRms, string Stated, double Jh, bool UnderBody, double G, double Gr) Gap(PackageGeometry package, LeadRow row, IpcLeadTypeData goals, int level, double f, double p)
+    {
+        Dimension l = row.TipDistance.Scale(2), t = row.TerminalLength;
+        double jh = goals.Inner[level];
+        double sMin = l.Min - (2 * t.Max);
+        double sTolRms = Math.Sqrt((l.Spread * l.Spread) + (2 * t.Spread * t.Spread));
+        double sMax = sMin + sTolRms;
+
+        // A stated terminal gap (the drawing's S min, and S max if it gives one) is known better than
+        // the stack of L and T tolerances: it replaces Smin when larger, and bounds Smax. A departure
+        // from the plain IPC-7351 calculation (which derives S), so the explanation says so.
+        string stated = "";
+        if (row.InnerGap is { } gap && gap.Min > sMin + 1e-9)
+        {
+            sMin = gap.Min;
+            sMax = Math.Max(sMin, gap.GivenMax is double givenMax ? Math.Min(sMax, givenMax) : sMax);
+            sTolRms = sMax - sMin;
+            stated = " (S from the drawing)";
+        }
+
+        // Tables 3-2 and 3-3 note 1: gull-wing leads whose heels reach under the body (Smin ≤ Amax)
+        // use smaller heel goals, unless the terminal tolerance exceeds 0.5 mm.
+        bool underBody = false;
+        if (goals.InnerWhenLeadsUnderBody is { } reduced && t.Spread <= 0.5 + 1e-9)
+        {
+            double aMax = row.Side is PackageSide.Left or PackageSide.Right ? package.BodyLength.Max : package.BodyWidth.Max;
+            if (sMin <= aMax + 1e-9)
+            {
+                jh = reduced[level];
+                underBody = true;
+            }
+        }
+
+        double g = sMax - (2 * jh) - Rss(sTolRms, f, p);
+        double gr = Snap.Down(g, goals.Round.Inner);
+        return (sMin, sMax, sTolRms, stated, jh, underBody, g, gr);
+    }
+
+    /// <summary>
+    /// Whether a row's IPC heels would close its lands under <see cref="ClosedGapLimit"/> at any of
+    /// the three density levels: a <see cref="HeelStop.WhenClosed"/> row then stops its heels at Smin
+    /// on every level, so a level whose own heels would leave room doesn't come out closer or
+    /// longer than a denser one (request 20261214-2130).
+    /// </summary>
+    private static bool ClosesAtAnyLevel(PackageGeometry package, LeadRow row, IpcLeadTypeData goals, double f, double p) =>
+        Enumerable.Range(0, 3).Any(level => Gap(package, row, goals, level, f, p).Gr < ClosedGapLimit - 1e-9);
     /// <summary>
     /// Whether the package is two opposite terminals of unequal length (a MicroSMP's long cathode
     /// pad against its short anode, as placed dfn or flat-lead terminals): each land's heel already

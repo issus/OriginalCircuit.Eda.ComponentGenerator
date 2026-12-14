@@ -228,4 +228,23 @@ public class ClosedGapTests
         (IpcLandPattern lands, _) = Lands(p, FootprintVariant.IpcNominal);
         Assert.Equal(0.3, lands.Rows[0].Inner, 6);
     }
+
+    public static TheoryData<string, PackageDefinition> FlatSods() => new()
+    {
+        { "SOD-923", Sod923() },
+        { "SOD-523, stand-out L", FlatSod(Dimension.Tolerance(1.6, 0.1), Dimension.Tolerance(1.2, 0.1), Dimension.Tolerance(0.8, 0.1), 0.7, Dimension.Tolerance(0.3, 0.05), 0.2) },
+        { "SOD-523, toleranced L", FlatSod(Dimension.Range(1.5, 1.7), Dimension.Range(1.1, 1.3), Dimension.Range(0.7, 0.9), 0.7, Dimension.Range(0.25, 0.35), Dimension.Range(0.15, 0.35)) },
+        { "UMD2", FlatSod(Dimension.Range(2.3, 2.7), Dimension.Range(1.6, 1.8), Dimension.Range(1.15, 1.35), 0.9, Dimension.Range(0.25, 0.35), Dimension.Range(0.2, 0.6)) },
+        { "SOD-123F", FlatSod(new Dimension(3.3, 3.5, 3.7), new Dimension(2.6, 2.7, 2.8), new Dimension(1.7, 1.8, 1.9), 1.0, Dimension.Range(0.8, 1.05), Dimension.Range(0.35, 0.85)) },
+    };
+
+    [Theory]
+    [MemberData(nameof(FlatSods))]
+    public void A_flat_sod_s_density_levels_stay_in_order(string name, PackageDefinition p)
+    {
+        // Least material leaves the most room between the lands, most material the least (request
+        // 20261214-2130: a heel stop on some levels only left L closer than N).
+        double[] gaps = [.. new[] { FootprintVariant.IpcLeast, FootprintVariant.IpcNominal, FootprintVariant.IpcMost }.Select(v => Lands(p, v).Pattern.Rows[0].Inner * 2)];
+        Assert.True(gaps[0] >= gaps[1] - 1e-9 && gaps[1] >= gaps[2] - 1e-9, $"{name}: L {gaps[0]}, N {gaps[1]}, M {gaps[2]}");
+    }
 }
