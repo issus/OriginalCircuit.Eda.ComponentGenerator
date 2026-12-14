@@ -594,10 +594,16 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `H2` | no | Semi-shielded: the top flange's height, for the 3D body (default 0.22 H) |
 | `S` | no | Semi-shielded: the width of the wire slot in the middle of each terminal side, for the 3D body (default none) |
 | `S1` | no | Semi-shielded: the wire slot's depth, for the 3D body (default the smaller of 0.3 and 0.2 W; needs S) |
+| `N` | no | Semi-shielded: the width along X of a square notch cut out of each flange corner where the wire leaves, for the 3D body (default none) |
+| `N1` | no | Semi-shielded: the corner notch's depth along Y, for the 3D body (default N; needs N) |
+| `L2` | no | Semi-shielded: the top flange's length (X) where smaller than the bottom one's, for the 3D body (default L) |
+| `W2` | no | Semi-shielded: the top flange's width (Y) where smaller than the bottom one's, for the 3D body (default W) |
+| `R2` | no | Semi-shielded: the top flange's corner radius, for the 3D body (default R scaled to the top flange) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `style` | string | no | shielded (default), unshielded or semi-shielded One of: `shielded`, `unshielded`, `semi-shielded`. |
+| `notchFlanges` | string | no | Semi-shielded: which flanges the corner notches (N) cut: both (default), bottom or top One of: `both`, `bottom`, `top`. |
 | `terminations` | string | no | How the terminals sit, for the IPC fillets: wraparound (up the end faces, toe fillets as a chip's; the shielded default) or bottom-only (under the body only, IPC-7351 Table 3-8; the unshielded and semi-shielded default) One of: `wraparound`, `bottom-only`. |
 
 ### lga

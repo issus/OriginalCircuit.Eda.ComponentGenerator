@@ -364,12 +364,18 @@ public sealed class WoundInductorFamily : PackageFamily
         new("H2", "Semi-shielded: the top flange's height, for the 3D body (default 0.22 H)", Required: false),
         new("S", "Semi-shielded: the width of the wire slot in the middle of each terminal side, for the 3D body (default none)", Required: false),
         new("S1", "Semi-shielded: the wire slot's depth, for the 3D body (default the smaller of 0.3 and 0.2 W; needs S)", Required: false),
+        new("N", "Semi-shielded: the width along X of a square notch cut out of each flange corner where the wire leaves, for the 3D body (default none)", Required: false),
+        new("N1", "Semi-shielded: the corner notch's depth along Y, for the 3D body (default N; needs N)", Required: false),
+        new("L2", "Semi-shielded: the top flange's length (X) where smaller than the bottom one's, for the 3D body (default L)", Required: false),
+        new("W2", "Semi-shielded: the top flange's width (Y) where smaller than the bottom one's, for the 3D body (default W)", Required: false),
+        new("R2", "Semi-shielded: the top flange's corner radius, for the 3D body (default R scaled to the top flange)", Required: false),
     ];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("style", ParameterType.String, "shielded (default), unshielded or semi-shielded", Allowed: s_styles),
+        new("notchFlanges", ParameterType.String, "Semi-shielded: which flanges the corner notches (N) cut: both (default), bottom or top", Allowed: ["both", "bottom", "top"]),
         new("terminations", ParameterType.String, "How the terminals sit, for the IPC fillets: wraparound (up the end faces, toe fillets as a chip's; the shielded default) or bottom-only (under the body only, IPC-7351 Table 3-8; the unshielded and semi-shielded default)", Allowed: s_terminations),
     ];
 
@@ -438,7 +444,8 @@ public sealed class WoundInductorFamily : PackageFamily
     /// </summary>
     private static bool SemiShieldedDims(PackageReader reader, Dimension l, Dimension w, Dimension h)
     {
-        string[] names = ["R", "H1", "H2", "S", "S1"];
+        string[] names = ["R", "H1", "H2", "S", "S1", "N", "N1", "L2", "W2", "R2"];
+        reader.String("notchFlanges");
         if (reader.String("style", "shielded") != "semi-shielded")
         {
             foreach (string name in names.Where(n => reader.OptionalDim(n) is not null))
@@ -483,6 +490,41 @@ public sealed class WoundInductorFamily : PackageFamily
         {
             reader.Issues.Error(reader.DimPath("S"), "The wire slot S must be narrower than the body (W).");
             ok = false;
+        }
+
+        // Corner notches and a smaller top flange (ABRACON ASPI-0315FS: a 2.6 top on a 3.0 bottom;
+        // request 20261214-1800).
+        if (ok && reader.OptionalDim("N1") is not null && reader.OptionalDim("N") is null)
+        {
+            reader.Issues.Error(reader.DimPath("N1"), "N1 is the corner notch's depth: give its width N too.");
+            ok = false;
+        }
+
+        double topL = reader.OptionalDim("L2")?.Nominal ?? l.Nominal, topW = reader.OptionalDim("W2")?.Nominal ?? w.Nominal;
+        foreach ((string name, double size, double bottomSize) in new[] { ("L2", topL, l.Nominal), ("W2", topW, w.Nominal) })
+        {
+            if (ok && size > bottomSize + 1e-9)
+            {
+                reader.Issues.Error(reader.DimPath(name), FormattableString.Invariant($"The top flange ({name} {size}) must be no larger than the bottom one ({bottomSize})."));
+                ok = false;
+            }
+        }
+
+        if (ok && reader.OptionalDim("N") is { } notch)
+        {
+            double notchDepth = reader.OptionalDim("N1")?.Nominal ?? notch.Nominal;
+            string flanges = reader.String("notchFlanges") ?? "both";
+            double halfL = (flanges == "bottom" ? l.Nominal : topL) / 2, halfW = (flanges == "bottom" ? w.Nominal : topW) / 2;
+            if (notch.Nominal >= halfL - 1e-9 || notchDepth >= halfW - 1e-9)
+            {
+                reader.Issues.Error(reader.DimPath("N"), "A corner notch (N × N1) must stop short of the middle of each flange side.");
+                ok = false;
+            }
+            else if (flanges != "top" && (w.Nominal / 2) - notchDepth < (reader.Package.Dims["b"].Nominal / 2) - 1e-9)
+            {
+                reader.Issues.Error(reader.DimPath(reader.OptionalDim("N1") is null ? "N" : "N1"), "A corner notch in the bottom flange reaches the terminals (W/2 − N1 < b/2): notch the top flange only (notchFlanges top), or make it shallower.");
+                ok = false;
+            }
         }
 
         if (ok && reader.OptionalDim("S1") is { } depth && depth.Nominal >= l.Nominal / 4)

@@ -69,4 +69,86 @@ public class WoundInductorTests
         PackageFamilies.Find("wound-inductor")!.Describe(p, issues);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == $"package.dims.{name}");
     }
+
+    /// <summary>
+    /// An ABRACON ASPI-0315FS-like drum (request 20261214-1800): a 3.0 square bottom flange, a 2.6
+    /// square top one, and square notches at the flange corners where the wire leaves.
+    /// </summary>
+    private static PackageDefinition Aspi0315(string parameters = Srn)
+    {
+        PackageDefinition p = PackageFamilyTests.Package("wound-inductor", new()
+        {
+            ["L"] = Dimension.Tolerance(3.0, 0.2), ["W"] = Dimension.Tolerance(3.0, 0.2), ["H"] = new Dimension(null, null, 1.5),
+            ["b"] = Dimension.Tolerance(1.2, 0.1), ["T"] = Dimension.Tolerance(0.8, 0.1),
+            ["L2"] = 2.6, ["W2"] = 2.6, ["N"] = 0.5, ["N1"] = 0.4,
+        }, parameters);
+        return p;
+    }
+
+    [Fact]
+    public void Corner_notches_and_a_smaller_top_flange_shape_the_semi_shielded_body()
+    {
+        string Step(PackageDefinition p)
+        {
+            var issues = new IssueList();
+            BodyResult? body = BodyGenerator.Generate(p, "X", issues);
+            Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+            return body!.StepText;
+        }
+
+        PackageDefinition plain = Aspi0315();
+        foreach (string name in new[] { "L2", "W2", "N", "N1" })
+        {
+            plain.Dims.Remove(name);
+        }
+
+        string shaped = Step(Aspi0315());
+        Assert.NotEqual(Step(plain), shaped);
+    }
+
+    [Theory]
+    [InlineData("L2", 3.2, "package.dims.L2")]
+    [InlineData("N1only", 0.4, "package.dims.N1")]
+    [InlineData("N", 1.4, "package.dims.N")]
+    public void Notches_and_top_flanges_that_cannot_be_drawn_are_refused(string name, double value, string path)
+    {
+        PackageDefinition p = Aspi0315();
+        if (name == "N1only")
+        {
+            p.Dims.Remove("N");
+        }
+        else
+        {
+            p.Dims[name] = value;
+        }
+
+        var issues = new IssueList();
+        PackageFamilies.Find("wound-inductor")!.Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void A_bottom_flange_notch_over_full_width_terminals_is_refused_unless_only_the_top_is_notched()
+    {
+        PackageDefinition p = Srn6045(Srn);
+        p.Dims["N"] = 0.8;
+        var issues = new IssueList();
+        PackageFamilies.Find("wound-inductor")!.Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.N");
+
+        PackageDefinition top = Srn6045("""{ "style": "semi-shielded", "notchFlanges": "top" }""");
+        top.Dims["N"] = 0.8;
+        var ok = new IssueList();
+        Assert.NotNull(PackageFamilies.Find("wound-inductor")!.Describe(top, ok));
+        Assert.False(ok.HasErrors, string.Join("; ", ok.All));
+    }
+
+    [Fact]
+    public void Notches_and_top_flanges_belong_to_the_semi_shielded_style()
+    {
+        PackageDefinition p = Aspi0315("{}");
+        var issues = new IssueList();
+        PackageFamilies.Find("wound-inductor")!.Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.L2");
+    }
 }

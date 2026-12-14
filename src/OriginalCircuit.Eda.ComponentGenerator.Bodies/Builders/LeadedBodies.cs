@@ -368,6 +368,9 @@ internal static class LeadedBodies
         Style = Str(p, "style") switch { "unshielded" => InductorStyle.Unshielded, "semi-shielded" => InductorStyle.SemiShielded, _ => InductorStyle.Shielded },
         L = D(p, "L"), W = D(p, "W"), H = D(p, "H"), TerminalWidth = D(p, "b"), TerminalLength = D(p, "T"),
         FlangeRadius = Opt(p, "R"), BaseHeight = Opt(p, "H1"), TopFlangeHeight = Opt(p, "H2"), WireNotchWidth = Opt(p, "S"), WireNotchDepth = Opt(p, "S1"),
+        CornerNotchWidth = Opt(p, "N"), CornerNotchDepth = Opt(p, "N1"),
+        CornerNotchFlanges = Str(p, "notchFlanges") switch { "bottom" => CornerNotchFlanges.Bottom, "top" => CornerNotchFlanges.Top, _ => CornerNotchFlanges.Both },
+        TopFlangeLength = Opt(p, "L2"), TopFlangeWidth = Opt(p, "W2"), TopFlangeRadius = Opt(p, "R2"),
     };
 
     public static PackageTemplate Lga(PackageDefinition p, string name, Palette palette) => new Lga

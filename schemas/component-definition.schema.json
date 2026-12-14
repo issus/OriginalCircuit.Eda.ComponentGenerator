@@ -2790,6 +2790,26 @@
                   "S1": {
                     "$ref": "#/$defs/dimension",
                     "description": "Semi-shielded: the wire slot's depth, for the 3D body (default the smaller of 0.3 and 0.2 W; needs S)"
+                  },
+                  "N": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Semi-shielded: the width along X of a square notch cut out of each flange corner where the wire leaves, for the 3D body (default none)"
+                  },
+                  "N1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Semi-shielded: the corner notch's depth along Y, for the 3D body (default N; needs N)"
+                  },
+                  "L2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Semi-shielded: the top flange's length (X) where smaller than the bottom one's, for the 3D body (default L)"
+                  },
+                  "W2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Semi-shielded: the top flange's width (Y) where smaller than the bottom one's, for the 3D body (default W)"
+                  },
+                  "R2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Semi-shielded: the top flange's corner radius, for the 3D body (default R scaled to the top flange)"
                   }
                 },
                 "required": [
@@ -2810,6 +2830,15 @@
                       "shielded",
                       "unshielded",
                       "semi-shielded"
+                    ]
+                  },
+                  "notchFlanges": {
+                    "type": "string",
+                    "description": "Semi-shielded: which flanges the corner notches (N) cut: both (default), bottom or top",
+                    "enum": [
+                      "both",
+                      "bottom",
+                      "top"
                     ]
                   },
                   "terminations": {
