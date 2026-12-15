@@ -1034,7 +1034,9 @@ with ball A1 at the top left:
   `A1` (the pillar then rises from the cap to A1), and optionally its diameter as `b1` (default
   `b`). The 3D body draws the caps.
 - `terminals: "bump"` is for flat bumps that do not collapse, as on EPC's dies. `b` is the bump's
-  width and `A1` its height (required), and the 3D body draws each bump as a low round post.
+  width and `A1` its height (required), and the 3D body draws each bump as a low round post, or
+  with `bumpShape: "ball"` as a dome: a sphere `b` across resting on the board, cut off at the
+  body `A1` up (EPC2040's domed bumps), so `A1` must be no more than `b`.
   IPC-7351 (2005) sizes ball lands for collapsing balls only, and notes non-collapsing
   terminations (14.1.1) without giving them land goals. So a bump part also takes the
   manufacturer's land pattern only.

@@ -58,6 +58,7 @@ public sealed class BgaFamily : PackageFamily
         new("omit", ParameterType.StringList, "Empty ball places: names (\"E5\") or rectangles of places from one corner to the other (\"D4:K11\")"),
         new("kind", ParameterType.String, "The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level)", Allowed: ["moulded", "wafer-level"]),
         new("terminals", ParameterType.String, "The terminals: solder balls (ball, the default), copper pillars (pillar: rounded-square posts, as TI's PowerWCSP) or flat bumps that do not collapse (bump: low round bumps, as on EPC's dies, b wide and A1 high); a pillar or bump part takes the manufacturer's land pattern", Allowed: ["ball", "pillar", "bump"]),
+        new("bumpShape", ParameterType.String, "With terminals: bump, the bumps' shape for the 3D model: flat (low round posts, the default) or ball (domes: a solder sphere b across resting on the board, cut off at the body A1 up, as EPC draws its bumps)", Allowed: ["flat", "ball"]),
     ];
 
     /// <summary>The name of row <paramref name="index"/> (0 → A, 19 → Y, 20 → AA).</summary>
@@ -120,6 +121,18 @@ public sealed class BgaFamily : PackageFamily
         if ((pillars || bumps) && a1 is null)
         {
             reader.Issues.Error(reader.DimPath("A1"), $"Give A1, the {(pillars ? "pillars'" : "bumps'")} height: {(pillars ? "a pillar" : "a flat bump")} doesn't collapse as a ball does, so there is no typical height to assume.");
+        }
+
+        // A domed bump (EPC2040's side view; request 20261215-0100) is a sphere b across cut off at
+        // the body: no higher than it is wide.
+        string? bumpShape = reader.String("bumpShape");
+        if (bumpShape is not null && !bumps)
+        {
+            reader.Issues.Error(reader.ParamPath("bumpShape"), "bumpShape is the shape of flat bumps: give terminals: bump, or leave bumpShape out.");
+        }
+        else if (bumpShape == "ball" && a1 is { } dome && dome.Nominal > b.Nominal + 1e-9)
+        {
+            reader.Issues.Error(reader.ParamPath("bumpShape"), FormattableString.Invariant($"A domed bump is a sphere b across ({b.Nominal}) cut off at the body: it can't stand A1 {dome.Nominal} high."));
         }
 
         if (radius is { } corner && (!pillars || corner.Min < 0 || corner.Max > (b.Nominal / 2) + 1e-9))

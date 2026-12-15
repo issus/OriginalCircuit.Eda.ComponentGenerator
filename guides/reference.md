@@ -813,6 +813,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `omit` | string list | no | Empty ball places: names ("E5") or rectangles of places from one corner to the other ("D4:K11") |
 | `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level) One of: `moulded`, `wafer-level`. |
 | `terminals` | string | no | The terminals: solder balls (ball, the default), copper pillars (pillar: rounded-square posts, as TI's PowerWCSP) or flat bumps that do not collapse (bump: low round bumps, as on EPC's dies, b wide and A1 high); a pillar or bump part takes the manufacturer's land pattern One of: `ball`, `pillar`, `bump`. |
+| `bumpShape` | string | no | With terminals: bump, the bumps' shape for the 3D model: flat (low round posts, the default) or ball (domes: a solder sphere b across resting on the board, cut off at the body A1 up, as EPC draws its bumps) One of: `flat`, `ball`. |
 
 ### die
 

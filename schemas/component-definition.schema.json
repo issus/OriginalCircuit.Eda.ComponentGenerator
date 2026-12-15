@@ -3655,6 +3655,14 @@
                       "pillar",
                       "bump"
                     ]
+                  },
+                  "bumpShape": {
+                    "type": "string",
+                    "description": "With terminals: bump, the bumps' shape for the 3D model: flat (low round posts, the default) or ball (domes: a solder sphere b across resting on the board, cut off at the body A1 up, as EPC draws its bumps)",
+                    "enum": [
+                      "flat",
+                      "ball"
+                    ]
                   }
                 },
                 "additionalProperties": false,

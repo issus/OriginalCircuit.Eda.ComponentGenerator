@@ -163,6 +163,42 @@ public class BgaPillarTests
         Assert.Equal(4, body.Terminals.Count);
     }
 
+    /// <summary>
+    /// Domed bumps (EPC2040's side view: 208 wide, 165 high; library part 1794, request
+    /// 20261215-0100 item 4): a solder sphere b across resting on the board, cut off at the body.
+    /// </summary>
+    [Fact]
+    public void Bumps_can_be_domes()
+    {
+        PackageDefinition domed = Die("""{ "rows": 2, "columns": 2, "kind": "wafer-level", "terminals": "bump", "bumpShape": "ball" }""", height: false);
+        domed.Dims["b"] = 0.208;
+        domed.Dims["A1"] = 0.165;
+        PackageDefinition flat = Bumped();
+        flat.Dims["b"] = 0.208;
+        flat.Dims["A1"] = 0.165;
+        var issues = new IssueList();
+        Assert.NotNull(new BgaFamily().Describe(domed, issues));
+        BodyResult dome = Assert.IsType<BodyResult>(BodyGenerator.Generate(domed, "X", issues));
+        BodyResult post = Assert.IsType<BodyResult>(BodyGenerator.Generate(flat, "X", issues));
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains("ball A1", dome.StepText, StringComparison.Ordinal);
+        Assert.NotEqual(post.StepText, dome.StepText);
+        Assert.Equal(4, dome.Terminals.Count);
+    }
+
+    [Theory]
+    [InlineData("""{ "rows": 2, "columns": 2, "kind": "wafer-level", "terminals": "pillar", "bumpShape": "ball" }""", 0.12)] // not bumps
+    [InlineData("""{ "rows": 2, "columns": 2, "kind": "wafer-level", "terminals": "bump", "bumpShape": "ball" }""", 0.3)]   // higher than wide
+    public void Bad_bump_shapes_are_refused(string parameters, double height)
+    {
+        PackageDefinition p = Die(parameters, height: false);
+        p.Dims["b"] = 0.25;
+        p.Dims["A1"] = height;
+        var issues = new IssueList();
+        new BgaFamily().Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.bumpShape");
+    }
+
     [Theory]
     [InlineData(false, null, "package.dims.A1")] // a bump's height has no typical value
     [InlineData(true, 0.05, "package.dims.R")] // a bump is round
