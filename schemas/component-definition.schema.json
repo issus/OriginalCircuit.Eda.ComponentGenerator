@@ -1904,7 +1904,12 @@
                       "WQFN",
                       "UQFN",
                       "TQFN",
-                      "MLF"
+                      "XQFN",
+                      "VFQFPN",
+                      "MLF",
+                      "LFCSP",
+                      "PQFN",
+                      "PowerFLAT"
                     ]
                   }
                 },
@@ -2038,7 +2043,16 @@
                       "WSON",
                       "USON",
                       "TDFN",
-                      "UDFN"
+                      "UDFN",
+                      "WDFN",
+                      "XDFN",
+                      "TDSON",
+                      "TSDSON",
+                      "QFN",
+                      "LFCSP",
+                      "PQFN",
+                      "PowerFLAT",
+                      "MicroSMP"
                     ]
                   }
                 },

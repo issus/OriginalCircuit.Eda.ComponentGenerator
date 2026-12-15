@@ -352,7 +352,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `exposedPadChamferCorner` | string | no | The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right One of: `top-left`, `top-right`, `bottom-left`, `bottom-right`. |
 | `cornerPadSize` | number | no | Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it |
 | `cornerPadInset` | number | no | How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize |
-| `kind` | string | no | The package family name, for the 3D model One of: `QFN`, `VQFN`, `WQFN`, `UQFN`, `TQFN`, `MLF`. |
+| `kind` | string | no | The package family name, for the 3D model One of: `QFN`, `VQFN`, `WQFN`, `UQFN`, `TQFN`, `XQFN`, `VFQFPN`, `MLF`, `LFCSP`, `PQFN`, `PowerFLAT`. |
 
 ### dfn
 
@@ -385,7 +385,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `exposedPadChamferCorner` | string | no | The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right One of: `top-left`, `top-right`, `bottom-left`, `bottom-right`. |
 | `cornerPadSize` | number | no | Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it |
 | `cornerPadInset` | number | no | How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize |
-| `kind` | string | no | The package family name, for the 3D model One of: `DFN`, `SON`, `VSON`, `WSON`, `USON`, `TDFN`, `UDFN`. |
+| `kind` | string | no | The package family name, for the 3D model One of: `DFN`, `SON`, `VSON`, `WSON`, `USON`, `TDFN`, `UDFN`, `WDFN`, `XDFN`, `TDSON`, `TSDSON`, `QFN`, `LFCSP`, `PQFN`, `PowerFLAT`, `MicroSMP`. |
 
 ### sod
 

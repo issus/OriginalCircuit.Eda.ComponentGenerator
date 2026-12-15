@@ -553,8 +553,11 @@ public sealed class NoLeadFamily : PackageFamily
     /// <inheritdoc/>
     public override bool TakesPlacedTerminals => true;
 
-    private static readonly string[] s_qfnKinds = ["QFN", "VQFN", "WQFN", "UQFN", "TQFN", "MLF"];
-    private static readonly string[] s_dfnKinds = ["DFN", "SON", "VSON", "WSON", "USON", "TDFN", "UDFN"];
+    // The vendors' own family names are allowed beside JEDEC's: kind only names the 3D model's
+    // family. Two-sided parts sold under a quad name (ADI LFCSP, a 2-row "QFN") are dfns (request
+    // 20261215-0200: Infineon TDSON and TSDSON, ST PowerFLAT, Vishay MicroSMP, EPC PQFN).
+    private static readonly string[] s_qfnKinds = ["QFN", "VQFN", "WQFN", "UQFN", "TQFN", "XQFN", "VFQFPN", "MLF", "LFCSP", "PQFN", "PowerFLAT"];
+    private static readonly string[] s_dfnKinds = ["DFN", "SON", "VSON", "WSON", "USON", "TDFN", "UDFN", "WDFN", "XDFN", "TDSON", "TSDSON", "QFN", "LFCSP", "PQFN", "PowerFLAT", "MicroSMP"];
 
     /// <summary>Creates the family.</summary>
     public NoLeadFamily(NoLeadKind kind) => Kind = kind;

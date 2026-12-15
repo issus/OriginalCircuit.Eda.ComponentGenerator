@@ -48,11 +48,28 @@ public class NoEdgeTerminalTests
     [Fact]
     public void A_placed_terminal_part_s_kind_is_checked()
     {
-        PackageDefinition p = PackageFamilyTests.Package("dfn", new() { ["D"] = 2.6, ["E"] = 3.3, ["A"] = 0.7 }, """{ "kind": "PQFN" }""");
+        PackageDefinition p = PackageFamilyTests.Package("dfn", new() { ["D"] = 2.6, ["E"] = 3.3, ["A"] = 0.7 }, """{ "kind": "SOIC" }""");
         p.Terminals = [];
         p.ExposedPads = [new ExposedPadDefinition { Width = 0.5, Height = 2.0 }];
         var issues = new IssueList();
         PackageFamilies.Find("dfn")!.Describe(p, issues);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.kind");
+    }
+
+    /// <summary>The vendors' family names the library uses (request 20261215-0200) are allowed.</summary>
+    [Theory]
+    [InlineData("dfn", "TDSON")]
+    [InlineData("dfn", "PowerFLAT")]
+    [InlineData("dfn", "LFCSP")]
+    [InlineData("dfn", "QFN")]
+    [InlineData("qfn", "VFQFPN")]
+    public void A_vendor_s_family_name_is_a_kind(string family, string kind)
+    {
+        PackageDefinition p = PackageFamilyTests.Package(family, new() { ["D"] = 2.6, ["E"] = 3.3, ["A"] = 0.7 }, $$"""{ "kind": "{{kind}}" }""");
+        p.Terminals = [];
+        p.ExposedPads = [new ExposedPadDefinition { Width = 0.5, Height = 2.0 }];
+        var issues = new IssueList();
+        PackageFamilies.Find(family)!.Describe(p, issues);
+        Assert.DoesNotContain(issues.All, i => i.Path == "package.params.kind");
     }
 }
