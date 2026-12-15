@@ -604,6 +604,13 @@ public sealed class ComponentGenerator
             }
         }
 
+        // One land, one pad: an exposed pad and its tabs, or other touching rectangles of one
+        // number, become one polygon pad (request 20261215-0100).
+        if (_profile.Footprint.OnePadPerLand)
+        {
+            footprints = [.. footprints.Select(JoinedPads.Unite)];
+        }
+
         if (pinout is { Count: > 0 })
         {
             if (!ApplyPinout(pinout, footprints, issues))

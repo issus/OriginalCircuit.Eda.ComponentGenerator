@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
@@ -13,6 +14,10 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Footprints;
 /// </summary>
 public class ExposedPadTabReattachTests
 {
+    // Each tab's land is checked as its own pad: one pad per land would make the pad and its
+    // tabs one polygon pad (request 20261215-0100; UnitedPadTests).
+    private static readonly StyleProfile Pieces = new() { Footprint = { OnePadPerLand = false } };
+
     private static JsonObject Pqfn()
     {
         static JsonObject T(string number, string side, double offset) => new()
@@ -55,7 +60,7 @@ public class ExposedPadTabReattachTests
     [Fact]
     public async Task The_pad_keeps_its_width_and_its_tabs()
     {
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(Pqfn().ToJsonString());
+        GenerationResult result = await new ComponentGenerator(Pieces).GenerateAsync(Pqfn().ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         Assert.DoesNotContain(result.Issues, i => i.Message.Contains("no longer meets", StringComparison.Ordinal));
 

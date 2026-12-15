@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
@@ -16,6 +17,10 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
 /// </summary>
 public partial class EdgeToEdgeStripTests
 {
+    // Each tab's land is checked as its own pad: one pad per land would make the pad and its
+    // tabs one polygon pad (request 20261215-0100; UnitedPadTests).
+    private static readonly StyleProfile Pieces = new() { Footprint = { OnePadPerLand = false } };
+
     private static JsonArray Necks(double x) => new(
         new JsonObject { ["x"] = x, ["y"] = 1.675, ["width"] = 0.2, ["height"] = 0.15 },
         new JsonObject { ["x"] = x, ["y"] = -1.675, ["width"] = 0.2, ["height"] = 0.15 });
@@ -104,7 +109,7 @@ public partial class EdgeToEdgeStripTests
 
     private static async Task<GenerationResult> GenerateAsync(bool necks)
     {
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition(necks).ToJsonString());
+        GenerationResult result = await new ComponentGenerator(Pieces).GenerateAsync(Definition(necks).ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         return result;
     }

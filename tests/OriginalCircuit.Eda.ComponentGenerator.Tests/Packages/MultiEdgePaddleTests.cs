@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using OriginalCircuit.Eda.ComponentGenerator.Profile;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
 
@@ -12,6 +13,10 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
 /// </summary>
 public class MultiEdgePaddleTests
 {
+    // Each tab's land is checked as its own pad: one pad per land would make the pad and its
+    // tabs one polygon pad (request 20261215-0100; UnitedPadTests).
+    private static readonly StyleProfile Pieces = new() { Footprint = { OnePadPerLand = false } };
+
     private static JsonObject Paddle()
     {
         static JsonObject Tab(double x, double y, double w, double h) => new() { ["x"] = x, ["y"] = y, ["width"] = w, ["height"] = h };
@@ -51,7 +56,7 @@ public class MultiEdgePaddleTests
     [Fact]
     public async Task The_paddle_joins_leads_on_two_edges_in_every_pattern()
     {
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(Paddle().ToJsonString());
+        GenerationResult result = await new ComponentGenerator(Pieces).GenerateAsync(Paddle().ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         Assert.DoesNotContain(result.Issues, i => i.Message.Contains("not joined", StringComparison.Ordinal) || i.Message.Contains("no longer meets", StringComparison.Ordinal));
         Assert.Contains(result.Issues, i => i.Message.Contains("ipc-n: the lands of leads 9, 5, 6 run in to join exposed pad 17", StringComparison.Ordinal));

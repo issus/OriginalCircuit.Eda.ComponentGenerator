@@ -23,6 +23,10 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
 /// </summary>
 public class QfnTabTests
 {
+    // Each tab's land is checked as its own pad: one pad per land would make the pad and its
+    // tabs one polygon pad (request 20261215-0100; UnitedPadTests).
+    private static readonly StyleProfile Pieces = new() { Footprint = { OnePadPerLand = false } };
+
     private const string Terminal = """ "width": { "min": 0.20, "max": 0.30 }, "length": { "min": 0.35, "max": 0.45 } """;
 
     private static string Terminals()
@@ -141,7 +145,7 @@ public class QfnTabTests
     [Fact]
     public async Task The_part_generates_without_warnings_and_reads_back()
     {
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition(Qfm()).ToJsonString());
+        GenerationResult result = await new ComponentGenerator(Pieces).GenerateAsync(Definition(Qfm()).ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
 
@@ -175,7 +179,7 @@ public class QfnTabTests
               "pinout": { {{string.Join(", ", Enumerable.Range(1, 15).Select(n => $"\"{n}\": \"{n}\""))}}, "16": "15", "17": "15" }
             }
             """;
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition(package).ToJsonString());
+        GenerationResult result = await new ComponentGenerator(Pieces).GenerateAsync(Definition(package).ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         Assert.DoesNotContain(result.Issues, i => i.Message.Contains("apart", StringComparison.Ordinal));
     }
