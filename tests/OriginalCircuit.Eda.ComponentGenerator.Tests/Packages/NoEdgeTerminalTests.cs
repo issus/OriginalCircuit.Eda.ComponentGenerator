@@ -44,4 +44,15 @@ public class NoEdgeTerminalTests
         Assert.Null(PackageFamilies.Find("dfn")!.Describe(p, issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.terminals");
     }
+
+    [Fact]
+    public void A_placed_terminal_part_s_kind_is_checked()
+    {
+        PackageDefinition p = PackageFamilyTests.Package("dfn", new() { ["D"] = 2.6, ["E"] = 3.3, ["A"] = 0.7 }, """{ "kind": "PQFN" }""");
+        p.Terminals = [];
+        p.ExposedPads = [new ExposedPadDefinition { Width = 0.5, Height = 2.0 }];
+        var issues = new IssueList();
+        PackageFamilies.Find("dfn")!.Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.kind");
+    }
 }

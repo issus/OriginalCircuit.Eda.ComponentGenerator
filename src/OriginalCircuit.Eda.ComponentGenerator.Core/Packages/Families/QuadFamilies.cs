@@ -613,6 +613,10 @@ public sealed class NoLeadFamily : PackageFamily
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
+
+        // The 3D model's family name is read only by the body: checked here against the list, so
+        // a placed-terminal part's kind is refused as a uniform one's is.
+        reader.String("kind");
         if (!RiseFits(reader, a))
         {
             return null;
