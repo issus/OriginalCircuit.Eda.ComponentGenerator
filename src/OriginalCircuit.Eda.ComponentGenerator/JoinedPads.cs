@@ -139,9 +139,10 @@ internal static class JoinedPads
     }
 
     /// <summary>
-    /// The footprint with each number's square-cornered rectangular pads that touch along an edge
+    /// The footprint with each number's rectangular pads that touch or overlap along an edge
     /// (an exposed pad and its tabs: TI's routable lead frame's fingered pads and L corner leads,
-    /// EPC's bars and their necks; request 20261215-0100) made one polygon pad of their outline. Pads
+    /// EPC's bars and their necks; request 20261215-0100; IPC lead lands run in to an exposed pad,
+    /// request 20261215-0200) made one square-cornered polygon pad of their outline. Pads
     /// that differ in role or mask, touch only at a corner, or would enclose a hole stay apart. The
     /// paste is kept as it was.
     /// </summary>
@@ -196,11 +197,20 @@ internal static class JoinedPads
         return changed ? footprint with { Pads = pads, Graphics = graphics } : footprint;
     }
 
-    /// <summary>A square-cornered rectangle square to the axes, with no hole.</summary>
+    /// <summary>
+    /// A rectangle square to the axes, with no hole. A rounded one counts too: an IPC lead land that
+    /// runs in to join its exposed pad (a dfn's drain leads; request 20261215-0200) is one land with
+    /// it, and the united outline takes square corners.
+    /// </summary>
     private static bool Plain(Pad p) =>
-        p.Shape == PadShape.Rectangle && p.Drill is null && p.Outline is null && Math.Abs(Math.IEEERemainder(p.Rotation, 90)) < 1e-6;
+        p.Shape is PadShape.Rectangle or PadShape.RoundedRectangle && p.Drill is null && p.Outline is null && Math.Abs(Math.IEEERemainder(p.Rotation, 90)) < 1e-6;
 
-    private static bool Alike(Pad a, Pad b) => a.Role == b.Role && a.SolderMaskExpansion == b.SolderMaskExpansion;
+    /// <summary>
+    /// Pieces that may be one pad: the same mask, and a mechanical pad never with a lead or exposed
+    /// pad. A lead land and its exposed pad are alike (the run-in join).
+    /// </summary>
+    private static bool Alike(Pad a, Pad b) =>
+        (a.Role == PadRole.Mechanical) == (b.Role == PadRole.Mechanical) && a.SolderMaskExpansion == b.SolderMaskExpansion;
 
     /// <summary>The pieces in groups that touch along an edge (a shared length, not just a corner), each group in list order.</summary>
     private static List<List<int>> Touching(List<Pad> pads, List<int> pieces)

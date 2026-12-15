@@ -611,9 +611,11 @@ bounds are clear. A profile with `footprint.onePadPerLand` set to `false` keeps 
 instead: it stacks the land once per number with the paste opening on the first, and then a joined
 lead and its pad must be one net, through a shared `pinout` letter or pins of the same name.
 
-One number's square-cornered lands that touch along an edge are one pad too: an exposed pad and
+One number's lands that touch or overlap along an edge are one pad too: an exposed pad and
 its `tabs` (a strip's necks, the fingers of TI's routable lead frame pads, an L-shaped corner
-lead given as a pad with one tab) become one polygon pad of their outline, in every pattern. The
+lead given as a pad with one tab) and the IPC lead lands that run in to join an exposed pad (a
+dfn's drain leads, SOT-89's middle lead and tab) become one polygon pad of their outline, in
+every pattern. The outline has square corners, rounded lead lands included. The
 paste openings stay as they were. With `footprint.onePadPerLand` set to `false` each piece keeps
 its own pad.
 [`examples/ti-vqfn-fcrlf-15-vbe.json`](../examples/ti-vqfn-fcrlf-15-vbe.json) shows TI's
