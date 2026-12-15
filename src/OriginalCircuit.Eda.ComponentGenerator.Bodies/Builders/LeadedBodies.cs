@@ -217,14 +217,15 @@ internal static class LeadedBodies
             TerminalRiseWidth = Opt(p, "b3"),
         };
         IReadOnlyList<int> omit = IntList(p, "omit");
-        if (p.Terminals is not { Count: > 0 } && omit.Count > 0)
+        if (p.Terminals is null && omit.Count > 0)
         {
             // The template has no empty places, so a package with omitted places gives it the
             // filled ones as placed terminals, in pin order (its numbering of placed terminals).
             return Placed(t with { Terminals = OmittedRows(p, qfn, omit) }, p, withPads);
         }
 
-        t = p.Terminals is { Count: > 0 } placed
+        // An empty list: no edge terminals, every pin an exposed pad (request 20261215-0100).
+        t = p.Terminals is { } placed
             ? t with { Terminals = [.. placed.Select(x => Terminal(x, p.Dims["E"].Nominal, p.Dims["D"].Nominal, p.Dims.TryGetValue("L1", out Dimension pb) ? pb.Nominal : 0))] }
             : t with
             {

@@ -135,4 +135,41 @@ public class BumpedDieFamilyTests
         new BgaFamily().Describe(p, issues);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.bumps");
     }
+
+    /// <summary>
+    /// EPC's laser dot over the gate on the die's back (EPC2012C, EPC2014C, EPC2619; library parts
+    /// 1795, 1796, 1800, request 20261215-0100 item 5): drawn only when asked, at the corner of the
+    /// top nearest the marked pad (pad 1, the gate, at the top left here).
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("6")]
+    public async Task The_die_takes_an_orientation_dot_when_asked(string? markPad)
+    {
+        static string Step(GenerationResult r) => System.Text.Encoding.UTF8.GetString(r.File(GeneratedFileKind.Step)!.Content);
+        JsonObject plain = Epc2215();
+        JsonObject marked = Epc2215();
+        marked["package"]!["body"] = new JsonObject { ["pin1Dot"] = true };
+        if (markPad is not null)
+        {
+            marked["package"]!["params"] = new JsonObject { ["markPad"] = markPad };
+        }
+
+        GenerationResult without = await new ComponentGenerator().GenerateAsync(plain.ToJsonString());
+        GenerationResult with = await new ComponentGenerator().GenerateAsync(marked.ToJsonString());
+        Assert.True(with.Success, string.Join("\n", with.Issues));
+        Assert.DoesNotContain(with.Issues, i => i.Severity == IssueSeverity.Warning);
+        Assert.DoesNotContain("white marking", Step(without), StringComparison.Ordinal);
+        Assert.Contains("white marking", Step(with), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_mark_pad_must_be_a_bump()
+    {
+        JsonObject marked = Epc2215();
+        marked["package"]!["body"] = new JsonObject { ["pin1Dot"] = true };
+        marked["package"]!["params"] = new JsonObject { ["markPad"] = "9" };
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(marked.ToJsonString());
+        Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.markPad");
+    }
 }

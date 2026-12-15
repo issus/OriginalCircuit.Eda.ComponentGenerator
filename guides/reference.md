@@ -832,6 +832,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `bumpShape` | string | no | The round bumps' shape, for the 3D model: flat (low flat-topped bumps, as EPC's; the default) or ball (solder spheres). Bars are always flat. One of: `flat`, `ball`. |
+| `markPad` | string | no | With package.body.pin1Dot: the pad whose corner of the die's top carries the orientation dot, as EPC marks the gate (default pad 1; the top-left corner without one) |
 
 ### radial
 

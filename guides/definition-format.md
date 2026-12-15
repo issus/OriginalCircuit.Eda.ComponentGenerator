@@ -676,9 +676,16 @@ a wide strip, with a narrow neck out to the body edge at each end (Rohm VQFN11X3
 terminal can't reach the opposite edge, so give the strip as an exposed pad and each neck as a
 tab. The neck that runs out to y = 1.75 on a 3.5 mm body, from a strip 3.2 long and 0.4 wide at
 x = −0.325, is `{ "x": -0.325, "y": 1.675, "width": 0.2, "height": 0.15 }`, with its twin at
-`y: -1.675`. The body then shows the metal at both edges. Each IPC land pattern gains a land per
-neck, which carries the strip's number and runs out to the edge. A manufacturer land pattern
-keeps the pads it lists.
+`y: -1.675`. The body then shows the metal at both edges. Each IPC land pattern draws the strip
+and its necks as one pad, which runs out to the edge (one pad per land). A manufacturer land
+pattern keeps the pads it lists, except that touching square-cornered pads of one number are
+joined the same way.
+
+A part with no edge terminals at all, every pin such a strip or a column with arms out to one
+edge (EPC's PQFNs), gives `package.terminals` as an empty list `[]` and each pin as an exposed
+pad with its tabs. The pins are numbered by the exposed pads' numbers.
+[`examples/epc-epc2366-pqfn-bars.json`](../examples/epc-epc2366-pqfn-bars.json) shows EPC2366: gate
+and source columns with arms to the left edge, drain and source bars running edge to edge.
 
 A turned pad takes tabs too. They stay square to the body, given the same way, and each must
 overlap the turned outline (or share an edge with an earlier tab). Toshiba DFN5B's centre pad is
@@ -1080,7 +1087,8 @@ Give each terminal in `package.bumps`, in IPC zero orientation from the die cent
 Several bumps may share a pad number. Each must lie on the die, clear of the others.
 `params.bumpShape` draws the round bumps `flat` (low flat-topped bumps, the default) or as
 solder spheres (`ball`); bars are always flat. The 3D body is a plain silicon block on its bumps
-and bars.
+and bars. `package.body.pin1Dot: true` paints an orientation dot on its top, at the corner
+nearest pad 1, as EPC marks the gate; `params.markPad` names another pad to mark.
 
 IPC-7351 (2005) gives no land goals for bumped dies or solder bars: its area-array lands are for
 collapsing balls on a grid. So a die takes the manufacturer's land pattern only. Use explicit

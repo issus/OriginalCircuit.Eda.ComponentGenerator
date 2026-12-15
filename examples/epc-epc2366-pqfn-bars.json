@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": { "manufacturer": "EPC", "description": "PQFN 3.3 x 2.6 with no edge terminals: drain and source bars running edge to edge with necks, gate and source columns with arms to the left edge", "category": "Transistors - GaN FET" },
+  "orientation": { "rotation": 0 },
+  "package": {
+    "family": "dfn",
+    "name": "QFN-5 3.3x2.6",
+    "dims": {
+      "E": { "min": 3.2, "nom": 3.3, "max": 3.4 }, "D": { "min": 2.5, "nom": 2.6, "max": 2.7 },
+      "A": { "max": 0.7 }, "A1": { "min": 0, "nom": 0.02, "max": 0.05 }, "A3": 0.2
+    },
+    "terminals": [],
+    "exposedPads": [
+      { "number": "1", "x": -1.225, "y": 0.988, "width": 0.5, "height": 0.624,
+        "tabs": [ { "x": -1.5625, "y": 0.851, "width": 0.175, "height": 0.3 } ] },
+      { "number": "2", "x": -1.225, "y": -0.487, "width": 0.5, "height": 1.626,
+        "tabs": [ { "x": -1.5625, "y": 0.151, "width": 0.175, "height": 0.3 }, { "x": -1.5625, "y": -0.975, "width": 0.175, "height": 0.3 } ] },
+      { "number": "3", "x": -0.4, "y": 0, "width": 0.45, "height": 2.25,
+        "tabs": [ { "x": -0.4, "y": 1.2125, "width": 0.3, "height": 0.175 }, { "x": -0.4, "y": -1.2125, "width": 0.3, "height": 0.175 } ] },
+      { "number": "4", "x": 0.4, "y": 0, "width": 0.45, "height": 2.25,
+        "tabs": [ { "x": 0.4, "y": 1.2125, "width": 0.3, "height": 0.175 }, { "x": 0.4, "y": -1.2125, "width": 0.3, "height": 0.175 } ] },
+      { "number": "5", "x": 1.225, "y": 0, "width": 0.5, "height": 2.25,
+        "tabs": [
+          { "x": 1.15, "y": 1.2125, "width": 0.3, "height": 0.175 }, { "x": 1.15, "y": -1.2125, "width": 0.3, "height": 0.175 },
+          { "x": 1.5625, "y": 0.975, "width": 0.175, "height": 0.3 }, { "x": 1.5625, "y": 0.325, "width": 0.175, "height": 0.3 },
+          { "x": 1.5625, "y": -0.325, "width": 0.175, "height": 0.3 }, { "x": 1.5625, "y": -0.975, "width": 0.175, "height": 0.3 } ] }
+    ],
+    "pinout": { "1": "G", "2": "S", "3": "D", "4": "S", "5": "D" }
+  }
+}

@@ -102,6 +102,18 @@ internal static class AreaArrayBodies
         return names;
     }
 
+    /// <summary>
+    /// The 3D model's name for the bump a die's orientation dot marks (params.markPad, default pad
+    /// 1; request 20261215-0100): its first bump of that number, or null (the top-left corner) when
+    /// there is none.
+    /// </summary>
+    public static string? DieMarkTerminal(PackageDefinition p)
+    {
+        string pad = Str(p, "markPad") ?? "1";
+        int index = (p.Bumps ?? []).FindIndex(b => b.Number == pad);
+        return index < 0 ? null : DieTerminalNames(p)[index];
+    }
+
     private static bool Staggered(PackageDefinition p) =>
         p.Params is not null && p.Params.TryGetValue("staggered", out JsonElement staggered) && staggered.ValueKind == JsonValueKind.True;
 

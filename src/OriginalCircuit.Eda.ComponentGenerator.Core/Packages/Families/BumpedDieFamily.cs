@@ -43,6 +43,7 @@ public sealed class BumpedDieFamily : PackageFamily
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("bumpShape", ParameterType.String, "The round bumps' shape, for the 3D model: flat (low flat-topped bumps, as EPC's; the default) or ball (solder spheres). Bars are always flat.", Allowed: ["flat", "ball"]),
+        new("markPad", ParameterType.String, "With package.body.pin1Dot: the pad whose corner of the die's top carries the orientation dot, as EPC marks the gate (default pad 1; the top-left corner without one)"),
     ];
 
     /// <inheritdoc/>
@@ -70,6 +71,19 @@ public sealed class BumpedDieFamily : PackageFamily
         {
             reader.Issues.Error(path, $"A die stands on its bumps and bars: give 1 to {MaxBumps} in package.bumps.");
             return null;
+        }
+
+        // The orientation dot's pad (request 20261215-0100): one of the bumps, and only with a dot.
+        if (reader.String("markPad") is string marked)
+        {
+            if (!bumps.Any(b => b.Number == marked))
+            {
+                reader.Issues.Error(reader.ParamPath("markPad"), $"markPad names the pad the orientation dot marks: no bump is numbered {marked}.");
+            }
+            else if (reader.Package.Body?.Pin1Dot != true && reader.Package.Body?.Pin1MarkDiameter is null)
+            {
+                reader.Issues.Warning(reader.ParamPath("markPad"), "markPad places the die's orientation dot, drawn only with package.body.pin1Dot: it is ignored.");
+            }
         }
 
         var points = new List<PointTerminal>();

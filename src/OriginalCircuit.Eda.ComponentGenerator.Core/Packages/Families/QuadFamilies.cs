@@ -618,7 +618,9 @@ public sealed class NoLeadFamily : PackageFamily
             return null;
         }
 
-        if (reader.Package.Terminals is { Count: > 0 } placed)
+        // An empty list is a part with no edge terminals, every pin an exposed pad (EPC's PQFN bars
+        // running edge to edge, their necks as tabs; request 20261215-0100).
+        if (reader.Package.Terminals is { } placed)
         {
             return Placed(reader, placed, d, e, a);
         }
@@ -828,6 +830,12 @@ public sealed class NoLeadFamily : PackageFamily
         foreach (string name in new[] { "pinsPerSide", "nd", "ne", "omit" }.Where(n => reader.Package.Params?.ContainsKey(n) == true))
         {
             reader.Issues.Error(reader.ParamPath(name), $"package.terminals places the terminals: leave out {name}.");
+        }
+
+        if (list.Count == 0 && reader.Package.ExposedPads is not { Count: > 0 })
+        {
+            reader.Issues.Error(root, "Give the terminals, or with an empty list the exposed pads that are every pin.");
+            return null;
         }
 
         if (list.Count > MaxPlacedTerminals)

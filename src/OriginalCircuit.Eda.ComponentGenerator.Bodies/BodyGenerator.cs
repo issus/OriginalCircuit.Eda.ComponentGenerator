@@ -615,6 +615,7 @@ public static class BodyGenerator
             Dip t => t with { Pin1Diameter = dot },
             CrystalPackage t => t with { Pin1Diameter = dot },
             PowerTabPackage t => t with { Pin1 = t.Pin1 ?? Pin1Mark.Dimple, Pin1Diameter = dot },
+            BumpedDie t => t with { Pin1 = Pin1Mark.Dot, Pin1Diameter = dot, Pin1Terminal = AreaArrayBodies.DieMarkTerminal(package) },
             _ => null,
         };
         if (marked is null)
@@ -700,6 +701,13 @@ public static class BodyGenerator
         }
 
         // A power-tab body has no pin-1 mark of its own; pin1Dot true gives it the moulded dimple
+
+        // A bumped die has no mark of its own; pin1Dot true gives it a dot at the corner of its top
+        // nearest the marked pad, as EPC marks the gate (request 20261215-0100).
+        if (package.Body?.Pin1Dot == true && template is BumpedDie die && die.Pin1 is null)
+        {
+            return die with { Pin1 = Pin1Mark.Dot, Pin1Terminal = AreaArrayBodies.DieMarkTerminal(package) };
+        }
         // LFPAK drawings show (request 20261214-1030).
         if (package.Body?.Pin1Dot == true && template is PowerTabPackage tab)
         {
@@ -721,6 +729,7 @@ public static class BodyGenerator
             Dip t => t with { Pin1 = Pin1Mark.None },
             CrystalPackage t => t with { Pin1 = Pin1Mark.None },
             PowerTabPackage t => t with { Pin1 = Pin1Mark.None },
+            BumpedDie t => t with { Pin1 = Pin1Mark.None },
             _ => null,
         };
         if (plain is null)

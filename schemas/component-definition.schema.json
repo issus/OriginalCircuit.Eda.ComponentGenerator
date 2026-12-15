@@ -3731,6 +3731,10 @@
                       "flat",
                       "ball"
                     ]
+                  },
+                  "markPad": {
+                    "type": "string",
+                    "description": "With package.body.pin1Dot: the pad whose corner of the die's top carries the orientation dot, as EPC marks the gate (default pad 1; the top-left corner without one)"
                   }
                 },
                 "additionalProperties": false
