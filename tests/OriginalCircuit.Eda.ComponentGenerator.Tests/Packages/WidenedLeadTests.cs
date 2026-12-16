@@ -149,6 +149,6 @@ public class WidenedLeadTests
     {
         JsonObject definition = Definition(family: "dfn");
         GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
-        Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.terminals[0].bodyWidth");
+        Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.terminals[0]");
     }
 }

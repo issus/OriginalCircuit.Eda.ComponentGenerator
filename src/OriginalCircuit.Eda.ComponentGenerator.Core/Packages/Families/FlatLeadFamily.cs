@@ -137,12 +137,42 @@ public sealed class FlatLeadFamily : PackageFamily
             return null;
         }
 
+        // A terminal whose inner end the drawing places better than the E and length tolerance stack
+        // (innerTolerance; a long PowerDI123 cathode given as L + L3 + L1, request 20261216-2320):
+        // its row's own S, twice the inner end's distance from the centre, at that tolerance.
+        var innerTolerance = new Dictionary<string, double>(StringComparer.Ordinal);
+        List<TerminalDefinition> terminals = reader.Package.Terminals ?? [];
+        for (int i = 0; i < terminals.Count; i++)
+        {
+            if (terminals[i].InnerTolerance is not double tol)
+            {
+                continue;
+            }
+
+            if (!double.IsFinite(tol) || tol <= 0 || tol > 10)
+            {
+                reader.Issues.Error($"{reader.Path}.terminals[{i}].innerTolerance", "innerTolerance is the ± tolerance of the terminal's inner end: give a distance above zero.");
+                continue;
+            }
+
+            innerTolerance[terminals[i].Number ?? (i + 1).ToString(CultureInfo.InvariantCulture)] = tol;
+        }
+
+        if (reader.Failed)
+        {
+            return null;
+        }
+
+        Dimension? InnerEnd(Dimension length, double? tol) => tol is double t
+            ? new Dimension(Math.Round(e.Nominal - (2 * length.Nominal) - (2 * t), 6), Math.Round(e.Nominal - (2 * length.Nominal), 6), Math.Round(e.Nominal - (2 * length.Nominal) + (2 * t), 6))
+            : null;
+
         // Flat lug leads: the toe beyond the lead's end, the heel in under the moulding
         // (IPC-7351 (2005) Table 3-12).
         Dimension tip = e.Scale(0.5);
-        var rows = leads.GroupBy(l => (l.Side, l.Length))
+        var rows = leads.GroupBy(l => (l.Side, l.Length, Tolerance: innerTolerance.TryGetValue(l.Number, out double t) ? t : (double?)null))
             .OrderBy(g => g.Key.Side)
-            .Select(g => new LeadRow(g.Key.Side, LeadType.FlatLug, tip, g.Key.Length, g.First().Width, [.. g.Select(l => new Lead(l.Number, l.Offset, l.Width))]) { Placed = true })
+            .Select(g => new LeadRow(g.Key.Side, LeadType.FlatLug, tip, g.Key.Length, g.First().Width, [.. g.Select(l => new Lead(l.Number, l.Offset, l.Width))]) { Placed = true, InnerGap = InnerEnd(g.Key.Length, g.Key.Tolerance) })
             .ToList();
         return new PackageGeometry(Id, e1, d, a.Max, rows)
         {

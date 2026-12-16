@@ -861,6 +861,14 @@ model draws it one piece with the lead. Every footprint lays a land over it at i
 and joins that land to the lead's own as one pad. The IPC part of the land still follows the
 lead's `width`. A manufacturer land pattern keeps the pads it lists.
 
+A long terminal given as a sum of drawing dimensions (PowerDI123's cathode, `L` + `L3` + `L1`)
+adds up their tolerances. IPC-7351 places a land's heel from the terminal's inner end at
+`E`/2 − `length`, so that stack runs the heel in and can close the gap to the facing land. When
+the drawing fixes the inner end more closely, give the terminal `innerTolerance`, the ± tolerance
+of the inner end's place: the heel is then calculated from the inner end at its nominal place ±
+that, where this leaves more room. The heel goals of Table 3-12 still apply, so short gaps under
+the body may still close to the minimum pad spacing at the N and M levels.
+
 An exposed pad (`D2` and `E2`, or `package.exposedPads`) may sit off centre. Its `joins` lists the lead
 or tab it is one piece with. Name both alike through `package.pinout`, or give their pins the same
 name. The IPC lands use

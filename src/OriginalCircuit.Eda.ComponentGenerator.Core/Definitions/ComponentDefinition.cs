@@ -329,6 +329,10 @@ public sealed class TerminalDefinition
     [Description("With bodyWidth: how far the wider part runs out from the terminal's inner end (Toshiba US2H: the inner 1.1 mm). Default: all of its underside under the moulding.")]
     public double? BodyLength { get; set; }
 
+    /// <summary>For a flat-lead terminal: the ± tolerance of its inner end's place, where the drawing fixes it better than the stack of E and the terminal's length.</summary>
+    [Description("For a flat-lead terminal: the ± tolerance (mm) of its inner end's place, where the drawing fixes it better than the stack of E and length tolerances (a long terminal given as L + L3 + L1, whose summed tolerances would push its IPC heel in). The IPC heel is then taken from the inner end at E/2 − length (nominal) ± this, where that leaves more room.")]
+    public double? InnerTolerance { get; set; }
+
 }
 
 /// <summary>A side of a package in IPC zero orientation.</summary>

@@ -395,6 +395,13 @@
                   "number",
                   "null"
                 ]
+              },
+              "innerTolerance": {
+                "description": "For a flat-lead terminal: the ± tolerance (mm) of its inner end's place, where the drawing fixes it better than the stack of E and length tolerances (a long terminal given as L + L3 + L1, whose summed tolerances would push its IPC heel in). The IPC heel is then taken from the inner end at E/2 − length (nominal) ± this, where that leaves more room.",
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "additionalProperties": false
