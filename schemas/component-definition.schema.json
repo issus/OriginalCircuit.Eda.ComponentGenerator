@@ -2283,7 +2283,15 @@
                   },
                   "c": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Termination thickness, for the 3D body (default 0.10; undertab plates are often thinner)"
+                    "description": "Termination thickness, for the 3D body (default 0.10; undertab plates are often thinner; plated caps 0.05; a stack's frame 0.15)"
+                  },
+                  "B": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "terminations l-shape: the width (Y) of the notch at the outer edge of each plate under the body, for the 3D body; give D too"
+                  },
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "terminations l-shape: the notch's depth inward from the end, for the 3D body; give B too"
                   },
                   "G": {
                     "$ref": "#/$defs/dimension",
@@ -2316,10 +2324,28 @@
                   },
                   "terminations": {
                     "type": "string",
-                    "description": "wraparound (default): terminations run down the ends and fold under the body (IPC-7351 Table 3-11). bottom-only: undertab plates under the body only, flush with its ends (KYOCERA AVX TCT, KEMET T597, Vishay MicroTan; Table 3-8)",
+                    "description": "wraparound (default): terminations run down the ends and fold under the body (IPC-7351 Table 3-11). bottom-only: undertab plates under the body only, flush with its ends (KYOCERA AVX TCT, KEMET T597, Vishay MicroTan; Table 3-8). plated-cap: a leadframeless square-edged block with plated caps S long over each end, as an MLCC's (Vishay T54/T59 EE). l-shape: a leadframeless block with an L-shaped plate F wide up each end face and S under it (Vishay EL, M1). Both leadframeless forms keep the Table 3-11 lands",
                     "enum": [
                       "wraparound",
-                      "bottom-only"
+                      "bottom-only",
+                      "plated-cap",
+                      "l-shape"
+                    ]
+                  },
+                  "rows": {
+                    "type": "integer",
+                    "description": "A stack of chips held in an end frame at each end (Vishay T54 M2, E2…6E): how many chips high (default 1). The frame is F wide, folded S under the bottom and over the top"
+                  },
+                  "columns": {
+                    "type": "integer",
+                    "description": "A stack: how many chips across W (default 1)"
+                  },
+                  "chips": {
+                    "type": "string",
+                    "description": "A stack's chips: plated-cap (default; EE chips with their own plated caps) or plain (M1 chips, their plates under the frame)",
+                    "enum": [
+                      "plated-cap",
+                      "plain"
                     ]
                   }
                 },

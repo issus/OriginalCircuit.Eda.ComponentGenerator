@@ -569,6 +569,23 @@ GX-L's second cathode). A polarised capacitor's pads are named A and K, and its 
 well, so GX-L's are A, K, K. The anode bar stays on the silkscreen. The 3D model draws the
 centre terminal when there is one exposed pad on the X axis (`y` 0).
 
+`moulded-capacitor` also draws Vishay's leadframeless polymer tantalums and their stacks. The
+lands stay IPC-7351 Table 3-11's for all of them; only the 3D model changes.
+
+- `params.terminations: "plated-cap"` (T54/T59 EE): a square-edged block with a plated cap `S`
+  long over each end, as an MLCC has. The caps run the full width `W`.
+- `params.terminations: "l-shape"` (EL, M1): a square-edged block with an L-shaped plate `F`
+  wide up each end face and `S` under it. `B` and `D` give the notch at the outer edge of
+  each plate under the body (its width across, and its depth in from the end); give both or
+  neither.
+- `params.rows` and `params.columns` (T54 M2, E2 to 6E): chips stacked that many high and
+  across, held in a metal frame at each end. The frame is `F` wide, folded `S` under the
+  bottom and over the top, with `c` its thickness (default 0.15). `params.chips` is
+  `plated-cap` (EE chips, the default) or `plain` (M1 chips). A stack takes no
+  `terminations`: its frames are the terminations.
+
+None of these takes a centre terminal.
+
 A package with several exposed pads, or one off the body centre, lists them in `exposedPads`
 instead of `D2` and `E2`. Power MOSFET DFNs are the usual case: an off-centre drain pad, often
 with a pin-1 chamfer, and a smaller source pad. Each entry gives:

@@ -447,14 +447,19 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `H` | yes | Height (maximum) |
 | `F` | yes | Termination width |
 | `S` | yes | Termination contact length under the body, from the end |
-| `c` | no | Termination thickness, for the 3D body (default 0.10; undertab plates are often thinner) |
+| `c` | no | Termination thickness, for the 3D body (default 0.10; undertab plates are often thinner; plated caps 0.05; a stack's frame 0.15) |
+| `B` | no | terminations l-shape: the width (Y) of the notch at the outer edge of each plate under the body, for the 3D body; give D too |
+| `D` | no | terminations l-shape: the notch's depth inward from the end, for the 3D body; give B too |
 | `G` | no | The space between the two terminations under the body, when the drawing states it (AVX's "S min"): it replaces the L − 2 × S tolerance stack in the IPC calculation |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `dielectric` | string | no | Sets the 3D body's colours: tantalum (default), polymer or niobium One of: `tantalum`, `polymer`, `niobium`. |
 | `caseCode` | string | no | The EIA case code ("3528-21") |
-| `terminations` | string | no | wraparound (default): terminations run down the ends and fold under the body (IPC-7351 Table 3-11). bottom-only: undertab plates under the body only, flush with its ends (KYOCERA AVX TCT, KEMET T597, Vishay MicroTan; Table 3-8) One of: `wraparound`, `bottom-only`. |
+| `terminations` | string | no | wraparound (default): terminations run down the ends and fold under the body (IPC-7351 Table 3-11). bottom-only: undertab plates under the body only, flush with its ends (KYOCERA AVX TCT, KEMET T597, Vishay MicroTan; Table 3-8). plated-cap: a leadframeless square-edged block with plated caps S long over each end, as an MLCC's (Vishay T54/T59 EE). l-shape: a leadframeless block with an L-shaped plate F wide up each end face and S under it (Vishay EL, M1). Both leadframeless forms keep the Table 3-11 lands One of: `wraparound`, `bottom-only`, `plated-cap`, `l-shape`. |
+| `rows` | integer | no | A stack of chips held in an end frame at each end (Vishay T54 M2, E2…6E): how many chips high (default 1). The frame is F wide, folded S under the bottom and over the top |
+| `columns` | integer | no | A stack: how many chips across W (default 1) |
+| `chips` | string | no | A stack's chips: plated-cap (default; EE chips with their own plated caps) or plain (M1 chips, their plates under the frame) One of: `plated-cap`, `plain`. |
 
 ### melf
 

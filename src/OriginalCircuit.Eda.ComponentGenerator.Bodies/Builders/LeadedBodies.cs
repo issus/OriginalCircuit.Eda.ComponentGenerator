@@ -385,20 +385,50 @@ internal static class LeadedBodies
         };
     }
 
-    public static PackageTemplate MouldedCapacitor(PackageDefinition p, string name, Palette palette) => new MouldedCapacitor
+    public static PackageTemplate MouldedCapacitor(PackageDefinition p, string name, Palette palette)
     {
-        Name = name,
-        Dielectric = Str(p, "dielectric") switch { "polymer" => CapacitorDielectric.Polymer, "niobium" => CapacitorDielectric.Niobium, _ => CapacitorDielectric.Tantalum },
-        CaseCode = Str(p, "caseCode"),
-        L = D(p, "L"), W = D(p, "W"), H = D(p, "H"), F = D(p, "F"), S = D(p, "S"),
-        Terminations = Str(p, "terminations") == "bottom-only" ? CapacitorTerminations.BottomOnly : CapacitorTerminations.Wraparound,
-        TerminationThickness = Opt(p, "c"),
+        CapacitorDielectric dielectric = Str(p, "dielectric") switch { "polymer" => CapacitorDielectric.Polymer, "niobium" => CapacitorDielectric.Niobium, _ => CapacitorDielectric.Tantalum };
 
-        // A centre terminal (one exposed pad on the X axis): the template's length is along X.
-        CentreTerminalLength = CentrePad(p) is { } centre ? BodyGenerator.ToDim(centre.Width) : null,
-        CentreTerminalWidth = CentrePad(p) is { } across ? BodyGenerator.ToDim(across.Height) : null,
-        CentreTerminalOffset = CentrePad(p) is { X: not 0 } off ? new StepDim(off.X) : null,
-    };
+        // Chips stacked in an end frame at each end (Vishay T54 M2, E2…6E; request 20261216-2310).
+        if (Packages.Families.MouldedCapacitorFamily.Stacked(p))
+        {
+            return new StackedCapacitor
+            {
+                Name = name,
+                Dielectric = Str(p, "dielectric") is null ? CapacitorDielectric.Polymer : dielectric,
+                L = D(p, "L"), W = D(p, "W"), H = D(p, "H"), F = D(p, "F"), S = D(p, "S"),
+                Rows = Int(p, "rows") is > 0 and var rows ? rows : 1,
+                Columns = Int(p, "columns") is > 0 and var columns ? columns : 1,
+                Chips = Str(p, "chips") == "plain" ? StackedChip.Plain : StackedChip.PlatedCap,
+                FrameThickness = Opt(p, "c"),
+            };
+        }
+
+        string? terminations = Str(p, "terminations");
+        return new MouldedCapacitor
+        {
+            Name = name,
+            Dielectric = dielectric,
+            CaseCode = Str(p, "caseCode"),
+            // Plated caps run the full width: the template takes no other F (F still sizes the lands).
+            L = D(p, "L"), W = D(p, "W"), H = D(p, "H"), F = terminations == "plated-cap" ? D(p, "W") : D(p, "F"), S = D(p, "S"),
+            Terminations = terminations switch
+            {
+                "bottom-only" => CapacitorTerminations.BottomOnly,
+                "plated-cap" => CapacitorTerminations.PlatedCap,
+                "l-shape" => CapacitorTerminations.LShape,
+                _ => CapacitorTerminations.Wraparound,
+            },
+            TerminationThickness = Opt(p, "c"),
+            NotchWidth = Opt(p, "B"),
+            NotchDepth = Opt(p, "D"),
+
+            // A centre terminal (one exposed pad on the X axis): the template's length is along X.
+            CentreTerminalLength = CentrePad(p) is { } centre ? BodyGenerator.ToDim(centre.Width) : null,
+            CentreTerminalWidth = CentrePad(p) is { } across ? BodyGenerator.ToDim(across.Height) : null,
+            CentreTerminalOffset = CentrePad(p) is { X: not 0 } off ? new StepDim(off.X) : null,
+        };
+    }
 
     /// <summary>A moulded capacitor's centre terminal: its one exposed pad, when that lies on the X axis.</summary>
     private static ExposedPadDefinition? CentrePad(PackageDefinition p) => p.ExposedPads is [{ Y: 0 } pad] ? pad : null;

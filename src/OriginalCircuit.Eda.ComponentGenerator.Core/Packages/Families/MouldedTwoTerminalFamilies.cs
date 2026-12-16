@@ -177,7 +177,8 @@ public sealed class MouldedDiodeFamily : PackageFamily
 public sealed class MouldedCapacitorFamily : PackageFamily
 {
     private static readonly string[] s_dielectrics = ["tantalum", "polymer", "niobium"];
-    private static readonly string[] s_terminations = ["wraparound", "bottom-only"];
+    private static readonly string[] s_terminations = ["wraparound", "bottom-only", "plated-cap", "l-shape"];
+    private static readonly string[] s_chips = ["plated-cap", "plain"];
 
     /// <inheritdoc/>
     public override string Id => "moulded-capacitor";
@@ -201,7 +202,9 @@ public sealed class MouldedCapacitorFamily : PackageFamily
         new("H", "Height (maximum)"),
         new("F", "Termination width"),
         new("S", "Termination contact length under the body, from the end"),
-        new("c", "Termination thickness, for the 3D body (default 0.10; undertab plates are often thinner)", Required: false),
+        new("c", "Termination thickness, for the 3D body (default 0.10; undertab plates are often thinner; plated caps 0.05; a stack's frame 0.15)", Required: false),
+        new("B", "terminations l-shape: the width (Y) of the notch at the outer edge of each plate under the body, for the 3D body; give D too", Required: false),
+        new("D", "terminations l-shape: the notch's depth inward from the end, for the 3D body; give B too", Required: false),
         new("G", "The space between the two terminations under the body, when the drawing states it (AVX's \"S min\"): it replaces the L − 2 × S tolerance stack in the IPC calculation", Required: false),
     ];
 
@@ -210,7 +213,12 @@ public sealed class MouldedCapacitorFamily : PackageFamily
     [
         new("dielectric", ParameterType.String, "Sets the 3D body's colours: tantalum (default), polymer or niobium", Allowed: s_dielectrics),
         new("caseCode", ParameterType.String, "The EIA case code (\"3528-21\")"),
-        new("terminations", ParameterType.String, "wraparound (default): terminations run down the ends and fold under the body (IPC-7351 Table 3-11). bottom-only: undertab plates under the body only, flush with its ends (KYOCERA AVX TCT, KEMET T597, Vishay MicroTan; Table 3-8)", Allowed: s_terminations),
+        new("terminations", ParameterType.String, "wraparound (default): terminations run down the ends and fold under the body (IPC-7351 Table 3-11). bottom-only: undertab plates under the body only, flush with its ends (KYOCERA AVX TCT, KEMET T597, Vishay MicroTan; Table 3-8). " +
+            "plated-cap: a leadframeless square-edged block with plated caps S long over each end, as an MLCC's (Vishay T54/T59 EE). l-shape: a leadframeless block with an L-shaped plate F wide up each end face and S under it (Vishay EL, M1). " +
+            "Both leadframeless forms keep the Table 3-11 lands", Allowed: s_terminations),
+        new("rows", ParameterType.Integer, "A stack of chips held in an end frame at each end (Vishay T54 M2, E2…6E): how many chips high (default 1). The frame is F wide, folded S under the bottom and over the top"),
+        new("columns", ParameterType.Integer, "A stack: how many chips across W (default 1)"),
+        new("chips", ParameterType.String, "A stack's chips: plated-cap (default; EE chips with their own plated caps) or plain (M1 chips, their plates under the frame)", Allowed: s_chips),
     ];
 
     /// <inheritdoc/>
@@ -274,10 +282,18 @@ public sealed class MouldedCapacitorFamily : PackageFamily
 
         // IPC-7351 (2005) Table 3-11 for wraparound terminations (inward flat ribbon L); Table 3-8 for
         // undertab plates, which leave no fillet up the ends.
-        LeadType type = reader.String("terminations", "wraparound") == "bottom-only" ? LeadType.BottomOnly : LeadType.InwardL;
+        // The leadframeless forms (plated caps, L-shaped plates) and stacks keep Table 3-11's lands: the
+        // metal still runs up the end face (request 20261216-2310).
+        string terminations = reader.String("terminations", "wraparound") ?? "wraparound";
+        LeadType type = terminations == "bottom-only" ? LeadType.BottomOnly : LeadType.InwardL;
         if (reader.OptionalDim("c") is { } plate && plate.Max >= h.Max / 2)
         {
             reader.Issues.Error(reader.DimPath("c"), "The termination thickness c must be under half the height H.");
+            return null;
+        }
+
+        if (!ReadLeadframeless(reader, terminations, s, f, w))
+        {
             return null;
         }
 
@@ -293,7 +309,84 @@ public sealed class MouldedCapacitorFamily : PackageFamily
             reader.Issues.Info($"{reader.Path}.exposedPads", "The 3D model shows a centre terminal only for one exposed pad on the X axis (y 0): it shows none.");
         }
 
+        if (centre.Count > 0 && (terminations is "plated-cap" or "l-shape" || Stacked(reader.Package)))
+        {
+            reader.Issues.Error($"{reader.Path}.exposedPads", "A leadframeless part or a stack has no centre terminal: give the exposed pad only with wraparound or bottom-only terminations.");
+            return null;
+        }
+
         return new PackageGeometry(Id, l, w, h.Max, rows) { Standoff = 0, ExposedPads = centre };
+    }
+
+    /// <summary>Whether the part is a stack of chips in an end frame: params.rows or params.columns is given.</summary>
+    public static bool Stacked(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Params is not null && (package.Params.ContainsKey("rows") || package.Params.ContainsKey("columns"));
+    }
+
+    /// <summary>
+    /// Checks the leadframeless and stack inputs (request 20261216-2310): the notch (B, D) only on
+    /// L-shaped plates and inside them, the stack's counts at least 1, and its chip form only on a
+    /// stack, which takes its own end frames rather than another termination form. False on an error.
+    /// </summary>
+    private static bool ReadLeadframeless(PackageReader reader, string terminations, Dimension s, Dimension f, Dimension w)
+    {
+        bool ok = true;
+        Dimension? notchWidth = reader.OptionalDim("B"), notchDepth = reader.OptionalDim("D");
+        if (notchWidth is not null || notchDepth is not null)
+        {
+            if (terminations != "l-shape")
+            {
+                reader.Issues.Error(reader.DimPath(notchWidth is not null ? "B" : "D"), "The notch (B, D) is in the L-shaped plates: give it with terminations l-shape.");
+                ok = false;
+            }
+            else if (notchWidth is null || notchDepth is null)
+            {
+                reader.Issues.Error(reader.DimPath(notchWidth is null ? "B" : "D"), "Give the notch's width B and depth D together.");
+                ok = false;
+            }
+            else if (notchWidth.Value.Nominal <= 0 || notchWidth.Value.Nominal >= f.Nominal || notchDepth.Value.Nominal <= 0 || notchDepth.Value.Nominal >= s.Nominal)
+            {
+                reader.Issues.Error(reader.DimPath("B"), "The notch must lie inside the plate under the body: B over 0 and under F, D over 0 and under S.");
+                ok = false;
+            }
+        }
+
+        if (terminations is "plated-cap" or "l-shape" && reader.OptionalDim("c") is { } t && t.Nominal >= s.Nominal)
+        {
+            reader.Issues.Error(reader.DimPath("c"), "A leadframeless termination's thickness c must be under its length S.");
+            ok = false;
+        }
+
+        if (terminations == "plated-cap" && Math.Abs(f.Nominal - w.Nominal) > 1e-9)
+        {
+            reader.Issues.Info(reader.DimPath("F"), "Plated caps run the full width: the 3D body draws them W wide; F sizes only the lands.");
+        }
+
+        bool stacked = Stacked(reader.Package);
+        foreach (string name in new[] { "rows", "columns" })
+        {
+            if (reader.Int(name, 1) < 1)
+            {
+                reader.Issues.Error(reader.ParamPath(name), $"A stack has at least one chip in {name}.");
+                ok = false;
+            }
+        }
+
+        if (reader.String("chips") is not null && !stacked)
+        {
+            reader.Issues.Error(reader.ParamPath("chips"), "chips sets a stack's chip form: give rows or columns with it.");
+            ok = false;
+        }
+
+        if (stacked && terminations != "wraparound")
+        {
+            reader.Issues.Error(reader.ParamPath("terminations"), "A stack's end frames are its terminations: leave terminations out (or wraparound) with rows or columns.");
+            ok = false;
+        }
+
+        return ok;
     }
 }
 
