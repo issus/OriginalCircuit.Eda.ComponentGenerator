@@ -296,7 +296,7 @@ public sealed class RadialFamily : PackageFamily
 
     private static readonly string[] s_styles = ["plain", "electrolytic"];
     private static readonly string[] s_vents = ["none", "cross", "y", "k"];
-    private static readonly string[] s_stripes = ["none", "negative", "both"];
+    private static readonly string[] s_stripes = ["none", "negative", "both", "top"];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
@@ -304,7 +304,8 @@ public sealed class RadialFamily : PackageFamily
         LeadedReading.Polarised,
         new("style", ParameterType.String, "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise, and for a through-hole LED that lists package.emitters, whose body takes their colour)", Allowed: s_styles),
         new("vent", ParameterType.String, "Electrolytic style: the vent stamped into the top, none (the default), cross, y or k. Give one only where the datasheet or photos show it", Allowed: s_vents),
-        new("stripe", ParameterType.String, "Electrolytic style: the sleeve's polarity stripe, none, negative (over pin 2) or both (over each lead, as some bipolar cans are marked). Default negative when polarised, none when not (a bipolar can)", Allowed: s_stripes),
+        new("stripe", ParameterType.String, "Electrolytic style: the polarity mark, none, negative (a stripe down the sleeve over pin 2), both (a stripe over each lead, as some bipolar cans are marked) or top (a printed segment of the can's top on pin 2's side and no stripe, as laminated-case cans are marked). Default negative when polarised, none when not (a bipolar can)", Allowed: s_stripes),
+        new("topMarkInset", ParameterType.Number, "Electrolytic style with stripe top: the top mark's chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark"),
         new("joggleAngle", ParameterType.Number, "Formed leads: the kink's lean from vertical, in degrees (over 0, at most 85). Left out, 45 where that fits between H0 (or the board) and the can, else the least that fits"),
     ];
 
@@ -330,7 +331,14 @@ public sealed class RadialFamily : PackageFamily
         }
 
         reader.String("vent");
-        reader.String("stripe");
+        if (reader.String("stripe") != "top" && reader.Number("topMarkInset") is not null)
+        {
+            reader.Issues.Error(reader.ParamPath("topMarkInset"), "topMarkInset places the can top's polarity mark: give stripe top with it.");
+        }
+        else if (reader.Number("topMarkInset") is double inset && (!(inset >= 0) || inset >= d.Nominal / 2))
+        {
+            reader.Issues.Error(reader.ParamPath("topMarkInset"), "topMarkInset is the top mark's chord's distance from the can's axis: from 0 to less than the radius D/2.");
+        }
         if (reader.Number("joggleAngle") is double lean)
         {
             if (bulk is null)

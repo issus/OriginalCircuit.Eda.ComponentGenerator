@@ -1024,7 +1024,9 @@ it isn't square. `C` is the length over the terminals, `W` their width and `P` t
 their inner ends.
 
 The can's top has no vent unless `params.vent` asks for one (`cross`, `y` or `k`; `none` is the
-default). Give one only where the datasheet or photos show it.
+default). Give one only where the datasheet or photos show it. The 3D model prints the negative
+side of the top beyond a chord a tenth of the radius from the axis; `params.topMarkInset` (mm)
+moves the chord out for a narrower mark, as Chemi-Con prints it.
 
 - **Silkscreen.** The seat plate's outline, with both positive corners chamfered (12 % of `A`, as
   the 3D model has them), and the can's circle (`D`) inside it. Each line is centred on the
@@ -1374,8 +1376,11 @@ is soldered with.
     the seal sits up inside the sleeve. `package.body.colour` paints the sleeve and
     `package.body.stripeColour` the stripe. `params.style` is `electrolytic` or `plain` (a plain
     cylinder, the default when not polarised). A bipolar can (`style` electrolytic, not polarised)
-    has no stripe; `params.stripe` is `none`, `negative` or `both` (a stripe over each lead, as
-    some bipolar cans are marked) to choose.
+    has no stripe; `params.stripe` is `none`, `negative`, `both` (a stripe over each lead, as
+    some bipolar cans are marked) or `top` to choose. `top` marks a laminated-case can (Rubycon
+    CZH and the like) with a printed segment of its top on the negative side and no stripe;
+    `params.topMarkInset` (mm) sets that segment's chord's distance from the axis (default a
+    tenth of the radius).
   - Formed leads (Rubycon TA and the like): give `e` as the formed pitch at the holes, `e1` as the
     pitch where the leads leave the can and `A1` as the can's height above the board. The
     electrolytic model draws the kink; the plain one draws the leads straight.

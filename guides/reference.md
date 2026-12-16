@@ -631,6 +631,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `vent` | string | no | The safety vent stamped into the can's top, on the 3D body: none (the default), cross, y or k. Give one only where the datasheet or photos show it One of: `none`, `cross`, `y`, `k`. |
+| `topMarkInset` | number | no | The 3D body's printed negative segment on the can's top: its chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark |
 | `antiVibration` | boolean | no | The anti-vibration form: a taller holder with corner posts and four dummy terminals, soldered but unconnected, landed as pads MP |
 
 ### wound-inductor
@@ -857,7 +858,8 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `polarised` | boolean | no | Whether pin 1 is marked (electrolytic capacitors: pin 1 is the positive lead; diodes: pin 1 is the cathode); default false |
 | `style` | string | no | The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise, and for a through-hole LED that lists package.emitters, whose body takes their colour) One of: `plain`, `electrolytic`. |
 | `vent` | string | no | Electrolytic style: the vent stamped into the top, none (the default), cross, y or k. Give one only where the datasheet or photos show it One of: `none`, `cross`, `y`, `k`. |
-| `stripe` | string | no | Electrolytic style: the sleeve's polarity stripe, none, negative (over pin 2) or both (over each lead, as some bipolar cans are marked). Default negative when polarised, none when not (a bipolar can) One of: `none`, `negative`, `both`. |
+| `stripe` | string | no | Electrolytic style: the polarity mark, none, negative (a stripe down the sleeve over pin 2), both (a stripe over each lead, as some bipolar cans are marked) or top (a printed segment of the can's top on pin 2's side and no stripe, as laminated-case cans are marked). Default negative when polarised, none when not (a bipolar can) One of: `none`, `negative`, `both`, `top`. |
+| `topMarkInset` | number | no | Electrolytic style with stripe top: the top mark's chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark |
 | `joggleAngle` | number | no | Formed leads: the kink's lean from vertical, in degrees (over 0, at most 85). Left out, 45 where that fits between H0 (or the board) and the can, else the least that fits |
 
 ### axial

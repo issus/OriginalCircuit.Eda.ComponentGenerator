@@ -270,4 +270,25 @@ public class AluminiumElectrolyticTests
         Footprint n = FootprintGenerator.Generate(g, "X", null, Rotation.None, new StyleProfile(), issues).Select(r => r.Footprint).Single(f => f.Variant == FootprintVariant.IpcNominal);
         Assert.All(body.Terminals.Where(t => t.Dummy), t => Assert.Contains(n.Pads, x => x.Bounds.Contains(new Vec2(t.X, t.Y), 1e-3)));
     }
+
+    /// <summary>A narrower top mark, as on Chemi-Con cans (request 20261216-2300): its chord further from the axis.</summary>
+    [Fact]
+    public void The_top_mark_s_chord_can_be_set()
+    {
+        static string Body(PackageDefinition p)
+        {
+            var issues = new IssueList();
+            BodyResult body = Assert.IsType<BodyResult>(BodyGenerator.Generate(p, "X", issues));
+            Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+            return body.StepText;
+        }
+
+        string plain = Body(Can8(null));
+        PackageDefinition narrow = PackageFamilyTests.Package("aluminium-electrolytic", new(Can8(null).Dims), """{ "topMarkInset": 2.0 }""");
+        Assert.NotEqual(plain, Body(narrow));
+
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("aluminium-electrolytic")!.Describe(PackageFamilyTests.Package("aluminium-electrolytic", new(Can8(null).Dims), """{ "topMarkInset": 5.0 }"""), issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.topMarkInset");
+    }
 }

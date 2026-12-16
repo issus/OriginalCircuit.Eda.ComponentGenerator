@@ -146,6 +146,9 @@ public static class ThroughHoleBodies
                 Standoff = g.Standoff > 0 ? new Dim(g.Standoff) : null,
                 // A bipolar can (not polarised) carries no stripe unless one is asked for.
                 StripeAngle = (stripe ?? (polarised ? "negative" : "none")) == "none" ? new Dim(0) : null,
+                // A laminated-case can printed on its top instead (request 20261216-2300).
+                PolarityMark = stripe == "top" ? RadialPolarityMark.Top : RadialPolarityMark.Stripe,
+                TopMarkInset = stripe == "top" && package.Params!.TryGetValue("topMarkInset", out System.Text.Json.JsonElement inset) && inset.ValueKind == System.Text.Json.JsonValueKind.Number ? new Dim(inset.GetDouble()) : null,
                 StripeBothSides = stripe == "both",
                 // No vent unless asked: many series show none, and one drawn by default put a
                 // cross on cans that have none (request 20261216-2340).

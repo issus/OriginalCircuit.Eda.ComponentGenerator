@@ -210,4 +210,30 @@ public class RadialElectrolyticTests
         Assert.Null(PackageFamilies.Find("radial")!.Describe(p, issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.joggleAngle");
     }
+
+    /// <summary>
+    /// A laminated-case can (Rubycon CZH, CZJ, PZJ; request 20261216-2300) is marked on its top, not
+    /// down its sleeve: stripe top prints a segment of the top on pin 2's side.
+    /// </summary>
+    [Fact]
+    public void A_can_marked_on_its_top_has_no_stripe()
+    {
+        string top = Body(Can(8, """{ "polarised": true, "stripe": "top" }""")).StepText;
+        string striped = Body(Can(8)).StepText;
+        Assert.Contains("'can marking'", top, StringComparison.Ordinal);
+        Assert.DoesNotContain("'polarity stripe'", top, StringComparison.Ordinal);
+        Assert.DoesNotContain("'can marking'", striped, StringComparison.Ordinal);
+        Assert.NotEqual(top, Body(Can(8, """{ "polarised": true, "stripe": "top", "topMarkInset": 2.0 }""")).StepText);
+    }
+
+    [Theory]
+    [InlineData("""{ "polarised": true, "topMarkInset": 1.0 }""")]
+    [InlineData("""{ "polarised": true, "stripe": "top", "topMarkInset": 4.0 }""")]
+    [InlineData("""{ "polarised": true, "stripe": "top", "topMarkInset": -0.5 }""")]
+    public void A_bad_top_mark_inset_is_refused(string parameters)
+    {
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("radial")!.Describe(Can(8, parameters), issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.topMarkInset");
+    }
 }

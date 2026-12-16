@@ -485,6 +485,7 @@ internal static class LeadedBodies
         // No vent unless asked: many series show none (request 20261216-2340).
         Vent = Str(p, "vent") switch { "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => VentShape.None },
         VentWidth = Opt(p, "Wv"),
+        TopMarkInset = p.Params is not null && p.Params.TryGetValue("topMarkInset", out JsonElement inset) && inset.ValueKind == JsonValueKind.Number ? new StepDim(inset.GetDouble()) : null,
         B = Opt(p, "B"),
 
         // The anti-vibration form: its holder and four dummy terminals, placed as the family lands

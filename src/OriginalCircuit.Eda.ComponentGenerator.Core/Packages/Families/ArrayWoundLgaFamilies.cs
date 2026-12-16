@@ -206,6 +206,7 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("vent", ParameterType.String, "The safety vent stamped into the can's top, on the 3D body: none (the default), cross, y or k. Give one only where the datasheet or photos show it", Allowed: s_vents),
+        new("topMarkInset", ParameterType.Number, "The 3D body's printed negative segment on the can's top: its chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark"),
         new("antiVibration", ParameterType.Boolean, "The anti-vibration form: a taller holder with corner posts and four dummy terminals, soldered but unconnected, landed as pads MP"),
     ];
 
@@ -222,6 +223,10 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
         Dimension c = reader.Positive("C"), w = reader.Positive("W"), p = reader.Positive("P");
         Dimension? ventWidth = reader.OptionalDim("Wv");
         reader.String("vent");
+        if (reader.Number("topMarkInset") is double inset && (!(inset >= 0) || inset >= d.Nominal / 2))
+        {
+            reader.Issues.Error(reader.ParamPath("topMarkInset"), "topMarkInset is the top mark's chord's distance from the can's axis: from 0 to less than the radius D/2.");
+        }
         Dimension? plate = reader.OptionalDim("B"), span = reader.OptionalDim("J");
         bool antiVibration = reader.Bool("antiVibration");
         LeadedReading.Positive(reader, ("B", plate), ("J", span), ("Wd", reader.OptionalDim("Wd")), ("Ld", reader.OptionalDim("Ld")), ("Sd", reader.OptionalDim("Sd")), ("Hh", reader.OptionalDim("Hh")));
