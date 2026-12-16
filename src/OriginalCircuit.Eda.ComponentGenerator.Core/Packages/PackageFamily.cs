@@ -140,6 +140,11 @@ public abstract class PackageFamily
             issues.Error($"{path}.terminals[{fused}].numbers", $"The {Id} family has no fused leads: only dfn and qfn terminals take numbers.");
         }
 
+        if (package.Terminals?.FindIndex(t => t.BodyWidth is not null || t.BodyLength is not null) is int widened && widened >= 0 && Id != "flat-lead")
+        {
+            issues.Error($"{path}.terminals[{widened}].bodyWidth", $"The {Id} family's terminals keep one width: only flat-lead terminals take bodyWidth.");
+        }
+
         if (package.Bumps is { Count: > 0 } && Id != "die")
         {
             issues.Error($"{path}.bumps", $"The {Id} family takes no bumps: only die does.");

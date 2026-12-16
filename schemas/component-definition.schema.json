@@ -384,6 +384,17 @@
                 "items": {
                   "$ref": "#/properties/package/properties/exposedPads/items/properties/corners/items"
                 }
+              },
+              "bodyWidth": {
+                "description": "For a flat-lead terminal that widens under the moulding (ROHM TUMD2M's cathode: b 0.80 where it leaves the body, b6 1.00 underneath): its width there, with tolerances. The body draws the wider part one piece with the lead; every footprint widens the land over it, as one pad.",
+                "$ref": "#/$defs/dimension"
+              },
+              "bodyLength": {
+                "description": "With bodyWidth: how far the wider part runs out from the terminal's inner end (Toshiba US2H: the inner 1.1 mm). Default: all of its underside under the moulding.",
+                "type": [
+                  "number",
+                  "null"
+                ]
               }
             },
             "additionalProperties": false

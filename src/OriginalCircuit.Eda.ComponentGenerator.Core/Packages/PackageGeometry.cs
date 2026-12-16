@@ -173,6 +173,12 @@ public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width,
     /// <summary>Rectangles one piece with the pad (tie-bar tabs), at their nominal size: they carry its designator.</summary>
     public IReadOnlyList<Rect2> Tabs { get; init; } = [];
 
+    /// <summary>
+    /// Whether the pad is a lead's wider part under the moulding (a flat-lead terminal's
+    /// bodyWidth; request 20261216-0100): it carries the lead's number and is no pad of its own.
+    /// </summary>
+    public bool Widening { get; init; }
+
     /// <summary>Whether the pad is turned off the body's axes.</summary>
     public bool Turned => Math.Abs(Math.IEEERemainder(Rotation, 90)) > 1e-9;
 

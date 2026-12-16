@@ -1,5 +1,6 @@
 using System.Globalization;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
 
@@ -149,8 +150,63 @@ public sealed class FlatLeadFamily : PackageFamily
             // A pad or its tabs may run out of the moulding as lead-frame ears (TO-277A's tie bar;
             // request 20261214-2110): out to the lead tips in X, and out of the sides in Y as far as
             // the leads stand out of the ends.
-            ExposedPads = QuadReading.ExposedPads(reader, rows, e1.Nominal, d.Nominal, (e.Nominal, d.Nominal + e.Nominal - e1.Nominal)),
+            ExposedPads = [.. QuadReading.ExposedPads(reader, rows, e1.Nominal, d.Nominal, (e.Nominal, d.Nominal + e.Nominal - e1.Nominal)), .. Widened(reader, e.Nominal, e1.Nominal, d.Nominal)],
         };
+    }
+
+    /// <summary>
+    /// The wider parts of the leads under the moulding (terminal bodyWidth; ROHM TUMD2M, Toshiba
+    /// US2H; request 20261216-0100): each a pad carrying the lead's number and one piece with it,
+    /// from the lead's inner end out bodyLength (default to the moulding), so the body draws it
+    /// with the lead and the lands widen over it as one pad.
+    /// </summary>
+    private static List<ExposedPad> Widened(PackageReader reader, double e, double e1, double d)
+    {
+        var pads = new List<ExposedPad>();
+        List<TerminalDefinition> list = reader.Package.Terminals ?? [];
+        double standOut = (e - e1) / 2;
+        for (int i = 0; i < list.Count; i++)
+        {
+            TerminalDefinition t = list[i];
+            if (t.BodyWidth is not Dimension width)
+            {
+                if (t.BodyLength is not null)
+                {
+                    reader.Issues.Error($"{reader.Path}.terminals[{i}].bodyLength", "bodyLength places the terminal's wider part: give bodyWidth with it.");
+                }
+
+                continue;
+            }
+
+            string path = $"{reader.Path}.terminals[{i}]";
+            string number = t.Number ?? (i + 1).ToString(CultureInfo.InvariantCulture);
+            double under = t.Length.Nominal - standOut;
+            if (!(width.Min > 0) || width.Min > width.Nominal + 1e-9 || width.Nominal > width.Max + 1e-9 || width.Nominal <= t.Width.Nominal + 1e-9)
+            {
+                reader.Issues.Error($"{path}.bodyWidth", FormattableString.Invariant($"The terminal's width under the moulding must be wider than its width b ({t.Width.Nominal}), with min ≤ nom ≤ max (got {width})."));
+                continue;
+            }
+
+            if (Math.Abs(t.Offset) + (width.Max / 2) > (d / 2) + 1e-9)
+            {
+                reader.Issues.Error($"{path}.bodyWidth", FormattableString.Invariant($"Lead {number}'s wider part ({width.Max} wide at {t.Offset}) runs past the moulding's {d} length."));
+                continue;
+            }
+
+            double length = t.BodyLength ?? under;
+            if (under <= 1e-9 || !double.IsFinite(length) || length <= 1e-9 || length > under + 1e-9)
+            {
+                reader.Issues.Error($"{path}.bodyLength", FormattableString.Invariant($"The wider part runs out from the terminal's inner end, within its {Math.Round(Math.Max(under, 0), 4)} mm under the moulding (got {Math.Round(length, 4)})."));
+                continue;
+            }
+
+            double sign = t.Side == TerminalSide.Left ? -1 : 1;
+            double innerEnd = sign * ((e / 2) - t.Length.Nominal);
+            var centre = new Vec2(Math.Round(innerEnd + (sign * length / 2), 6), t.Offset);
+            pads.Add(new ExposedPad(number, centre, Dimension.Exact(Math.Round(length, 6)), width) { Joins = [number], Widening = true });
+        }
+
+        return pads;
     }
 
     private static string Where(PackageReader reader, string number, string field, string dim)

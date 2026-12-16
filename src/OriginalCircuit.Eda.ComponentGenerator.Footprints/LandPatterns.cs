@@ -231,13 +231,21 @@ public static class LandPatterns
             var pinJoins = piece ? package.ExposedPads.Where(x => x.Designator == ep.Designator).SelectMany(x => x.Joins).ToHashSet(StringComparer.Ordinal) : joined;
             List<Pad> others = [.. pads.Where(p => !pinJoins.Contains(p.Designator)), .. exposed.Where(p => !piece || p.Designator != ep.Designator)];
             (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, others, style);
+            string what = ep.Widening ? $"lead {ep.Designator}'s wider part" : $"exposed pad {ep.Designator}";
+            if (ep.Widening && pads.FirstOrDefault(p => p.Designator == ep.Designator) is Pad own)
+            {
+                // A lead's wider part under the moulding (request 20261216-0100) is part of its land:
+                // the lead's role and paste, joined into one pad with it.
+                pad = pad with { Role = own.Role, PasteEnabled = own.PasteEnabled, PasteExpansion = own.PasteExpansion };
+                apertures = [];
+            }
             bool room = pad.Width > 1e-6 && pad.Height > 1e-6;
             if (issues is not null && room && (Math.Abs(pad.Width - ep.Width.Nominal) > 1e-6 || Math.Abs(pad.Height - ep.Height.Nominal) > 1e-6))
             {
-                issues.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator} land reduced from {ep.Width.Nominal} x {ep.Height.Nominal} to {pad.Width} x {pad.Height} to keep {style.MinExposedPadSpacing} mm from the other lands."));
+                issues.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: {what} land reduced from {ep.Width.Nominal} x {ep.Height.Nominal} to {pad.Width} x {pad.Height} to keep {style.MinExposedPadSpacing} mm from the other lands."));
                 if (pad.Width < ep.Width.Nominal / 2 || pad.Height < ep.Height.Nominal / 2)
                 {
-                    issues.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: exposed pad {ep.Designator}'s land is less than half the pad ({pad.Width} x {pad.Height} of {ep.Width.Nominal} x {ep.Height.Nominal}): check the land pattern, or give the manufacturer's."));
+                    issues.Warning("package", FormattableString.Invariant($"{pattern.Variant.Id()}: {what}'s land is less than half the pad ({pad.Width} x {pad.Height} of {ep.Width.Nominal} x {ep.Height.Nominal}): check the land pattern, or give the manufacturer's."));
                 }
             }
 
@@ -279,7 +287,7 @@ public static class LandPatterns
             }
 
             string joinedNote = FormattableString.Invariant($"{pattern.Variant.Id()}: the lands of leads {string.Join(", ", met)} run in to join exposed pad {ep.Designator}.");
-            if (met.Count > 0 && issues?.All.Any(i => i.Message == joinedNote) != true)
+            if (met.Count > 0 && !ep.Widening && issues?.All.Any(i => i.Message == joinedNote) != true)
             {
                 issues?.Info("package", joinedNote);
             }

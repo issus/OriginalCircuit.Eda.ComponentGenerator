@@ -39,7 +39,7 @@ internal static class LeadedBodies
         // request 20261214-2110) go to the template as a pad list; one plain pad inside the
         // moulding stays the D2 × E2 pad.
         double halfX = p.Dims["E1"].Nominal / 2, halfY = p.Dims["D"].Nominal / 2;
-        bool listed = g.ExposedPads.Count > 1 || g.ExposedPads.Any(x => x.Tabs.Count > 0 || Math.Abs(x.Centre.X) + (x.Width.Nominal / 2) > halfX + 1e-9 || Math.Abs(x.Centre.Y) + (x.Height.Nominal / 2) > halfY + 1e-9);
+        bool listed = g.ExposedPads.Count > 1 || g.ExposedPads.Any(x => x.Widening || x.Tabs.Count > 0 || Math.Abs(x.Centre.X) + (x.Width.Nominal / 2) > halfX + 1e-9 || Math.Abs(x.Centre.Y) + (x.Height.Nominal / 2) > halfY + 1e-9);
         var number = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int i = 0; i < ordered.Count; i++)
         {

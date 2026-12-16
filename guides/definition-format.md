@@ -853,6 +853,14 @@ pin 1, place each lead in `package.terminals` (side `left` or `right`, `offset`,
 `length`) and leave out `e`, `b`, `b2`, `L` and the lead counts. The 3D model numbers the leads
 in that order.
 
+A placed lead that widens under the moulding gives its width there as `bodyWidth`, with
+tolerances. ROHM TUMD2M's cathode is `b` 0.80 where it leaves the body and `b6` 1.00 underneath:
+`"width": 0.80, "bodyWidth": 1.00`. The wider part runs out from the lead's inner end to the
+moulding, or `bodyLength` mm out (Toshiba US2H: `"bodyLength": 1.1`, the inner 1.1 mm). The 3D
+model draws it one piece with the lead. Every footprint lays a land over it at its nominal size
+and joins that land to the lead's own as one pad. The IPC part of the land still follows the
+lead's `width`. A manufacturer land pattern keeps the pads it lists.
+
 An exposed pad (`D2` and `E2`, or `package.exposedPads`) may sit off centre. Its `joins` lists the lead
 or tab it is one piece with. Name both alike through `package.pinout`, or give their pins the same
 name. The IPC lands use

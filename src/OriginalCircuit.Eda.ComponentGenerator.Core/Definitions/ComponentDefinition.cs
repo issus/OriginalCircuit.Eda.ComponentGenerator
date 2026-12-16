@@ -318,6 +318,17 @@ public sealed class TerminalDefinition
     [Description("Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.")]
     public List<CornerDefinition>? Corners { get; set; }
 
+    /// <summary>
+    /// For a flat-lead terminal that widens under the moulding: its width there (ROHM TUMD2M's
+    /// cathode, b6), with tolerances.
+    /// </summary>
+    [Description("For a flat-lead terminal that widens under the moulding (ROHM TUMD2M's cathode: b 0.80 where it leaves the body, b6 1.00 underneath): its width there, with tolerances. The body draws the wider part one piece with the lead; every footprint widens the land over it, as one pad.")]
+    public Dimension? BodyWidth { get; set; }
+
+    /// <summary>How far the wider part runs out from the terminal's inner end.</summary>
+    [Description("With bodyWidth: how far the wider part runs out from the terminal's inner end (Toshiba US2H: the inner 1.1 mm). Default: all of its underside under the moulding.")]
+    public double? BodyLength { get; set; }
+
 }
 
 /// <summary>A side of a package in IPC zero orientation.</summary>
