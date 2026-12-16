@@ -1017,6 +1017,9 @@ builds.
 it isn't square. `C` is the length over the terminals, `W` their width and `P` the gap between
 their inner ends.
 
+The can's top has no vent unless `params.vent` asks for one (`cross`, `y` or `k`; `none` is the
+default). Give one only where the datasheet or photos show it.
+
 - **Silkscreen.** The seat plate's outline, with both positive corners chamfered (12 % of `A`, as
   the 3D model has them), and the can's circle (`D`) inside it. Each line is centred on the
   body's edge and broken clear of the pads, so nothing reaches past the plate by more than half a
@@ -1359,8 +1362,9 @@ is soldered with.
   - The silkscreen and assembly outlines are circles. Where the holes sit at the can's edge, the
     silkscreen circle is broken into arcs clear of the pads.
   - The 3D model of a polarised part is an aluminium electrolytic can: a printed sleeve with a
-    stripe over the negative lead (K), a rolled groove near the base, a rubber seal and, from
-    φ6.3, a vent in the top. `params.vent` is `none`, `cross`, `y` or `k`, and `Hs` sets how far
+    stripe over the negative lead (K), a rolled groove near the base and a rubber seal. It has no
+    vent in the top unless `params.vent` asks for one (`cross`, `y` or `k`; `none` is the
+    default): give one only where the datasheet or photos show it. `Hs` sets how far
     the seal sits up inside the sleeve. `package.body.colour` paints the sleeve and
     `package.body.stripeColour` the stripe. `params.style` is `electrolytic` or `plain` (a plain
     cylinder, the default when not polarised). A bipolar can (`style` electrolytic, not polarised)

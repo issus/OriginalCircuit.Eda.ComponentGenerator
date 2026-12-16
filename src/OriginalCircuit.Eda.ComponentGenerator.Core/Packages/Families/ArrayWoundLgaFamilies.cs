@@ -205,7 +205,7 @@ public sealed class AluminiumElectrolyticFamily : PackageFamily
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
-        new("vent", ParameterType.String, "The safety vent stamped into the can's top, on the 3D body: none, cross, y or k (default cross from D 8 up, none below)", Allowed: s_vents),
+        new("vent", ParameterType.String, "The safety vent stamped into the can's top, on the 3D body: none (the default), cross, y or k. Give one only where the datasheet or photos show it", Allowed: s_vents),
         new("antiVibration", ParameterType.Boolean, "The anti-vibration form: a taller holder with corner posts and four dummy terminals, soldered but unconnected, landed as pads MP"),
     ];
 

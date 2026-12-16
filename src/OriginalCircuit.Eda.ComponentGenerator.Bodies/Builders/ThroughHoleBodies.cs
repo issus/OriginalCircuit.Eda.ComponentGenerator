@@ -147,7 +147,9 @@ public static class ThroughHoleBodies
                 // A bipolar can (not polarised) carries no stripe unless one is asked for.
                 StripeAngle = (stripe ?? (polarised ? "negative" : "none")) == "none" ? new Dim(0) : null,
                 StripeBothSides = stripe == "both",
-                Vent = vent switch { "none" => VentShape.None, "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => null },
+                // No vent unless asked: many series show none, and one drawn by default put a
+                // cross on cans that have none (request 20261216-2340).
+                Vent = vent switch { "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => VentShape.None },
                 SealRecess = package.Dims.TryGetValue("Hs", out Dimension seal) ? BodyGenerator.ToDim(seal) : null,
             }.Build(options);
         }

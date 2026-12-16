@@ -7,8 +7,8 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
 
 /// <summary>
 /// A polarised radial part is drawn as an aluminium electrolytic can (the STEP library's
-/// RadialCapacitor): sleeve, stripe over the negative lead, groove, rubber seal and, from Ï6.3, a
-/// cross vent. A plain style keeps the cylinder.
+/// RadialCapacitor): sleeve, stripe over the negative lead, groove and rubber seal, and a vent only when
+/// params.vent asks for one. A plain style keeps the cylinder.
 /// </summary>
 public class RadialElectrolyticTests
 {
@@ -51,11 +51,12 @@ public class RadialElectrolyticTests
     }
 
     [Fact]
-    public void The_vent_comes_from_6_3_mm_unless_told_otherwise()
+    public void A_can_has_a_vent_only_when_asked()
     {
         Assert.Equal(Faces(Can(5)), Faces(Can(5, """{ "polarised": true, "vent": "none" }""")));
         Assert.True(Faces(Can(5, """{ "polarised": true, "vent": "cross" }""")) > Faces(Can(5)));
-        Assert.True(Faces(Can(8)) > Faces(Can(8, """{ "polarised": true, "vent": "none" }""")));
+        // Not even on a large can (request 20261216-2340).
+        Assert.Equal(Faces(Can(8)), Faces(Can(8, """{ "polarised": true, "vent": "none" }""")));
         Assert.True(Faces(Can(8, """{ "polarised": true, "vent": "y" }""")) > Faces(Can(8, """{ "polarised": true, "vent": "none" }""")));
         Assert.True(Faces(Can(8, """{ "polarised": true, "vent": "k" }""")) > Faces(Can(8, """{ "polarised": true, "vent": "none" }""")));
     }

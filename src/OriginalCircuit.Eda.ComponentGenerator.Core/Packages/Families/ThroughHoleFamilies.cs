@@ -303,7 +303,7 @@ public sealed class RadialFamily : PackageFamily
     [
         LeadedReading.Polarised,
         new("style", ParameterType.String, "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise, and for a through-hole LED that lists package.emitters, whose body takes their colour)", Allowed: s_styles),
-        new("vent", ParameterType.String, "Electrolytic style: the vent stamped into the top, none, cross, y or k (default cross from D 6.3 up)", Allowed: s_vents),
+        new("vent", ParameterType.String, "Electrolytic style: the vent stamped into the top, none (the default), cross, y or k. Give one only where the datasheet or photos show it", Allowed: s_vents),
         new("stripe", ParameterType.String, "Electrolytic style: the sleeve's polarity stripe, none, negative (over pin 2) or both (over each lead, as some bipolar cans are marked). Default negative when polarised, none when not (a bipolar can)", Allowed: s_stripes),
         new("joggleAngle", ParameterType.Number, "Formed leads: the kink's lean from vertical, in degrees (over 0, at most 85). Left out, 45 where that fits between H0 (or the board) and the can, else the least that fits"),
     ];

@@ -482,7 +482,8 @@ internal static class LeadedBodies
     {
         Name = name,
         D = D(p, "D"), H = D(p, "H"), A = D(p, "A"), C = D(p, "C"), W = D(p, "W"), P = D(p, "P"),
-        Vent = Str(p, "vent") switch { "none" => VentShape.None, "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => null },
+        // No vent unless asked: many series show none (request 20261216-2340).
+        Vent = Str(p, "vent") switch { "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => VentShape.None },
         VentWidth = Opt(p, "Wv"),
         B = Opt(p, "B"),
 

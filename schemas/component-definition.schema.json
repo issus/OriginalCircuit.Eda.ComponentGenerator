@@ -2969,7 +2969,7 @@
                 "properties": {
                   "vent": {
                     "type": "string",
-                    "description": "The safety vent stamped into the can's top, on the 3D body: none, cross, y or k (default cross from D 8 up, none below)",
+                    "description": "The safety vent stamped into the can's top, on the 3D body: none (the default), cross, y or k. Give one only where the datasheet or photos show it",
                     "enum": [
                       "none",
                       "cross",
@@ -3851,7 +3851,7 @@
                   },
                   "vent": {
                     "type": "string",
-                    "description": "Electrolytic style: the vent stamped into the top, none, cross, y or k (default cross from D 6.3 up)",
+                    "description": "Electrolytic style: the vent stamped into the top, none (the default), cross, y or k. Give one only where the datasheet or photos show it",
                     "enum": [
                       "none",
                       "cross",

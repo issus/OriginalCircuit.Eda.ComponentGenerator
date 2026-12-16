@@ -111,15 +111,16 @@ public class AluminiumElectrolyticTests
     }
 
     [Fact]
-    public void A_can_from_8_mm_up_has_a_cross_vent_unless_told_otherwise()
+    public void A_can_has_a_vent_only_when_asked()
     {
         int plain = Faces(Can8("none"));
-        Assert.True(Faces(Can8(null)) > plain);
-        Assert.Equal(Faces(Can8(null)), Faces(Can8("cross")));
+        // No vent unless asked, even on a large can (request 20261216-2340).
+        Assert.Equal(plain, Faces(Can8(null)));
+        Assert.True(Faces(Can8("cross")) > plain);
         Assert.True(Faces(Can8("y")) > plain);
         Assert.True(Faces(Can8("k")) > plain);
 
-        // Below 8 mm the top is plain by default.
+        // Below 8 mm too.
         Assert.Equal(Faces(s_can), Faces(PackageFamilyTests.Package("aluminium-electrolytic", new(s_can.Dims), """{ "vent": "none" }""")));
     }
 
