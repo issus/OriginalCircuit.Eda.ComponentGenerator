@@ -132,6 +132,23 @@ public class AluminiumElectrolyticTests
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.vent");
     }
 
+    /// <summary>A body size given as a maximum alone (Vishay 182 CPHZ, 184 CPNS; request 20261216-2300) is warned about, as one with no tolerance is.</summary>
+    [Theory]
+    [InlineData(null, 7.6, "a maximum")]
+    [InlineData(7.0, null, "a minimum")]
+    public void A_one_sided_dimension_is_warned_about(double? min, double? max, string which)
+    {
+        PackageDefinition p = PackageFamilyTests.Package("aluminium-electrolytic", new(s_can.Dims) { ["C"] = new Dimension(min, null, max) });
+        var issues = new IssueList();
+        Assert.NotNull(PackageFamilies.Find("aluminium-electrolytic")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.dims.C" && i.Message.Contains($"gives only {which}", StringComparison.Ordinal));
+
+        // A range, as s_can gives C, is not.
+        var clean = new IssueList();
+        Assert.NotNull(PackageFamilies.Find("aluminium-electrolytic")!.Describe(s_can, clean));
+        Assert.DoesNotContain(clean.All, i => i.Path == "package.dims.C");
+    }
+
     // KEMET A783 MN (anti-vibration φ10 × 10.4): plate 10.3 across, 10.8 along; C 11.2, P 4.6, J 3.2.
     private static PackageDefinition AntiVibration(string parameters = """{ "antiVibration": true }""", bool span = true)
     {

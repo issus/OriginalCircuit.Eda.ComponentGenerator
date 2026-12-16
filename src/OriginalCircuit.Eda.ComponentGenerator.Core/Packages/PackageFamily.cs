@@ -285,9 +285,21 @@ public sealed class PackageReader
     /// <summary>Warns when a dimension IPC's tolerance analysis needs has no tolerance.</summary>
     public void WantTolerance(string name)
     {
-        if (Package.Dims.TryGetValue(name, out Dimension d) && d.GivenMin is null && d.GivenMax is null)
+        if (!Package.Dims.TryGetValue(name, out Dimension d))
+        {
+            return;
+        }
+
+        if (d.GivenMin is null && d.GivenMax is null)
         {
             Issues.Warning(DimPath(name), $"{name} has no tolerance; the IPC calculation treats it as exact. Give min and max from the drawing where it shows them.");
+        }
+        else if (d.GivenNom is null && (d.GivenMin is null) != (d.GivenMax is null))
+        {
+            // A maximum or minimum alone (Vishay's "max" body sizes; request 20261216-2300) is no
+            // range: the calculation can only take it as exact.
+            string which = d.GivenMax is not null ? "a maximum" : "a minimum";
+            Issues.Warning(DimPath(name), FormattableString.Invariant($"{name} gives only {which} ({d.Nominal}); the IPC calculation treats it as exact at that. Give the other limit, or a nominal, from the drawing where it shows one."));
         }
     }
 

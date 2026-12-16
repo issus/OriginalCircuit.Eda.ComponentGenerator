@@ -345,6 +345,9 @@ Each dimension is a number or an object:
 | `{ "nom": 1.6, "tol": 0.1 }` | A nominal value with a symmetric tolerance. |
 | `{ "min": 0.3, "nom": 0.4, "max": 0.5 }` | All three. |
 
+A maximum or minimum alone (`{ "max": 7.6 }`) is no range. Where the IPC calculation needs the
+dimension, it treats it as exact, and you get a warning, as for a value with no tolerance.
+
 Take the values straight from the manufacturer's package drawing, with their tolerances: the
 IPC-7351 calculation uses the extremes. Lead places are numbered as if every place were filled
 (pin 1 at the top of the left row, counter-clockwise), and `omit` lists the empty places. The
