@@ -27,6 +27,9 @@ public class ManufacturerNameTests
     [InlineData("Bourns", "BOURNS")]
     [InlineData("CTS Resistor Products", "CTS")]
     [InlineData("CTS Corporation", "CTS")]
+    [InlineData("AIDE CAPACITOR", "AIDE")]
+    [InlineData("Fujie Electric", "FUJIE ELECTRIC")]
+    [InlineData("Fujie Electric Co., Ltd.", "FUJIE ELECTRIC")]
     public void A_company_suffix_does_not_hide_the_short_form(string manufacturer, string expected)
     {
         Assert.Equal(expected, Names.Manufacturer(manufacturer, s_naming));
