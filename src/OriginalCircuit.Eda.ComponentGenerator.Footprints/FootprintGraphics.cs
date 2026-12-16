@@ -251,6 +251,19 @@ public static class FootprintGraphics
             yield break;
         }
 
+        // Where the segment doesn't fit (a small can on formed leads), the dot goes inside the
+        // outline beside the cathode's pad, or is left off: a dot beyond the pad fell outside the
+        // can and its courtyard (request 20261216-2300).
+        if (package.Round && package.Polarised && MarkedPad(package, pads) is Pad marked)
+        {
+            if (InsideDot(package, marked, keepouts, style) is FootprintArc inside)
+            {
+                yield return inside;
+            }
+
+            yield break;
+        }
+
         // Pin 1: a dot outside the body, and a filled chamfer under it where one fits clear of the pads.
         if (package.Polarised && package.PolarityBar && MarkedPad(package, pads) is Pad cathode)
         {
@@ -530,6 +543,55 @@ public static class FootprintGraphics
                         return new FootprintPolygon(FootprintLayer.TopSilkscreen, tri.Select(Clean).ToList());
                     }
                 }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// A round body's polarity dot inside its outline (request 20261216-2300): beside the marked
+    /// pad, across the line through the leads, as near the pad as its keepout allows, and wholly
+    /// inside the outline's line; else between the pads on the marked pad's side. Null where no
+    /// such place is clear.
+    /// </summary>
+    private static FootprintArc? InsideDot(PackageGeometry package, Pad marked, IReadOnlyList<Rect2> keepouts, FootprintStyle style)
+    {
+        double r = style.SilkscreenPin1DotDiameter / 2, w = style.SilkscreenLineWidth;
+        double radius = (package.BodyRect.Width / 2) - (w / 2) - r;
+        Vec2 c = marked.Centre;
+        Vec2 axis = c.Length > 1e-6 ? c * (1 / c.Length) : new Vec2(1, 0);
+        var across = new Vec2(-axis.Y, axis.X);
+        foreach (double side in new[] { 1.0, -1.0 })
+        {
+            for (int i = 0; i < 400; i++)
+            {
+                Vec2 p = c + (across * (side * i * 0.01));
+                if (p.Length > radius + 1e-9)
+                {
+                    break;
+                }
+
+                if (!keepouts.Any(k => k.Inflate(r).Contains(p)))
+                {
+                    return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(p), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
+                }
+            }
+        }
+
+        // Else between the pads, on the line through the leads, still on the marked pad's side
+        // (formed leads standing out at the can's edge).
+        for (int i = 0; i < 400; i++)
+        {
+            Vec2 p = c - (axis * (i * 0.01));
+            if (Vec2.Dot(p, axis) < r + w - 1e-9)
+            {
+                break;
+            }
+
+            if (p.Length <= radius + 1e-9 && !keepouts.Any(k => k.Inflate(r).Contains(p)))
+            {
+                return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(p), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
             }
         }
 

@@ -439,8 +439,11 @@ is, gets a filled segment under the body instead. The segment is the area betwee
 circle and a chord across the line through the leads. The chord sits the silkscreen-to-pad
 clearance plus half the line width beyond the farthest reach of any pad that way. The cathode is
 pin 2, the negative lead. The assembly layer draws the same chord. When the segment would be
-shallower than the profile's `silkscreenCathodeSegmentMinDepth` (0.3 mm), the pin-1 dot marks
-the part instead, and there is no chord.
+shallower than the profile's `silkscreenCathodeSegmentMinDepth` (0.3 mm), a dot inside the
+outline marks the cathode instead, and there is no chord. The dot sits beside the cathode's pad,
+or, where leads formed out to the can's edge leave no room there, between the pads on the
+cathode's side. Where neither place is clear the dot is left off: silkscreen never runs past the
+can.
 
 A polarised two-terminal part (a tantalum capacitor, a diode) gets a bold bar across its pin-1
 end instead.

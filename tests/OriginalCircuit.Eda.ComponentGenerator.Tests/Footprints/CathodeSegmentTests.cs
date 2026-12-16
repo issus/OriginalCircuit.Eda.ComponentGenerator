@@ -83,6 +83,9 @@ public class CathodeSegmentTests
         Assert.Empty(Silk(f).OfType<FootprintPolygon>());
         Assert.True(HasDot(f));
         Assert.Empty(f.Graphics.Where(g => g.Layer == FootprintLayer.TopAssembly).OfType<FootprintLine>());
+
+        // The dot is inside the can, beside the cathode pad (request 20261216-2300).
+        Assert.All(Silk(f).OfType<FootprintArc>().Where(a => a.Radius < 0.5), a => Assert.True(a.Centre.Length + a.Radius + (a.Width / 2) <= 2.5 - (Style.SilkscreenLineWidth / 2) + 1e-6, $"the dot at {a.Centre} reaches past the can"));
     }
 
     [Fact]
@@ -91,5 +94,18 @@ public class CathodeSegmentTests
         Footprint f = Radial(8.0, 3.5, 1.5, polarised: false);
         Assert.Empty(Silk(f).OfType<FootprintPolygon>());
         Assert.False(HasDot(f));
+    }
+
+    [Fact]
+    public void Leads_formed_out_to_the_can_s_edge_put_the_dot_between_the_pads()
+    {
+        // φ5 on 5.0 pitch (AISHI RS 5x11-F5): the pads sit on the can's edge, so the dot goes on
+        // the lead line inside the can, on the cathode's side, clear of its pad.
+        Footprint f = Radial(5.0, 5.0, 1.55);
+        FootprintArc dot = Assert.Single(Silk(f).OfType<FootprintArc>(), a => a.Radius < 0.5);
+        Assert.Equal(0, dot.Centre.Y, 6);
+        Assert.True(dot.Centre.X > 0, "the dot is on the cathode's side");
+        Assert.True(dot.Centre.X + dot.Radius + (dot.Width / 2) <= 2.5 - (Style.SilkscreenLineWidth / 2) + 1e-6, "the dot is inside the can");
+        Assert.True(dot.Centre.X + (dot.Width / 2) + dot.Radius <= 2.5 - 0.775 - Style.SilkscreenToPadClearance + 1e-6, "the dot is clear of the cathode pad");
     }
 }
