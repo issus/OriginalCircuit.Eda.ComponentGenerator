@@ -1735,6 +1735,24 @@ Microchip FTDFN-4, whose four L-shaped lands get their paste from the arm only:
   "outline": [[-0.22, -0.115], [0.22, -0.115], [0.22, 0.325], [-0.01, 0.325], [-0.01, 0.115], [-0.22, 0.115]] }
 ```
 
+A rectangular pad whose corners are shaped takes `corners`, in place of an outline. Use it for an
+exposed pad with a pin-1 notch, or one with rounded corners. Each corner has:
+
+- `corner`: `top-left`, `top-right`, `bottom-left` or `bottom-right`, in the pad's own frame
+  before its `rotation`;
+- `shape`: `chamfer`, `round` or `notch` (a quarter circle centred on the corner, cut out);
+- `size`: the chamfer's leg or the radius;
+- `sizeY`: a chamfer's leg along Y, where it differs from `size`.
+
+The pad becomes a polygon pad, its arcs drawn as eight chords a quarter. A shaped corner fits
+inside the pad: a radius is at most half the smaller side, and a chamfer or notch at most the
+smaller side. Skyworks SKYA21003's exposed pad, with its R0.20 pin-1 notch:
+
+```json
+{ "number": "17", "x": 0, "y": 0, "width": 1.7, "height": 1.7, "exposedPad": true,
+  "corners": [{ "corner": "top-left", "shape": "notch", "size": 0.2 }] }
+```
+
 ## orientation
 
 ```json

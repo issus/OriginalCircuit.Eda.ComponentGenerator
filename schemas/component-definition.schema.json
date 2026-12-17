@@ -5240,6 +5240,16 @@
                       }
                     }
                   },
+                  "corners": {
+                    "description": "Shaped corners on a rectangular pad, in the pad's own frame before its rotation: chamfer, round or notch (a quarter circle cut out), as an exposed pad's pin-1 notch (Skyworks SKYA21003's R0.20) or rounded corners. The pad becomes a polygon; it takes no drill.",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "$ref": "#/properties/package/properties/exposedPads/items/properties/corners/items"
+                    }
+                  },
                   "cornerRatio": {
                     "description": "The corner ratio for rounded rectangles.",
                     "type": [

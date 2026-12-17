@@ -919,6 +919,10 @@ public sealed class ManufacturerPad
     public List<double[]>? Outline { get; set; }
 
     /// <summary>The corner ratio for rounded rectangles.</summary>
+    /// <summary>Shaped corners on a rectangular pad.</summary>
+    [Description("Shaped corners on a rectangular pad, in the pad's own frame before its rotation: chamfer, round or notch (a quarter circle cut out), as an exposed pad's pin-1 notch (Skyworks SKYA21003's R0.20) or rounded corners. The pad becomes a polygon; it takes no drill.")]
+    public List<CornerDefinition>? Corners { get; set; }
+
     [Description("The corner ratio for rounded rectangles.")]
     public double? CornerRatio { get; set; }
 

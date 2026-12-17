@@ -1179,6 +1179,20 @@ public static class LandPatterns
                 continue;
             }
 
+            if (mp.Corners is { Count: > 0 } corners)
+            {
+                // Shaped corners (request 20261217-0400 item 9): the rectangle becomes a polygon.
+                if (CornerOutline(mp, corners, p, issues) is not { } shaped)
+                {
+                    continue;
+                }
+
+                var copy = mp.WithNumber(mp.Number);
+                copy.Shape = PadShapeName.Polygon;
+                copy.Outline = shaped;
+                mp = copy;
+            }
+
             bool polygon = mp.Shape == PadShapeName.Polygon;
             if (polygon ? mp.Outline is not { Count: >= 3 } : mp.Width <= 0 || mp.Height <= 0)
             {
@@ -1511,6 +1525,118 @@ public static class LandPatterns
             new(-hx + cut, hy), new(-hx, hy - cut), new(-hx, -hy + cut), new(-hx + cut, -hy),
         ];
         return pad with { Shape = PadShape.Polygon, Outline = [.. corners.Select(p => new Vec2(Snap.Clean(p.X), Snap.Clean(p.Y)))] };
+    }
+
+    /// <summary>
+    /// A rectangular manufacturer pad's outline with its corners shaped, relative to its centre in
+    /// its own frame (request 20261217-0400 item 9: Skyworks SKYA21003's exposed pad, R0.20 pin-1
+    /// notch). A chamfer cuts straight across, its legs size along X and sizeY (default size) along
+    /// Y; a round corner is an arc of radius size; a notch a quarter circle of radius size centred
+    /// on the corner, cut out. Arcs are drawn as 8 chords a quarter (0.2 mm off by under 0.001 mm).
+    /// Null, with errors at <paramref name="path"/>, where the corners don't fit the pad.
+    /// </summary>
+    internal static List<double[]>? CornerOutline(ManufacturerPad mp, IReadOnlyList<CornerDefinition> corners, string path, IssueList issues)
+    {
+        bool ok = true;
+        if (mp.Shape is not (null or PadShapeName.Rect) || mp.Outline is not null || mp.Drill is not null || !(mp.Width > 0) || !(mp.Height > 0))
+        {
+            issues.Error($"{path}.corners", "Shaped corners are for a rectangular surface-mount pad with its width and height (no shape other than rect, no outline, no drill).");
+            return null;
+        }
+
+        double w = mp.Width, h = mp.Height, small = Math.Min(w, h);
+        var byCorner = new Dictionary<PadCorner, CornerDefinition>();
+        for (int i = 0; i < corners.Count; i++)
+        {
+            CornerDefinition c = corners[i];
+            double legY = c.SizeY ?? c.Size;
+            double limit = c.Shape == CornerShape.Round ? small / 2 : small;
+            if (!byCorner.TryAdd(c.Corner, c))
+            {
+                issues.Error($"{path}.corners[{i}].corner", "Each corner is shaped once.");
+                ok = false;
+            }
+            else if (!double.IsFinite(c.Size) || c.Size <= 0 || c.Size > limit + 1e-9 || (c.SizeY is not null && (c.Shape != CornerShape.Chamfer || !double.IsFinite(legY) || legY <= 0 || c.Size > w + 1e-9 || legY > h + 1e-9)))
+            {
+                issues.Error($"{path}.corners[{i}].size", c.Shape == CornerShape.Round
+                    ? "A round corner's radius must be greater than zero and at most half the pad's smaller side."
+                    : "The corner's size must be greater than zero and at most the pad's smaller side (sizeY is a chamfer's leg along Y, at most the height).");
+                ok = false;
+            }
+        }
+
+        // Two shaped corners on one side must leave some of it straight.
+        double Reach(PadCorner corner, bool alongX) => byCorner.TryGetValue(corner, out CornerDefinition? c) ? (alongX ? c.Size : c.SizeY ?? c.Size) : 0;
+        if (ok && (Reach(PadCorner.TopLeft, true) + Reach(PadCorner.TopRight, true) > w + 1e-9 || Reach(PadCorner.BottomLeft, true) + Reach(PadCorner.BottomRight, true) > w + 1e-9
+            || Reach(PadCorner.TopLeft, false) + Reach(PadCorner.BottomLeft, false) > h + 1e-9 || Reach(PadCorner.TopRight, false) + Reach(PadCorner.BottomRight, false) > h + 1e-9))
+        {
+            issues.Error($"{path}.corners", "Two shaped corners on one side of the pad overlap.");
+            ok = false;
+        }
+
+        if (!ok)
+        {
+            return null;
+        }
+
+        // Counter-clockwise from the top right; each corner's neighbours give the sides it joins.
+        (PadCorner Corner, Vec2 At)[] order =
+        [
+            (PadCorner.TopRight, new Vec2(w / 2, h / 2)), (PadCorner.TopLeft, new Vec2(-w / 2, h / 2)),
+            (PadCorner.BottomLeft, new Vec2(-w / 2, -h / 2)), (PadCorner.BottomRight, new Vec2(w / 2, -h / 2)),
+        ];
+        const int Chords = 8;
+        var points = new List<double[]>();
+        void Add(Vec2 v) => points.Add([Math.Round(v.X, 6), Math.Round(v.Y, 6)]);
+        for (int k = 0; k < order.Length; k++)
+        {
+            (PadCorner corner, Vec2 at) = order[k];
+            Vec2 previous = order[(k + 3) % 4].At, next = order[(k + 1) % 4].At;
+            Vec2 back = Unit(previous - at), on = Unit(next - at);
+            if (!byCorner.TryGetValue(corner, out CornerDefinition? c))
+            {
+                Add(at);
+                continue;
+            }
+
+            // A leg along a horizontal side is size; along a vertical one sizeY (default size).
+            double LegAlong(Vec2 dir) => Math.Abs(dir.X) > 0.5 ? c.Size : c.SizeY ?? c.Size;
+            switch (c.Shape)
+            {
+                case CornerShape.Chamfer:
+                    Add(at + (back * LegAlong(back)));
+                    Add(at + (on * LegAlong(on)));
+                    break;
+                case CornerShape.Round:
+                {
+                    Vec2 centre = at + (back * c.Size) + (on * c.Size);
+                    for (int i = 0; i <= Chords; i++)
+                    {
+                        double t = Math.PI / 2 * i / Chords;
+                        Add(centre - (on * (c.Size * Math.Cos(t))) - (back * (c.Size * Math.Sin(t))));
+                    }
+
+                    break;
+                }
+
+                default:
+                    for (int i = 0; i <= Chords; i++)
+                    {
+                        double t = Math.PI / 2 * i / Chords;
+                        Add(at + (back * (c.Size * Math.Cos(t))) + (on * (c.Size * Math.Sin(t))));
+                    }
+
+                    break;
+            }
+        }
+
+        static Vec2 Unit(Vec2 v)
+        {
+            double length = Math.Sqrt((v.X * v.X) + (v.Y * v.Y));
+            return new Vec2(v.X / length, v.Y / length);
+        }
+
+        return points;
     }
 
     /// <summary>The model pad shape for a definition shape name.</summary>
