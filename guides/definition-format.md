@@ -464,7 +464,9 @@ dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyw
 QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
 `body.pin1Bevel` (mm) bevels a dual-row body's top edge on pin 1's side (`soic`, `sop`, `sot-23` and the like)
 at 45°, reaching that far in across the top, as NXP marks SOT96-1 (JEDEC MS-012 gives 0.25 to
-0.50). `body.pin1Dot: false` leaves the dot off, for a body marked by the bevel alone.
+0.50). `body.pin1Dot: false` leaves the dot off, for a body marked by the bevel alone. A `sot-23`
+with `params.omit` (SOT-23-5, SOT-23-3) has a dimple at pin 1's corner like the six-lead body,
+though its leads already show which end pin 1 is (TI DBV0005A's pin 1 index area).
 `body.pin1Band: true` marks a `qfn` or `dfn` body, or a dual-row one, with a band printed across
 the top at pin 1's end in place of the dot, as two-terminal no-lead diodes mark their cathode
 (onsemi DSN2, Comchip CDBU00340). `body.pin1BandWidth` (mm) sets its width, by default 0.15 of

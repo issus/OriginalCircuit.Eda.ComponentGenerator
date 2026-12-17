@@ -745,7 +745,14 @@ public static class BodyGenerator
             }
         }
 
-        // A power-tab body has no pin-1 mark of its own; pin1Dot true gives it the moulded dimple
+        // A sot-23 whose leads show pin 1's end (SOT-23-3 and SOT-23-5, params.omit): the template
+        // leaves the mark off, but every body in the library marks pin 1, as the six-lead one does
+        // with its dimple (request 20261217-1500: TI DBV0005A's pin 1 index area, onsemi TSOP-5's
+        // pin 1 identifier). pin1Dot false leaves it off; pin1MarkDiameter sizes it.
+        if (package.Body?.Pin1Dot != false && template is Sot23 sot && sot.Pin1 is null)
+        {
+            return sot with { Pin1 = Pin1Mark.Dimple };
+        }
 
         // A bumped die has no mark of its own; pin1Dot true gives it a dot at the corner of its top
         // nearest the marked pad, as EPC marks the gate (request 20261215-0100).
@@ -753,6 +760,8 @@ public static class BodyGenerator
         {
             return die with { Pin1 = Pin1Mark.Dot, Pin1Terminal = AreaArrayBodies.DieMarkTerminal(package) };
         }
+
+        // A power-tab body has no pin-1 mark of its own; pin1Dot true gives it the moulded dimple
         // LFPAK drawings show (request 20261214-1030).
         if (package.Body?.Pin1Dot == true && template is PowerTabPackage tab)
         {
