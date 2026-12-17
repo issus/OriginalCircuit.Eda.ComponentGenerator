@@ -605,6 +605,10 @@ public sealed class BodyOptions
     [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show.")]
     public bool? Pin1Dot { get; set; }
 
+    /// <summary>The radius rounding the moulding's top perimeter, mm.</summary>
+    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look (gull-wing bodies: soic, sop, sot-23, qfp and the like, and dip). Default: the template's, at most 0.1 mm (0.2 on a DIP) in proportion to the body. Other bodies ignore it with a warning.")]
+    public double? TopRound { get; set; }
+
     /// <summary>The pin-1 mark's colour as #RRGGBB.</summary>
     [Description("The pin-1 mark's colour as #RRGGBB, and the other marks printed on the top (a band): default white, or near-black on a light body.colour, so the mark shows (Mini-Circuits CD542's white body).")]
     public string? Pin1DotColour { get; set; }

@@ -140,14 +140,14 @@ public static class BodyGenerator
             ComponentModel model;
             try
             {
-                model = factory is not null ? WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
+                model = factory is not null ? WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
             }
             catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && (package.ExposedPads is { Count: > 0 } || OriginalCircuit.Eda.ComponentGenerator.Packages.Families.NoLeadFamily.CornerPads(package).Count > 0))
             {
                 // The template checks a pad list against the terminals more strictly than the
                 // footprint needs (a joined pad must reach its terminals; others mustn't touch).
                 // Rather than lose the body, draw it without the pads and say why.
-                model = WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues), package, issues), package, issues).Build(options);
+                model = WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options);
                 issues.Warning("package.exposedPads", $"The 3D body is drawn without its exposed pads: {ex.Message}");
             }
 
@@ -610,6 +610,41 @@ public static class BodyGenerator
         {
             issues.Warning("package.exposedPads", "Exposed pads of different numbers touch: the flat-lead 3D body makes them one piece of lead frame, named by the first. Give the pieces of one pin the same number, and keep other pads apart.");
         }
+    }
+
+    /// <summary>
+    /// package.body.topRound (request 20261217-1530: the owner's house rule asks for rounded moulded
+    /// edges): the radius rounding the moulding's top perimeter on a gull-wing (dual-row, quad flat
+    /// pack) or DIP body, in place of the template's default (at most 0.1 mm, 0.2 on a DIP, in
+    /// proportion to the body). Other bodies warn and ignore it.
+    /// </summary>
+    private static PackageTemplate WithTopRound(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        if (package.Body?.TopRound is not double round)
+        {
+            return template;
+        }
+
+        if (!(round > 0) || !double.IsFinite(round))
+        {
+            issues.Error("package.body.topRound", "The top round is a radius greater than zero.");
+            return template;
+        }
+
+        var r = new Dim(round);
+        PackageTemplate? rounded = template switch
+        {
+            DualRowPackage t => t with { TopRound = r },
+            QuadFlatPack t => t with { TopRound = r },
+            Dip t => t with { TopRound = r },
+            _ => null,
+        };
+        if (rounded is null)
+        {
+            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing and DIP bodies only, for now).");
+        }
+
+        return rounded ?? template;
     }
 
     private static PackageTemplate WithPin1Mark(PackageTemplate template, PackageDefinition package, IssueList issues)
