@@ -68,4 +68,24 @@ public class Sot343MirrorTests
         Assert.Null(PackageFamilies.Find("sot-143")!.Describe(Sot343("""{ "widePin": 3 }"""), issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.widePin");
     }
+
+    [Fact]
+    public void Without_e1_the_wide_lead_is_flush_with_the_lead_across_from_it()
+    {
+        PackageDefinition p = Sot343("""{ "widePin": 2 }""");
+        p.Dims.Remove("e1");
+        var issues = new IssueList();
+        PackageGeometry g = PackageFamilies.Find("sot-143")!.Describe(p, issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Info && i.Path == "package.dims.e1");
+
+        // e + (b - b1)/2 = 1.30 + (0.325 - 0.625)/2 = 1.15: pin 2's lower edge, -0.5 - 0.3125, meets
+        // pin 3's, -0.65 - 0.1625.
+        Lead pin2 = g.Rows.Single(r => r.Side == PackageSide.Left).Leads.Single(l => l.Designator == "2");
+        Assert.Equal(-0.5, pin2.Offset, 9);
+        Assert.Equal(1.15, OriginalCircuit.Eda.ComponentGenerator.Packages.Families.Sot143Family.Pitch1(p), 9);
+        BodyResult? body = BodyGenerator.Generate(p, "X", issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal(-0.5, body!.Terminals.Single(t => t.Name == "2").Y, 2);
+    }
 }

@@ -1174,6 +1174,10 @@
                   "exposedPadNumber": {
                     "type": "string",
                     "description": "The exposed pad's pin number (default: one more than the last lead)"
+                  },
+                  "draft": {
+                    "type": "number",
+                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)"
                   }
                 },
                 "additionalProperties": false,
@@ -1286,6 +1290,10 @@
                       "MSOP",
                       "TSOP"
                     ]
+                  },
+                  "draft": {
+                    "type": "number",
+                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)"
                   }
                 },
                 "additionalProperties": false,
@@ -1387,6 +1395,10 @@
                       "SOT-363",
                       "TSOT-23"
                     ]
+                  },
+                  "draft": {
+                    "type": "number",
+                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)"
                   }
                 },
                 "additionalProperties": false,
@@ -1488,6 +1500,10 @@
                       "SC-89",
                       "SOT-FL"
                     ]
+                  },
+                  "draft": {
+                    "type": "number",
+                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)"
                   }
                 },
                 "additionalProperties": false,
@@ -1640,7 +1656,7 @@
                   },
                   "e1": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Pitch from the narrow left pin to the wide one"
+                    "description": "Pitch from the narrow left pin to the wide one (default: the wide lead flush with the outer edge of the lead across from it, e + (b - b1)/2, as SOT343 drawings that give no e1 show it)"
                   },
                   "b": {
                     "$ref": "#/$defs/dimension",
@@ -1665,7 +1681,6 @@
                   "E",
                   "A",
                   "e",
-                  "e1",
                   "b",
                   "b1",
                   "L"
@@ -1961,6 +1976,18 @@
                   "E2": {
                     "$ref": "#/$defs/dimension",
                     "description": "Exposed pad width along X"
+                  },
+                  "Ab": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lidded body: the base's top above the seating plane. The base is the full D × E; a lid drafted by params.lidDraft stands on it up to A, Dl × El at its top (MACOM AQFN). For the 3D body; give Ab, Dl and El together"
+                  },
+                  "Dl": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lidded body: the lid's top length along Y"
+                  },
+                  "El": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lidded body: the lid's top width along X"
                   }
                 },
                 "required": [
@@ -2029,6 +2056,10 @@
                       "PQFN",
                       "PowerFLAT"
                     ]
+                  },
+                  "lidDraft": {
+                    "type": "number",
+                    "description": "A lidded body's lid side draft, in degrees, from its top outward down to the base (default 10; with Ab, Dl and El)"
                   }
                 },
                 "additionalProperties": false
@@ -2103,6 +2134,18 @@
                   "E2": {
                     "$ref": "#/$defs/dimension",
                     "description": "Exposed pad width along X"
+                  },
+                  "Ab": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lidded body: the base's top above the seating plane. The base is the full D × E; a lid drafted by params.lidDraft stands on it up to A, Dl × El at its top (MACOM AQFN). For the 3D body; give Ab, Dl and El together"
+                  },
+                  "Dl": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lidded body: the lid's top length along Y"
+                  },
+                  "El": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lidded body: the lid's top width along X"
                   }
                 },
                 "required": [
@@ -2176,6 +2219,10 @@
                   "polarised": {
                     "type": "boolean",
                     "description": "Whether pin 1 is marked (default true). false for a two-terminal part with no polarity, such as a bidirectional ESD diode: no pin-1 mark on the silkscreen, no chamfer on the assembly outline, and no dot or band on the body unless package.body asks for one"
+                  },
+                  "lidDraft": {
+                    "type": "number",
+                    "description": "A lidded body's lid side draft, in degrees, from its top outward down to the base (default 10; with Ab, Dl and El)"
                   }
                 },
                 "additionalProperties": false

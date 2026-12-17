@@ -88,15 +88,17 @@ public sealed class DualRowFamily : PackageFamily
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind switch
     {
-        DualRowKind.Sop => [PinsPerSide, Omit, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sopKinds)],
-        DualRowKind.Sot23 => [PinsPerSide, Omit, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sotKinds)],
-        DualRowKind.SotFlat => [PinsPerSide, Omit, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_flatKinds)],
-        _ => [PinsPerSide, Omit, QuadReading.ExposedPadNumber],
+        DualRowKind.Sop => [PinsPerSide, Omit, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sopKinds), Draft],
+        DualRowKind.Sot23 => [PinsPerSide, Omit, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sotKinds), Draft],
+        DualRowKind.SotFlat => [PinsPerSide, Omit, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_flatKinds), Draft],
+        _ => [PinsPerSide, Omit, QuadReading.ExposedPadNumber, Draft],
     };
 
     private static ParameterSpec PinsPerSide { get; } = new("pinsPerSide", ParameterType.Integer, "Lead places on each side, including empty places", Required: true);
 
     private static ParameterSpec Omit { get; } = new("omit", ParameterType.IntegerList, "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right)");
+
+    private static ParameterSpec Draft { get; } = new("draft", ParameterType.Number, "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)");
 
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
@@ -107,6 +109,12 @@ public sealed class DualRowFamily : PackageFamily
         foreach (string name in new[] { "E", "b", "L" })
         {
             reader.WantTolerance(name);
+        }
+
+        if (reader.Number("draft") is double draft && !(draft >= 0 && draft < 45))
+        {
+            reader.Issues.Error(reader.ParamPath("draft"), "draft is the moulding's side draft in degrees, from 0 up to (not including) 45.");
+            return null;
         }
 
         int perSide = reader.Int("pinsPerSide");

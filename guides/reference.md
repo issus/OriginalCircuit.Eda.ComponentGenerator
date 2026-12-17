@@ -171,6 +171,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
+| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
 
 ### sop
 
@@ -198,6 +199,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOP`, `SSOP`, `TSSOP`, `MSOP`, `TSOP`. |
+| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
 
 ### sot-23
 
@@ -222,6 +224,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOT-23`, `SC-70`, `SC-88`, `SOT-26`, `SOT-363`, `TSOT-23`. |
+| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
 
 ### sot-flat-lead
 
@@ -246,6 +249,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOT-563`, `SOT-666`, `SOT-723`, `SOT-23F`, `SC-89`, `SOT-FL`. |
+| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
 
 ### flat-lead
 
@@ -289,7 +293,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `A` | yes | Seated height (maximum) |
 | `A1` | no | Standoff |
 | `e` | yes | Pitch between pins 3 and 4 (and between the narrow left pin and the centre line, doubled) |
-| `e1` | yes | Pitch from the narrow left pin to the wide one |
+| `e1` | no | Pitch from the narrow left pin to the wide one (default: the wide lead flush with the outer edge of the lead across from it, e + (b - b1)/2, as SOT343 drawings that give no e1 show it) |
 | `b` | yes | Lead width |
 | `b1` | yes | Width of the wide pin |
 | `c` | no | Lead thickness (for the 3D body) |
@@ -372,6 +376,9 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b3` | no | The width of the strip a terminal climbs the end face by (L3), centred on the terminal, for the 3D body (Nexperia SOD1608's narrower side pads; default the terminal's width) |
 | `D2` | no | Exposed pad length along Y |
 | `E2` | no | Exposed pad width along X |
+| `Ab` | no | Lidded body: the base's top above the seating plane. The base is the full D × E; a lid drafted by params.lidDraft stands on it up to A, Dl × El at its top (MACOM AQFN). For the 3D body; give Ab, Dl and El together |
+| `Dl` | no | Lidded body: the lid's top length along Y |
+| `El` | no | Lidded body: the lid's top width along X |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -384,6 +391,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `cornerPadSize` | number | no | Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it |
 | `cornerPadInset` | number | no | How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize |
 | `kind` | string | no | The package family name, for the 3D model One of: `QFN`, `VQFN`, `WQFN`, `UQFN`, `TQFN`, `XQFN`, `VFQFPN`, `MLF`, `LFCSP`, `PQFN`, `PowerFLAT`. |
+| `lidDraft` | number | no | A lidded body's lid side draft, in degrees, from its top outward down to the base (default 10; with Ab, Dl and El) |
 
 ### dfn
 
@@ -406,6 +414,9 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b3` | no | The width of the strip a terminal climbs the end face by (L3), centred on the terminal, for the 3D body (Nexperia SOD1608's narrower side pads; default the terminal's width) |
 | `D2` | no | Exposed pad length along Y |
 | `E2` | no | Exposed pad width along X |
+| `Ab` | no | Lidded body: the base's top above the seating plane. The base is the full D × E; a lid drafted by params.lidDraft stands on it up to A, Dl × El at its top (MACOM AQFN). For the 3D body; give Ab, Dl and El together |
+| `Dl` | no | Lidded body: the lid's top length along Y |
+| `El` | no | Lidded body: the lid's top width along X |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -418,6 +429,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `cornerPadInset` | number | no | How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize |
 | `kind` | string | no | The package family name, for the 3D model One of: `DFN`, `SON`, `VSON`, `WSON`, `USON`, `TDFN`, `UDFN`, `WDFN`, `XDFN`, `TDSON`, `TSDSON`, `QFN`, `LFCSP`, `PQFN`, `PowerFLAT`, `MicroSMP`. |
 | `polarised` | boolean | no | Whether pin 1 is marked (default true). false for a two-terminal part with no polarity, such as a bidirectional ESD diode: no pin-1 mark on the silkscreen, no chamfer on the assembly outline, and no dot or band on the body unless package.body asks for one |
+| `lidDraft` | number | no | A lidded body's lid side draft, in degrees, from its top outward down to the base (default 10; with Ab, Dl and El) |
 
 ### sod
 

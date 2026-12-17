@@ -594,6 +594,9 @@ public sealed class NoLeadFamily : PackageFamily
         new("b3", "The width of the strip a terminal climbs the end face by (L3), centred on the terminal, for the 3D body (Nexperia SOD1608's narrower side pads; default the terminal's width)", Required: false),
         new("D2", "Exposed pad length along Y", Required: false),
         new("E2", "Exposed pad width along X", Required: false),
+        new("Ab", "Lidded body: the base's top above the seating plane. The base is the full D × E; a lid drafted by params.lidDraft stands on it up to A, Dl × El at its top (MACOM AQFN). For the 3D body; give Ab, Dl and El together", Required: false),
+        new("Dl", "Lidded body: the lid's top length along Y", Required: false),
+        new("El", "Lidded body: the lid's top width along X", Required: false),
     ];
 
     // A dfn's e, b and L (and pinsPerSide) are required unless package.terminals places the terminals one by one.
@@ -608,9 +611,11 @@ public sealed class NoLeadFamily : PackageFamily
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind == NoLeadKind.Qfn
-        ? [Unless(QuadReading.Nd), Unless(QuadReading.Ne), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
+        ? [Unless(QuadReading.Nd), Unless(QuadReading.Ne), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds), s_lidDraft]
         : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset,
-           new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds), s_polarised];
+           new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds), s_polarised, s_lidDraft];
+
+    private static readonly ParameterSpec s_lidDraft = new("lidDraft", ParameterType.Number, "A lidded body's lid side draft, in degrees, from its top outward down to the base (default 10; with Ab, Dl and El)");
 
     private static readonly ParameterSpec s_polarised = new("polarised", ParameterType.Boolean,
         "Whether pin 1 is marked (default true). false for a two-terminal part with no polarity, such as a bidirectional ESD diode: no pin-1 mark on the silkscreen, no chamfer on the assembly outline, and no dot or band on the body unless package.body asks for one");
@@ -643,7 +648,7 @@ public sealed class NoLeadFamily : PackageFamily
         // The 3D model's family name is read only by the body: checked here against the list, so
         // a placed-terminal part's kind is refused as a uniform one's is.
         reader.String("kind");
-        if (!RiseFits(reader, a))
+        if (!RiseFits(reader, a) || !LidFits(reader, d, e, a))
         {
             return null;
         }
@@ -728,6 +733,60 @@ public sealed class NoLeadFamily : PackageFamily
         };
     }
 
+
+    /// <summary>
+    /// Checks a lidded body (MACOM AQFN-12; request 20261217-0400): Ab, the full-size base's top,
+    /// over the lead frame and under A; Dl × El, the lid's top, standing within the base's edges
+    /// once drafted out (params.lidDraft, default 10°) down to it. The three are given together.
+    /// </summary>
+    private static bool LidFits(PackageReader reader, Dimension d, Dimension e, Dimension a)
+    {
+        Dimension? top = reader.OptionalDim("Ab"), ld = reader.OptionalDim("Dl"), le = reader.OptionalDim("El");
+        bool drafted = reader.Package.Params?.ContainsKey("lidDraft") == true;
+        if (top is null && ld is null && le is null)
+        {
+            if (drafted)
+            {
+                reader.Issues.Error(reader.ParamPath("lidDraft"), "lidDraft is the lid's draft: give the lidded body's Ab, Dl and El with it.");
+                return false;
+            }
+
+            return true;
+        }
+
+        if (top is not Dimension baseTop || ld is not Dimension lidD || le is not Dimension lidE)
+        {
+            string missing = top is null ? "Ab" : ld is null ? "Dl" : "El";
+            reader.Issues.Error(reader.DimPath(missing), "A lidded body needs the base's top Ab and the lid's top size Dl and El together.");
+            return false;
+        }
+
+        double draft = reader.Number("lidDraft") ?? 10;
+        if (!(draft >= 0) || !(draft < 45))
+        {
+            reader.Issues.Error(reader.ParamPath("lidDraft"), "lidDraft is the lid's side draft in degrees, from 0 up to (not including) 45.");
+            return false;
+        }
+
+        double frame = reader.OptionalDim("A3")?.Nominal ?? Math.Min(0.20, 0.4 * a.Nominal);
+        if (!(baseTop.Nominal > frame + 1e-9) || !(baseTop.Nominal < a.Nominal - 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("Ab"), FormattableString.Invariant($"The base's top (Ab {baseTop.Nominal}) must be over the lead frame (A3 {frame}) and under the height (A {a.Nominal})."));
+            return false;
+        }
+
+        double grow = (a.Nominal - baseTop.Nominal) * Math.Tan(draft * Math.PI / 180);
+        foreach ((string name, Dimension lid, Dimension body) in new[] { ("Dl", lidD, d), ("El", lidE, e) })
+        {
+            if (!(lid.Nominal > 0) || lid.Nominal + (2 * grow) > body.Nominal + 1e-9)
+            {
+                reader.Issues.Error(reader.DimPath(name), FormattableString.Invariant($"The lid ({name} {lid.Nominal} at the top, {draft}° draft) must stand on the base within its edges: at most {Math.Round(body.Nominal - (2 * grow), 3)}."));
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Checks L3, the terminals' rise up the end faces (request 20261214-1900): over the lead frame

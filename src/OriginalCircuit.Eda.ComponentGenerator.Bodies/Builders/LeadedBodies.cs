@@ -179,10 +179,10 @@ internal static class LeadedBodies
     /// </summary>
     public static PackageTemplate Sot143(PackageDefinition p, string name, Palette palette)
     {
-        double e = p.Dims["e"].Nominal, e1 = p.Dims["e1"].Nominal;
+        double e = p.Dims["e"].Nominal, e1 = OriginalCircuit.Eda.ComponentGenerator.Packages.Families.Sot143Family.Pitch1(p);
         return Common(new Sot143
         {
-            Pitch1 = D(p, "e1"),
+            Pitch1 = Opt(p, "e1") ?? new StepDim(e1),
             LeadWidth1 = D(p, "b1"),
             Pitch = D(p, "e"),
             Leads = OriginalCircuit.Eda.ComponentGenerator.Packages.Families.Sot143Family.WidePin(p) == 2
@@ -226,6 +226,13 @@ internal static class LeadedBodies
             PullBack = Opt(p, "L1"),
             TerminalRise = Opt(p, "L3"),
             TerminalRiseWidth = Opt(p, "b3"),
+
+            // A lidded body (MACOM AQFN-12; request 20261217-0400): a full D × E base Ab high under a
+            // lid Dl × El at its top, drafted out to the base by params.lidDraft.
+            BaseHeight = Opt(p, "Ab"),
+            LidD = Opt(p, "Dl"),
+            LidE = Opt(p, "El"),
+            LidDraft = Num(p, "lidDraft") is double draft ? new StepDim(draft) : null,
         };
         IReadOnlyList<int> omit = IntList(p, "omit");
         if (p.Terminals is null && omit.Count > 0)
@@ -629,6 +636,9 @@ internal static class LeadedBodies
         D = D(p, "D"), E1 = D(p, "E1"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"),
         LeadWidth = D(p, "b"), L = D(p, "L"),
         LeadThickness = Opt(p, "c") ?? StepDim.Assumed(c, "typical lead frame thickness for the family"),
+
+        // The moulding's side draft (Mini-Circuits CD542's vertical sides: 0; request 20261217-0400).
+        Draft = Num(p, "draft") is double draft ? new StepDim(draft) : t.Draft,
     };
 
     private static StepDim D(PackageDefinition p, string key) => BodyGenerator.ToDim(p.Dims[key]);
@@ -637,6 +647,9 @@ internal static class LeadedBodies
 
     private static int Int(PackageDefinition p, string key) =>
         p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.TryGetInt32(out int v) ? v : 0;
+
+    private static double? Num(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out double v) ? v : null;
 
     private static string? Str(PackageDefinition p, string key) =>
         p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;

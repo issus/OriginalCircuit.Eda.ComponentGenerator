@@ -96,7 +96,7 @@ public sealed class Sot143Family : PackageFamily
         new("A", "Seated height (maximum)"),
         new("A1", "Standoff", Required: false),
         new("e", "Pitch between pins 3 and 4 (and between the narrow left pin and the centre line, doubled)"),
-        new("e1", "Pitch from the narrow left pin to the wide one"),
+        new("e1", "Pitch from the narrow left pin to the wide one (default: the wide lead flush with the outer edge of the lead across from it, e + (b - b1)/2, as SOT343 drawings that give no e1 show it)", Required: false),
         new("b", "Lead width"),
         new("b1", "Width of the wide pin"),
         new("c", "Lead thickness (for the 3D body)", Required: false),
@@ -113,11 +113,21 @@ public sealed class Sot143Family : PackageFamily
     public static int WidePin(PackageDefinition package) =>
         package is { Params: { } ps } && ps.TryGetValue("widePin", out System.Text.Json.JsonElement v) && v.TryGetInt32(out int n) ? n : 1;
 
+    /// <summary>The pitch from the narrow left pin to the wide one: e1, or the wide lead flush with the outer edge of the lead across from it.</summary>
+    public static double Pitch1(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Dims.TryGetValue("e1", out Dimension e1) ? e1.Nominal : Pitch1(package.Dims["e"].Nominal, package.Dims["b"].Nominal, package.Dims["b1"].Nominal);
+    }
+
+    private static double Pitch1(double e, double b, double b1) => Math.Round(e + ((b - b1) / 2), 6);
+
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), e1 = reader.Positive("E1"), e = reader.Positive("E"), a = reader.Positive("A");
-        Dimension pitch = reader.Positive("e"), pitch1 = reader.Positive("e1"), b = reader.Positive("b"), b1 = reader.Positive("b1"), l = reader.Positive("L");
+        Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), b1 = reader.Positive("b1"), l = reader.Positive("L");
+        Dimension? given = reader.OptionalDim("e1");
         Dimension a1 = reader.OptionalDim("A1") ?? Dimension.Exact(0.1);
         int wide = reader.Int("widePin", 1);
         if (wide is not (1 or 2))
@@ -126,11 +136,25 @@ public sealed class Sot143Family : PackageFamily
             return null;
         }
 
+        if (given is { } g && !(g.Nominal > 0))
+        {
+            reader.Issues.Error(reader.DimPath("e1"), "e1 must be greater than zero.");
+            return null;
+        }
+
+        // Without e1 the wide lead's outer edge lines up with the outer edge of the lead across
+        // from it (request 20261217-0400: neither SOT343 drawing, Qorvo's nor Infineon's, gives e1).
+        double e1Value = given?.Nominal ?? Pitch1(pitch.Nominal, b.Nominal, b1.Nominal);
+        if (given is null)
+        {
+            reader.Issues.Info(reader.DimPath("e1"), FormattableString.Invariant($"e1 is not given: {e1Value} mm, the wide lead flush with the outer edge of the lead across from it (e + (b - b1)/2)."));
+        }
+
         double half = pitch.Nominal / 2;
         Dimension tip = e.Scale(0.5);
         Lead[] left = wide == 1
-            ? [new Lead("1", Math.Round(-half + pitch1.Nominal, 9), b1), new Lead("2", -half)]
-            : [new Lead("1", half), new Lead("2", Math.Round(half - pitch1.Nominal, 9), b1)];
+            ? [new Lead("1", Math.Round(-half + e1Value, 9), b1), new Lead("2", -half)]
+            : [new Lead("1", half), new Lead("2", Math.Round(half - e1Value, 9), b1)];
         return new PackageGeometry(Id, e1, d, a.Max,
         [
             new LeadRow(PackageSide.Left, LeadType.GullWing, tip, l, b, left),

@@ -484,6 +484,16 @@ and the land pattern is unaffected. The template refuses a step on terminals tha
 back, a step as deep as the terminal's run, and a chamfer as large as the terminal. Other bodies
 warn and ignore both.
 
+A `qfn` or `dfn` body can be stepped, with a moulded lid on a full-size base (MACOM AQFN-12). `Ab`
+is the base's top above the seating plane, and `Dl` and `El` are the lid's top length and width.
+Give the three together. `params.lidDraft` is the lid's side draft in degrees, from its top
+outward down to the base (default 10). The drafted lid must stand on the base, inside its edges,
+and the base's top must lie between the lead frame and `A`. The land pattern is unaffected.
+
+The dual-row families (`soic`, `sop`, `sot-23` and `sot-flat-lead`) take `params.draft`, the
+moulding's side draft in degrees, for the 3D body. Without it the template's draft is used, 7° to
+12° by package. Give 0 for vertical sides (Mini-Circuits CD542).
+
 `body.topPads` sets exposed metal into the body's top, such as a top-cooled DFN's source clip
 (onsemi Dual Cool). Give each pad as a rectangle in top view, IPC zero orientation: `x` and `y` from
 the body centre, `width` along X, `height` along Y, and an optional `cornerRadius`. The pads take the
