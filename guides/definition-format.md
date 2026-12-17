@@ -467,7 +467,10 @@ QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
 gull-wing body (`soic`, `sop`, `sot-23`, `qfp` and the like), `flat-lead`, `dip`, `sod`, `do-214`,
 `moulded-capacitor` and `do-218`. Each already rounds its top by default, in proportion to the body:
 at most 0.1 mm on most, 0.2 on a DIP, 0.3 on a DO-218. Gull-wing leads already bend with a radius
-about the lead's thickness. Other bodies ignore `topRound` with a warning.
+about the lead's thickness. A `qfn` or `dfn` moulding is square-edged unless `topRound` is given. On
+a lidded one (`Ab`, `Dl`, `El`), the lid's top edge takes the round and the base keeps its square
+edge, since the ledge around the lid is usually narrower than the radius. A radius too big for the
+body is an error. Other bodies ignore `topRound` with a warning.
 `body.pin1DotColour` (#RRGGBB) colours the pin-1 mark and any band printed on the top. By default
 the mark is white, or near-black when `body.colour` is light, so it shows on Mini-Circuits' white
 bodies. A `chip-array` body has no pin-1 mark unless asked: `body.pin1Mark` (`dot` or `square`, as

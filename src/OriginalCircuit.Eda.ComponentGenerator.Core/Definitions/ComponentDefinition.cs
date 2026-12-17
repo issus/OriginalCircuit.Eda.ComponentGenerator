@@ -610,7 +610,7 @@ public sealed class BodyOptions
     public bool? Pin1Dot { get; set; }
 
     /// <summary>The radius rounding the moulding's top perimeter, mm.</summary>
-    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, dip, sod, do-214, moulded-capacitor and do-218. Default: the template's, in proportion to the body (at most 0.1 mm on most). Other bodies ignore it with a warning.")]
+    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor and do-218. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn and dfn. Other bodies ignore it with a warning.")]
     public double? TopRound { get; set; }
 
     /// <summary>The pin-1 mark's colour as #RRGGBB.</summary>

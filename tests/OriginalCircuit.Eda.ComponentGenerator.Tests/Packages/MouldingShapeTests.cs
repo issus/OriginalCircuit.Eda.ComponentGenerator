@@ -13,7 +13,7 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
 public class MouldingShapeTests
 {
     /// <summary>A 3 × 3 qfn, twelve terminals, its base 0.52 high under a lid 2.70 square at the top.</summary>
-    private static PackageDefinition Lidded(string lid) => PackageFamilyTests.Package("qfn", new()
+    internal static PackageDefinition Lidded(string lid) => PackageFamilyTests.Package("qfn", new()
     {
         ["D"] = 3.0, ["E"] = 3.0, ["A"] = Dimension.Range(0.80, 0.90), ["e"] = 0.5, ["b"] = Dimension.Range(0.20, 0.30), ["L"] = Dimension.Range(0.30, 0.50),
         ["Ab"] = 0.52, ["Dl"] = 2.70, ["El"] = 2.70,

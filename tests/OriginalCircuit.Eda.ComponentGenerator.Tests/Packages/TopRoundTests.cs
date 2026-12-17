@@ -51,14 +51,30 @@ public class TopRoundTests
     }
 
     [Fact]
-    public void A_body_without_one_warns()
+    public void A_qfn_body_rounds_its_moulding_and_a_lidded_one_its_lid()
     {
-        PackageDefinition qfn = PackageFamilyTests.Package("qfn", new()
+        // STEP 4c7f53a: a qfn/dfn moulding is square-edged unless asked. A plain qfn rounds its
+        // moulding; MACOM AQFN-12's lid (2.70 on a 3.00 base) takes the round, its 0.05 ledge not.
+        PackageDefinition Qfn() => PackageFamilyTests.Package("qfn", new()
         {
             ["D"] = Dimension.Tolerance(4.0, 0.1), ["E"] = Dimension.Tolerance(4.0, 0.1), ["A"] = Dimension.Range(0.8, 0.9),
             ["e"] = 0.5, ["b"] = Dimension.Range(0.18, 0.3), ["L"] = Dimension.Range(0.3, 0.5),
         }, """{ "nd": 5, "ne": 5 }""");
-        (_, IssueList issues) = Build(qfn, 0.1);
+        foreach (Func<PackageDefinition> make in new Func<PackageDefinition>[] { Qfn, () => MouldingShapeTests.Lidded("") })
+        {
+            (BodyResult? plain, _) = Build(make(), null);
+            (BodyResult? round, IssueList issues) = Build(make(), 0.1);
+            Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+            Assert.DoesNotContain(issues.All, i => i.Path == "package.body.topRound");
+            Assert.NotEqual(plain!.StepText, round!.StepText);
+        }
+    }
+
+    [Fact]
+    public void A_body_without_one_warns()
+    {
+        // A chip resistor's coat has no moulded top edge to round.
+        (_, IssueList issues) = Build(OriginalCircuit.Eda.ComponentGenerator.Tests.Core.ChipFamilyTests.Resistor0603(), 0.1);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.body.topRound");
     }
 

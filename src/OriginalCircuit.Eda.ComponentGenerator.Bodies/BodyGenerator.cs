@@ -623,8 +623,9 @@ public static class BodyGenerator
     /// <summary>
     /// package.body.topRound (request 20261217-1530: the owner's house rule asks for rounded moulded
     /// edges): the radius rounding the moulding's top perimeter on a gull-wing or flat-lead (dual-row,
-    /// quad flat pack), DIP, sod, moulded-capacitor or DO-218 body, in place of the template's
-    /// default (in proportion to the body). Other bodies warn and ignore it.
+    /// quad flat pack), qfn or dfn (the lid of a lidded one), DIP, sod, moulded-capacitor or DO-218
+    /// body, in place of the template's default (in proportion to the body; square on a qfn or
+    /// dfn). Other bodies warn and ignore it.
     /// </summary>
     private static PackageTemplate WithTopRound(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
@@ -648,11 +649,16 @@ public static class BodyGenerator
             Sod t => t with { TopRound = r },
             MouldedCapacitor t => t with { TopRound = r },
             Do218 t => t with { TopRound = r },
+            // A qfn/dfn moulding (STEP 4c7f53a). On a lidded body the lid is the moulded top the
+            // radius belongs to; the base's ledge round the lid is often too narrow to take it (MACOM
+            // AQFN-12's is about 0.05), so the base keeps its square edge.
+            FlatNoLead { BaseHeight: not null } t => t with { LidRound = r },
+            FlatNoLead t => t with { TopRound = r },
             _ => null,
         };
         if (rounded is null)
         {
-            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing, flat-lead, DIP, sod, do-214, moulded-capacitor and do-218 bodies).");
+            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing, flat-lead, qfn, dfn, DIP, sod, do-214, moulded-capacitor and do-218 bodies).");
         }
 
         return rounded ?? template;
