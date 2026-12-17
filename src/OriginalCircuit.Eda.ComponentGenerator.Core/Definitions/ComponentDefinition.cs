@@ -946,8 +946,8 @@ public sealed class ManufacturerPad
     [Description("A plated hole diameter, for a through-hole pad.")]
     public double? Drill { get; set; }
 
-    /// <summary>A slotted hole's overall length along the pad's X (before its rotation), with <see cref="Drill"/> its width.</summary>
-    [Description("A slotted plated hole: its overall length along the pad's X before the pad's rotation, round-ended, with drill its width (E-Switch EG1206, Laird CM5441's flat pins). It must be longer than drill and fit inside the pad.")]
+    /// <summary>A slotted hole's overall length along the pad's long side, with <see cref="Drill"/> its width.</summary>
+    [Description("A slotted plated hole: its overall length along the pad's long side, round-ended, with drill its width (E-Switch EG1206, Laird CM5441's flat pins). It must be longer than drill and fit inside the pad. A tall pad is written turned 90° with its sides swapped, since Altium keeps a slot along its pad's X.")]
     public double? SlotLength { get; set; }
 
     /// <summary>The hole's centre from the pad's, for a hole off the pad's centre.</summary>

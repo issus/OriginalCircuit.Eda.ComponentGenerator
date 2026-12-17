@@ -369,9 +369,11 @@ public static class ThroughHoleBodies
         if (pad.Drill is PadDrill drill)
         {
             double r = (givenPin?.Nominal ?? Math.Round(PinShareOfDrill * drill.Diameter, 3)) / 2;
-            // A slotted pin reaches along the slot: the envelope takes in its whole turn.
-            double reach = drill.SlotLength is double slot ? ((slot - drill.Diameter) / 2) + r : r;
-            return (reach, reach);
+            // A slotted pin reaches along the slot, which runs along the pad's own X: turn that reach
+            // with the pad (EG1206's legs stand 90° turned), so the envelope fits the pin as built.
+            double along = drill.SlotLength is double slot ? ((slot - drill.Diameter) / 2) + r : r;
+            double angle = pad.Rotation * Math.PI / 180, cos = Math.Abs(Math.Cos(angle)), sin = Math.Abs(Math.Sin(angle));
+            return (Math.Round((cos * along) + (sin * r), 9), Math.Round((sin * along) + (cos * r), 9));
         }
 
         var b = pad.Bounds;

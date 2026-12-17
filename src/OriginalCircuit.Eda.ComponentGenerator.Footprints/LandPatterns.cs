@@ -1200,10 +1200,23 @@ public static class LandPatterns
                 continue;
             }
 
+            // A slot runs along the pad's long side. Altium keeps a slot along the pad's own X, so a
+            // tall slotted pad (E-Switch EG1206's 1.4 × 2.9 frame legs) is written as the same pad
+            // turned a quarter: its sides swapped and 90° added, with any drill offset turned with
+            // it. That is how the owner redrew EG1206's leg by hand in Altium.
+            if (mp.SlotLength is not null && !polygon && mp.Height > mp.Width + 1e-9)
+            {
+                var turned = mp.WithNumber(mp.Number);
+                (turned.Width, turned.Height) = (mp.Height, mp.Width);
+                turned.Rotation = (mp.Rotation ?? 0) + 90;
+                turned.DrillOffset = mp.DrillOffset is { } o ? new PadOffsetDefinition { X = o.Y, Y = -o.X } : null;
+                mp = turned;
+            }
+
             // A slotted plated hole (request 20261217-1400): longer than its width, inside the pad.
             if (mp.SlotLength is double slot && (mp.Drill is not double width || !(width > 0) || !(slot > width) || polygon || slot > mp.Width + 1e-9 || width > mp.Height + 1e-9))
             {
-                issues.Error($"{p}.slotLength", "A slot needs drill (its width), must be longer than it, and must fit inside the pad: slotLength along its width, drill along its height.");
+                issues.Error($"{p}.slotLength", "A slot needs drill (its width), must be longer than it, and must fit inside the pad: slotLength along the pad's long side, drill across it.");
                 continue;
             }
 

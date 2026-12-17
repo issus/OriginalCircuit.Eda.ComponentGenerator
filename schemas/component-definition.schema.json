@@ -5296,7 +5296,7 @@
                     ]
                   },
                   "slotLength": {
-                    "description": "A slotted plated hole: its overall length along the pad's X before the pad's rotation, round-ended, with drill its width (E-Switch EG1206, Laird CM5441's flat pins). It must be longer than drill and fit inside the pad.",
+                    "description": "A slotted plated hole: its overall length along the pad's long side, round-ended, with drill its width (E-Switch EG1206, Laird CM5441's flat pins). It must be longer than drill and fit inside the pad. A tall pad is written turned 90° with its sides swapped, since Altium keeps a slot along its pad's X.",
                     "type": [
                       "number",
                       "null"

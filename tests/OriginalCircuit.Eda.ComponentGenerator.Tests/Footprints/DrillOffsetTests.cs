@@ -69,6 +69,24 @@ public class DrillOffsetTests
     }
 
     [Fact]
+    public async Task A_tall_slotted_pad_is_turned_so_its_slot_runs_along_it()
+    {
+        // E-Switch EG1206's frame legs: a 1.4 × 2.9 obround pad around a 0.7 × 2.2 slot along Y. Altium keeps
+        // a slot along its pad's X, so the pad goes out 2.9 × 1.4 turned 90° (as the owner redrew it by hand).
+        (GenerationResult result, PcbPad[] pads) = await Generate(Switch(""" "drill": 0.5 """).Replace(
+            """{ "number": "4", "x": 2.0, "y": -1.0, "width": 1.6, "height": 0.8, "drill": 0.5, "drillOffset": { "x": 0.4, "y": 0 } }""",
+            """{ "number": "4", "x": 2.0, "y": -1.0, "width": 1.4, "height": 2.9, "shape": "obround", "drill": 0.7, "slotLength": 2.2 }""", StringComparison.Ordinal));
+        PcbPad four = pads.Single(p => p.Designator == "4");
+        Assert.Equal(PadHoleType.Slot, four.HoleType);
+        Assert.Equal(90, four.Rotation, 6);
+        Assert.Equal((2.9, 1.4), (Math.Round(four.SizeTop.X.ToMm(), 4), Math.Round(four.SizeTop.Y.ToMm(), 4)));
+        Assert.Equal(2.2, Math.Round(Coord.FromRaw(four.HoleSlotLength).ToMm(), 4));
+        Assert.Equal((2.0, -1.0), Mm(four.Location));
+        // The 3D pin stands along Y: its envelope fits it, with no "short of the envelope" warning.
+        Assert.DoesNotContain(result.Issues, i => i.Message.Contains("envelope", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_turned_footprint_turns_a_slot_with_its_pad()
     {
         // A slot runs along its pad's X: a quarter turn of the footprint turns the pad, not its sides.

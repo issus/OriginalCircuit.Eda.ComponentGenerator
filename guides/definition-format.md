@@ -1592,7 +1592,9 @@ is soldered with.
     through it, gives `package.boardHole` as a reverse-mount `chip-led` does (see that family). It
     is cut and kept out the same way, and a pad that reaches into it is an error.
   - A pad with `drill` and `slotLength` has a slotted plated hole: `drill` is the slot's width and
-    `slotLength` its overall length, round-ended, along the pad's X before the pad's `rotation`.
+    `slotLength` its overall length, round-ended, along the pad's long side. A tall pad (E-Switch
+    EG1206's 1.4 × 2.9 frame legs) is written turned 90° with its sides swapped, because Altium
+    keeps a slot along its pad's X.
     The slot must be longer than it is wide and fit inside the pad. Use it for flat pins (Laird
     CM5441's 3.07 × 0.97 pins), and for a rectangular hole on the drawing (E-Switch EG1248). The
     3D model puts a flat pin in it.
