@@ -11,6 +11,7 @@ public class DefinitionJsonTests
     [InlineData("{\"nom\":1.6,\"tol\":0.1}", 1.5, 1.6, 1.7)]
     [InlineData("{\"min\":1.5,\"nom\":1.55,\"max\":1.7}", 1.5, 1.55, 1.7)]
     [InlineData("{\"max\":0.55}", 0.55, 0.55, 0.55)]
+    [InlineData("{\"basic\":1.0}", 1.0, 1.0, 1.0)]
     public void Dimension_reads_every_form(string json, double min, double nom, double max)
     {
         var issues = new IssueList();
@@ -28,10 +29,13 @@ public class DefinitionJsonTests
         var d = new ComponentDefinition { Package = new PackageDefinition { Family = "chip-resistor" } };
         d.Package.Dims["L"] = Dimension.Range(1.5, 1.7);
         d.Package.Dims["W"] = Dimension.Exact(0.8);
+        d.Package.Dims["D"] = Dimension.BasicValue(1.0);
         var issues = new IssueList();
         ComponentDefinition back = DefinitionJson.Parse(DefinitionJson.Write(d), issues)!;
         Assert.Equal(d.Package.Dims["L"], back.Package!.Dims["L"]);
         Assert.Equal(d.Package.Dims["W"], back.Package.Dims["W"]);
+        Assert.True(back.Package.Dims["D"].Basic);
+        Assert.False(back.Package.Dims["W"].Basic);
     }
 
     [Fact]

@@ -349,7 +349,7 @@ public sealed class PackageReader
             return;
         }
 
-        if (d.GivenMin is null && d.GivenMax is null)
+        if (d.GivenMin is null && d.GivenMax is null && !d.Basic)
         {
             Issues.Warning(DimPath(name), $"{name} has no tolerance; the IPC calculation treats it as exact. Give min and max from the drawing where it shows them.");
         }

@@ -340,7 +340,8 @@ Each dimension is a number or an object:
 
 | Form | Meaning |
 |---|---|
-| `0.95` | A basic or nominal value with no tolerance (pitch, BSC dimensions). |
+| `0.95` | A nominal value with no tolerance. Where the IPC calculation needs its tolerance, it is taken as exact, with a warning. |
+| `{ "basic": 1.0 }` | A basic (boxed, BSC) value, exact on the drawing: taken as exact with no warning. Use it for a body size the drawing boxes, such as Skyworks MLPD-6's 1.00 BSC. |
 | `{ "min": 0.25, "max": 0.5 }` | A range, as most drawings give it. |
 | `{ "nom": 1.6, "tol": 0.1 }` | A nominal value with a symmetric tolerance. |
 | `{ "min": 0.3, "nom": 0.4, "max": 0.5 }` | All three. |

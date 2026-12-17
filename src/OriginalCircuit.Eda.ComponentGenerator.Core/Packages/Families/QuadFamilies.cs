@@ -962,7 +962,7 @@ public sealed class NoLeadFamily : PackageFamily
                     ok = false;
                 }
 
-                if (size.GivenMin is null && size.GivenMax is null)
+                if (size.GivenMin is null && size.GivenMax is null && !size.Basic)
                 {
                     reader.Issues.Warning($"{path}.{name}", $"The terminal's {name} has no tolerance; the IPC calculation treats it as exact. Give min and max from the drawing where it shows them.");
                 }

@@ -136,6 +136,11 @@ public sealed class DefinitionDraft
         }
 
         string min = Number(o["min"]), nom = Number(o["nom"]), max = Number(o["max"]);
+        if (o["basic"] is JsonValue basic && basic.GetValueKind() == JsonValueKind.Number)
+        {
+            nom = Number(basic);
+        }
+
         if (o["tol"] is JsonValue t && t.GetValueKind() == JsonValueKind.Number && o["nom"] is JsonValue n && n.GetValueKind() == JsonValueKind.Number)
         {
             double tol = t.GetValue<double>(), centre = n.GetValue<double>();

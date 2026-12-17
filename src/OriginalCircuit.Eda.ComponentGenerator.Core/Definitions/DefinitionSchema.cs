@@ -67,7 +67,7 @@ public static class DefinitionSchema
 
     private static JsonObject DimensionSchema() => new()
     {
-        ["description"] = "A length in mm: a number (exact), or its limits from the drawing. Give min and max where the drawing shows them; nom defaults to their mean; tol gives nom ± tol.",
+        ["description"] = "A length in mm: a number (exact), or its limits from the drawing. Give min and max where the drawing shows them; nom defaults to their mean; tol gives nom ± tol; basic gives a basic (boxed) size, exact without a warning.",
         ["oneOf"] = new JsonArray(
             new JsonObject { ["type"] = "number" },
             new JsonObject
@@ -79,6 +79,7 @@ public static class DefinitionSchema
                     ["nom"] = new JsonObject { ["type"] = "number" },
                     ["max"] = new JsonObject { ["type"] = "number" },
                     ["tol"] = new JsonObject { ["type"] = "number", ["minimum"] = 0 },
+                    ["basic"] = new JsonObject { ["type"] = "number" },
                 },
                 ["additionalProperties"] = false,
                 ["minProperties"] = 1,

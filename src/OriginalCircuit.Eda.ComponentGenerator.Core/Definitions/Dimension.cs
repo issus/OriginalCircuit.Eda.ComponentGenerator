@@ -8,7 +8,8 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Definitions;
 /// A package dimension in millimetres, as a datasheet gives it: any of minimum, nominal and
 /// maximum, or a nominal with a symmetric tolerance. In JSON it is a number (an exact value) or
 /// an object: <c>{"min": 0.3, "max": 0.5}</c>, <c>{"nom": 0.95}</c>,
-/// <c>{"nom": 1.6, "tol": 0.1}</c>, <c>{"min": 1.5, "nom": 1.6, "max": 1.7}</c>.
+/// <c>{"nom": 1.6, "tol": 0.1}</c>, <c>{"min": 1.5, "nom": 1.6, "max": 1.7}</c>, or a basic (boxed)
+/// size <c>{"basic": 1.7}</c>.
 /// </summary>
 [JsonConverter(typeof(DimensionJsonConverter))]
 public readonly record struct Dimension
@@ -20,6 +21,16 @@ public readonly record struct Dimension
         GivenNom = nom;
         GivenMax = max;
     }
+
+    /// <summary>
+    /// A basic (boxed, BSC) dimension: theoretically exact on the drawing, its tolerance carried by the
+    /// drawing's general tolerances or by other dimensions. The IPC calculation takes it as exact,
+    /// as it does any lone value, but nothing warns that it has no tolerance (request 20261217-0400 item 10).
+    /// </summary>
+    public bool Basic { get; init; }
+
+    /// <summary>A basic dimension of <paramref name="value"/>.</summary>
+    public static Dimension BasicValue(double value) => new(null, value, null) { Basic = true };
 
     /// <summary>The minimum as given, if any.</summary>
     public double? GivenMin { get; }
@@ -58,10 +69,10 @@ public readonly record struct Dimension
     public double Spread => Max - Min;
 
     /// <summary>The dimension with every given value multiplied by <paramref name="factor"/> (a positive factor).</summary>
-    public Dimension Scale(double factor) => new(GivenMin * factor, GivenNom * factor, GivenMax * factor);
+    public Dimension Scale(double factor) => new(GivenMin * factor, GivenNom * factor, GivenMax * factor) { Basic = Basic };
 
     /// <summary>The dimension with <paramref name="offset"/> added to every given value.</summary>
-    public Dimension Shift(double offset) => new(GivenMin + offset, GivenNom + offset, GivenMax + offset);
+    public Dimension Shift(double offset) => new(GivenMin + offset, GivenNom + offset, GivenMax + offset) { Basic = Basic };
 
     /// <inheritdoc/>
     public override string ToString()
@@ -84,15 +95,15 @@ public sealed class DimensionJsonConverter : JsonConverter<Dimension>
 
         if (reader.TokenType != JsonTokenType.StartObject)
         {
-            throw new JsonException("A dimension must be a number (mm) or an object with min, nom, max or tol.");
+            throw new JsonException("A dimension must be a number (mm) or an object with min, nom, max, tol or basic.");
         }
 
-        double? min = null, nom = null, max = null, tol = null;
+        double? min = null, nom = null, max = null, tol = null, basic = null;
         while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
         {
             if (reader.TokenType != JsonTokenType.PropertyName)
             {
-                throw new JsonException("A dimension object holds only min, nom, max and tol.");
+                throw new JsonException("A dimension object holds only min, nom, max, tol and basic.");
             }
 
             string name = reader.GetString()!;
@@ -109,8 +120,19 @@ public sealed class DimensionJsonConverter : JsonConverter<Dimension>
                 case "nom": nom = v; break;
                 case "max": max = v; break;
                 case "tol": tol = v; break;
-                default: throw new JsonException($"Unknown dimension field '{name}': use min, nom, max or tol.");
+                case "basic": basic = v; break;
+                default: throw new JsonException($"Unknown dimension field '{name}': use min, nom, max, tol or basic.");
             }
+        }
+
+        if (basic is double exact)
+        {
+            if (min is not null || nom is not null || max is not null || tol is not null)
+            {
+                throw new JsonException("A basic dimension is the one value: give 'basic' alone.");
+            }
+
+            return Dimension.BasicValue(exact);
         }
 
         if (tol is double t)
@@ -135,6 +157,14 @@ public sealed class DimensionJsonConverter : JsonConverter<Dimension>
     public override void Write(Utf8JsonWriter writer, Dimension value, JsonSerializerOptions options)
     {
         ArgumentNullException.ThrowIfNull(writer);
+        if (value.Basic && value.GivenNom is double boxed)
+        {
+            writer.WriteStartObject();
+            writer.WriteNumber("basic", boxed);
+            writer.WriteEndObject();
+            return;
+        }
+
         if (value.GivenMin is null && value.GivenMax is null && value.GivenNom is double exact)
         {
             writer.WriteNumberValue(exact);

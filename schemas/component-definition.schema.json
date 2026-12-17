@@ -5742,7 +5742,7 @@
   "additionalProperties": false,
   "$defs": {
     "dimension": {
-      "description": "A length in mm: a number (exact), or its limits from the drawing. Give min and max where the drawing shows them; nom defaults to their mean; tol gives nom ± tol.",
+      "description": "A length in mm: a number (exact), or its limits from the drawing. Give min and max where the drawing shows them; nom defaults to their mean; tol gives nom ± tol; basic gives a basic (boxed) size, exact without a warning.",
       "oneOf": [
         {
           "type": "number"
@@ -5762,6 +5762,9 @@
             "tol": {
               "type": "number",
               "minimum": 0
+            },
+            "basic": {
+              "type": "number"
             }
           },
           "additionalProperties": false,
