@@ -25,6 +25,32 @@ public class TopRoundTests
     }
 
     [Fact]
+    public void A_flat_lead_body_takes_its_top_round()
+    {
+        // request 20261217-1800: onsemi TO-277-3 wanted the house's rounded moulded edges.
+        (BodyResult? plain, _) = Build(FlatLeadFamilyTests.PowerDi5(), null);
+        (BodyResult? round, IssueList issues) = Build(FlatLeadFamilyTests.PowerDi5(), 0.15);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(plain!.StepText, round!.StepText);
+        Assert.DoesNotContain(issues.All, i => i.Path == "package.body.topRound");
+    }
+
+    [Fact]
+    public void A_flat_sod_body_takes_its_top_round()
+    {
+        static PackageDefinition Sod123Fl() => PackageFamilyTests.Package("sod", new()
+        {
+            ["E1"] = Dimension.Range(2.6, 2.8), ["D"] = Dimension.Range(1.6, 1.8), ["E"] = Dimension.Range(3.4, 3.8), ["A"] = Dimension.Range(0.9, 1.1),
+            ["b"] = Dimension.Range(0.7, 0.9), ["L"] = Dimension.Range(0.4, 0.6),
+        }, """{ "form": "flat", "kind": "SOD-123FL" }""");
+        (BodyResult? plain, _) = Build(Sod123Fl(), null);
+        (BodyResult? round, IssueList issues) = Build(Sod123Fl(), 0.15);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(plain!.StepText, round!.StepText);
+        Assert.DoesNotContain(issues.All, i => i.Path == "package.body.topRound");
+    }
+
+    [Fact]
     public void A_body_without_one_warns()
     {
         PackageDefinition qfn = PackageFamilyTests.Package("qfn", new()

@@ -341,6 +341,10 @@ public sealed class TerminalDefinition
     [Description("For a flat-lead terminal: the ± tolerance (mm) of its inner end's place, where the drawing fixes it better than the stack of E and length tolerances (a long terminal given as L + L3 + L1, whose summed tolerances would push its IPC heel in). The IPC heel is then taken from the inner end at E/2 − length (nominal) ± this, where that leaves more room.")]
     public double? InnerTolerance { get; set; }
 
+    /// <summary>For a flat-lead terminal: how far its tip stands out of the moulding, mm, where the two ends differ.</summary>
+    [Description("For a flat-lead terminal: how far (mm) its tip stands out of the moulding's end, where the drawing gives the two ends different stand-outs (TO-277: the cathode tab 0.25, the anodes 0.35). The tip moves from E/2 by the difference from the centred stand-out (E − E1)/2, keeping E's tolerance. Default: (E − E1)/2.")]
+    public double? StandOut { get; set; }
+
 }
 
 /// <summary>A side of a package in IPC zero orientation.</summary>
@@ -606,7 +610,7 @@ public sealed class BodyOptions
     public bool? Pin1Dot { get; set; }
 
     /// <summary>The radius rounding the moulding's top perimeter, mm.</summary>
-    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look (gull-wing bodies: soic, sop, sot-23, qfp and the like, and dip). Default: the template's, at most 0.1 mm (0.2 on a DIP) in proportion to the body. Other bodies ignore it with a warning.")]
+    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, dip, sod, do-214, moulded-capacitor and do-218. Default: the template's, in proportion to the body (at most 0.1 mm on most). Other bodies ignore it with a warning.")]
     public double? TopRound { get; set; }
 
     /// <summary>The pin-1 mark's colour as #RRGGBB.</summary>

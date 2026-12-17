@@ -463,9 +463,10 @@ cathode band: an `axial`, moulded or `chip-diode` diode's.
 prints it red), leaving the vent as it is. `body.pin1MarkDiameter` (mm) sizes the pin-1
 dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyworks Si5344's
 QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
-`body.topRound` (mm) rounds the moulding's top perimeter on a gull-wing body (`soic`, `sop`,
-`sot-23`, `qfp` and the like) or a `dip`, for a filleted look. The default is the template's, at
-most 0.1 mm (0.2 on a DIP), in proportion to the body. Their leads already bend with a radius
+`body.topRound` (mm) rounds the moulding's top perimeter, for a filleted look. It works on a
+gull-wing body (`soic`, `sop`, `sot-23`, `qfp` and the like), `flat-lead`, `dip`, `sod`, `do-214`,
+`moulded-capacitor` and `do-218`. Each already rounds its top by default, in proportion to the body:
+at most 0.1 mm on most, 0.2 on a DIP, 0.3 on a DO-218. Gull-wing leads already bend with a radius
 about the lead's thickness. Other bodies ignore `topRound` with a warning.
 `body.pin1DotColour` (#RRGGBB) colours the pin-1 mark and any band printed on the top. By default
 the mark is white, or near-black when `body.colour` is light, so it shows on Mini-Circuits' white
@@ -923,6 +924,12 @@ the drawing fixes the inner end more closely, give the terminal `innerTolerance`
 of the inner end's place: the heel is then calculated from the inner end at its nominal place ±
 that, where this leaves more room. The heel goals of Table 3-12 still apply, so short gaps under
 the body may still close to the minimum pad spacing at the N and M levels.
+
+The leads stand out `(E − E1)`/2 from each end of the moulding. Where the drawing gives the two
+ends different stand-outs (onsemi TO-277-3: the cathode tab 0.25 REF, the anodes 0.35 REF), give
+each terminal its `standOut` in mm. Its tip moves from `E`/2 by the difference, keeping `E`'s
+tolerance, and its IPC land moves with it. The 3D body still draws every tip at ±`E`/2, because the
+STEP flat-lead template takes one stand-out. The body then warns at the terminal's `standOut`.
 
 An exposed pad (`D2` and `E2`, or `package.exposedPads`) may sit off centre. Its `joins` lists the lead
 or tab it is one piece with. Name both alike through `package.pinout`, or give their pins the same

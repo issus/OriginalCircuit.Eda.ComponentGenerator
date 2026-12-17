@@ -91,14 +91,18 @@ public sealed class FlatLeadFamily : PackageFamily
             return null;
         }
 
-        // Each lead stands out (E − E1)/2 and runs on in under the moulding; its exposed underside
-        // must reach the moulding and stop short of the far lead ends.
+        // Each lead stands out (E − E1)/2, or its own standOut where the drawing gives the two ends
+        // different stand-outs (TO-277's cathode tab 0.25, its anodes 0.35; request 20261217-1800),
+        // and runs on in under the moulding; its exposed underside must reach the moulding and stop
+        // short of the far lead ends.
         double standOut = (e.Nominal - e1.Nominal) / 2;
+        Dictionary<string, double> shift = Shifts(reader, standOut);
+        double Moved(string number) => shift.GetValueOrDefault(number);
         foreach (var lead in leads)
         {
-            if (lead.Length.Nominal < standOut - 1e-9)
+            if (lead.Length.Nominal < standOut + Moved(lead.Number) - 1e-9)
             {
-                reader.Issues.Error(Where(reader, lead.Number, "length", "L"), FormattableString.Invariant($"Lead {lead.Number}'s exposed underside ({lead.Length.Nominal}) is shorter than it stands out of the moulding ({Math.Round(standOut, 4)}): a flat lead's underside runs at least to the moulding."));
+                reader.Issues.Error(Where(reader, lead.Number, "length", "L"), FormattableString.Invariant($"Lead {lead.Number}'s exposed underside ({lead.Length.Nominal}) is shorter than it stands out of the moulding ({Math.Round(standOut + Moved(lead.Number), 4)}): a flat lead's underside runs at least to the moulding."));
             }
             else
             {
@@ -106,10 +110,10 @@ public sealed class FlatLeadFamily : PackageFamily
                 // 2.30–2.70 part) so long as it stops short of the leads facing it across the part
                 // (request 20261214-1910); with none facing it, short of the far end.
                 var facing = leads.Where(o => o.Side == lead.Side.Opposite() && Math.Abs(o.Offset - lead.Offset) < ((o.Width.Max + lead.Width.Max) / 2) - 1e-9).ToList();
-                double reach = facing.Count > 0 ? e.Nominal - facing.Max(o => o.Length.Max) : e.Nominal;
+                double reach = facing.Count > 0 ? facing.Min(o => e.Nominal + Moved(lead.Number) + Moved(o.Number) - o.Length.Max) : e.Nominal + Moved(lead.Number);
                 if (lead.Length.Max >= reach - 1e-9)
                 {
-                    string what = facing.Count > 0 ? $"meets lead {facing.MaxBy(o => o.Length.Max).Number} across the part" : "reaches the far end of the part";
+                    string what = facing.Count > 0 ? $"meets lead {facing.MinBy(o => Moved(o.Number) - o.Length.Max).Number} across the part" : "reaches the far end of the part";
                     reader.Issues.Error(Where(reader, lead.Number, "length", "L"), FormattableString.Invariant($"Lead {lead.Number}'s exposed underside ({lead.Length.Max}) {what}."));
                 }
             }
@@ -163,16 +167,16 @@ public sealed class FlatLeadFamily : PackageFamily
             return null;
         }
 
-        Dimension? InnerEnd(Dimension length, double? tol) => tol is double t
-            ? new Dimension(Math.Round(e.Nominal - (2 * length.Nominal) - (2 * t), 6), Math.Round(e.Nominal - (2 * length.Nominal), 6), Math.Round(e.Nominal - (2 * length.Nominal) + (2 * t), 6))
+        Dimension? InnerEnd(Dimension length, double moved, double? tol) => tol is double t
+            ? new Dimension(Math.Round(e.Nominal + (2 * moved) - (2 * length.Nominal) - (2 * t), 6), Math.Round(e.Nominal + (2 * moved) - (2 * length.Nominal), 6), Math.Round(e.Nominal + (2 * moved) - (2 * length.Nominal) + (2 * t), 6))
             : null;
 
         // Flat lug leads: the toe beyond the lead's end, the heel in under the moulding
-        // (IPC-7351 (2005) Table 3-12).
-        Dimension tip = e.Scale(0.5);
-        var rows = leads.GroupBy(l => (l.Side, l.Length, Tolerance: innerTolerance.TryGetValue(l.Number, out double t) ? t : (double?)null))
+        // (IPC-7351 (2005) Table 3-12). A lead with its own stand-out has its tip moved from E/2,
+        // keeping E's tolerance.
+        var rows = leads.GroupBy(l => (l.Side, l.Length, Tolerance: innerTolerance.TryGetValue(l.Number, out double t) ? t : (double?)null, Moved: Moved(l.Number)))
             .OrderBy(g => g.Key.Side)
-            .Select(g => new LeadRow(g.Key.Side, LeadType.FlatLug, tip, g.Key.Length, g.First().Width, [.. g.Select(l => new Lead(l.Number, l.Offset, l.Width))]) { Placed = true, InnerGap = InnerEnd(g.Key.Length, g.Key.Tolerance) })
+            .Select(g => new LeadRow(g.Key.Side, LeadType.FlatLug, e.Scale(0.5).Shift(g.Key.Moved), g.Key.Length, g.First().Width, [.. g.Select(l => new Lead(l.Number, l.Offset, l.Width))]) { Placed = true, InnerGap = InnerEnd(g.Key.Length, g.Key.Moved, g.Key.Tolerance) })
             .ToList();
         return new PackageGeometry(Id, e1, d, a.Max, rows)
         {
@@ -180,8 +184,35 @@ public sealed class FlatLeadFamily : PackageFamily
             // A pad or its tabs may run out of the moulding as lead-frame ears (TO-277A's tie bar;
             // request 20261214-2110): out to the lead tips in X, and out of the sides in Y as far as
             // the leads stand out of the ends.
-            ExposedPads = [.. QuadReading.ExposedPads(reader, rows, e1.Nominal, d.Nominal, (e.Nominal, d.Nominal + e.Nominal - e1.Nominal)), .. Widened(reader, e.Nominal, e1.Nominal, d.Nominal)],
+            ExposedPads = [.. QuadReading.ExposedPads(reader, rows, e1.Nominal, d.Nominal, (e.Nominal, d.Nominal + e.Nominal - e1.Nominal)), .. Widened(reader, e.Nominal, e1.Nominal, d.Nominal, shift)],
         };
+    }
+
+    /// <summary>
+    /// How far each terminal's tip moves from E/2 for its standOut (request 20261217-1800): the
+    /// difference from the centred stand-out (E − E1)/2, by terminal number.
+    /// </summary>
+    private static Dictionary<string, double> Shifts(PackageReader reader, double centred)
+    {
+        var shift = new Dictionary<string, double>(StringComparer.Ordinal);
+        List<TerminalDefinition> list = reader.Package.Terminals ?? [];
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i].StandOut is not double s)
+            {
+                continue;
+            }
+
+            if (!double.IsFinite(s) || s <= 0 || s > 1000)
+            {
+                reader.Issues.Error($"{reader.Path}.terminals[{i}].standOut", "standOut is how far the terminal's tip stands out of the moulding: give a distance above zero.");
+                continue;
+            }
+
+            shift[list[i].Number ?? (i + 1).ToString(CultureInfo.InvariantCulture)] = Math.Round(s - centred, 6);
+        }
+
+        return shift;
     }
 
     /// <summary>
@@ -190,7 +221,7 @@ public sealed class FlatLeadFamily : PackageFamily
     /// from the lead's inner end out bodyLength (default to the moulding), so the body draws it
     /// with the lead and the lands widen over it as one pad.
     /// </summary>
-    private static List<ExposedPad> Widened(PackageReader reader, double e, double e1, double d)
+    private static List<ExposedPad> Widened(PackageReader reader, double e, double e1, double d, Dictionary<string, double> shift)
     {
         var pads = new List<ExposedPad>();
         List<TerminalDefinition> list = reader.Package.Terminals ?? [];
@@ -210,7 +241,8 @@ public sealed class FlatLeadFamily : PackageFamily
 
             string path = $"{reader.Path}.terminals[{i}]";
             string number = t.Number ?? (i + 1).ToString(CultureInfo.InvariantCulture);
-            double under = t.Length.Nominal - standOut;
+            double moved = shift.GetValueOrDefault(number);
+            double under = t.Length.Nominal - standOut - moved;
             if (!(width.Min > 0) || width.Min > width.Nominal + 1e-9 || width.Nominal > width.Max + 1e-9 || width.Nominal <= t.Width.Nominal + 1e-9)
             {
                 reader.Issues.Error($"{path}.bodyWidth", FormattableString.Invariant($"The terminal's width under the moulding must be wider than its width b ({t.Width.Nominal}), with min ≤ nom ≤ max (got {width})."));
@@ -231,7 +263,7 @@ public sealed class FlatLeadFamily : PackageFamily
             }
 
             double sign = t.Side == TerminalSide.Left ? -1 : 1;
-            double innerEnd = sign * ((e / 2) - t.Length.Nominal);
+            double innerEnd = sign * ((e / 2) + moved - t.Length.Nominal);
             var centre = new Vec2(Math.Round(innerEnd + (sign * length / 2), 6), t.Offset);
             pads.Add(new ExposedPad(number, centre, Dimension.Exact(Math.Round(length, 6)), width) { Joins = [number], Widening = true });
         }

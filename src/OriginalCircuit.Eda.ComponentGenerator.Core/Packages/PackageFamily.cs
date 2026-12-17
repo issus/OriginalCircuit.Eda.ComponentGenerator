@@ -146,9 +146,9 @@ public abstract class PackageFamily
             issues.Error($"{path}.terminals[{fused}].numbers", $"The {Id} family has no fused leads: only dfn and qfn terminals take numbers.");
         }
 
-        if (package.Terminals?.FindIndex(t => t.BodyWidth is not null || t.BodyLength is not null || t.InnerTolerance is not null) is int widened && widened >= 0 && Id != "flat-lead")
+        if (package.Terminals?.FindIndex(t => t.BodyWidth is not null || t.BodyLength is not null || t.InnerTolerance is not null || t.StandOut is not null) is int widened && widened >= 0 && Id != "flat-lead")
         {
-            issues.Error($"{path}.terminals[{widened}]", $"Only flat-lead terminals take bodyWidth, bodyLength and innerTolerance: the {Id} family's do not.");
+            issues.Error($"{path}.terminals[{widened}]", $"Only flat-lead terminals take bodyWidth, bodyLength, innerTolerance and standOut: the {Id} family's do not.");
         }
 
         if (package.Bumps is { Count: > 0 } && Id != "die")

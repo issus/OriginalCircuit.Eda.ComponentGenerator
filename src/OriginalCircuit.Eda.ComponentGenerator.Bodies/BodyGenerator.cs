@@ -165,6 +165,14 @@ public static class BodyGenerator
                 notes.Add($"simplified: {missing}");
             }
 
+            // terminals[].standOut (request 20261217-1800) moves the footprint's lead tips; the STEP
+            // flat-lead template takes one stand-out for both ends, so its leads stay at ±E/2.
+            if (package.Family == "flat-lead" && package.Dims.TryGetValue("E", out Dimension fe) && package.Dims.TryGetValue("E1", out Dimension fe1)
+                && package.Terminals?.FindIndex(t => t.StandOut is double s && Math.Abs(s - ((fe.Nominal - fe1.Nominal) / 2)) > 1e-6) is int k && k >= 0)
+            {
+                issues.Warning($"package.terminals[{k}].standOut", "The 3D body draws every lead's tip at ±E/2: the STEP flat-lead template takes one stand-out for both ends, so its leads sit off their lands by the difference. The footprints use each terminal's standOut.");
+            }
+
             foreach (string w in model.Report.Warnings)
             {
                 issues.Warning("package", $"3D body: {w}");
@@ -614,9 +622,9 @@ public static class BodyGenerator
 
     /// <summary>
     /// package.body.topRound (request 20261217-1530: the owner's house rule asks for rounded moulded
-    /// edges): the radius rounding the moulding's top perimeter on a gull-wing (dual-row, quad flat
-    /// pack) or DIP body, in place of the template's default (at most 0.1 mm, 0.2 on a DIP, in
-    /// proportion to the body). Other bodies warn and ignore it.
+    /// edges): the radius rounding the moulding's top perimeter on a gull-wing or flat-lead (dual-row,
+    /// quad flat pack), DIP, sod, moulded-capacitor or DO-218 body, in place of the template's
+    /// default (in proportion to the body). Other bodies warn and ignore it.
     /// </summary>
     private static PackageTemplate WithTopRound(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
@@ -637,11 +645,14 @@ public static class BodyGenerator
             DualRowPackage t => t with { TopRound = r },
             QuadFlatPack t => t with { TopRound = r },
             Dip t => t with { TopRound = r },
+            Sod t => t with { TopRound = r },
+            MouldedCapacitor t => t with { TopRound = r },
+            Do218 t => t with { TopRound = r },
             _ => null,
         };
         if (rounded is null)
         {
-            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing and DIP bodies only, for now).");
+            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing, flat-lead, DIP, sod, do-214, moulded-capacitor and do-218 bodies).");
         }
 
         return rounded ?? template;
