@@ -155,10 +155,11 @@ public static class IpcCalculator
         // that balls under the part. Clip the inner edge at the body's smallest width (E1 min, or
         // D1 min across the top and bottom rows), keeping the toe. A departure from the plain
         // IPC-7351 calculation, so the explanation says so. Not for J-leads, tabs or bottom
-        // terminations, whose lands are under the body by design.
+        // terminations, whose lands are under the body by design, nor for feet that start under it
+        // (a surface-mount pin header's).
         double ipcGap = gr;
         string clipped = "";
-        if (row.LeadType == LeadType.GullWing && !row.IsTab)
+        if (row.LeadType == LeadType.GullWing && !row.IsTab && !row.FeetUnderBody)
         {
             double edge = row.Side is PackageSide.Left or PackageSide.Right ? package.BodyLength.Min : package.BodyWidth.Min;
             if (gr < edge - 1e-9 && edge < zr - 1e-9)

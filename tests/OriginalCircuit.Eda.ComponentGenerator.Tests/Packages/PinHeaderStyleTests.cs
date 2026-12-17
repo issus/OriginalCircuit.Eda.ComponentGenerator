@@ -37,9 +37,11 @@ public class PinHeaderStyleTests
     private static Footprint Generate(PackageDefinition p, ManufacturerLandPattern? pads = null)
     {
         var issues = new IssueList();
-        Footprint f = Assert.Single(FootprintGenerator.Generate(Describe(p), "HDR", pads, Rotation.None, new StyleProfile(), issues)).Footprint;
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(Describe(p), "HDR", pads, Rotation.None, new StyleProfile(), issues);
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
-        return f;
+
+        // The manufacturer's pads when given, or the house rule, or else IPC nominal.
+        return (results.FirstOrDefault(r => r.Footprint.Variant == FootprintVariant.Manufacturer) ?? results.Single(r => r.Footprint.Variant == FootprintVariant.IpcNominal)).Footprint;
     }
 
     private static BodyResult Body(PackageDefinition p)
@@ -98,9 +100,9 @@ public class PinHeaderStyleTests
         Assert.Equal(["1", "3", "5"], right.Leads.Select(l => l.Designator).Order(StringComparer.Ordinal));
         Assert.Equal(["2", "4", "6"], left.Leads.Select(l => l.Designator).Order(StringComparer.Ordinal));
 
-        // The feet reach E1/2 out; each contact runs from under the post's far side to the tip.
+        // The feet reach E1/2 out; each foot's flat runs from its post's outer face to the tip.
         Assert.Equal(2.5, right.TipDistance.Nominal, 6);
-        Assert.Equal(2.5 + 0.32, right.TerminalLength.Nominal, 6);
+        Assert.Equal(2.5 - 0.32, right.TerminalLength.Nominal, 6);
 
         PackageDefinition p = SurfaceMount(1, 5.0);
         Footprint f = Generate(p, new ManufacturerLandPattern { PadWidth = 1.0, PadLength = 3.0, RowSpacing = 3.0 });
@@ -119,16 +121,13 @@ public class PinHeaderStyleTests
         TerminalsOnPads(Body(p), f);
     }
 
-    [Fact]
-    public void A_surface_mount_header_needs_the_manufacturer_s_pads()
-    {
-        var issues = new IssueList();
-        FootprintGenerator.Generate(Describe(SurfaceMount(1, 5.0)), "HDR", null, Rotation.None, new StyleProfile(), issues);
-        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "landPatterns.manufacturer");
-    }
-
     [Theory]
-    [InlineData("""{ "pins": 4, "mount": "smd", "style": "right-angle" }""", null, "package.params.style")]
+    [InlineData("""{ "pins": 4, "rows": 3, "rowMounts": ["through-hole", "smd", "through-hole"] }""", null, "package.params.rowMounts")]
+    [InlineData("""{ "pins": 4, "rows": 2, "rowMounts": ["smd"] }""", null, "package.params.rowMounts")]
+    [InlineData("""{ "pins": 4, "rows": 2, "mount": "smd", "rowMounts": ["smd", "smd"] }""", null, "package.params.rowMounts")]
+    [InlineData("""{ "pins": 4 }""", "Dc", "package.dims.Ec")]
+    [InlineData("""{ "pins": 4, "style": "right-angle" }""", "Dc", "package.dims.Dc")]
+    [InlineData("""{ "pins": 4 }""", "L3", "package.dims.L3")]
     [InlineData("""{ "pins": 4, "rows": 3, "mount": "smd" }""", null, "package.params.rows")]
     [InlineData("""{ "pins": 4, "mount": "smd" }""", null, "package.dims.L")]
     [InlineData("""{ "pins": 4, "style": "right-angle" }""", null, "package.dims.A2")]
@@ -145,5 +144,122 @@ public class PinHeaderStyleTests
         var issues = new IssueList();
         Assert.Null(PackageFamilies.Find("pin-header")!.Describe(Header(dims, parameters), issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == path);
+    }
+
+    [Fact]
+    public void A_surface_mount_header_gets_ipc_gull_wing_lands_from_its_feet()
+    {
+        var issues = new IssueList();
+        PackageDefinition p = SurfaceMount(1, 5.0);
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(Describe(p), "HDR", null, Rotation.None, new StyleProfile(), issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Equal([FootprintVariant.IpcLeast, FootprintVariant.IpcNominal, FootprintVariant.IpcMost], results.Select(r => r.Footprint.Variant));
+
+        // Nominal: Z 5.812 → 6.0 over the toes (JT 0.35), G 0.2 between the rows' heels, which
+        // stay under the insulator, where the feet start: not clipped at its edge.
+        Footprint f = results[1].Footprint;
+        Pad one = f.Pads.Single(x => x.Designator == "1");
+        Assert.Equal(new Vec2(1.55, 6.35), one.Centre);
+        Assert.Equal(2.9, one.Width, 6);
+        Assert.Equal(new Vec2(-1.55, 3.81), f.Pads.Single(x => x.Designator == "2").Centre);
+        Assert.All(results, r => TerminalsOnPads(Body(p), r.Footprint));
+    }
+
+    private static PackageDefinition RightAngleSmd(int rows, double? foot = null) => Header(
+        new() { ["e"] = 2.54, ["b"] = 0.64, ["A"] = 5.08, ["E"] = 2.54, ["L1"] = 6.0, ["L2"] = 1.5, ["L3"] = foot ?? 1.0 },
+        $$"""{ "pins": 5, "rows": {{rows}}, "mount": "smd", "style": "right-angle" }""");
+
+    [Fact]
+    public void One_row_of_right_angle_feet_runs_away_from_the_insulator()
+    {
+        PackageGeometry g = Describe(RightAngleSmd(1));
+        LeadRow row = Assert.Single(g.Rows);
+        Assert.Equal(PackageSide.Left, row.Side);
+        Assert.Equal(5, row.Leads.Count);
+        Assert.Equal(1.0, row.TipDistance.Nominal, 6);
+        Assert.Null(g.ManufacturerOnly);
+        PackageDefinition p = RightAngleSmd(1);
+        Footprint f = Generate(p);
+        Assert.True(f.Pads.All(x => x.Centre.X < 0 && x.Drill is null), "the lands lie left of the posts");
+        TerminalsOnPads(Body(p), f);
+    }
+
+    [Fact]
+    public void Two_rows_of_right_angle_feet_run_outward_short_of_the_insulator()
+    {
+        PackageDefinition p = RightAngleSmd(2);
+        Footprint f = Generate(p);
+        Assert.True(f.Pads.Single(x => x.Designator == "1").Centre.X < -1.27);
+        Assert.True(f.Pads.Single(x => x.Designator == "2").Centre.X > 1.27);
+        TerminalsOnPads(Body(p), f);
+
+        // The last row's feet run toward the insulator, 1.5 behind them: a 1.4 foot would reach it.
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("pin-header")!.Describe(RightAngleSmd(2, 1.4), issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.L3");
+    }
+
+    private static PackageDefinition Mixed(string mounts, int rows) => Header(
+        new() { ["e"] = 2.54, ["b"] = 0.64, ["A"] = 8.54, ["A2"] = 3.18, ["L"] = 3.0, ["L3"] = 3.0 },
+        $$"""{ "pins": 5, "rows": {{rows}}, "rowMounts": {{mounts}} }""");
+
+    /// <summary>The manufacturer's pads for a mixed header: feet lands and holes, row 1 on the left.</summary>
+    private static ManufacturerLandPattern MixedPads(PackageGeometry g) => new()
+    {
+        Pads =
+        [
+            .. g.AllLeads.Select(x => new ManufacturerPad
+            {
+                Number = x.Lead.Designator,
+                X = x.Row.TipCentre(x.Lead, x.Row.TipDistance.Nominal - 1.25).X,
+                Y = x.Row.TipCentre(x.Lead, x.Row.TipDistance.Nominal - 1.25).Y,
+                Width = 2.5,
+                Height = 1.0,
+            }),
+            .. g.Points.Select(x => new ManufacturerPad { Number = x.Designator, X = x.Centre.X, Y = x.Centre.Y, Width = 1.6, Height = 1.6, Drill = 1.0, Shape = PadShapeName.Circle }),
+        ],
+    };
+
+    [Theory]
+    [InlineData("""["smd", "through-hole"]""", 2)]
+    [InlineData("""["smd", "through-hole", "smd"]""", 3)]
+    public void A_mixed_header_s_outer_rows_are_feet_and_the_rest_holes(string mounts, int rows)
+    {
+        PackageDefinition p = Mixed(mounts, rows);
+        PackageGeometry g = Describe(p);
+        Assert.Equal(5 * (rows - 1), g.AllLeads.Count());
+        Assert.Equal(5, g.Points.Count);
+        Assert.All(g.Points, x => Assert.Equal(rows == 2 ? 1.27 : 0, x.Centre.X, 6));
+        Assert.NotNull(g.ManufacturerOnly);
+
+        // No IPC land pattern for the holes: the manufacturer's pattern, pad by pad.
+        var issues = new IssueList();
+        FootprintGenerator.Generate(g, "HDR", null, Rotation.None, new StyleProfile(), issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "landPatterns.manufacturer");
+        Footprint f = Generate(p, MixedPads(g));
+        Assert.Equal(5, f.Pads.Count(x => x.Drill is not null));
+        TerminalsOnPads(Body(p), f);
+    }
+
+    [Fact]
+    public void A_pick_and_place_cap_sets_the_height_and_takes_in_the_courtyard()
+    {
+        PackageDefinition p = Header(
+            new() { ["e"] = 2.54, ["b"] = 0.64, ["A"] = 8.54, ["A2"] = 2.54, ["L"] = 3.0, ["Dc"] = 5.0, ["Ec"] = 7.0, ["Ac"] = 7.0 },
+            """{ "pins": 2, "rows": 2 }""");
+        PackageGeometry g = Describe(p);
+        Assert.Equal(9.54, g.Height, 6);
+        Assert.Equal(new Rect2(new Vec2(-3.5, -2.54), new Vec2(3.5, 2.54)), g.Extent);
+        Footprint f = Generate(p);
+        FootprintLine[] courtyard = [.. f.Graphics.OfType<FootprintLine>().Where(l => l.Layer == FootprintLayer.TopCourtyard)];
+        Assert.True(courtyard.Max(l => Math.Max(l.Start.X, l.End.X)) >= 3.5, "the courtyard takes in the cap");
+        PackageDefinition bare = Header(new() { ["e"] = 2.54, ["b"] = 0.64, ["A"] = 8.54, ["A2"] = 2.54, ["L"] = 3.0 }, """{ "pins": 2, "rows": 2 }""");
+        Assert.True(Body(p).StepText.Length > Body(bare).StepText.Length, "the body carries the cap");
+
+        // The cap's top must clear the posts.
+        var issues = new IssueList();
+        p.Dims["Ac"] = 5.0;
+        Assert.Null(PackageFamilies.Find("pin-header")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.Ac");
     }
 }

@@ -975,7 +975,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
 ### pin-header
 
-Pin header. Breakaway pin headers in one or more rows: through-hole or surface mount (params.mount), vertical or right angle (params.style). In IPC zero orientation each row runs down Y and row 1 is on the left, with pin 1 at its top; a right-angle header's insulator lies to the right of its holes. Through-hole holes and pads are the manufacturer's (landPatterns.manufacturer with padWidth and drill), or else the profile's through-hole rule from the post size b. Surface-mount pads are the manufacturer's: padWidth, padLength and rowSpacing.
+Pin header. Breakaway pin headers in one or more rows: through-hole, surface mount (params.mount) or mixed row by row (params.rowMounts), vertical or right angle (params.style), with an optional pick-and-place cap (Dc, Ec, Ac). In IPC zero orientation each row runs down Y and row 1 is on the left, with pin 1 at its top; a right-angle header's insulator lies to the right of its rows. Through-hole holes and pads are the manufacturer's (landPatterns.manufacturer with padWidth and drill), or else the profile's through-hole rule from the post size b. Surface-mount headers get IPC-7351 gull-wing lands from their feet (L/N/M), and the manufacturer's pads when given. A mixed-mount header takes the manufacturer's pattern.
 
 orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
@@ -985,22 +985,29 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `eR` | no | Row pitch, when it differs from e |
 | `b` | yes | Post size (square) |
 | `A` | yes | Vertical: overall height above the seating plane, to the post tops. Right angle: the insulator's top above the board |
-| `A1` | no | The insulator's underside above the board (default 0; surface mount, the post size b, on the feet) |
+| `A1` | no | The insulator's underside above the board (default 0; vertical with any surface-mount row, the post size b, on the feet) |
 | `A2` | no | Vertical: the insulator's top above the seating plane (required for vertical headers) |
-| `L` | no | Through-hole: tail length below the seating plane (required for through-hole headers) |
+| `L` | no | Through-hole rows: tail length below the seating plane (required where any row is through-hole) |
 | `D` | no | Insulator length along the rows (default pins × e) |
 | `E` | no | Vertical: insulator width across the rows (default rows × eR). Right angle: the insulator's depth along the posts (default 2.54) |
-| `E1` | no | Surface mount: the span over the feet's tips across the rows (default the insulator's width plus 2.0) |
+| `E1` | no | Surface mount, vertical, every row surface mount: the span over the feet's tips across the rows (default the insulator's width plus 2.0; or give L3) |
+| `L3` | no | Surface-mount rows: each foot's length from its post's centre line, outward (right angle default 1.0; vertical default from E1) |
 | `L1` | no | Right angle: the posts' length beyond the insulator's front (default 6.0) |
-| `L2` | no | Right angle: from the centre of the holes nearest the insulator to its rear face (default 1.5) |
+| `L2` | no | Right angle: from the centre of the row nearest the insulator to its rear face (default 1.5) |
+| `Dc` | no | Pick-and-place cap: its length along the rows (vertical headers; with Ec and Ac) |
+| `Ec` | no | Pick-and-place cap: its width across the rows |
+| `Ac` | no | Pick-and-place cap: its top above the insulator's top |
+| `Tc` | no | Pick-and-place cap: the plate's thickness (default: down to the post tips, or 1.0 on a stem) |
+| `bc` | no | Pick-and-place cap: the width of a T-section stem from the insulator up to the plate (default none: the plate rests on the posts) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `pins` | integer | yes | Pins in each row |
 | `rows` | integer | no | Rows (default 1; surface mount, 1 or 2) |
 | `numbering` | string | no | How pins are numbered across rows: zigzag (1 and 2 side by side, the usual for headers), rows (row 1 top to bottom, then row 2) or dip (down row 1, back up the last row) One of: `zigzag`, `rows`, `dip`. |
-| `mount` | string | no | through-hole (default) or smd: each post ends in a foot on the board. One row's feet alternate, pin 1's to the right; two rows' feet run outward One of: `through-hole`, `smd`. |
-| `style` | string | no | vertical (default) or right-angle: the posts run along the board to the right, the tails bent down behind the insulator (through-hole only) One of: `vertical`, `right-angle`. |
+| `mount` | string | no | through-hole (default) or smd: each post ends in a foot on the board. Vertical, one row's feet alternate, pin 1's to the right, and two rows' feet run outward; right angle, one row's feet run left, away from the insulator, and two rows' outward One of: `through-hole`, `smd`. |
+| `rowMounts` | string list | no | Mixed mount (Samtec -MT, -TM): through-hole or smd for each row, row 1 (the left) first, in place of mount. Only the first and last rows may be smd, their feet running outward |
+| `style` | string | no | vertical (default) or right-angle: the posts run along the board to the right, the tails or legs bent down behind the insulator One of: `vertical`, `right-angle`. |
 
 ### dip
 

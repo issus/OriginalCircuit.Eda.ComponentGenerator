@@ -131,6 +131,13 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
     public bool Placed { get; init; }
 
     /// <summary>
+    /// Whether the row's gull-wing feet start under the body: a surface-mount pin header's feet run
+    /// out from posts through its insulator, which stands on them. Their lands keep the IPC heel
+    /// and are not clipped at the body's edge, as a leaded package's are.
+    /// </summary>
+    public bool FeetUnderBody { get; init; }
+
+    /// <summary>
     /// The point the row's tip distance is measured from: the body centre by default. Two ends whose
     /// terminals differ in length (a PLCC LED's large cathode and small anode pads) measure from the
     /// centre of the gap between them, where the IPC calculation's symmetric S is the real gap.

@@ -63,7 +63,7 @@ public class ThroughHoleFamilyTests
         Assert.Equal(Coverage(), g.ManufacturerOnly);
     }
 
-    private static string Coverage() => new PinHeaderFamily().ManufacturerOnly!;
+    private static string Coverage() => PinHeaderFamily.ThroughHoleReason;
 
     [Theory]
     [InlineData("rows", "6", -1.27, -5.08 + 2.54 * 0)]

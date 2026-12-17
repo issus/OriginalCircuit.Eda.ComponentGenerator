@@ -44,14 +44,20 @@ public static class ThroughHoleBodies
         Dim? Given(string key) => p.Dims.TryGetValue(key, out Dimension d) ? BodyGenerator.ToDim(d) : null;
         double Nominal(string key) => p.Dims[key].Nominal;
         bool smd = PinHeaderFamily.SurfaceMount(p), angled = PinHeaderFamily.RightAngle(p);
+        IReadOnlyList<bool>? rowMounts = PinHeaderFamily.RowMounts(p);
+        bool anySmd = rowMounts?.Any(r => r) ?? smd, mixed = anySmd && !smd;
         int rows = Param(p, "rows") ?? 1;
-        double lift = p.Dims.TryGetValue("A1", out Dimension a1) ? a1.Nominal : smd ? Nominal("b") : 0;
-        double rowPitch = p.Dims.TryGetValue("eR", out Dimension er) ? er.Nominal : Nominal("e");
+        double lift = p.Dims.TryGetValue("A1", out Dimension a1) ? a1.Nominal : anySmd && !angled ? Nominal("b") : 0;
+        double? foot = anySmd ? PinHeaderFamily.FootLength(p) : null;
         return new OriginalCircuit.Mech.STEP.Components.PinHeader
         {
             Name = name,
             Rotation = 270,
             Mount = smd ? HeaderMount.SurfaceMount : HeaderMount.ThroughHole,
+
+            // The template's first row lands on the right once turned, the family's row 1 on the
+            // left: the template takes the mounts last row first.
+            RowMounts = mixed ? [.. rowMounts!.Reverse().Select(r => r ? HeaderMount.SurfaceMount : HeaderMount.ThroughHole)] : null,
             Style = angled ? HeaderStyle.RightAngle : HeaderStyle.Vertical,
             Rows = rows,
             PinsPerRow = Param(p, "pins") ?? 1,
@@ -68,7 +74,15 @@ public static class ThroughHoleBodies
             // A header is made with the tail it is sold with: L is kept as given.
             TailLength = smd ? null : Given("L"),
             TailOffset = angled ? Given("L2") : null,
-            FootLength = smd && p.Dims.TryGetValue("E1", out Dimension span) ? new Dim(Math.Round((span.Nominal - ((rows - 1) * rowPitch)) / 2, 6)) : null,
+            FootLength = foot is double f ? new Dim(f) : null,
+
+            // A pick-and-place cap (Harwin M20-877…P/R): Dc along the rows, Ec across, its top Ac
+            // above the insulator's.
+            CapLength = Given("Dc"),
+            CapWidth = Given("Ec"),
+            CapHeight = Given("Ac"),
+            CapThickness = Given("Tc"),
+            CapStemWidth = Given("bc"),
         };
     }
 

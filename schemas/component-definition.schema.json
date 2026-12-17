@@ -4305,7 +4305,7 @@
             ]
           },
           "then": {
-            "description": "Breakaway pin headers in one or more rows: through-hole or surface mount (params.mount), vertical or right angle (params.style). In IPC zero orientation each row runs down Y and row 1 is on the left, with pin 1 at its top; a right-angle header's insulator lies to the right of its holes. Through-hole holes and pads are the manufacturer's (landPatterns.manufacturer with padWidth and drill), or else the profile's through-hole rule from the post size b. Surface-mount pads are the manufacturer's: padWidth, padLength and rowSpacing.",
+            "description": "Breakaway pin headers in one or more rows: through-hole, surface mount (params.mount) or mixed row by row (params.rowMounts), vertical or right angle (params.style), with an optional pick-and-place cap (Dc, Ec, Ac). In IPC zero orientation each row runs down Y and row 1 is on the left, with pin 1 at its top; a right-angle header's insulator lies to the right of its rows. Through-hole holes and pads are the manufacturer's (landPatterns.manufacturer with padWidth and drill), or else the profile's through-hole rule from the post size b. Surface-mount headers get IPC-7351 gull-wing lands from their feet (L/N/M), and the manufacturer's pads when given. A mixed-mount header takes the manufacturer's pattern.",
             "properties": {
               "dims": {
                 "properties": {
@@ -4327,7 +4327,7 @@
                   },
                   "A1": {
                     "$ref": "#/$defs/dimension",
-                    "description": "The insulator's underside above the board (default 0; surface mount, the post size b, on the feet)"
+                    "description": "The insulator's underside above the board (default 0; vertical with any surface-mount row, the post size b, on the feet)"
                   },
                   "A2": {
                     "$ref": "#/$defs/dimension",
@@ -4335,7 +4335,7 @@
                   },
                   "L": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Through-hole: tail length below the seating plane (required for through-hole headers)"
+                    "description": "Through-hole rows: tail length below the seating plane (required where any row is through-hole)"
                   },
                   "D": {
                     "$ref": "#/$defs/dimension",
@@ -4347,7 +4347,11 @@
                   },
                   "E1": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Surface mount: the span over the feet's tips across the rows (default the insulator's width plus 2.0)"
+                    "description": "Surface mount, vertical, every row surface mount: the span over the feet's tips across the rows (default the insulator's width plus 2.0; or give L3)"
+                  },
+                  "L3": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Surface-mount rows: each foot's length from its post's centre line, outward (right angle default 1.0; vertical default from E1)"
                   },
                   "L1": {
                     "$ref": "#/$defs/dimension",
@@ -4355,7 +4359,27 @@
                   },
                   "L2": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Right angle: from the centre of the holes nearest the insulator to its rear face (default 1.5)"
+                    "description": "Right angle: from the centre of the row nearest the insulator to its rear face (default 1.5)"
+                  },
+                  "Dc": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pick-and-place cap: its length along the rows (vertical headers; with Ec and Ac)"
+                  },
+                  "Ec": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pick-and-place cap: its width across the rows"
+                  },
+                  "Ac": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pick-and-place cap: its top above the insulator's top"
+                  },
+                  "Tc": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pick-and-place cap: the plate's thickness (default: down to the post tips, or 1.0 on a stem)"
+                  },
+                  "bc": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pick-and-place cap: the width of a T-section stem from the insulator up to the plate (default none: the plate rests on the posts)"
                   }
                 },
                 "required": [
@@ -4386,15 +4410,22 @@
                   },
                   "mount": {
                     "type": "string",
-                    "description": "through-hole (default) or smd: each post ends in a foot on the board. One row's feet alternate, pin 1's to the right; two rows' feet run outward",
+                    "description": "through-hole (default) or smd: each post ends in a foot on the board. Vertical, one row's feet alternate, pin 1's to the right, and two rows' feet run outward; right angle, one row's feet run left, away from the insulator, and two rows' outward",
                     "enum": [
                       "through-hole",
                       "smd"
                     ]
                   },
+                  "rowMounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Mixed mount (Samtec -MT, -TM): through-hole or smd for each row, row 1 (the left) first, in place of mount. Only the first and last rows may be smd, their feet running outward"
+                  },
                   "style": {
                     "type": "string",
-                    "description": "vertical (default) or right-angle: the posts run along the board to the right, the tails bent down behind the insulator (through-hole only)",
+                    "description": "vertical (default) or right-angle: the posts run along the board to the right, the tails or legs bent down behind the insulator",
                     "enum": [
                       "vertical",
                       "right-angle"

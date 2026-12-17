@@ -1377,7 +1377,7 @@ the manufacturer's pattern beside the IPC levels.
 
 ### Through-hole parts and connectors
 
-IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
+IPC-7351 covers surface-mount land patterns only, so the through-hole `pin-header`, `radial`, `axial`,
 `to-220`, `to-92`, `dip` and `custom` families have one footprint: the manufacturer's land
 pattern, with no IPC density levels. A `landPatterns.manufacturer` is required, except for
 `dip`, `to-220`, `to-92`, `radial`, `axial` and through-hole `pin-header`, which fall back on the
@@ -1394,7 +1394,7 @@ so the leads end 3.0 mm below the board wherever the body stands) and `dip` (`L`
 `pin-header`'s tails keep their given length `L`, because a header is made with the tail it
 is soldered with.
 
-- **`pin-header`.** Breakaway pin headers (Würth WR-PHD, Samtec TSW/TSM, Sullins) and straight
+- **`pin-header`.** Breakaway pin headers (Würth WR-PHD, Samtec TSW/TSM, Harwin M20, Sullins) and straight
   sockets. The 3D model is the STEP library's header: square posts with chamfered ends through an
   insulator notched between columns.
   - `params.pins` is the number of pins in each row. `params.rows` is the number of rows
@@ -1419,13 +1419,30 @@ is soldered with.
     - Through-hole: `L` is the tails' length below the board, kept as given. The pads are the
       manufacturer's (`padWidth` the diameter, `drill` the hole), or else the profile's
       through-hole rule sized from the post's diagonal.
-    - Surface mount (vertical, one or two rows): each post ends in a foot on the board. One
-      row's feet alternate, pin 1's to the right; two rows' feet run outward. `E1` is the span
-      over the feet's tips (default the insulator's width plus 2.0). The pads are the
-      manufacturer's: `padWidth` along the row, `padLength` out along the foot, and
-      `rowSpacing` between the two columns of pads' centres.
-  - Dimensions that don't fit the kind of header (`A2` on a right-angle header, `L` on a
-    surface-mount one, `E1` on a through-hole one, `L1` and `L2` on a vertical one) are refused.
+    - Surface mount (one or two rows): each post ends in a foot on the board. On a vertical
+      header, one row's feet alternate, pin 1's to the right, and two rows' feet run outward.
+      `E1` is the span over the feet's tips (default the insulator's width plus 2.0), or give
+      `L3`, each foot's length from its post's centre. On a right-angle header, one row's feet
+      run left, away from the insulator. Two rows' feet run outward, so the last row's feet run
+      toward the insulator and must stop short of its rear. `L3` defaults to 1.0 there. The
+      lands are IPC-7351 gull-wing lands at the three density levels. Each foot's flat runs
+      from its post's outer face to the tip, and the heel is not clipped at the insulator's
+      edge, because the feet start under it. The manufacturer's pads may be given as well:
+      `padWidth` along the row, `padLength` out along the foot, and `rowSpacing` between the
+      two columns of pads' centres.
+  - `params.rowMounts` gives a mixed header (Samtec -MT, TSM -TM) its mount row by row, row 1
+    first, for example `["smd", "through-hole"]`. Give it in place of `params.mount`. Only the
+    first and last rows may be `smd`, with their feet running outward. A mixed header's
+    footprint is the manufacturer's, given pad by pad in `landPatterns.manufacturer.pads`, with
+    a `drill` on each through-hole row's pad.
+  - A vertical header may carry a pick-and-place cap (Harwin M20-877…P). `Dc` is its length
+    along the rows, `Ec` its width across them, and `Ac` its top above the insulator's top.
+    These three are given together. `Tc` is the plate's thickness (default: down to the post
+    tips). `bc` is the width of a T-section stem standing on the insulator (default none). The
+    cap's top sets the part's height, and the courtyard takes in the plate.
+  - Dimensions that don't fit the kind of header are refused: `A2` on a right-angle header, `L`
+    on a surface-mount one, `E1` and `L3` on a through-hole one, `L1` and `L2` on a vertical
+    one, and the cap on a right-angle one.
   - [`examples/wurth-wr-phd-61301021121.json`](../examples/wurth-wr-phd-61301021121.json) shows a
     complete header.
 - **`radial`.** Cylinders standing on the board, such as electrolytic and film capacitors.

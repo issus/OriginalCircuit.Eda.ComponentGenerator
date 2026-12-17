@@ -220,7 +220,9 @@ public static class BodyGenerator
         if (package.Family == "pin-header" && described is not null)
         {
             var places = described.Points.Select(p => (p.Designator, Centre: p.Centre))
-                .Concat(described.AllLeads.Select(x => (x.Lead.Designator, Centre: x.Row.TipCentre(x.Lead, x.Row.TipDistance.Nominal - (x.Row.TerminalLength.Nominal / 2)))))
+                // A foot's contact runs from under its post's inner side to the tip: TerminalLength (the
+                // flat beyond the post) and the post's width b.
+                .Concat(described.AllLeads.Select(x => (x.Lead.Designator, Centre: x.Row.TipCentre(x.Lead, x.Row.TipDistance.Nominal - ((x.Row.TerminalLength.Nominal + x.Row.TerminalWidth.Nominal) / 2)))))
                 .ToList();
             foreach (var t in model.Terminals)
             {
