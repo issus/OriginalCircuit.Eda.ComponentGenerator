@@ -1396,6 +1396,22 @@ lead) or diagonal (a flat one) plus 0.30 mm. The pad is the hole
 plus a 0.35 mm ring on each side, both rounded up to 0.05 mm, with pin 1 square. The report says
 when the rule was used.
 
+A profile can give through-hole parts density levels, as surface-mount parts have.
+`footprint.throughHoleLevels` lists three levels, `least`, `nominal` and `most` in that order.
+Each level gives:
+
+- `holeAllowance`, the hole over the lead's largest size;
+- `annularRing`;
+- `courtyard`;
+- `source`, the document, revision and page its values come from;
+- optionally `minAnnularRing` and `grid`.
+
+With the table, every part that falls back on the through-hole rule (`dip`, `to-220`, `to-92`,
+`radial`, `axial` and a through-hole `pin-header`) gets `-L`, `-N` and `-M` land patterns. Each
+is sized as the rule sizes it, from that level's values. The manufacturer's pattern, when given,
+sits beside them under the bare name. The built-in profile has no table yet, because the project
+does not guess IPC-7251's values, so for now these parts keep one land pattern.
+
 In the 3D body, a through-hole part's leads end 3.0 mm below the board, as they are cut on a
 finished board, not at their length as supplied. A shorter given tail is kept, so a DIP with
 `L` 3.18-3.81 ends at 3.0 and one with `L` 2.5-2.9 at 2.7. This applies to `radial` and

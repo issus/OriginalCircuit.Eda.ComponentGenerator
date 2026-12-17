@@ -61,6 +61,34 @@ public sealed class StyleProfile
     public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
 }
 
+/// <summary>
+/// One through-hole density level: how its holes and pads are sized from the lead, and its
+/// courtyard. Values come with their source (a document, revision and page).
+/// </summary>
+public sealed class ThroughHoleLevel
+{
+    /// <summary>The level: least, nominal or most.</summary>
+    public string Level { get; set; } = "";
+
+    /// <summary>The hole over the lead's largest size (a round lead's diameter, a flat one's diagonal), in mm.</summary>
+    public double HoleAllowance { get; set; }
+
+    /// <summary>The annular ring: the pad is the hole plus this on each side, in mm.</summary>
+    public double AnnularRing { get; set; }
+
+    /// <summary>The least ring along a pitch where round pads are narrowed into obrounds to keep the pad spacing (default the profile's ThroughHoleMinAnnularRing).</summary>
+    public double? MinAnnularRing { get; set; }
+
+    /// <summary>The courtyard's excess around the pads and body, in mm.</summary>
+    public double Courtyard { get; set; }
+
+    /// <summary>The step holes and pads are rounded up to, in mm (default the profile's ThroughHoleGrid).</summary>
+    public double? Grid { get; set; }
+
+    /// <summary>Where the values come from: document, revision and page.</summary>
+    public string Source { get; set; } = "";
+}
+
 /// <summary>Footprint style.</summary>
 public sealed class FootprintStyle
 {
@@ -135,6 +163,16 @@ public sealed class FootprintStyle
 
     /// <summary>The step the house through-hole rule rounds holes and pads up to.</summary>
     public double ThroughHoleGrid { get; set; } = 0.05;
+
+    /// <summary>
+    /// The through-hole density levels (request 20261217-1400: through-hole parts get least,
+    /// nominal and most land patterns, as surface-mount parts do, beside the maker's). Three
+    /// entries, least first; each sizes holes and pads as the house rule does, with its own
+    /// allowance, ring and courtyard. Null (the default) until IPC-7251's values are given with
+    /// their source: the project has no copy of IPC-7251 and does not guess them, so without the
+    /// table a through-hole part keeps one land pattern (the maker's, or the house rule's).
+    /// </summary>
+    public List<ThroughHoleLevel>? ThroughHoleLevels { get; set; }
 
     /// <summary>The smallest copper gap between lead pads and an exposed pad.</summary>
     public double MinExposedPadSpacing { get; set; } = 0.20;

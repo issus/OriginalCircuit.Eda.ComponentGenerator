@@ -44,6 +44,13 @@ public static class FootprintGenerator
         IpcDataSet data = IpcDataSet.Get(style.IpcDataSet);
         var results = new List<FootprintResult>();
 
+        // Through-hole density levels from the profile's table (request 20261217-1400): least,
+        // nominal and most beside the maker's pattern, as a surface-mount part has them.
+        if (package.HoleLead is LeadSection holeLead && Levels(style, issues) is { } levels)
+        {
+            return ThroughHoleLevels(package, baseName, manufacturer, holeLead, levels, rotation, profile, body, pinout, issues);
+        }
+
         string? house = null;
         if (manufacturer is null && package.HoleLead is LeadSection lead)
         {
@@ -153,6 +160,77 @@ public static class FootprintGenerator
     }
 
     /// <summary>
+    /// The profile's through-hole density levels, checked: three, least, nominal and most in that
+    /// order, with a source and sizes that make holes and pads. Null when the profile has none (an
+    /// error, and null, when the table is malformed).
+    /// </summary>
+    private static IReadOnlyList<ThroughHoleLevel>? Levels(FootprintStyle style, IssueList issues)
+    {
+        if (style.ThroughHoleLevels is not { } levels)
+        {
+            return null;
+        }
+
+        const string Path = "profile.footprint.throughHoleLevels";
+        string[] names = ["least", "nominal", "most"];
+        if (levels.Count != 3 || !levels.Select(l => l.Level).SequenceEqual(names, StringComparer.Ordinal))
+        {
+            issues.Error(Path, "The through-hole levels are three: least, nominal and most, in that order.");
+            return null;
+        }
+
+        for (int i = 0; i < levels.Count; i++)
+        {
+            ThroughHoleLevel l = levels[i];
+            bool sized = l.HoleAllowance >= 0 && l.HoleAllowance < 5 && l.AnnularRing > 0 && l.AnnularRing < 5 && l.Courtyard >= 0 && l.Courtyard < 5
+                && l.MinAnnularRing is not (<= 0 or >= 5) && l.Grid is not (<= 0 or > 1);
+            if (!sized || string.IsNullOrWhiteSpace(l.Source))
+            {
+                issues.Error($"{Path}[{i}]", "A through-hole level needs its source, a hole allowance of at least zero, an annular ring and minimum ring over zero, a courtyard of at least zero (all under 5 mm) and a grid over zero.");
+                return null;
+            }
+        }
+
+        return levels;
+    }
+
+    /// <summary>
+    /// A through-hole part's land patterns at the profile's density levels (request
+    /// 20261217-1400): the maker's pattern when given, named without a suffix, and each level's
+    /// holes and pads sized from the lead as the house rule does, with the level's allowance, ring
+    /// and courtyard, named -L, -N and -M as a surface-mount part's are.
+    /// </summary>
+    private static IReadOnlyList<FootprintResult> ThroughHoleLevels(PackageGeometry package, string baseName, ManufacturerLandPattern? manufacturer, LeadSection lead, IReadOnlyList<ThroughHoleLevel> levels, Rotation rotation, StyleProfile profile, FootprintBody? body, IReadOnlyDictionary<string, string>? pinout, IssueList issues)
+    {
+        FootprintStyle style = profile.Footprint;
+        var results = new List<FootprintResult>();
+        if (manufacturer is not null)
+        {
+            LandPattern lands = SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer, style, issues));
+            if (lands.Pads.Count > 0)
+            {
+                string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).";
+                results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, style.ManufacturerCourtyard, rotation, profile, body, [note]));
+            }
+        }
+
+        FootprintVariant[] variants = [FootprintVariant.IpcLeast, FootprintVariant.IpcNominal, FootprintVariant.IpcMost];
+        for (int i = 0; i < variants.Length; i++)
+        {
+            ThroughHoleLevel level = levels[i];
+            var rule = new HoleRule(level.HoleAllowance, level.AnnularRing, level.MinAnnularRing ?? style.ThroughHoleMinAnnularRing, level.Grid ?? style.ThroughHoleGrid, $"Through-hole {level.Level} level ({level.Source})", level.Courtyard);
+            (ManufacturerLandPattern pattern, string note) = HouseThroughHole(package, lead, style, issues, rule);
+            LandPattern lands = SharedLands.Apply(package, LandPatterns.FromManufacturer(package, pattern, style, issues));
+            results.Add(Assemble(package, baseName, variants[i], lands, level.Courtyard, rotation, profile, body, [$"{variants[i].Id()} {note}"]));
+        }
+
+        CheckSizes(results, issues);
+        CheckClearances(package, results, style, pinout, issues);
+        CheckHoles(package, results, rotation, issues);
+        return results;
+    }
+
+    /// <summary>
     /// The profile's house through-hole land pattern for a package whose leads go through the board
     /// and whose maker gives no hole pattern (TI's PDIP drawings give none): each hole is the lead
     /// tail's diagonal at its maximum b and c plus the allowance, the pad the hole plus the annular
@@ -162,11 +240,17 @@ public static class FootprintGenerator
     /// it stays at least the profile's least; otherwise they are an error, as the pattern then
     /// needs the maker's or the profile's say.
     /// </summary>
-    private static (ManufacturerLandPattern Pattern, string Note) HouseThroughHole(PackageGeometry package, LeadSection lead, FootprintStyle style, IssueList issues)
+    private static (ManufacturerLandPattern Pattern, string Note) HouseThroughHole(PackageGeometry package, LeadSection lead, FootprintStyle style, IssueList issues) =>
+        HouseThroughHole(package, lead, style, issues, new HoleRule(style.ThroughHoleAllowance, style.ThroughHoleAnnularRing, style.ThroughHoleMinAnnularRing, style.ThroughHoleGrid, "House through-hole rule (profile; not IPC-7351, which covers surface mount only)", style.ManufacturerCourtyard));
+
+    /// <summary>How a through-hole land pattern sizes its holes and pads: the house rule's, or a density level's.</summary>
+    private sealed record HoleRule(double Allowance, double Ring, double MinRing, double Grid, string Name, double Courtyard);
+
+    private static (ManufacturerLandPattern Pattern, string Note) HouseThroughHole(PackageGeometry package, LeadSection lead, FootprintStyle style, IssueList issues, HoleRule rule)
     {
         double diagonal = lead.Round ? lead.Width.Max : Math.Sqrt((lead.Width.Max * lead.Width.Max) + (lead.Thickness.Max * lead.Thickness.Max));
-        double drill = Snap.Up(diagonal + style.ThroughHoleAllowance, style.ThroughHoleGrid);
-        double pad = Snap.Up(drill + (2 * style.ThroughHoleAnnularRing), style.ThroughHoleGrid);
+        double drill = Snap.Up(diagonal + rule.Allowance, rule.Grid);
+        double pad = Snap.Up(drill + (2 * rule.Ring), rule.Grid);
         double min = style.MinPadSpacing;
         var pairs = package.Points.SelectMany((p, i) => package.Points.Skip(i + 1).Select(q => (X: Math.Abs(p.Centre.X - q.Centre.X), Y: Math.Abs(p.Centre.Y - q.Centre.Y)))).ToList();
         double gap = pairs.Select(d => Math.Sqrt((d.X * d.X) + (d.Y * d.Y)) - pad).DefaultIfEmpty(double.MaxValue).Min();
@@ -181,9 +265,9 @@ public static class FootprintGenerator
         if (crowded.Count > 0 && (crowded.All(d => d.Y < 1e-6) || crowded.All(d => d.X < 1e-6)))
         {
             bool alongX = crowded.All(d => d.Y < 1e-6);
-            double size = Snap.Down(crowded.Min(d => alongX ? d.X : d.Y) - min, style.ThroughHoleGrid);
+            double size = Snap.Down(crowded.Min(d => alongX ? d.X : d.Y) - min, rule.Grid);
             double ring = (size - drill) / 2;
-            if (ring >= style.ThroughHoleMinAnnularRing - 1e-9)
+            if (ring >= rule.MinRing - 1e-9)
             {
                 (width, height) = alongX ? (size, pad) : (pad, size);
                 gap = pairs.Select(d => Math.Max(d.X - width, d.Y - height)).Min();
@@ -193,7 +277,7 @@ public static class FootprintGenerator
 
         if (gap < min - 1e-9)
         {
-            issues.Error("landPatterns.manufacturer", FormattableString.Invariant($"The profile's through-hole rule gives {pad} mm pads, which leave {Snap.Clean(gap)} mm between neighbours (at least {min}), and narrowing them would leave less than a {style.ThroughHoleMinAnnularRing} mm ring: give the manufacturer's land pattern (padWidth, drill)."));
+            issues.Error("landPatterns.manufacturer", FormattableString.Invariant($"The profile's through-hole rule gives {pad} mm pads, which leave {Snap.Clean(gap)} mm between neighbours (at least {min}), and narrowing them would leave less than a {rule.MinRing} mm ring: give the manufacturer's land pattern (padWidth, drill)."));
         }
         else if (narrowed is not null)
         {
@@ -205,9 +289,9 @@ public static class FootprintGenerator
             ? FormattableString.Invariant($"{Snap.Clean(lead.Width.Max)} mm round leads")
             : FormattableString.Invariant($"{Snap.Clean(lead.Width.Max)} x {Snap.Clean(lead.Thickness.Max)} mm lead tails ({Math.Round(diagonal, 2)} mm across)");
         string pads = narrowed is null
-            ? FormattableString.Invariant($"{pad} mm round pads ({style.ThroughHoleAnnularRing} mm annular ring)")
-            : FormattableString.Invariant($"{Snap.Clean(width)} x {Snap.Clean(height)} mm obround pads ({style.ThroughHoleAnnularRing} mm annular ring across the pitch, {narrowed})");
-        string note = FormattableString.Invariant($"House through-hole rule (profile; not IPC-7351, which covers surface mount only): {drill} mm holes from the {tails} plus {style.ThroughHoleAllowance} mm, {pads}, pin 1 square; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).");
+            ? FormattableString.Invariant($"{pad} mm round pads ({rule.Ring} mm annular ring)")
+            : FormattableString.Invariant($"{Snap.Clean(width)} x {Snap.Clean(height)} mm obround pads ({rule.Ring} mm annular ring across the pitch, {narrowed})");
+        string note = FormattableString.Invariant($"{rule.Name}: {drill} mm holes from the {tails} plus {rule.Allowance} mm, {pads}, pin 1 square; courtyard {rule.Courtyard} mm from the pads and body (profile value).");
         return (pattern, note);
     }
 
