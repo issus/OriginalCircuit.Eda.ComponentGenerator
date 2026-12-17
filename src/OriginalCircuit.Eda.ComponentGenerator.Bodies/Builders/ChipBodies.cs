@@ -42,6 +42,28 @@ internal static class ChipBodies
     };
 
     /// <summary>
+    /// A four-terminal wire-wound chip (balun, common-mode choke; request 20261217-0400): the STEP
+    /// library's <see cref="FourTerminalChipCoil"/> template, two terminals on each flange at the
+    /// family's pitch, F the flange (default T), T1 the terminals' rise up the end, P the top plate.
+    /// </summary>
+    public static PackageTemplate Coil4(PackageDefinition package, string name, Palette palette) => new FourTerminalChipCoil
+    {
+        Name = name,
+        L = BodyGenerator.ToDim(package.Dims["L"]),
+        W = BodyGenerator.ToDim(package.Dims["W"]),
+        H = BodyGenerator.ToDim(package.Dims["H"]),
+        F = BodyGenerator.ToDim(package.Dims.TryGetValue("F", out Dimension f) ? f : package.Dims["T"]),
+        TerminalWidth = BodyGenerator.ToDim(package.Dims["b"]),
+        TerminalPitch = new Dim(OriginalCircuit.Eda.ComponentGenerator.Packages.Families.FourTerminalChipCoilFamily.Pitch(package)),
+        TerminalLength = BodyGenerator.ToDim(package.Dims["T"]),
+        TerminalHeight = Opt(package, "T1"),
+        PlateThickness = Opt(package, "P"),
+        WindingWidth = Opt(package, "W1"),
+        WireDiameter = Opt(package, "d"),
+        Turns = package.Params is not null && package.Params.TryGetValue("turns", out System.Text.Json.JsonElement turns) && turns.TryGetInt32(out int n) ? n : null,
+    };
+
+    /// <summary>
     /// A MELF or MiniMELF: the STEP library's <see cref="Melf"/> template (request 20261214-1600), a
     /// cylinder with a tin cap at each end and, when polarised, a cathode band by pin 1's cap.
     /// params.material glass (the default when polarised) is translucent amber with a black band,

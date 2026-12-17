@@ -1012,6 +1012,22 @@ multilayer chip inductor's (`chip-inductor`, `IND …`). The 3D model's terminal
 flanges, and its wire ends aren't run out to them.
 [`examples/chip-coil-1005.json`](../examples/chip-coil-1005.json) shows a complete part.
 
+`chip-coil-4` covers four-terminal wound chips: baluns, transformers and common-mode chokes
+such as TDK ATB and ACM. Each flange carries two terminals, one at each side. Pins 1 and 2 are
+on the left flange, pin 1 at the top. Pins 3 and 4 are on the right flange, pin 4 opposite pin 1.
+
+- `L`, `W` and `H` are the part, and `T` is each terminal's length under its flange.
+- `b` is each terminal's width across the flange.
+- Place the two terminals with their pitch `e` or the gap `g` between them, but not both. With
+  neither, they sit flush with the flange's sides.
+- `F` (flange length), `T1` (how far the terminals climb the end face), `P` (a ferrite plate
+  across the top, as on the ATB), `W1` (width over the winding), `d` (wire diameter) and
+  `params.turns` shape the 3D model only.
+
+The lands come from IPC-7351's chip goals (or Table 3-8 with `params.terminations:
+"bottom-only"`), two to a side. Each land is cut back where needed so the two on a flange keep
+the profile's minimum pad spacing. The default name is `INDWW4 0805_2012 - 1.3MM`.
+
 ### Chip arrays
 
 `chip-array` covers resistor and capacitor networks with terminations along both long sides.

@@ -87,6 +87,7 @@
             "chip-capacitor",
             "chip-inductor",
             "chip-coil",
+            "chip-coil-4",
             "soic",
             "sop",
             "sot-23",
@@ -968,6 +969,100 @@
                   "W",
                   "H",
                   "T"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "terminations": {
+                    "type": "string",
+                    "description": "Which IPC-7351 lands: wraparound (the default: Tables 3-5 and 3-6, chip lands, for terminations that run up the flange ends) or bottom-only (Table 3-8, for terminations under the flanges only)",
+                    "enum": [
+                      "wraparound",
+                      "bottom-only"
+                    ]
+                  },
+                  "turns": {
+                    "type": "integer",
+                    "description": "The number of turns drawn on the 3D body (default as many as fit)"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "chip-coil-4"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "Wire-wound chip with two terminals on each flange: a ferrite drum core wound between its flanges, with an optional ferrite plate across the top (TDK ATB and ACM, Murata DLW). Drawn with the flanges at the left and right, pin 1 top left, numbered counter-clockwise: 1 and 2 down the left, 3 and 4 up the right. L, W, H the part; T each terminal's length under its flange from the end, b its width; e the pitch between a flange's two terminals or g the gap between them (default: flush with the sides).",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Length over the flanges, along X"
+                  },
+                  "W": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width of the flanges, across them (Y)"
+                  },
+                  "H": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Height above the board, over the top plate where there is one"
+                  },
+                  "T": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Each terminal's length under its flange, from the end"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Each terminal's width, across the flange (Y)"
+                  },
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The centre-to-centre pitch of a flange's two terminals (give e or g; default the terminals flush with the sides, W - b)"
+                  },
+                  "g": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The gap between a flange's two terminals, in place of e"
+                  },
+                  "F": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Flange length along X, from the end, for the 3D body (default T)"
+                  },
+                  "T1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "How far the terminals climb the end face, for the 3D body (default 0.25 × H)"
+                  },
+                  "P": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Thickness of the ferrite plate across the top, for the 3D body (default 0: no plate)"
+                  },
+                  "W1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width over the winding, for the 3D body (default W)"
+                  },
+                  "d": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Wire diameter, for the 3D body (default 0.06 × W)"
+                  }
+                },
+                "required": [
+                  "L",
+                  "W",
+                  "H",
+                  "T",
+                  "b"
                 ],
                 "additionalProperties": false
               },

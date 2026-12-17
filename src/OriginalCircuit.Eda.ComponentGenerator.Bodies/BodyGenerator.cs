@@ -266,6 +266,7 @@ public static class BodyGenerator
     {
         "chip-resistor" or "chip-capacitor" or "chip-inductor" => ChipBodies.Build,
         "chip-coil" => ChipBodies.Coil,
+        "chip-coil-4" => ChipBodies.Coil4,
         "soic" => LeadedBodies.Soic,
         "sop" => LeadedBodies.Sop,
         "sot-23" => LeadedBodies.Sot23,

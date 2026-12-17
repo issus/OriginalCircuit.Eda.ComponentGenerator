@@ -14,6 +14,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`chip-capacitor`](#chip-capacitor) | Chip capacitor (MLCC) |
 | [`chip-inductor`](#chip-inductor) | Chip inductor / ferrite bead |
 | [`chip-coil`](#chip-coil) | Wire-wound chip inductor (chip coil) |
+| [`chip-coil-4`](#chip-coil-4) | Four-terminal wire-wound chip (balun, common-mode choke) |
 | [`soic`](#soic) | SOIC |
 | [`sop`](#sop) | SOP / SSOP / TSSOP / MSOP / TSOP-II |
 | [`sot-23`](#sot-23) | SOT-23 / SC-70 / SC-88 |
@@ -113,6 +114,32 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `d` | no | Wire diameter, for the 3D body (default 0.1 × W) |
 | `F` | no | Flange length along the terminal axis, for the 3D body (default T) |
 | `Hc` | no | Thickness of the resin coat across the top, for the 3D body (default 0.25 × H; 0 for none: the flanges stand to the full height) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `terminations` | string | no | Which IPC-7351 lands: wraparound (the default: Tables 3-5 and 3-6, chip lands, for terminations that run up the flange ends) or bottom-only (Table 3-8, for terminations under the flanges only) One of: `wraparound`, `bottom-only`. |
+| `turns` | integer | no | The number of turns drawn on the 3D body (default as many as fit) |
+
+### chip-coil-4
+
+Four-terminal wire-wound chip (balun, common-mode choke). Wire-wound chip with two terminals on each flange: a ferrite drum core wound between its flanges, with an optional ferrite plate across the top (TDK ATB and ACM, Murata DLW). Drawn with the flanges at the left and right, pin 1 top left, numbered counter-clockwise: 1 and 2 down the left, 3 and 4 up the right. L, W, H the part; T each terminal's length under its flange from the end, b its width; e the pitch between a flange's two terminals or g the gap between them (default: flush with the sides).
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `L` | yes | Length over the flanges, along X |
+| `W` | yes | Width of the flanges, across them (Y) |
+| `H` | yes | Height above the board, over the top plate where there is one |
+| `T` | yes | Each terminal's length under its flange, from the end |
+| `b` | yes | Each terminal's width, across the flange (Y) |
+| `e` | no | The centre-to-centre pitch of a flange's two terminals (give e or g; default the terminals flush with the sides, W - b) |
+| `g` | no | The gap between a flange's two terminals, in place of e |
+| `F` | no | Flange length along X, from the end, for the 3D body (default T) |
+| `T1` | no | How far the terminals climb the end face, for the 3D body (default 0.25 × H) |
+| `P` | no | Thickness of the ferrite plate across the top, for the 3D body (default 0: no plate) |
+| `W1` | no | Width over the winding, for the 3D body (default W) |
+| `d` | no | Wire diameter, for the 3D body (default 0.06 × W) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
