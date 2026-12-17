@@ -19,7 +19,7 @@ public static class ReferenceDocs
         ("auto", "The same as rectangle."),
         ("rectangle", "A rectangular body: supplies top left, grounds and straps bottom left, inputs left, outputs right. Parts with more pins than symbol.maxPinsPerSide on a side are split, the system pins on part 1 and I/O ports on further parts."),
         ("logic", "A rectangle in which each gate's inputs sit level with its outputs, gates one under another. A gate is a pin's group, or the number in its name (1A, A1, 1Y). On a logic part A–F are read as inputs, Y and Q as outputs and OE and G as output enables."),
-        ("opamp", "One triangle per amplifier: + above −, the output at the apex, the supplies on part 1's slopes. Inputs are found by + or − in the name (IN+, +INA, IN1−, VIN−) or INP/INN; outputs by OUT (OUTA, 1OUT). Not-connected pins are hidden; other pins go on a last, rectangular part."),
+        ("opamp", "One triangle per amplifier: + above −, the output at the apex, the supplies on part 1's slopes, a second supply pin 100 mil toward the apex from the first. The triangle is v2's (800 mil tall) unless the supply names need more room between the slopes; then it grows in 400 mil steps. Inputs are found by + or − in the name (IN+, +INA, IN1−, VIN−, \"-In A\") or INP/INN; outputs by OUT (OUTA, 1OUT, \"Out A\"). A pin's channel (or else its group) says which amplifier it belongs to; otherwise the name does (A in +INA and OUTA, 1 in 1IN+). Not-connected pins are hidden. One other pin (a chip select, a shutdown) goes on its amplifier's triangle, or the first, at the left edge between the inputs; any more go on a last, rectangular part."),
         ("comparator", "The same as opamp."),
     ];
 

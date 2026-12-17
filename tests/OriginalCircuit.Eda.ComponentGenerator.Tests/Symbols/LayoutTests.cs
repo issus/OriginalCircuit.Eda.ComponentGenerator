@@ -60,10 +60,74 @@ public class LayoutTests
         Assert.Equal(SymbolSide.Bottom, P(r, "5").Side);
         Assert.Equal("+", P(r, "3").Name);
 
-        // The shutdown pin goes on a rectangular part of its own.
+        // The shutdown pin goes on the triangle's left edge between the inputs (request
+        // 20261217-0100). Its name crosses the middle, so the triangle grows for the supply names
+        // to stop short of it.
+        SymbolPart part = Assert.Single(r.Symbol.Parts);
+        Assert.Equal((new Vec2(-200, 0), SymbolSide.Left), (P(r, "6").Location, P(r, "6").Side));
+        Assert.Equal([new Vec2(-200, 600), new Vec2(700, 0), new Vec2(-200, -600)], part.Outline!);
+        Assert.Equal(new Vec2(700, 0), P(r, "1").Location);
+    }
+
+    /// <summary>
+    /// TI LM393 in WSON-8 (request 20261217-0100): the exposed pad is a second GND. It sits beside pin 4
+    /// toward the apex, not beside the inverting input, with a grid's room either way.
+    /// </summary>
+    [Fact]
+    public void A_second_supply_pin_goes_beside_its_namesake_away_from_the_inputs()
+    {
+        var (r, issues) = Generate(
+        [
+            Pin("1", "1OUT"), Pin("2", "1IN-"), Pin("3", "1IN+"), Pin("4", "GND"),
+            Pin("5", "2IN+"), Pin("6", "2IN-"), Pin("7", "2OUT"), Pin("8", "VCC"), Pin("9", "GND"),
+        ], "comparator");
+        Assert.True(r is not null, string.Join("\n", issues.All));
         Assert.Equal(2, r.Symbol.Parts.Count);
-        Assert.Null(r.Symbol.Parts[1].Outline);
-        Assert.Equal("6", Assert.Single(r.Symbol.Parts[1].Pins).Number);
+        Assert.Equal([new Vec2(-200, 400), new Vec2(400, 0), new Vec2(-200, -400)], r.Symbol.Parts[0].Outline!);
+        Assert.Equal(new Vec2(0, 270), P(r, "8").Location);
+        Assert.Equal(new Vec2(0, -270), P(r, "4").Location);
+        Assert.Equal((new Vec2(100, -200), SymbolSide.Bottom, -600.0), (P(r, "9").Location, P(r, "9").Side, P(r, "9").HotSpot.Y));
+
+        // At least one empty grid (100 mil) between the second GND and either input, both ways.
+        Assert.All(new[] { "2", "3" }, input => Assert.True(Math.Abs(P(r, "9").Location.X - P(r, input).Location.X) >= 200, $"pin 9 crowds input {input}"));
+        Assert.Equal(["1", "2", "3", "4", "8", "9"], r.Symbol.Parts[0].Pins.Select(p => p.Number).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Supply names of four characters or more (VCC+, VCC-) don't fit between v2's slopes: the triangle grows.</summary>
+    [Fact]
+    public void Long_supply_names_grow_the_triangle()
+    {
+        var (r, issues) = Generate([Pin("1", "OUT"), Pin("2", "VCC-"), Pin("3", "IN+"), Pin("4", "IN-"), Pin("5", "VCC+")], "comparator");
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        Assert.Equal([new Vec2(-200, 600), new Vec2(700, 0), new Vec2(-200, -600)], Assert.Single(r.Symbol.Parts).Outline!);
+        Assert.Equal((new Vec2(0, 470), new Vec2(0, 800)), (P(r, "5").Location, P(r, "5").HotSpot));
+        Assert.Equal(new Vec2(0, -470), P(r, "2").Location);
+        Assert.Equal(new Vec2(-200, 200), P(r, "3").Location);
+    }
+
+    [Fact]
+    public void A_chip_select_goes_on_the_comparator_s_triangle()
+    {
+        var (r, issues) = Generate([Pin("1", "OUT"), Pin("2", "VSS"), Pin("3", "VIN+"), Pin("4", "VIN-"), Pin("5", "CS"), Pin("6", "VDD")], "comparator");
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        SymbolPart part = Assert.Single(r.Symbol.Parts);
+        Assert.Equal(new Vec2(-200, 0), P(r, "5").Location);
+        Assert.Equal([new Vec2(-200, 400), new Vec2(400, 0), new Vec2(-200, -400)], part.Outline!);
+    }
+
+    [Fact]
+    public void Channels_are_read_from_spaced_names_and_from_the_pin_s_channel()
+    {
+        var (spaced, issues) = Generate([Pin("1", "Out A"), Pin("2", "-In A"), Pin("3", "+In A"), Pin("4", "V-"), Pin("5", "+In B"), Pin("6", "-In B"), Pin("7", "Out B"), Pin("8", "V+")], "opamp");
+        Assert.True(spaced is not null, string.Join("\n", issues.All));
+        Assert.Equal(2, spaced.Symbol.Parts.Count);
+        Assert.Equal(["1", "2", "3", "4", "8"], spaced.Symbol.Parts[0].Pins.Select(p => p.Number).Order(StringComparer.Ordinal));
+
+        object Chan(string number, string name, string channel) => new { number, name, channel };
+        var (given, more) = Generate([Chan("1", "OUT", "1"), Chan("2", "IN-", "1"), Chan("3", "IN+", "1"), Pin("4", "V-"), Chan("5", "IN+", "2"), Chan("6", "IN-", "2"), Chan("7", "OUT", "2"), Pin("8", "V+")], "opamp");
+        Assert.True(given is not null, string.Join("\n", more.All));
+        Assert.Equal(["5", "6", "7"], given.Symbol.Parts[1].Pins.Select(p => p.Number).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(more.All, i => i.Path.EndsWith(".channel", StringComparison.Ordinal));
     }
 
     [Fact]

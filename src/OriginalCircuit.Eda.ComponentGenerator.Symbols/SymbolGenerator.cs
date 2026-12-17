@@ -118,11 +118,6 @@ public static class SymbolGenerator
 
         if (layout is "opamp" or "comparator")
         {
-            foreach (int i in Enumerable.Range(0, pins.Count).Where(i => !string.IsNullOrWhiteSpace(pins[i].Channel)))
-            {
-                issues.Warning($"pins[{i}].channel", $"The {layout} layout draws each amplifier as its own part already: the channel is ignored.");
-            }
-
             IReadOnlyList<SymbolPart>? amplifier = AmplifierLayout.Generate(pins, style, issues, notes);
             return amplifier is null ? null : new SymbolResult(Make(amplifier), notes);
         }
