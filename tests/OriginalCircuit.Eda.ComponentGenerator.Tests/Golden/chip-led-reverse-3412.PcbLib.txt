@@ -32,10 +32,10 @@ component ComponentType=Standard Description="Chip LED, 3.4 x 1.25 x 0.3 mm, IPC
   track ComponentIndex=-1 Enabled=True End=(1.7,0.625) IsFreePrimitive=True Layer=69 LengthMils=49.2126 NetIndex=65535 Start=(1.7,-0.625) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.3875,0.625) IsFreePrimitive=True Layer=69 LengthMils=121.5551 NetIndex=65535 Start=(1.7,0.625) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.7,0.3125) IsFreePrimitive=True Layer=69 LengthMils=17.399282 NetIndex=65535 Start=(-1.3875,0.625) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.1,-1.25) IsFreePrimitive=True Layer=71 LengthMils=165.3544 NetIndex=65535 Start=(-2.1,-1.25) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(2.1,1.25) IsFreePrimitive=True Layer=71 LengthMils=98.4252 NetIndex=65535 Start=(2.1,-1.25) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.1,1.25) IsFreePrimitive=True Layer=71 LengthMils=165.3544 NetIndex=65535 Start=(2.1,1.25) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.1,-1.25) IsFreePrimitive=True Layer=71 LengthMils=98.4252 NetIndex=65535 Start=(-2.1,1.25) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.1,-1.65) IsFreePrimitive=True Layer=71 LengthMils=185.0394 NetIndex=65535 Start=(-2.6,-1.65) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.1,1.65) IsFreePrimitive=True Layer=71 LengthMils=129.9212 NetIndex=65535 Start=(2.1,-1.65) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.6,1.65) IsFreePrimitive=True Layer=71 LengthMils=185.0394 NetIndex=65535 Start=(2.1,1.65) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.6,-1.65) IsFreePrimitive=True Layer=71 LengthMils=129.9212 NetIndex=65535 Start=(-2.6,1.65) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.7,-0.625) IsFreePrimitive=True Layer=61 LengthMils=133.8582 NetIndex=65535 Start=(-1.7,-0.625) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.7,0.625) IsFreePrimitive=True Layer=61 LengthMils=49.2126 NetIndex=65535 Start=(1.7,-0.625) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.7,0.625) IsFreePrimitive=True Layer=61 LengthMils=133.8582 NetIndex=65535 Start=(1.7,0.625) Width=0.05
@@ -63,10 +63,10 @@ component ComponentType=Standard Description="Chip LED, 3.4 x 1.25 x 0.3 mm, IPC
   track ComponentIndex=-1 Enabled=True End=(1.7,0.625) IsFreePrimitive=True Layer=69 LengthMils=49.2126 NetIndex=65535 Start=(1.7,-0.625) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.3875,0.625) IsFreePrimitive=True Layer=69 LengthMils=121.5551 NetIndex=65535 Start=(1.7,0.625) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.7,0.3125) IsFreePrimitive=True Layer=69 LengthMils=17.399282 NetIndex=65535 Start=(-1.3875,0.625) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.45,-1.4) IsFreePrimitive=True Layer=71 LengthMils=192.9134 NetIndex=65535 Start=(-2.45,-1.4) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(2.45,1.4) IsFreePrimitive=True Layer=71 LengthMils=110.2362 NetIndex=65535 Start=(2.45,-1.4) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.45,1.4) IsFreePrimitive=True Layer=71 LengthMils=192.9134 NetIndex=65535 Start=(2.45,1.4) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.45,-1.4) IsFreePrimitive=True Layer=71 LengthMils=110.2362 NetIndex=65535 Start=(-2.45,1.4) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.45,-1.65) IsFreePrimitive=True Layer=71 LengthMils=206.6929 NetIndex=65535 Start=(-2.8,-1.65) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.45,1.65) IsFreePrimitive=True Layer=71 LengthMils=129.9212 NetIndex=65535 Start=(2.45,-1.65) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.8,1.65) IsFreePrimitive=True Layer=71 LengthMils=206.6929 NetIndex=65535 Start=(2.45,1.65) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.8,-1.65) IsFreePrimitive=True Layer=71 LengthMils=129.9212 NetIndex=65535 Start=(-2.8,1.65) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.7,-0.625) IsFreePrimitive=True Layer=61 LengthMils=133.8582 NetIndex=65535 Start=(-1.7,-0.625) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.7,0.625) IsFreePrimitive=True Layer=61 LengthMils=49.2126 NetIndex=65535 Start=(1.7,-0.625) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.7,0.625) IsFreePrimitive=True Layer=61 LengthMils=133.8582 NetIndex=65535 Start=(1.7,0.625) Width=0.05
@@ -94,10 +94,10 @@ component ComponentType=Standard Description="Chip LED, 3.4 x 1.25 x 0.3 mm, IPC
   track ComponentIndex=-1 Enabled=True End=(1.7,0.625) IsFreePrimitive=True Layer=69 LengthMils=49.2126 NetIndex=65535 Start=(1.7,-0.625) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.3875,0.625) IsFreePrimitive=True Layer=69 LengthMils=121.5551 NetIndex=65535 Start=(1.7,0.625) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.7,0.3125) IsFreePrimitive=True Layer=69 LengthMils=17.399282 NetIndex=65535 Start=(-1.3875,0.625) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.9,-1.65) IsFreePrimitive=True Layer=71 LengthMils=228.3464 NetIndex=65535 Start=(-2.9,-1.65) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.9,-1.65) IsFreePrimitive=True Layer=71 LengthMils=232.2834 NetIndex=65535 Start=(-3,-1.65) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.9,1.65) IsFreePrimitive=True Layer=71 LengthMils=129.9212 NetIndex=65535 Start=(2.9,-1.65) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.9,1.65) IsFreePrimitive=True Layer=71 LengthMils=228.3464 NetIndex=65535 Start=(2.9,1.65) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.9,-1.65) IsFreePrimitive=True Layer=71 LengthMils=129.9212 NetIndex=65535 Start=(-2.9,1.65) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3,1.65) IsFreePrimitive=True Layer=71 LengthMils=232.2834 NetIndex=65535 Start=(2.9,1.65) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3,-1.65) IsFreePrimitive=True Layer=71 LengthMils=129.9212 NetIndex=65535 Start=(-3,1.65) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.7,-0.625) IsFreePrimitive=True Layer=61 LengthMils=133.8582 NetIndex=65535 Start=(-1.7,-0.625) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.7,0.625) IsFreePrimitive=True Layer=61 LengthMils=49.2126 NetIndex=65535 Start=(1.7,-0.625) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.7,0.625) IsFreePrimitive=True Layer=61 LengthMils=133.8582 NetIndex=65535 Start=(1.7,0.625) Width=0.05

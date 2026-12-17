@@ -30,10 +30,10 @@ component ComponentType=Standard Description="DO-214 (SMA / SMB / SMC), 4.32 x 2
   track ComponentIndex=-1 Enabled=True End=(2.16,1.3) IsFreePrimitive=True Layer=69 LengthMils=102.3622 NetIndex=65535 Start=(2.16,-1.3) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.51,1.3) IsFreePrimitive=True Layer=69 LengthMils=144.4882 NetIndex=65535 Start=(2.16,1.3) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-2.16,0.65) IsFreePrimitive=True Layer=69 LengthMils=36.190503 NetIndex=65535 Start=(-1.51,1.3) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(3.2,-1.66) IsFreePrimitive=True Layer=71 LengthMils=251.9686 NetIndex=65535 Start=(-3.2,-1.66) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(3.2,-1.66) IsFreePrimitive=True Layer=71 LengthMils=267.7166 NetIndex=65535 Start=(-3.6,-1.66) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(3.2,1.66) IsFreePrimitive=True Layer=71 LengthMils=130.7086 NetIndex=65535 Start=(3.2,-1.66) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3.2,1.66) IsFreePrimitive=True Layer=71 LengthMils=251.9686 NetIndex=65535 Start=(3.2,1.66) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3.2,-1.66) IsFreePrimitive=True Layer=71 LengthMils=130.7086 NetIndex=65535 Start=(-3.2,1.66) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.6,1.66) IsFreePrimitive=True Layer=71 LengthMils=267.7166 NetIndex=65535 Start=(3.2,1.66) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.6,-1.66) IsFreePrimitive=True Layer=71 LengthMils=130.7086 NetIndex=65535 Start=(-3.6,1.66) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.16,-1.3) IsFreePrimitive=True Layer=61 LengthMils=170.0788 NetIndex=65535 Start=(-2.16,-1.3) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.16,1.3) IsFreePrimitive=True Layer=61 LengthMils=102.3622 NetIndex=65535 Start=(2.16,-1.3) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-2.16,1.3) IsFreePrimitive=True Layer=61 LengthMils=170.0788 NetIndex=65535 Start=(2.16,1.3) Width=0.05
@@ -56,10 +56,10 @@ component ComponentType=Standard Description="DO-214 (SMA / SMB / SMC), 4.32 x 2
   track ComponentIndex=-1 Enabled=True End=(2.16,1.3) IsFreePrimitive=True Layer=69 LengthMils=102.3622 NetIndex=65535 Start=(2.16,-1.3) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.51,1.3) IsFreePrimitive=True Layer=69 LengthMils=144.4882 NetIndex=65535 Start=(2.16,1.3) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-2.16,0.65) IsFreePrimitive=True Layer=69 LengthMils=36.190503 NetIndex=65535 Start=(-1.51,1.3) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(3.1,-1.6) IsFreePrimitive=True Layer=71 LengthMils=244.0944 NetIndex=65535 Start=(-3.1,-1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(3.1,-1.6) IsFreePrimitive=True Layer=71 LengthMils=263.7795 NetIndex=65535 Start=(-3.6,-1.6) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(3.1,1.6) IsFreePrimitive=True Layer=71 LengthMils=125.9842 NetIndex=65535 Start=(3.1,-1.6) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3.1,1.6) IsFreePrimitive=True Layer=71 LengthMils=244.0944 NetIndex=65535 Start=(3.1,1.6) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3.1,-1.6) IsFreePrimitive=True Layer=71 LengthMils=125.9842 NetIndex=65535 Start=(-3.1,1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.6,1.6) IsFreePrimitive=True Layer=71 LengthMils=263.7795 NetIndex=65535 Start=(3.1,1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.6,-1.6) IsFreePrimitive=True Layer=71 LengthMils=125.9842 NetIndex=65535 Start=(-3.6,1.6) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.16,-1.3) IsFreePrimitive=True Layer=61 LengthMils=170.0788 NetIndex=65535 Start=(-2.16,-1.3) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.16,1.3) IsFreePrimitive=True Layer=61 LengthMils=102.3622 NetIndex=65535 Start=(2.16,-1.3) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-2.16,1.3) IsFreePrimitive=True Layer=61 LengthMils=170.0788 NetIndex=65535 Start=(2.16,1.3) Width=0.05
@@ -82,10 +82,10 @@ component ComponentType=Standard Description="DO-214 (SMA / SMB / SMC), 4.32 x 2
   track ComponentIndex=-1 Enabled=True End=(2.16,1.3) IsFreePrimitive=True Layer=69 LengthMils=102.3622 NetIndex=65535 Start=(2.16,-1.3) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.51,1.3) IsFreePrimitive=True Layer=69 LengthMils=144.4882 NetIndex=65535 Start=(2.16,1.3) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-2.16,0.65) IsFreePrimitive=True Layer=69 LengthMils=36.190503 NetIndex=65535 Start=(-1.51,1.3) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(3.55,-1.75) IsFreePrimitive=True Layer=71 LengthMils=279.5276 NetIndex=65535 Start=(-3.55,-1.75) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(3.55,-1.75) IsFreePrimitive=True Layer=71 LengthMils=293.3071 NetIndex=65535 Start=(-3.9,-1.75) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(3.55,1.75) IsFreePrimitive=True Layer=71 LengthMils=137.7952 NetIndex=65535 Start=(3.55,-1.75) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3.55,1.75) IsFreePrimitive=True Layer=71 LengthMils=279.5276 NetIndex=65535 Start=(3.55,1.75) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3.55,-1.75) IsFreePrimitive=True Layer=71 LengthMils=137.7952 NetIndex=65535 Start=(-3.55,1.75) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.9,1.75) IsFreePrimitive=True Layer=71 LengthMils=293.3071 NetIndex=65535 Start=(3.55,1.75) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.9,-1.75) IsFreePrimitive=True Layer=71 LengthMils=137.7952 NetIndex=65535 Start=(-3.9,1.75) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.16,-1.3) IsFreePrimitive=True Layer=61 LengthMils=170.0788 NetIndex=65535 Start=(-2.16,-1.3) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.16,1.3) IsFreePrimitive=True Layer=61 LengthMils=102.3622 NetIndex=65535 Start=(2.16,-1.3) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-2.16,1.3) IsFreePrimitive=True Layer=61 LengthMils=170.0788 NetIndex=65535 Start=(2.16,1.3) Width=0.05
@@ -106,10 +106,10 @@ component ComponentType=Standard Description="DO-214 (SMA / SMB / SMC), 4.32 x 2
   track ComponentIndex=-1 Enabled=True End=(2.16,1.3) IsFreePrimitive=True Layer=69 LengthMils=102.3622 NetIndex=65535 Start=(2.16,-1.3) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.51,1.3) IsFreePrimitive=True Layer=69 LengthMils=144.4882 NetIndex=65535 Start=(2.16,1.3) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-2.16,0.65) IsFreePrimitive=True Layer=69 LengthMils=36.190503 NetIndex=65535 Start=(-1.51,1.3) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(4.1,-2) IsFreePrimitive=True Layer=71 LengthMils=322.8346 NetIndex=65535 Start=(-4.1,-2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(4.1,-2) IsFreePrimitive=True Layer=71 LengthMils=326.7716 NetIndex=65535 Start=(-4.2,-2) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(4.1,2) IsFreePrimitive=True Layer=71 LengthMils=157.4804 NetIndex=65535 Start=(4.1,-2) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-4.1,2) IsFreePrimitive=True Layer=71 LengthMils=322.8346 NetIndex=65535 Start=(4.1,2) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-4.1,-2) IsFreePrimitive=True Layer=71 LengthMils=157.4804 NetIndex=65535 Start=(-4.1,2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-4.2,2) IsFreePrimitive=True Layer=71 LengthMils=326.7716 NetIndex=65535 Start=(4.1,2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-4.2,-2) IsFreePrimitive=True Layer=71 LengthMils=157.4804 NetIndex=65535 Start=(-4.2,2) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.16,-1.3) IsFreePrimitive=True Layer=61 LengthMils=170.0788 NetIndex=65535 Start=(-2.16,-1.3) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.16,1.3) IsFreePrimitive=True Layer=61 LengthMils=102.3622 NetIndex=65535 Start=(2.16,-1.3) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-2.16,1.3) IsFreePrimitive=True Layer=61 LengthMils=170.0788 NetIndex=65535 Start=(2.16,1.3) Width=0.05

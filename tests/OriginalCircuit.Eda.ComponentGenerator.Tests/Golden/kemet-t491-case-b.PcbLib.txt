@@ -30,10 +30,10 @@ component ComponentType=Standard Description="Moulded capacitor (tantalum / poly
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.05,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.75,0.7) IsFreePrimitive=True Layer=69 LengthMils=38.974312 NetIndex=65535 Start=(-1.05,1.4) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.56,-1.7) IsFreePrimitive=True Layer=71 LengthMils=201.5748 NetIndex=65535 Start=(-2.56,-1.7) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.56,-1.7) IsFreePrimitive=True Layer=71 LengthMils=217.3228 NetIndex=65535 Start=(-2.96,-1.7) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.56,1.7) IsFreePrimitive=True Layer=71 LengthMils=133.8582 NetIndex=65535 Start=(2.56,-1.7) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.56,1.7) IsFreePrimitive=True Layer=71 LengthMils=201.5748 NetIndex=65535 Start=(2.56,1.7) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.56,-1.7) IsFreePrimitive=True Layer=71 LengthMils=133.8582 NetIndex=65535 Start=(-2.56,1.7) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.96,1.7) IsFreePrimitive=True Layer=71 LengthMils=217.3228 NetIndex=65535 Start=(2.56,1.7) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.96,-1.7) IsFreePrimitive=True Layer=71 LengthMils=133.8582 NetIndex=65535 Start=(-2.96,1.7) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(-1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(1.75,1.4) Width=0.05
@@ -54,10 +54,10 @@ component ComponentType=Standard Description="Moulded capacitor (tantalum / poly
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.05,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.75,0.7) IsFreePrimitive=True Layer=69 LengthMils=38.974312 NetIndex=65535 Start=(-1.05,1.4) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.2,-1.6) IsFreePrimitive=True Layer=71 LengthMils=173.2284 NetIndex=65535 Start=(-2.2,-1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.2,-1.6) IsFreePrimitive=True Layer=71 LengthMils=192.9134 NetIndex=65535 Start=(-2.7,-1.6) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.2,1.6) IsFreePrimitive=True Layer=71 LengthMils=125.9842 NetIndex=65535 Start=(2.2,-1.6) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.2,1.6) IsFreePrimitive=True Layer=71 LengthMils=173.2284 NetIndex=65535 Start=(2.2,1.6) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.2,-1.6) IsFreePrimitive=True Layer=71 LengthMils=125.9842 NetIndex=65535 Start=(-2.2,1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.7,1.6) IsFreePrimitive=True Layer=71 LengthMils=192.9134 NetIndex=65535 Start=(2.2,1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.7,-1.6) IsFreePrimitive=True Layer=71 LengthMils=125.9842 NetIndex=65535 Start=(-2.7,1.6) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(-1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(1.75,1.4) Width=0.05
@@ -78,10 +78,10 @@ component ComponentType=Standard Description="Moulded capacitor (tantalum / poly
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.05,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.75,0.7) IsFreePrimitive=True Layer=69 LengthMils=38.974312 NetIndex=65535 Start=(-1.05,1.4) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.65,-1.75) IsFreePrimitive=True Layer=71 LengthMils=208.6614 NetIndex=65535 Start=(-2.65,-1.75) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.65,-1.75) IsFreePrimitive=True Layer=71 LengthMils=222.4409 NetIndex=65535 Start=(-3,-1.75) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.65,1.75) IsFreePrimitive=True Layer=71 LengthMils=137.7952 NetIndex=65535 Start=(2.65,-1.75) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.65,1.75) IsFreePrimitive=True Layer=71 LengthMils=208.6614 NetIndex=65535 Start=(2.65,1.75) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.65,-1.75) IsFreePrimitive=True Layer=71 LengthMils=137.7952 NetIndex=65535 Start=(-2.65,1.75) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3,1.75) IsFreePrimitive=True Layer=71 LengthMils=222.4409 NetIndex=65535 Start=(2.65,1.75) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3,-1.75) IsFreePrimitive=True Layer=71 LengthMils=137.7952 NetIndex=65535 Start=(-3,1.75) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(-1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(1.75,1.4) Width=0.05
@@ -102,10 +102,10 @@ component ComponentType=Standard Description="Moulded capacitor (tantalum / poly
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.05,1.4) IsFreePrimitive=True Layer=69 LengthMils=110.2362 NetIndex=65535 Start=(1.75,1.4) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.75,0.7) IsFreePrimitive=True Layer=69 LengthMils=38.974312 NetIndex=65535 Start=(-1.05,1.4) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(3.2,-2) IsFreePrimitive=True Layer=71 LengthMils=251.9686 NetIndex=65535 Start=(-3.2,-2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(3.2,-2) IsFreePrimitive=True Layer=71 LengthMils=255.9056 NetIndex=65535 Start=(-3.3,-2) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(3.2,2) IsFreePrimitive=True Layer=71 LengthMils=157.4804 NetIndex=65535 Start=(3.2,-2) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3.2,2) IsFreePrimitive=True Layer=71 LengthMils=251.9686 NetIndex=65535 Start=(3.2,2) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3.2,-2) IsFreePrimitive=True Layer=71 LengthMils=157.4804 NetIndex=65535 Start=(-3.2,2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.3,2) IsFreePrimitive=True Layer=71 LengthMils=255.9056 NetIndex=65535 Start=(3.2,2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.3,-2) IsFreePrimitive=True Layer=71 LengthMils=157.4804 NetIndex=65535 Start=(-3.3,2) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,-1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(-1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=110.2362 NetIndex=65535 Start=(1.75,-1.4) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.75,1.4) IsFreePrimitive=True Layer=61 LengthMils=137.7952 NetIndex=65535 Start=(1.75,1.4) Width=0.05

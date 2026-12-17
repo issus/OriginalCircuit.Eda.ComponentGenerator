@@ -446,7 +446,8 @@ cathode's side. Where neither place is clear the dot is left off: silkscreen nev
 can.
 
 A polarised two-terminal part (a tantalum capacitor, a diode) gets a bold bar across its pin-1
-end instead. On a two-terminal `dfn` the courtyard takes in the bar, and the outline lines are cut
+end instead. Where the bar lies beyond pad 1 the courtyard takes it in, so it never lies outside
+the courtyard. On a two-terminal `dfn` the outline lines are also cut
 back to the courtyard, so no silkscreen lies outside it where the pads are wider than the body
 (Comchip SOD-923F). `params.polarised: false` on a two-terminal `dfn` or a `chip-diode`, as on a
 `sod` or `do-214`, is for a part with no polarity (a bidirectional ESD diode): no bar, no chamfer on

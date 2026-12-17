@@ -30,10 +30,10 @@ component ComponentType=Standard Description="SOD-123 / SOD-323 / SOD-523, 2.7 x
   track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=69 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-0.9,0.9) IsFreePrimitive=True Layer=69 LengthMils=88.5827 NetIndex=65535 Start=(1.35,0.9) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.35,0.45) IsFreePrimitive=True Layer=69 LengthMils=25.054985 NetIndex=65535 Start=(-0.9,0.9) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.3,-1.15) IsFreePrimitive=True Layer=71 LengthMils=181.1024 NetIndex=65535 Start=(-2.3,-1.15) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.3,-1.15) IsFreePrimitive=True Layer=71 LengthMils=196.8504 NetIndex=65535 Start=(-2.7,-1.15) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.3,1.15) IsFreePrimitive=True Layer=71 LengthMils=90.5512 NetIndex=65535 Start=(2.3,-1.15) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.3,1.15) IsFreePrimitive=True Layer=71 LengthMils=181.1024 NetIndex=65535 Start=(2.3,1.15) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.3,-1.15) IsFreePrimitive=True Layer=71 LengthMils=90.5512 NetIndex=65535 Start=(-2.3,1.15) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.7,1.15) IsFreePrimitive=True Layer=71 LengthMils=196.8504 NetIndex=65535 Start=(2.3,1.15) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.7,-1.15) IsFreePrimitive=True Layer=71 LengthMils=90.5512 NetIndex=65535 Start=(-2.7,1.15) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(1.35,0.9) Width=0.05
@@ -54,10 +54,10 @@ component ComponentType=Standard Description="SOD-123 / SOD-323 / SOD-523, 2.7 x
   track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=69 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-0.9,0.9) IsFreePrimitive=True Layer=69 LengthMils=88.5827 NetIndex=65535 Start=(1.35,0.9) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.35,0.45) IsFreePrimitive=True Layer=69 LengthMils=25.054985 NetIndex=65535 Start=(-0.9,0.9) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.2,-1.05) IsFreePrimitive=True Layer=71 LengthMils=173.2284 NetIndex=65535 Start=(-2.2,-1.05) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(2.2,1.05) IsFreePrimitive=True Layer=71 LengthMils=82.6772 NetIndex=65535 Start=(2.2,-1.05) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.2,1.05) IsFreePrimitive=True Layer=71 LengthMils=173.2284 NetIndex=65535 Start=(2.2,1.05) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.2,-1.05) IsFreePrimitive=True Layer=71 LengthMils=82.6772 NetIndex=65535 Start=(-2.2,1.05) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.2,-1.1) IsFreePrimitive=True Layer=71 LengthMils=192.9134 NetIndex=65535 Start=(-2.7,-1.1) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.2,1.1) IsFreePrimitive=True Layer=71 LengthMils=86.6142 NetIndex=65535 Start=(2.2,-1.1) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.7,1.1) IsFreePrimitive=True Layer=71 LengthMils=192.9134 NetIndex=65535 Start=(2.2,1.1) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.7,-1.1) IsFreePrimitive=True Layer=71 LengthMils=86.6142 NetIndex=65535 Start=(-2.7,1.1) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(1.35,0.9) Width=0.05
@@ -78,10 +78,10 @@ component ComponentType=Standard Description="SOD-123 / SOD-323 / SOD-523, 2.7 x
   track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=69 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-0.9,0.9) IsFreePrimitive=True Layer=69 LengthMils=88.5827 NetIndex=65535 Start=(1.35,0.9) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.35,0.45) IsFreePrimitive=True Layer=69 LengthMils=25.054985 NetIndex=65535 Start=(-0.9,0.9) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(2.55,-1.2) IsFreePrimitive=True Layer=71 LengthMils=200.7874 NetIndex=65535 Start=(-2.55,-1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.55,-1.2) IsFreePrimitive=True Layer=71 LengthMils=214.5669 NetIndex=65535 Start=(-2.9,-1.2) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.55,1.2) IsFreePrimitive=True Layer=71 LengthMils=94.4882 NetIndex=65535 Start=(2.55,-1.2) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.55,1.2) IsFreePrimitive=True Layer=71 LengthMils=200.7874 NetIndex=65535 Start=(2.55,1.2) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-2.55,-1.2) IsFreePrimitive=True Layer=71 LengthMils=94.4882 NetIndex=65535 Start=(-2.55,1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.9,1.2) IsFreePrimitive=True Layer=71 LengthMils=214.5669 NetIndex=65535 Start=(2.55,1.2) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.9,-1.2) IsFreePrimitive=True Layer=71 LengthMils=94.4882 NetIndex=65535 Start=(-2.9,1.2) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(1.35,0.9) Width=0.05
@@ -102,10 +102,10 @@ component ComponentType=Standard Description="SOD-123 / SOD-323 / SOD-523, 2.7 x
   track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=69 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-0.9,0.9) IsFreePrimitive=True Layer=69 LengthMils=88.5827 NetIndex=65535 Start=(1.35,0.9) Width=0.1
   track ComponentIndex=-1 Enabled=True End=(-1.35,0.45) IsFreePrimitive=True Layer=69 LengthMils=25.054985 NetIndex=65535 Start=(-0.9,0.9) Width=0.1
-  track ComponentIndex=-1 Enabled=True End=(3,-1.45) IsFreePrimitive=True Layer=71 LengthMils=236.2204 NetIndex=65535 Start=(-3,-1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(3,-1.45) IsFreePrimitive=True Layer=71 LengthMils=240.1574 NetIndex=65535 Start=(-3.1,-1.45) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(3,1.45) IsFreePrimitive=True Layer=71 LengthMils=114.1732 NetIndex=65535 Start=(3,-1.45) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3,1.45) IsFreePrimitive=True Layer=71 LengthMils=236.2204 NetIndex=65535 Start=(3,1.45) Width=0.05
-  track ComponentIndex=-1 Enabled=True End=(-3,-1.45) IsFreePrimitive=True Layer=71 LengthMils=114.1732 NetIndex=65535 Start=(-3,1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.1,1.45) IsFreePrimitive=True Layer=71 LengthMils=240.1574 NetIndex=65535 Start=(3,1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-3.1,-1.45) IsFreePrimitive=True Layer=71 LengthMils=114.1732 NetIndex=65535 Start=(-3.1,1.45) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.35,-0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(-1.35,-0.9) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=70.8662 NetIndex=65535 Start=(1.35,-0.9) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-1.35,0.9) IsFreePrimitive=True Layer=61 LengthMils=106.2992 NetIndex=65535 Start=(1.35,0.9) Width=0.05

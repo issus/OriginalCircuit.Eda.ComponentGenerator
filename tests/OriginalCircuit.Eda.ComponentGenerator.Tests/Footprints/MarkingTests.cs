@@ -32,15 +32,42 @@ public class MarkingTests
         Rect2.Bounding(f.On(FootprintLayer.TopCourtyard).Cast<FootprintLine>().SelectMany(l => new[] { l.Start, l.End }));
 
     [Fact]
-    public void Manufacturer_courtyard_is_0_2_from_the_pads_and_the_body()
+    public void Manufacturer_courtyard_is_0_2_from_the_pads_and_the_body_and_takes_in_the_bar()
     {
-        // Pads 1.8 × 2.23 at ±1.46 reach x ±2.36; the largest body (3.7 × 3.0) reaches y ±1.5.
+        // Pads 1.8 × 2.23 at ±1.46 reach x ±2.36; the largest body (3.7 × 3.0) reaches y ±1.5. The
+        // pin-1 bar beyond pad 1 (0.2 clear of it, 0.4 wide) reaches x −2.96, and the courtyard
+        // takes it in on that side (request 20261217-0300).
         Footprint m = Generate(CaseB(), CaseBLands)[0].Footprint;
         Assert.Equal(FootprintVariant.Manufacturer, m.Variant);
         Rect2 court = Courtyard(m);
         Assert.Equal(2.56, court.Max.X, 6);
-        Assert.Equal(-2.56, court.Min.X, 6);
+        Assert.Equal(-2.96, court.Min.X, 6);
         Assert.Equal(1.7, court.Max.Y, 6);
+    }
+
+    [Theory]
+    [InlineData("sod")]
+    [InlineData("sod-flat")]
+    [InlineData("do-214")]
+    [InlineData("moulded-capacitor")]
+    [InlineData("chip-diode")]
+    public void A_two_terminal_part_s_polarity_bar_lies_inside_its_courtyard(string sample)
+    {
+        // Bourns CDSOD323-T, Littelfuse SP4021 (SOD-323; request 20261217-0300): the bar beyond pad 1
+        // sat just outside the courtyard on every pattern.
+        PackageDefinition p = sample == "chip-diode"
+            ? PackageFamilyTests.Package("chip-diode", new()
+            {
+                ["L"] = Dimension.Tolerance(2.0, 0.1), ["W"] = Dimension.Tolerance(1.25, 0.1), ["A"] = 1.0, ["T"] = Dimension.Tolerance(0.5, 0.1),
+            })
+            : Generation.FamilyGenerationTests.Samples[sample]();
+        var style = new FootprintStyle();
+        foreach (Footprint f in Generate(PackageFamilyTests.Describe(p)).Select(r => r.Footprint))
+        {
+            Rect2 court = Courtyard(f);
+            FootprintLine bar = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintLine>(), l => l.Width > style.SilkscreenLineWidth + 1e-9);
+            Assert.True(court.Contains(bar.Bounds.Min, 1e-6) && court.Contains(bar.Bounds.Max, 1e-6), $"{sample} {f.Name}: bar {bar.Bounds} outside {court}");
+        }
     }
 
     [Fact]
