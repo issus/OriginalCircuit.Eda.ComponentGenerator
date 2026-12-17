@@ -97,6 +97,9 @@ public abstract class PackageFamily
     /// <summary>Whether the family takes a hole cut through the board (package.boardHole).</summary>
     public virtual bool TakesBoardHole => false;
 
+    /// <summary>Whether the family takes non-plated peg holes (package.holes).</summary>
+    public virtual bool TakesHoles => false;
+
     /// <summary>Whether the family is an LED whose 3D lens takes its emitters' colours (package.emitters).</summary>
     public virtual bool TakesEmitters => false;
 
@@ -172,7 +175,13 @@ public abstract class PackageFamily
             issues.Error($"{path}.emitterAxis", "The band axis needs package.emitters: without emitters the lens has no bands.");
         }
 
+        IReadOnlyList<NonPlatedHole> holes = ReadHoles(package, path, issues);
         PackageGeometry? geometry = Build(reader);
+        if (geometry is not null && holes.Count > 0)
+        {
+            geometry = geometry with { Holes = holes };
+        }
+
         if (geometry is not null && ManufacturerOnly is string reason)
         {
             geometry = geometry with { ManufacturerOnly = reason };
@@ -180,6 +189,56 @@ public abstract class PackageFamily
 
         int after = issues.All.Count(i => i.Severity == IssueSeverity.Error);
         return after > before ? null : geometry;
+    }
+
+    /// <summary>
+    /// package.holes as non-plated holes (request 20261217-1400): each with a diameter over zero, a
+    /// slot longer than its width, at a finite place. Refused for a family that takes none.
+    /// </summary>
+    private IReadOnlyList<NonPlatedHole> ReadHoles(PackageDefinition package, string path, IssueList issues)
+    {
+        if (package.Holes is not { Count: > 0 } list)
+        {
+            return [];
+        }
+
+        if (!TakesHoles)
+        {
+            issues.Error($"{path}.holes", $"The {Id} family takes no non-plated holes: only custom does.");
+            return [];
+        }
+
+        if (list.Count > 64)
+        {
+            issues.Error($"{path}.holes", "At most 64 non-plated holes are supported.");
+            return [];
+        }
+
+        var holes = new List<NonPlatedHole>();
+        for (int i = 0; i < list.Count; i++)
+        {
+            NonPlatedHoleDefinition h = list[i];
+            string at = $"{path}.holes[{i}]";
+            double rotation = h.Rotation ?? 0;
+            if (!double.IsFinite(h.X) || !double.IsFinite(h.Y) || Math.Abs(h.X) > 1000 || Math.Abs(h.Y) > 1000 || !double.IsFinite(rotation))
+            {
+                issues.Error(at, "The hole's x, y and rotation must be finite, within 1000 mm of the body centre.");
+            }
+            else if (!(h.Diameter > 0) || h.Diameter > 100)
+            {
+                issues.Error($"{at}.diameter", "The hole's diameter must be greater than zero (and at most 100 mm).");
+            }
+            else if (h.SlotLength is double slot && (!(slot > h.Diameter) || slot > 100))
+            {
+                issues.Error($"{at}.slotLength", FormattableString.Invariant($"A slot must be longer than its width ({h.Diameter}), and at most 100 mm."));
+            }
+            else
+            {
+                holes.Add(new NonPlatedHole(new Geometry.Vec2(h.X, h.Y), h.Diameter, h.SlotLength, rotation));
+            }
+        }
+
+        return holes;
     }
 
     /// <summary>The package name used when the definition gives none (e.g. "RES 0603_1608"), or null.</summary>

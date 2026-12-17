@@ -1554,6 +1554,18 @@ is soldered with.
   - A part that mounts over a hole in the board, such as a reverse-mount PLCC LED shining down
     through it, gives `package.boardHole` as a reverse-mount `chip-led` does (see that family). It
     is cut and kept out the same way, and a pad that reaches into it is an error.
+  - A pad with `drill` and `slotLength` has a slotted plated hole: `drill` is the slot's width and
+    `slotLength` its overall length, round-ended, along the pad's X before the pad's `rotation`.
+    The slot must be longer than it is wide and fit inside the pad. Use it for flat pins (Laird
+    CM5441's 3.07 × 0.97 pins), and for a rectangular hole on the drawing (E-Switch EG1248). The
+    3D model puts a flat pin in it.
+  - `package.holes` lists non-plated holes for the part's pegs and locating posts (a tactile
+    switch's pegs). Each hole has `x` and `y` from the body centre and a `diameter`. A slot adds
+    `slotLength` (round-ended, along X) and an optional `rotation`. They go into every land pattern
+    as unnumbered, unplated pads with no copper beyond the hole. The 3D model puts no pin in them,
+    and the silkscreen keeps clear of them.
+  - A rear-adjust trimmer's access hole is a `package.boardHole` under the wiper (Bourns PVG3K,
+    mounted rotor-down): round, a rectangle or a slot, cut through the board with no copper.
   - Pad 1 is marked with a silkscreen dot and an assembly-layer chamfer. Set `params.polarised`
     to `false` for a part with no polarity, such as a bidirectional TVS, to leave both off. For a
     diode, `params.polarityMark: "bar"` draws a cathode bar across the body's end at pad 1 in

@@ -235,6 +235,13 @@ public static class PcbLibWriter
             p.Layer = 74; // Multi-layer.
             p.HoleSize = Mm(drill.Diameter);
             p.IsPlated = drill.Plated;
+            if (drill.SlotLength is double slot)
+            {
+                // Altium's slot: HoleSize is its width and HoleSlotLength its overall length, along the
+                // pad's X before the pad's rotation (as AltiumSharp's SlottedPad round-trip test writes it).
+                p.HoleType = PadHoleType.Slot;
+                p.HoleSlotLength = Mm(slot).ToRaw();
+            }
         }
         else
         {

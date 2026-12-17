@@ -19,12 +19,39 @@ public static class SharedLands
     /// <summary>
     /// The land pattern with each fused lead's land written once more for each of its further
     /// numbers (one piece of copper, the paste opening with the first), unless the pattern already
-    /// has a pad of that number (request 20261214-1120).
+    /// has a pad of that number (request 20261214-1120); and the package's non-plated peg holes
+    /// (request 20261217-1400), in every land pattern.
     /// </summary>
     public static LandPattern Apply(PackageGeometry package, LandPattern lands)
     {
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(lands);
+        return WithHoles(package, WithSharedNumbers(package, lands));
+    }
+
+    /// <summary>
+    /// The non-plated holes as pads with no number: no copper beyond the hole (the pad is the
+    /// hole's size), unplated, round or a round-ended slot, with no paste.
+    /// </summary>
+    private static LandPattern WithHoles(PackageGeometry package, LandPattern lands)
+    {
+        if (package.Holes.Count == 0)
+        {
+            return lands;
+        }
+
+        IEnumerable<Pad> holes = package.Holes.Select(h => new Pad("", h.Centre, h.SlotLength ?? h.Diameter, h.Diameter, h.SlotLength is null ? PadShape.Circle : PadShape.Obround)
+        {
+            Drill = new PadDrill(h.Diameter, Plated: false, h.SlotLength),
+            Rotation = h.Rotation,
+            Role = PadRole.Mechanical,
+            PasteEnabled = false,
+        });
+        return lands with { Pads = [.. lands.Pads, .. holes] };
+    }
+
+    private static LandPattern WithSharedNumbers(PackageGeometry package, LandPattern lands)
+    {
         if (package.SharedNumbers.Count == 0)
         {
             return lands;
@@ -1159,6 +1186,13 @@ public static class LandPatterns
                 continue;
             }
 
+            // A slotted plated hole (request 20261217-1400): longer than its width, inside the pad.
+            if (mp.SlotLength is double slot && (mp.Drill is not double width || !(width > 0) || !(slot > width) || polygon || slot > mp.Width + 1e-9 || width > mp.Height + 1e-9))
+            {
+                issues.Error($"{p}.slotLength", "A slot needs drill (its width), must be longer than it, and must fit inside the pad: slotLength along its width, drill along its height.");
+                continue;
+            }
+
             var anchor = new Vec2(mp.X + offset.X, mp.Y + offset.Y);
             PadShape padShape = mp.Shape is PadShapeName ps ? ToShape(ps) : mp.ExposedPad ? PadShape.Rectangle : shape ?? style.PadShape;
             Pad pad = (polygon
@@ -1170,7 +1204,7 @@ public static class LandPatterns
                 PasteEnabled = mp.Paste ?? true,
                 PasteExpansion = mp.PasteExpansion,
                 SolderMaskExpansion = mp.MaskExpansion,
-                Drill = mp.Drill is double d && d > 0 ? new PadDrill(d) : null,
+                Drill = mp.Drill is double d && d > 0 ? new PadDrill(d, SlotLength: mp.SlotLength) : null,
             };
             if ((mp.Shape ?? (mp.ExposedPad ? null : mfr.Shape)) == PadShapeName.DShaped)
             {

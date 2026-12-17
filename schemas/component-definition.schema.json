@@ -486,6 +486,45 @@
           },
           "additionalProperties": false
         },
+        "holes": {
+          "description": "Non-plated holes for the part's pegs and locating posts (a tactile switch's pegs), round or slotted, x and y from the body centre in IPC zero orientation: in every land pattern, with no copper and no number. For custom packages.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "description": "Its centre's X offset from the body centre.",
+                "type": "number"
+              },
+              "y": {
+                "description": "Its centre's Y offset from the body centre.",
+                "type": "number"
+              },
+              "diameter": {
+                "description": "The hole's diameter, or a slot's width.",
+                "type": "number"
+              },
+              "slotLength": {
+                "description": "A slot's overall length, round-ended, along X before the rotation (default none: a round hole). Longer than diameter.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "rotation": {
+                "description": "The slot's rotation in degrees, counter-clockwise (default 0).",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "emitters": {
           "description": "The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.",
           "type": [
@@ -5202,6 +5241,13 @@
                   },
                   "drill": {
                     "description": "A plated hole diameter, for a through-hole pad.",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "slotLength": {
+                    "description": "A slotted plated hole: its overall length along the pad's X before the pad's rotation, round-ended, with drill its width (E-Switch EG1206, Laird CM5441's flat pins). It must be longer than drill and fit inside the pad.",
                     "type": [
                       "number",
                       "null"

@@ -204,6 +204,16 @@ public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width,
 /// <summary>A terminal placed at a point rather than in a lead row: a ball, a through-hole pin or a connector contact.</summary>
 /// <param name="Designator">Its pin number or name ("1", "A1", "AB12").</param>
 /// <param name="Centre">Its centre in IPC zero orientation.</param>
+/// <summary>
+/// A non-plated hole for a peg or locating post: round, or a round-ended slot <paramref name="SlotLength"/>
+/// long along X before <paramref name="Rotation"/> (degrees counter-clockwise).
+/// </summary>
+/// <param name="Centre">The hole's centre.</param>
+/// <param name="Diameter">The hole's diameter, or the slot's width.</param>
+/// <param name="SlotLength">The slot's overall length, or null for a round hole.</param>
+/// <param name="Rotation">The slot's rotation, degrees.</param>
+public sealed record NonPlatedHole(Vec2 Centre, double Diameter, double? SlotLength, double Rotation);
+
 public sealed record PointTerminal(string Designator, Vec2 Centre);
 
 /// <summary>An area array's ball dimensions, which the land calculation needs (the balls are the package's points).</summary>
@@ -294,6 +304,9 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
 
     /// <summary>Holes cut through the board under the part (a reverse-mount LED's lens hole), each a closed outline.</summary>
     public IReadOnlyList<IReadOnlyList<Vec2>> BoardHoles { get; init; } = [];
+
+    /// <summary>Non-plated holes for the part's pegs (package.holes), in every land pattern.</summary>
+    public IReadOnlyList<NonPlatedHole> Holes { get; init; } = [];
 
     /// <summary>
     /// The lead position whose end a polarised two-terminal part's polarity mark goes at: its

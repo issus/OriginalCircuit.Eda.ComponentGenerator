@@ -160,6 +160,10 @@ public sealed class PackageDefinition
     [Description("The hole in the board a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.")]
     public BoardHoleDefinition? BoardHole { get; set; }
 
+    /// <summary>Non-plated holes for the part's pegs and locating posts, in every land pattern (request 20261217-1400).</summary>
+    [Description("Non-plated holes for the part's pegs and locating posts (a tactile switch's pegs), round or slotted, x and y from the body centre in IPC zero orientation: in every land pattern, with no copper and no number. For custom packages.")]
+    public List<NonPlatedHoleDefinition>? Holes { get; set; }
+
     /// <summary>The colour of each emitter, for the 3D lens (request 20261214-0500).</summary>
     [Description("The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.")]
     public List<EmitterColour>? Emitters { get; set; }
@@ -371,6 +375,30 @@ public enum Castellation
     /// <summary>A quarter round at the substrate's corner, for a termination flush with a side.</summary>
     [JsonStringEnumMemberName("corner")]
     Corner,
+}
+
+/// <summary>A non-plated hole: a peg's or locating post's, round or slotted.</summary>
+public sealed class NonPlatedHoleDefinition
+{
+    /// <summary>The centre's X offset from the body centre.</summary>
+    [Description("Its centre's X offset from the body centre.")]
+    public double X { get; set; }
+
+    /// <summary>The centre's Y offset from the body centre.</summary>
+    [Description("Its centre's Y offset from the body centre.")]
+    public double Y { get; set; }
+
+    /// <summary>The hole's diameter, or a slot's width.</summary>
+    [Description("The hole's diameter, or a slot's width.")]
+    public double Diameter { get; set; }
+
+    /// <summary>A slot's overall length along X before the rotation.</summary>
+    [Description("A slot's overall length, round-ended, along X before the rotation (default none: a round hole). Longer than diameter.")]
+    public double? SlotLength { get; set; }
+
+    /// <summary>The slot's rotation, degrees counter-clockwise.</summary>
+    [Description("The slot's rotation in degrees, counter-clockwise (default 0).")]
+    public double? Rotation { get; set; }
 }
 
 /// <summary>A hole cut through the board, as the land pattern drawing shows it from the top of the board. The part's rotation turns it with the part.</summary>
@@ -893,6 +921,10 @@ public sealed class ManufacturerPad
     /// <summary>A plated hole diameter, for a through-hole pad.</summary>
     [Description("A plated hole diameter, for a through-hole pad.")]
     public double? Drill { get; set; }
+
+    /// <summary>A slotted hole's overall length along the pad's X (before its rotation), with <see cref="Drill"/> its width.</summary>
+    [Description("A slotted plated hole: its overall length along the pad's X before the pad's rotation, round-ended, with drill its width (E-Switch EG1206, Laird CM5441's flat pins). It must be longer than drill and fit inside the pad.")]
+    public double? SlotLength { get; set; }
 
     /// <summary>Whether the pad is the exposed (thermal) pad.</summary>
     [Description("Whether the pad is the exposed (thermal) pad.")]

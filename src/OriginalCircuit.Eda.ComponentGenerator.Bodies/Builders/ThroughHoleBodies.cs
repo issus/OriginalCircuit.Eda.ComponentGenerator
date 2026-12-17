@@ -97,6 +97,10 @@ public static class ThroughHoleBodies
     {
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(pads);
+
+        // Non-plated peg holes (package.holes; request 20261217-1400) take no pin: the part's pegs
+        // are its moulding's, and the hole stays clear.
+        pads = [.. pads.Where(p => p.Drill is not { Plated: false })];
         PackageGeometry g = Describe(new CustomFamily(), package);
         double length = g.BodyLength.Nominal, width = g.BodyWidth.Nominal, height = g.Height, standoff = g.Standoff;
         bool throughHole = pads.Any(p => p.Drill is not null);
@@ -126,7 +130,19 @@ public static class ThroughHoleBodies
                 if (p.Drill is PadDrill drill)
                 {
                     double radius = ctx.Use($"b (pad {p.Designator})", givenPin, Math.Round(PinShareOfDrill * drill.Diameter, 3), $"{PinShareOfDrill:0.#} × the {drill.Diameter} mm drill") / 2;
-                    solid = Primitives.Cylinder(radius, tail + standoff, null, bodyName).Translated(new Vec3(p.Centre.X, p.Centre.Y, -tail));
+                    if (drill.SlotLength is double slot)
+                    {
+                        // A flat pin in a slotted hole (Laird CM5441's 3.07 × 0.97 pins): as thick as
+                        // a round pin would be across, and long enough to keep that clearance at the ends.
+                        double half = (slot - drill.Diameter) / 2 + radius;
+                        solid = Primitives.Box(new Vec3(-half, -radius, -tail), new Vec3(half, radius, standoff), bodyName)
+                            .Rotated(Vec3.Zero, Vec3.UnitZ, Angle.Deg(p.Rotation))
+                            .Translated(new Vec3(p.Centre.X, p.Centre.Y, 0));
+                    }
+                    else
+                    {
+                        solid = Primitives.Cylinder(radius, tail + standoff, null, bodyName).Translated(new Vec3(p.Centre.X, p.Centre.Y, -tail));
+                    }
                 }
                 else
                 {
@@ -352,7 +368,9 @@ public static class ThroughHoleBodies
         if (pad.Drill is PadDrill drill)
         {
             double r = (givenPin?.Nominal ?? Math.Round(PinShareOfDrill * drill.Diameter, 3)) / 2;
-            return (r, r);
+            // A slotted pin reaches along the slot: the envelope takes in its whole turn.
+            double reach = drill.SlotLength is double slot ? ((slot - drill.Diameter) / 2) + r : r;
+            return (reach, reach);
         }
 
         var b = pad.Bounds;

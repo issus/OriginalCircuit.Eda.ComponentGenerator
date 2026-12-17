@@ -488,6 +488,9 @@ public sealed class CustomFamily : PackageFamily
     public override bool TakesBoardHole => true;
 
     /// <inheritdoc/>
+    public override bool TakesHoles => true;
+
+    /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
     [
         new("D", "Body length along Y"),

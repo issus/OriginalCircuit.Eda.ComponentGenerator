@@ -640,7 +640,7 @@ public sealed class ComponentGenerator
     /// </summary>
     private static bool ApplyPinout(Dictionary<string, string> pinout, List<Footprint> footprints, IssueList issues)
     {
-        var positions = footprints.SelectMany(f => f.Pads).Select(p => p.Designator).ToHashSet(StringComparer.Ordinal);
+        var positions = footprints.SelectMany(f => f.Pads).Select(p => p.Designator).Where(d => d.Length > 0).ToHashSet(StringComparer.Ordinal);
         var unknown = pinout.Keys.Where(k => !positions.Contains(k)).ToList();
         foreach (string key in unknown)
         {
