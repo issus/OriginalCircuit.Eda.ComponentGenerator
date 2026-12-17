@@ -576,7 +576,7 @@
           ],
           "properties": {
             "colour": {
-              "description": "The moulding colour as #RRGGBB.",
+              "description": "The moulding colour as #RRGGBB: epoxy, a chip resistor's protective coat (default black; KOA SG73P is dark green), ceramic, ferrite, a tantalum body or an electrolytic's sleeve.",
               "type": [
                 "string",
                 "null"

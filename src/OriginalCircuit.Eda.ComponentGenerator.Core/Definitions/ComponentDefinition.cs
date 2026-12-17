@@ -582,7 +582,7 @@ public sealed class WettableFlank
 public sealed class BodyOptions
 {
     /// <summary>The moulding colour as #RRGGBB.</summary>
-    [Description("The moulding colour as #RRGGBB.")]
+    [Description("The moulding colour as #RRGGBB: epoxy, a chip resistor's protective coat (default black; KOA SG73P is dark green), ceramic, ferrite, a tantalum body or an electrolytic's sleeve.")]
     public string? Colour { get; set; }
 
     /// <summary>The polarity stripe's or band's colour as #RRGGBB.</summary>
