@@ -112,6 +112,83 @@ public static class LandPatterns
         return reach;
     }
 
+    /// <summary>
+    /// Where the lead lands would cut an exposed pad's land to less than half the pad, the lands
+    /// facing it give up their heels first (request 20261217-0400: Skyworks MCM-6 and MLPD-6, whose
+    /// IPC heel goals left the pad 0.3 mm or a 0.15 mm strip 0.05 mm): each is cut back to keep the
+    /// profile's spacing from the whole pad, but never past its terminal's inner end, so it still
+    /// covers the terminal. The pad's land then shrinks only for what is left.
+    /// </summary>
+    private static void CutHeelsForExposedPads(PackageGeometry package, IpcLandPattern pattern, List<Pad> pads, FootprintStyle style, IssueList? issues)
+    {
+        var rows = new Dictionary<string, RowLand>(StringComparer.Ordinal);
+        foreach (RowLand land in pattern.Rows.Where(r => !r.Row.IsTab))
+        {
+            foreach (Lead lead in land.Row.Leads)
+            {
+                rows.TryAdd(lead.Designator, land);
+            }
+        }
+
+        double spacing = style.MinExposedPadSpacing;
+        var cut = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (ExposedPad ep in package.ExposedPads.Where(e => !e.Turned && !e.Widening && Math.Abs(e.Rotation) < 1e-9))
+        {
+            var joins = package.ExposedPads.Where(x => x.Designator == ep.Designator).SelectMany(x => x.Joins).ToHashSet(StringComparer.Ordinal);
+            Pad trial = ExposedPadLand(ep, [.. pads.Where(p => !joins.Contains(p.Designator))], style).Pad;
+            if (trial.Width >= (ep.Width.Nominal / 2) - 1e-9 && trial.Height >= (ep.Height.Nominal / 2) - 1e-9)
+            {
+                continue;
+            }
+
+            Rect2 whole = Rect2.Centred(ep.Centre, ep.Width.Nominal, ep.Height.Nominal);
+            for (int i = 0; i < pads.Count; i++)
+            {
+                Pad p = pads[i];
+                if (joins.Contains(p.Designator) || p.Drill is not null || !rows.TryGetValue(p.Designator, out RowLand? land))
+                {
+                    continue;
+                }
+
+                // Only a land facing the pad across its row: their extents along the row overlap.
+                Vec2 outward = land.Row.Side.Outward(), along = land.Row.Side.Along(), origin = land.Row.Origin;
+                (double Lo, double Hi) Span(Rect2 r, Vec2 axis)
+                {
+                    double a = Vec2.Dot(r.Min - origin, axis), b = Vec2.Dot(r.Max - origin, axis);
+                    return (Math.Min(a, b), Math.Max(a, b));
+                }
+
+                (double padLo, double padHi) = Span(whole, along);
+                (double landLo, double landHi) = Span(p.Bounds, along);
+                if (landHi <= padLo + 1e-9 || landLo >= padHi - 1e-9)
+                {
+                    continue;
+                }
+
+                (double inner, double outer) = Span(p.Bounds, outward);
+                double needed = Span(whole, outward).Hi + spacing;
+                double keep = Math.Min(needed, land.Row.TipDistance.Nominal - land.Row.TerminalLength.Nominal);
+                if (keep <= inner + 1e-9 || keep >= outer - 1e-9)
+                {
+                    continue;
+                }
+
+                double length = Snap.Clean(outer - keep);
+                Vec2 centre = p.Centre + (outward * ((keep - inner) / 2));
+                centre = new Vec2(Snap.Clean(centre.X), Snap.Clean(centre.Y));
+                pads[i] = land.Row.Side is PackageSide.Left or PackageSide.Right
+                    ? p with { Centre = centre, Width = length }
+                    : p with { Centre = centre, Height = length };
+                cut.Add(p.Designator);
+            }
+        }
+
+        if (cut.Count > 0)
+        {
+            issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: the lands of leads {string.Join(", ", cut)} are cut back at the heel, no further than their terminals, to make room for the exposed pad's land."));
+        }
+    }
+
     /// <summary>The pads of an IPC density level's land pattern, including exposed pads.</summary>
     public static LandPattern FromIpc(PackageGeometry package, IpcLandPattern pattern, FootprintStyle style, IssueList? issues = null)
     {
@@ -201,6 +278,8 @@ public static class LandPatterns
         {
             issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: lands trimmed at the heel to stop at the board hole ({string.Join(", ", holeTrims)})."));
         }
+
+        CutHeelsForExposedPads(package, pattern, pads, style, issues);
 
         var paste = new List<FootprintGraphic>();
         var exposed = new List<Pad>();
@@ -369,6 +448,15 @@ public static class LandPatterns
             if (land.Width <= 1e-6 || land.Height <= 1e-6)
             {
                 issues?.Warning("package", FormattableString.Invariant($"{variant}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}) has no room beside the lead lands, so it has no land: check the tab and the land pattern."));
+                continue;
+            }
+
+            // A tab cut narrower than the profile's least tab land is no land (Nisshinbo DFN6-75's bar
+            // tabs cut to 0.05 mm strips; request 20261217-0400): it is left off, and said so.
+            double narrowest = Math.Min(land.Width, land.Height);
+            if (narrowest < style.MinTabLandWidth - 1e-9 && narrowest < Math.Min(tab.Width, tab.Height) - 1e-6)
+            {
+                issues?.Warning("package", FormattableString.Invariant($"{variant}: exposed pad {ep.Designator}'s tab at ({Snap.Clean(tab.Centre.X)}, {Snap.Clean(tab.Centre.Y)}), cut to {land.Width} x {land.Height} to keep {style.MinExposedPadSpacing} mm from the lead lands, is narrower than the profile's {style.MinTabLandWidth} mm least tab land, so it has no land: give the manufacturer's land pattern for it."));
                 continue;
             }
 

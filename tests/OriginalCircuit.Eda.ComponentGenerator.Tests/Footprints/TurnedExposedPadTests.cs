@@ -99,9 +99,10 @@ public class TurnedExposedPadTests
     [Fact]
     public void A_pad_square_to_the_body_is_unchanged()
     {
-        // rotation 90 is still square to the body: the old rectangle rules apply (and, here, refuse it).
+        // rotation 90 is still square to the body: the old rectangle rules apply (the lands cut back
+        // at the heel, then the pad cut to 0.15 x 0.24, under half of it).
         (_, IssueList issues) = Generate(X2son4(rotation: 90));
-        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Message.Contains("pad 5's land would be", StringComparison.Ordinal));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Message.Contains("exposed pad 5's land is less than half the pad (0.15 x 0.24", StringComparison.Ordinal));
     }
 
     [Theory]

@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "88";
+    public string Version { get; set; } = "89";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -138,6 +138,13 @@ public sealed class FootprintStyle
 
     /// <summary>The smallest copper gap between lead pads and an exposed pad.</summary>
     public double MinExposedPadSpacing { get; set; } = 0.20;
+
+    /// <summary>
+    /// The narrowest an exposed pad's tab land may be cut to, to keep <see cref="MinExposedPadSpacing"/>
+    /// from the lead lands, before it is left off: a strip of copper narrower than this holds no joint
+    /// (a profile value, not IPC; request 20261217-0400).
+    /// </summary>
+    public double MinTabLandWidth { get; set; } = 0.10;
 
     /// <summary>Silkscreen line width.</summary>
     public double SilkscreenLineWidth { get; set; } = 0.15;
