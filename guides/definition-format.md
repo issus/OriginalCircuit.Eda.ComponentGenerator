@@ -1592,6 +1592,13 @@ is soldered with.
     and the silkscreen keeps clear of them.
   - A rear-adjust trimmer's access hole is a `package.boardHole` under the wiper (Bourns PVG3K,
     mounted rotor-down): round, a rectangle or a slot, cut through the board with no copper.
+  - `package.outline` is the part as the board sees it: the body's plan view, with the terminals
+    and actuators that stand out past it (a tactile switch's gull wings, a ground tab). List its
+    corners in order, each `[x, y]` from the body centre. The assembly outline and the silkscreen
+    follow it, the silkscreen kept clear of the pads, and the courtyard takes it in. The 3D body
+    is still the `D` x `E` box, so keep the box on the housing and let the outline reach the
+    actuator. A `pin-header` takes `package.outline` the same way, in place of its insulator
+    outline.
   - Pad 1 is marked with a silkscreen dot and an assembly-layer chamfer. Set `params.polarised`
     to `false` for a part with no polarity, such as a bidirectional TVS, to leave both off. For a
     diode, `params.polarityMark: "bar"` draws a cathode bar across the body's end at pad 1 in

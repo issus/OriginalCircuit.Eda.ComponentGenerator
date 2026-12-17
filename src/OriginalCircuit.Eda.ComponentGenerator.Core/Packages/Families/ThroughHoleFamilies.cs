@@ -47,6 +47,9 @@ public sealed class PinHeaderFamily : PackageFamily
     public override string Id => "pin-header";
 
     /// <inheritdoc/>
+    public override bool TakesOutline => true;
+
+    /// <inheritdoc/>
     public override string Title => "Pin header";
 
     /// <inheritdoc/>
@@ -489,6 +492,9 @@ public sealed class CustomFamily : PackageFamily
 
     /// <inheritdoc/>
     public override bool TakesHoles => true;
+
+    /// <inheritdoc/>
+    public override bool TakesOutline => true;
 
     /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =

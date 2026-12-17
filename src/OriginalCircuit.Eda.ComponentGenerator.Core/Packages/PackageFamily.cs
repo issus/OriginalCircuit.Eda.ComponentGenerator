@@ -100,6 +100,9 @@ public abstract class PackageFamily
     /// <summary>Whether the family takes non-plated peg holes (package.holes).</summary>
     public virtual bool TakesHoles => false;
 
+    /// <summary>Whether the family takes package.outline, the part's plan view for its 2D layers (request 20261217-1520).</summary>
+    public virtual bool TakesOutline => false;
+
     /// <summary>Whether the family is an LED whose 3D lens takes its emitters' colours (package.emitters).</summary>
     public virtual bool TakesEmitters => false;
 
@@ -176,10 +179,17 @@ public abstract class PackageFamily
         }
 
         IReadOnlyList<NonPlatedHole> holes = ReadHoles(package, path, issues);
+        IReadOnlyList<Geometry.Vec2>? outline = ReadOutline(package, path, issues);
         PackageGeometry? geometry = Build(reader);
         if (geometry is not null && holes.Count > 0)
         {
             geometry = geometry with { Holes = holes };
+        }
+
+        if (geometry is not null && outline is { } given)
+        {
+            Geometry.Rect2 reach = Geometry.Rect2.Bounding(given);
+            geometry = geometry with { Outline = given, Extent = geometry.Extent is Geometry.Rect2 extent ? extent.Union(reach) : reach };
         }
 
         if (geometry is not null && ManufacturerOnly is string reason)
@@ -189,6 +199,44 @@ public abstract class PackageFamily
 
         int after = issues.All.Count(i => i.Severity == IssueSeverity.Error);
         return after > before ? null : geometry;
+    }
+
+    /// <summary>
+    /// package.outline (request 20261217-1520): 3 to 256 finite corners within 1000 mm of the body
+    /// centre, a simple polygon with area, turned anticlockwise. Refused for a family that takes none.
+    /// </summary>
+    private IReadOnlyList<Geometry.Vec2>? ReadOutline(PackageDefinition package, string path, IssueList issues)
+    {
+        if (package.Outline is not { } list)
+        {
+            return null;
+        }
+
+        if (!TakesOutline)
+        {
+            issues.Error($"{path}.outline", $"The {Id} family draws its own outline: only custom and pin-header take one.");
+            return null;
+        }
+
+        if (list.Count is < 3 or > 256 || list.Any(p => p is not { Length: 2 } || !double.IsFinite(p[0]) || !double.IsFinite(p[1]) || Math.Abs(p[0]) > 1000 || Math.Abs(p[1]) > 1000))
+        {
+            issues.Error($"{path}.outline", "The outline is 3 to 256 corners, each [x, y] in mm within 1000 mm of the body centre.");
+            return null;
+        }
+
+        var points = list.Select(p => new Geometry.Vec2(p[0], p[1])).ToList();
+        if (!Geometry.Polygon2.IsSimple(points) || Math.Abs(Geometry.Polygon2.SignedArea(points)) < 1e-9)
+        {
+            issues.Error($"{path}.outline", "The outline must be a simple polygon with area: its edges may not cross or double back.");
+            return null;
+        }
+
+        if (Geometry.Polygon2.SignedArea(points) < 0)
+        {
+            points.Reverse();
+        }
+
+        return points;
     }
 
     /// <summary>

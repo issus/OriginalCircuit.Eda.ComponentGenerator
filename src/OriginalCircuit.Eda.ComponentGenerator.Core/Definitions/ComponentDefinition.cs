@@ -164,6 +164,10 @@ public sealed class PackageDefinition
     [Description("Non-plated holes for the part's pegs and locating posts (a tactile switch's pegs), round or slotted, x and y from the body centre in IPC zero orientation: in every land pattern, with no copper and no number. For custom packages.")]
     public List<NonPlatedHoleDefinition>? Holes { get; set; }
 
+    /// <summary>The part's plan-view outline (body and terminals standing out past it), for the 2D layers (request 20261217-1520).</summary>
+    [Description("The part's outline seen from above, as the board sees it: the body's plan view with the terminals that stand out past it (a tactile switch's gull wings, a ground tab, an actuator), its corners in order as [x, y] from the body centre in IPC zero orientation. The assembly outline and the silkscreen follow it (the silkscreen kept clear of the pads), and the courtyard takes it in. The 3D body stays the D x E box. For custom and pin-header packages.")]
+    public List<double[]>? Outline { get; set; }
+
     /// <summary>The colour of each emitter, for the 3D lens (request 20261214-0500).</summary>
     [Description("The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.")]
     public List<EmitterColour>? Emitters { get; set; }
