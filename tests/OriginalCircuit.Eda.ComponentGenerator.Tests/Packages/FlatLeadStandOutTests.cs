@@ -65,11 +65,24 @@ public class FlatLeadStandOutTests
     }
 
     [Fact]
-    public void The_body_warns_that_its_tips_stay_centred()
+    public void The_body_s_leads_stand_out_as_given()
     {
-        var issues = new IssueList();
-        Assert.NotNull(BodyGenerator.Generate(Unequal(), "X", issues));
-        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.terminals[0].standOut");
+        // STEP bcf5db6: each lead's tip at E1/2 + its standOut (the tab at 2.685 + 0.50, the
+        // anodes at 2.685 + 0.64), with no warning; the centred stand-out builds the old body.
+        static (string Step, IssueList Issues) Build(PackageDefinition p)
+        {
+            var issues = new IssueList();
+            BodyResult body = BodyGenerator.Generate(p, "X", issues)!;
+            Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+            return (body.StepText, issues);
+        }
+
+        (string plain, _) = Build(FlatLeadFamilyTests.PowerDi5());
+        (string moved, IssueList issues) = Build(Unequal());
+        Assert.DoesNotContain(issues.All, i => i.Path.Contains("standOut", StringComparison.Ordinal));
+        Assert.NotEqual(plain, moved);
+        Assert.Contains("3.185", moved, StringComparison.Ordinal);
+        Assert.Contains("-3.325", moved, StringComparison.Ordinal);
     }
 
     [Theory]

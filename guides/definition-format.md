@@ -931,8 +931,8 @@ the body may still close to the minimum pad spacing at the N and M levels.
 The leads stand out `(E − E1)`/2 from each end of the moulding. Where the drawing gives the two
 ends different stand-outs (onsemi TO-277-3: the cathode tab 0.25 REF, the anodes 0.35 REF), give
 each terminal its `standOut` in mm. Its tip moves from `E`/2 by the difference, keeping `E`'s
-tolerance, and its IPC land moves with it. The 3D body still draws every tip at ±`E`/2, because the
-STEP flat-lead template takes one stand-out. The body then warns at the terminal's `standOut`.
+tolerance, and its IPC land moves with it. The 3D body draws that lead's tip at `E1`/2 + `standOut`,
+running in under the moulding for its `length` less the stand-out.
 
 An exposed pad (`D2` and `E2`, or `package.exposedPads`) may sit off centre. Its `joins` lists the lead
 or tab it is one piece with. Name both alike through `package.pinout`, or give their pins the same

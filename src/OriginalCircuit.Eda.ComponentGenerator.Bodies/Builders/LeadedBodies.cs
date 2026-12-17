@@ -33,6 +33,26 @@ internal static class LeadedBodies
             : [.. g.AllLeads.OrderBy(x => int.Parse(x.Lead.Designator, System.Globalization.CultureInfo.InvariantCulture))];
         double standOut = (p.Dims["E"].Nominal - p.Dims["E1"].Nominal) / 2;
         double length = g.Rows.Max(r => r.TerminalLength.Nominal);
+
+        // A terminal's own stand-out (terminals[].standOut, TO-277; request 20261217-1800, STEP
+        // bcf5db6): its lead's tip sits at E1/2 + standOut and runs its own L, its exposed underside
+        // less the stand-out, in under the moulding. Other leads keep the tips at ±E/2.
+        var own = new Dictionary<string, double>(StringComparer.Ordinal);
+        for (int i = 0; i < (p.Terminals?.Count ?? 0); i++)
+        {
+            if (p.Terminals![i].StandOut is double s)
+            {
+                own[p.Terminals[i].Number ?? (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)] = s;
+            }
+        }
+
+        LeadPlacement Place((Packages.LeadRow Row, Packages.Lead Lead) x)
+        {
+            var at = new LeadPlacement(x.Row.Side == PlaceSide.Left ? PackageSide.Left : PackageSide.Right, x.Lead.Offset, BodyGenerator.ToDim(x.Lead.Width ?? x.Row.TerminalWidth));
+            return own.TryGetValue(x.Lead.Designator, out double s)
+                ? at with { StandOut = new StepDim(s), L = new StepDim(Math.Max(0.01, Math.Round(x.Row.TerminalLength.Nominal - s, 6))) }
+                : at;
+        }
         Packages.ExposedPad? pad = g.ExposedPads.FirstOrDefault();
 
         // Several pads, tabs, or a pad out past the moulding (TO-277A's tie bar and its ears;
@@ -55,14 +75,14 @@ internal static class LeadedBodies
             LeadWidth = BodyGenerator.ToDim(ordered[0].Lead.Width ?? ordered[0].Row.TerminalWidth),
             LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.25, "typical power lead frame thickness"),
             L = new StepDim(Math.Max(0.01, length - standOut)),
-            Leads = [.. ordered.Select(x => new LeadPlacement(x.Row.Side == PlaceSide.Left ? PackageSide.Left : PackageSide.Right, x.Lead.Offset, BodyGenerator.ToDim(x.Lead.Width ?? x.Row.TerminalWidth)))],
+            Leads = [.. ordered.Select(Place)],
             Draft = p.Params is not null && p.Params.TryGetValue("draft", out JsonElement draft) && draft.TryGetDouble(out double degrees) ? new StepDim(degrees) : null,
             E2 = pad is null || listed ? null : BodyGenerator.ToDim(pad.Width),
             D2 = pad is null || listed ? null : BodyGenerator.ToDim(pad.Height),
             PadX = pad is null || listed ? null : new StepDim(pad.Centre.X),
             PadY = pad is null || listed ? null : new StepDim(pad.Centre.Y),
             PadJoins = pad is { Joins.Count: > 0 } && !listed ? [.. pad.Joins.Select(j => number[j])] : null,
-            Pads = listed ? FlatLeadPads(g, ordered, number, p.Dims["E"].Nominal) : null,
+            Pads = listed ? FlatLeadPads(g, ordered, number) : null,
 
             // A laser dot at pin 1 only when asked (body.pin1Dot or pin1MarkDiameter; onsemi DFNW5,
             // CASE 507BD, request 20261214-1130): most flat-lead drawings show none, and a diode's
@@ -79,13 +99,15 @@ internal static class LeadedBodies
     /// The flat-lead template's pad list. Each pad joins the leads it lists and also any lead a
     /// piece of its pin joins that it touches, since pieces of one pin share their leads.
     /// </summary>
-    private static List<FlatLeadPad> FlatLeadPads(Packages.PackageGeometry g, List<(Packages.LeadRow Row, Packages.Lead Lead)> ordered, Dictionary<string, int> number, double e)
+    private static List<FlatLeadPad> FlatLeadPads(Packages.PackageGeometry g, List<(Packages.LeadRow Row, Packages.Lead Lead)> ordered, Dictionary<string, int> number)
     {
         var leads = ordered.Select(x =>
         {
             double length = x.Row.TerminalLength.Nominal, width = (x.Lead.Width ?? x.Row.TerminalWidth).Nominal;
-            double inner = x.Row.Side == PlaceSide.Left ? (-e / 2) + length : (e / 2) - length;
-            double outer = x.Row.Side == PlaceSide.Left ? -e / 2 : e / 2;
+            // Each lead from its own tip (its row's, moved by a terminal's standOut) in its length.
+            double tip = x.Row.TipDistance.Nominal;
+            double inner = x.Row.Side == PlaceSide.Left ? -tip + length : tip - length;
+            double outer = x.Row.Side == PlaceSide.Left ? -tip : tip;
             return (x.Lead.Designator, Rect: new Geometry.Rect2(new Geometry.Vec2(Math.Min(inner, outer), x.Lead.Offset - (width / 2)), new Geometry.Vec2(Math.Max(inner, outer), x.Lead.Offset + (width / 2))));
         }).ToList();
         var list = new List<FlatLeadPad>();

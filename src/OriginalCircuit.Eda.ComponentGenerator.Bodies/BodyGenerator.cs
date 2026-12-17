@@ -165,14 +165,6 @@ public static class BodyGenerator
                 notes.Add($"simplified: {missing}");
             }
 
-            // terminals[].standOut (request 20261217-1800) moves the footprint's lead tips; the STEP
-            // flat-lead template takes one stand-out for both ends, so its leads stay at ±E/2.
-            if (package.Family == "flat-lead" && package.Dims.TryGetValue("E", out Dimension fe) && package.Dims.TryGetValue("E1", out Dimension fe1)
-                && package.Terminals?.FindIndex(t => t.StandOut is double s && Math.Abs(s - ((fe.Nominal - fe1.Nominal) / 2)) > 1e-6) is int k && k >= 0)
-            {
-                issues.Warning($"package.terminals[{k}].standOut", "The 3D body draws every lead's tip at ±E/2: the STEP flat-lead template takes one stand-out for both ends, so its leads sit off their lands by the difference. The footprints use each terminal's standOut.");
-            }
-
             foreach (string w in model.Report.Warnings)
             {
                 issues.Warning("package", $"3D body: {w}");
