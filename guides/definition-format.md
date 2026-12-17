@@ -771,7 +771,9 @@ Each terminal gets its IPC-7351 land the usual way (Table 3-13 for a `qfn`, 3-14
 edge and its own length and width. Where neighbours on an edge are different sizes, each land
 widens into the gap between them only up to the gap's midpoint, less half the 0.2 mm copper
 gap. Terminals of one size at one pitch give the same lands as `pinsPerSide`. A strip may run
-past the body centre, but not to the opposite edge. The lands are rectangular: a notch in a
+past the body centre, but not to the opposite edge. Both limits are judged at nominal sizes: a
+terminal's nominal width may fill its whole edge (an end cap as wide as the body), and a strip
+0.70 ± 0.10 long on a 0.80 body stops short of the far edge. The lands are rectangular: a notch in a
 terminal (pin 1's R0.15) is drawn on the 3D body only, through `corners`. Exposed pads (`D2` and `E2`, or `exposedPads`) still apply.
 
 The 3D body places each terminal where the list puts it, flush with its edge.

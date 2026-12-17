@@ -975,9 +975,11 @@ public sealed class NoLeadFamily : PackageFamily
                 reader.Issues.Error($"{path}.offset", "The terminal's offset must be a finite distance from the body centre.");
                 ok = false;
             }
-            else if (ok && Math.Abs(t.Offset) + (t.Width.Max / 2) > (along / 2) + 1e-9)
+            // Judged at nominal sizes (request 20261217-0400 item 11): an end cap the full width of
+            // its edge (Sunlord SLFL's 0.80 on a 0.80 body) is the edge, whatever the tolerances.
+            else if (ok && Math.Abs(t.Offset) + (t.Width.Nominal / 2) > (along / 2) + 1e-9)
             {
-                reader.Issues.Error(path, FormattableString.Invariant($"The terminal ({t.Width.Max} wide at {t.Offset}) runs past the end of the {side.ToString().ToLowerInvariant()} edge ({along} long)."));
+                reader.Issues.Error(path, FormattableString.Invariant($"The terminal ({t.Width.Nominal} wide at {t.Offset}) runs past the end of the {side.ToString().ToLowerInvariant()} edge ({along} long)."));
                 ok = false;
             }
 
@@ -990,9 +992,10 @@ public sealed class NoLeadFamily : PackageFamily
                 ok = false;
             }
 
-            if (ok && t.Length.Max >= across - 1e-9)
+            // A strip 0.70 ± 0.10 long on a 0.80 body stops short of the far edge at nominal (#2055).
+            if (ok && t.Length.Nominal >= across - 1e-9)
             {
-                reader.Issues.Error($"{path}.length", FormattableString.Invariant($"The terminal ({t.Length.Max} long) reaches the opposite edge of the {across} body."));
+                reader.Issues.Error($"{path}.length", FormattableString.Invariant($"The terminal ({t.Length.Nominal} long) reaches the opposite edge of the {across} body."));
                 ok = false;
             }
 
