@@ -311,6 +311,9 @@ public static class BodyGenerator
         _ => null,
     };
 
+    /// <summary>Relative luminance (sRGB weights, 0 black to 1 white) of a colour, to pick a mark that shows on it.</summary>
+    private static double Luminance(Appearance c) => (0.2126 * c.Red) + (0.7152 * c.Green) + (0.0722 * c.Blue);
+
     private static Palette PaletteFor(PackageDefinition package, IssueList issues)
     {
         Appearance? Colour(string? hex, string path, string name)
@@ -337,7 +340,8 @@ public static class BodyGenerator
 
         // The body colour paints the moulding: epoxy, a tantalum capacitor's, a resistor's overcoat,
         // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP), and an electrolytic's sleeve.
-        if (Colour(package.Body?.Colour, "package.body.colour", "body") is Appearance a)
+        Appearance? body = Colour(package.Body?.Colour, "package.body.colour", "body");
+        if (body is Appearance a)
         {
             palette = palette with { Epoxy = a, Tantalum = a, Overcoat = a, Ceramic = a, Ferrite = a, Sleeve = a };
         }
@@ -352,6 +356,18 @@ public static class BodyGenerator
         if (Colour(package.Body?.MarkColour, "package.body.markColour", "polarity mark") is Appearance mark)
         {
             palette = palette with { PolarityMark = mark };
+        }
+
+        // The pin-1 mark (and any band printed on the top): the given colour, or on a light body
+        // near-black in place of the default white, which would not show (request 20261217-0400
+        // item 8: Mini-Circuits CD542, Sunlord SLBL).
+        if (Colour(package.Body?.Pin1DotColour, "package.body.pin1DotColour", "pin-1 mark") is Appearance dot)
+        {
+            palette = palette with { Marking = dot };
+        }
+        else if (body is not null && Luminance(body) > 0.5)
+        {
+            palette = palette with { Marking = Appearance.FromHex("#1A1A1A", "dark marking") };
         }
 
         return palette;
@@ -638,6 +654,7 @@ public static class BodyGenerator
             Dip t => t with { Pin1Diameter = dot },
             CrystalPackage t => t with { Pin1Diameter = dot },
             PowerTabPackage t => t with { Pin1 = t.Pin1 ?? Pin1Mark.Dimple, Pin1Diameter = dot },
+            ChipArray t => t with { Pin1 = t.Pin1 ?? Pin1Mark.Dot, Pin1Size = dot },
             BumpedDie t => t with { Pin1 = Pin1Mark.Dot, Pin1Diameter = dot, Pin1Terminal = AreaArrayBodies.DieMarkTerminal(package) },
             _ => null,
         };
@@ -743,6 +760,18 @@ public static class BodyGenerator
             {
                 issues.Warning("package.body.pin1Bevel", $"The {package.Family} 3D body has no bevelled pin-1 edge: pin1Bevel is ignored (dual-row bodies only).");
             }
+        }
+
+        // A chip array has no mark unless asked: pin1Mark (dot or square, as Sunlord SLBL prints a
+        // square) or pin1Dot true prints one at pin 1's corner (request 20261217-0400 item 8).
+        if (template is ChipArray array && array.Pin1 is null && (package.Body?.Pin1Mark is not null || package.Body?.Pin1Dot == true))
+        {
+            return array with { Pin1 = package.Body?.Pin1Mark == Pin1MarkShape.Square ? Pin1Mark.Square : Pin1Mark.Dot };
+        }
+
+        if (package.Body?.Pin1Mark is not null && template is not ChipArray)
+        {
+            issues.Warning("package.body.pin1Mark", $"pin1Mark is for chip-array bodies: the {package.Family} body ignores it (pin1Dot and pin1MarkDiameter set its mark).");
         }
 
         // A sot-23 whose leads show pin 1's end (SOT-23-3 and SOT-23-5, params.omit): the template

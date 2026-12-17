@@ -463,6 +463,11 @@ cathode band: an `axial`, moulded or `chip-diode` diode's.
 prints it red), leaving the vent as it is. `body.pin1MarkDiameter` (mm) sizes the pin-1
 dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyworks Si5344's
 QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
+`body.pin1DotColour` (#RRGGBB) colours the pin-1 mark and any band printed on the top. By default
+the mark is white, or near-black when `body.colour` is light, so it shows on Mini-Circuits' white
+bodies. A `chip-array` body has no pin-1 mark unless asked: `body.pin1Mark` (`dot` or `square`, as
+Sunlord SLBL prints a square) or `pin1Dot: true` prints one at pin 1's corner, and
+`pin1MarkDiameter` sizes it.
 `body.pin1Bevel` (mm) bevels a dual-row body's top edge on pin 1's side (`soic`, `sop`, `sot-23` and the like)
 at 45°, reaching that far in across the top, as NXP marks SOT96-1 (JEDEC MS-012 gives 0.25 to
 0.50). `body.pin1Dot: false` leaves the dot off, for a body marked by the bevel alone. A `sot-23`

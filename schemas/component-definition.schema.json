@@ -604,6 +604,21 @@
                 "null"
               ]
             },
+            "pin1DotColour": {
+              "description": "The pin-1 mark's colour as #RRGGBB, and the other marks printed on the top (a band): default white, or near-black on a light body.colour, so the mark shows (Mini-Circuits CD542's white body).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pin1Mark": {
+              "description": "The pin-1 mark printed on a chip-array body's top at pin 1's corner: dot or square (Sunlord SLBL's black square). A chip array has none otherwise; pin1Dot true gives the dot. Other bodies ignore it with a warning.",
+              "enum": [
+                "dot",
+                "square",
+                null
+              ]
+            },
             "pin1Band": {
               "description": "A printed band across the top at pin 1's end in place of the pin-1 dot, as two-terminal no-lead diodes mark their cathode (onsemi DSN2, Comchip CDBU00340): true for a qfn or dfn body, or a dual-row (soic, sop and the like) body. Its width defaults to 0.15 of the body across that end.",
               "type": [

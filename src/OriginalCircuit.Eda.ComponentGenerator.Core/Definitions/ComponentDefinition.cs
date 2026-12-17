@@ -601,6 +601,14 @@ public sealed class BodyOptions
     [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show.")]
     public bool? Pin1Dot { get; set; }
 
+    /// <summary>The pin-1 mark's colour as #RRGGBB.</summary>
+    [Description("The pin-1 mark's colour as #RRGGBB, and the other marks printed on the top (a band): default white, or near-black on a light body.colour, so the mark shows (Mini-Circuits CD542's white body).")]
+    public string? Pin1DotColour { get; set; }
+
+    /// <summary>The pin-1 mark's shape on a chip-array body.</summary>
+    [Description("The pin-1 mark printed on a chip-array body's top at pin 1's corner: dot or square (Sunlord SLBL's black square). A chip array has none otherwise; pin1Dot true gives the dot. Other bodies ignore it with a warning.")]
+    public Pin1MarkShape? Pin1Mark { get; set; }
+
     /// <summary>Whether a flat no-lead or dual-row body is marked by a band at pin 1's end in place of the dot.</summary>
     [Description("A printed band across the top at pin 1's end in place of the pin-1 dot, as two-terminal no-lead diodes mark their cathode (onsemi DSN2, Comchip CDBU00340): true for a qfn or dfn body, or a dual-row (soic, sop and the like) body. Its width defaults to 0.15 of the body across that end.")]
     public bool? Pin1Band { get; set; }
@@ -1141,4 +1149,17 @@ public enum SpiBusRole
     /// <summary>A peripheral (slave): the whole port on the left in bus order; select, clock and data in are inputs, data out an output.</summary>
     [JsonStringEnumMemberName("peripheral")]
     Peripheral,
+}
+
+/// <summary>A printed pin-1 mark's shape.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<Pin1MarkShape>))]
+public enum Pin1MarkShape
+{
+    /// <summary>A round dot.</summary>
+    [JsonStringEnumMemberName("dot")]
+    Dot,
+
+    /// <summary>A square.</summary>
+    [JsonStringEnumMemberName("square")]
+    Square,
 }
