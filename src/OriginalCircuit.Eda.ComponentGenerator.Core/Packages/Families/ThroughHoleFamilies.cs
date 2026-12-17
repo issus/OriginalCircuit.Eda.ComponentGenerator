@@ -19,30 +19,45 @@ internal static class Coverage
 }
 
 /// <summary>
-/// Straight through-hole pin headers: one or more rows of square posts through an insulator. In
-/// IPC zero orientation the rows run down Y, row 1 on the left, with pin 1 at the top of row 1.
+/// Pin headers, the breakaway kind (Würth WR-PHD, Samtec TSW/TSM, Sullins): one or more rows of
+/// square posts through an insulator, through-hole or surface mount, vertical or right angle. In
+/// IPC zero orientation the rows run down Y, row 1 on the left, with pin 1 at the top of row 1; the
+/// origin is the centre of the pin grid. A right-angle header lies to the right of its holes, its
+/// posts pointing right; the row of holes nearest the insulator is the last.
 /// </summary>
 public sealed class PinHeaderFamily : PackageFamily
 {
     /// <summary>The most rows read.</summary>
     public const int MaxRows = 4;
 
+    /// <summary>A right-angle header's defaults, as the STEP library's template takes them (mm).</summary>
+    private const double RightAngleDepth = 2.54, RightAngleMating = 6.0, RightAngleTailOffset = 1.5;
+
+    private static readonly string[] s_mounts = ["through-hole", "smd"];
+    private static readonly string[] s_styles = ["vertical", "right-angle"];
+
     /// <inheritdoc/>
     public override string Id => "pin-header";
 
     /// <inheritdoc/>
-    public override string Title => "Pin header (through-hole)";
+    public override string Title => "Pin header";
 
     /// <inheritdoc/>
     public override string Description =>
-        "Straight through-hole pin headers and sockets in one or more rows. In IPC zero orientation each row runs down Y and row 1 is on the left, with pin 1 at its top. " +
-        "The footprint is the manufacturer's: give landPatterns.manufacturer with padWidth (the pad diameter) and drill.";
+        "Breakaway pin headers in one or more rows: through-hole or surface mount (params.mount), vertical or right angle (params.style). " +
+        "In IPC zero orientation each row runs down Y and row 1 is on the left, with pin 1 at its top; a right-angle header's insulator lies to the right of its holes. " +
+        "Through-hole holes and pads are the manufacturer's (landPatterns.manufacturer with padWidth and drill), or else the profile's through-hole rule from the post size b. " +
+        "Surface-mount pads are the manufacturer's: padWidth, padLength and rowSpacing.";
 
     /// <inheritdoc/>
     public override string DesignatorPrefix => "J";
 
     /// <inheritdoc/>
-    public override string? ManufacturerOnly => Coverage.ThroughHole;
+    public override string? ManufacturerOnly => "IPC-7351 covers surface-mount land patterns only, and has no rule for pin headers; through-hole, the footprint is the manufacturer's hole pattern, or else the profile's through-hole rule; surface mount, the manufacturer's pads";
+
+    /// <inheritdoc/>
+    /// <remarks>Through-hole headers only: a surface-mount header without the manufacturer's pads is refused when the footprint is made.</remarks>
+    public override bool HasHouseLandPattern => true;
 
     /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
@@ -50,28 +65,48 @@ public sealed class PinHeaderFamily : PackageFamily
         new("e", "Pitch along a row"),
         new("eR", "Row pitch, when it differs from e", Required: false),
         new("b", "Post size (square)"),
-        new("A", "Overall height above the seating plane, to the post tops"),
-        new("A2", "Insulator height above the seating plane"),
-        new("L", "Tail length below the seating plane"),
+        new("A", "Vertical: overall height above the seating plane, to the post tops. Right angle: the insulator's top above the board"),
+        new("A1", "The insulator's underside above the board (default 0; surface mount, the post size b, on the feet)", Required: false),
+        new("A2", "Vertical: the insulator's top above the seating plane (required for vertical headers)", Required: false),
+        new("L", "Through-hole: tail length below the seating plane (required for through-hole headers)", Required: false),
         new("D", "Insulator length along the rows (default pins × e)", Required: false),
-        new("E", "Insulator width across the rows (default rows × eR)", Required: false),
+        new("E", "Vertical: insulator width across the rows (default rows × eR). Right angle: the insulator's depth along the posts (default 2.54)", Required: false),
+        new("E1", "Surface mount: the span over the feet's tips across the rows (default the insulator's width plus 2.0)", Required: false),
+        new("L1", "Right angle: the posts' length beyond the insulator's front (default 6.0)", Required: false),
+        new("L2", "Right angle: from the centre of the holes nearest the insulator to its rear face (default 1.5)", Required: false),
     ];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
         new("pins", ParameterType.Integer, "Pins in each row", Required: true),
-        new("rows", ParameterType.Integer, "Rows (default 1)"),
+        new("rows", ParameterType.Integer, "Rows (default 1; surface mount, 1 or 2)"),
         new("numbering", ParameterType.String, "How pins are numbered across rows: zigzag (1 and 2 side by side, the usual for headers), rows (row 1 top to bottom, then row 2) or dip (down row 1, back up the last row)", Allowed: ["zigzag", "rows", "dip"]),
+        new("mount", ParameterType.String, "through-hole (default) or smd: each post ends in a foot on the board. One row's feet alternate, pin 1's to the right; two rows' feet run outward", Allowed: s_mounts),
+        new("style", ParameterType.String, "vertical (default) or right-angle: the posts run along the board to the right, the tails bent down behind the insulator (through-hole only)", Allowed: s_styles),
     ];
+
+    /// <summary>Whether the header is surface mount: params.mount smd.</summary>
+    public static bool SurfaceMount(PackageDefinition package) => Text(package, "mount") == "smd";
+
+    /// <summary>Whether the header is right angle: params.style right-angle.</summary>
+    public static bool RightAngle(PackageDefinition package) => Text(package, "style") == "right-angle";
+
+    private static string? Text(PackageDefinition package, string name)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Params is not null && package.Params.TryGetValue(name, out System.Text.Json.JsonElement v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+    }
 
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
     {
-        Dimension e = reader.Positive("e"), b = reader.Positive("b"), a = reader.Positive("A"), a2 = reader.Positive("A2"), l = reader.Positive("L");
-        Dimension? er = reader.OptionalDim("eR"), d = reader.OptionalDim("D"), w = reader.OptionalDim("E");
+        Dimension e = reader.Positive("e"), b = reader.Positive("b"), a = reader.Positive("A");
+        Dimension? er = reader.OptionalDim("eR"), d = reader.OptionalDim("D"), w = reader.OptionalDim("E"), a1 = reader.OptionalDim("A1"), a2 = reader.OptionalDim("A2");
+        Dimension? l = reader.OptionalDim("L"), span = reader.OptionalDim("E1"), mating = reader.OptionalDim("L1"), offset = reader.OptionalDim("L2");
         int pins = reader.Int("pins", -1), rows = reader.Int("rows", 1);
         string numbering = reader.String("numbering", "zigzag") ?? "zigzag";
+        bool smd = reader.String("mount", "through-hole") == "smd", angled = reader.String("style", "vertical") == "right-angle";
         if (pins < 1 || pins > DefinitionValidator.MaxPins)
         {
             reader.Issues.Error(reader.ParamPath("pins"), $"pins must be between 1 and {DefinitionValidator.MaxPins}.");
@@ -82,12 +117,51 @@ public sealed class PinHeaderFamily : PackageFamily
             reader.Issues.Error(reader.ParamPath("rows"), $"rows must be between 1 and {MaxRows}.");
         }
 
-        foreach ((string name, Dimension? dim) in new[] { ("eR", er), ("D", d), ("E", w) })
+        foreach ((string name, Dimension? dim) in new[] { ("eR", er), ("D", d), ("E", w), ("A2", a2), ("L", l), ("E1", span), ("L1", mating), ("L2", offset) })
         {
             if (dim is { } x && x.Min <= 0)
             {
                 reader.Issues.Error(reader.DimPath(name), $"{name} must be greater than zero.");
             }
+        }
+
+        if (a1 is { } standoff && standoff.Min < 0)
+        {
+            reader.Issues.Error(reader.DimPath("A1"), "A1 must be at least zero.");
+        }
+
+        // Each dimension belongs to one kind of header: refuse the others' rather than ignore them.
+        void Only(string name, Dimension? dim, bool fits, string kind)
+        {
+            if (dim is not null && !fits)
+            {
+                reader.Issues.Error(reader.DimPath(name), $"{name} is for {kind} headers only.");
+            }
+        }
+
+        Only("A2", a2, !angled, "vertical");
+        Only("L", l, !smd, "through-hole");
+        Only("E1", span, smd, "surface-mount");
+        Only("L1", mating, angled, "right-angle");
+        Only("L2", offset, angled, "right-angle");
+        if (smd && angled)
+        {
+            reader.Issues.Error(reader.ParamPath("style"), "A surface-mount header is made vertical: right-angle headers are through-hole.");
+        }
+
+        if (smd && rows > 2)
+        {
+            reader.Issues.Error(reader.ParamPath("rows"), "A surface-mount header has one or two rows.");
+        }
+
+        if (!angled && a2 is null)
+        {
+            reader.Issues.Error(reader.DimPath("A2"), "A vertical header needs A2, the insulator's top above the seating plane.");
+        }
+
+        if (!smd && l is null)
+        {
+            reader.Issues.Error(reader.DimPath("L"), "A through-hole header needs L, its tails' length below the seating plane.");
         }
 
         if (reader.Failed)
@@ -101,21 +175,28 @@ public sealed class PinHeaderFamily : PackageFamily
             return null;
         }
 
-        if (a2.Nominal >= a.Nominal)
+        double lift = a1?.Nominal ?? (smd ? b.Nominal : 0);
+        if (a2 is { } top && (top.Nominal >= a.Nominal || top.Nominal <= lift))
         {
-            reader.Issues.Error(reader.DimPath("A2"), "The insulator (A2) must be lower than the post tops (A).");
+            reader.Issues.Error(reader.DimPath("A2"), "The insulator (A2) must be lower than the post tops (A), and above its underside (A1).");
+            return null;
+        }
+
+        if (angled && a.Nominal <= lift)
+        {
+            reader.Issues.Error(reader.DimPath("A"), "A right-angle header's insulator top (A) must be above its underside (A1).");
             return null;
         }
 
         double pitch = e.Nominal, rowPitch = er?.Nominal ?? pitch;
-        Dimension length = d ?? Math.Round(pins * pitch, 6), width = w ?? Math.Round(rows * rowPitch, 6);
         if (b.Nominal >= Math.Min(pitch, rows > 1 ? rowPitch : pitch))
         {
             reader.Issues.Error(reader.DimPath("b"), "The posts are as wide as the pitch: check b and e.");
             return null;
         }
 
-        var points = new List<PointTerminal>();
+        // Pin n's place: row 1 on the left, pin 1 at the top; rows step +X, places step −Y, centred on the grid.
+        var places = new List<(string Pin, int Row, Vec2 Centre)>();
         for (int n = 1; n <= pins * rows; n++)
         {
             (int row, int place) = numbering switch
@@ -125,12 +206,97 @@ public sealed class PinHeaderFamily : PackageFamily
                 _ => ((n - 1) % rows, (n - 1) / rows),
             };
 
-            // Row 1 on the left, pin 1 at the top: rows step +X, places step −Y, centred on the body.
             double x = (row - ((rows - 1) / 2.0)) * rowPitch, y = (((pins - 1) / 2.0) - place) * pitch;
-            points.Add(new PointTerminal(n.ToString(CultureInfo.InvariantCulture), new Vec2(Math.Round(x, 6), Math.Round(y, 6))));
+            places.Add((n.ToString(CultureInfo.InvariantCulture), row, new Vec2(Math.Round(x, 6), Math.Round(y, 6))));
         }
 
-        return new PackageGeometry(Id, width, length, a.Max, []) { Points = points };
+        Dimension length = d ?? Math.Round(pins * pitch, 6);
+        double gridX = ((rows - 1) * rowPitch) + b.Nominal, gridY = ((pins - 1) * pitch) + b.Nominal;
+        if (angled)
+        {
+            return RightAngleGeometry(reader, places, length, a, lift, w, mating, offset, b, rowPitch, rows, gridX, gridY);
+        }
+
+        Dimension width = w ?? Math.Round(rows * rowPitch, 6);
+        if (smd)
+        {
+            return SurfaceMountGeometry(reader, places, width, length, a, lift, span, b, rowPitch, rows);
+        }
+
+        return new PackageGeometry(Id, width, length, a.Max, [])
+        {
+            Points = [.. places.Select(p => new PointTerminal(p.Pin, p.Centre))],
+            Standoff = lift,
+            // The profile's through-hole rule sizes the holes from the square posts' diagonal.
+            HoleLead = new LeadSection(b, b),
+        };
+    }
+
+    /// <summary>
+    /// A right-angle header: holes at the grid, the insulator to their right, L2 from the nearest
+    /// holes to its rear and E deep, the posts L1 beyond its front. The courtyard takes them all in.
+    /// </summary>
+    private PackageGeometry? RightAngleGeometry(PackageReader reader, List<(string Pin, int Row, Vec2 Centre)> places, Dimension length, Dimension a, double lift, Dimension? depth, Dimension? mating, Dimension? offset, Dimension b, double rowPitch, int rows, double gridX, double gridY)
+    {
+        double near = (rows - 1) / 2.0 * rowPitch;
+        double rear = near + (offset?.Nominal ?? RightAngleTailOffset), front = rear + (depth?.Nominal ?? RightAngleDepth);
+        double tips = front + (mating?.Nominal ?? RightAngleMating);
+        if (rear - near < b.Nominal)
+        {
+            reader.Issues.Error(reader.DimPath("L2"), "The insulator's rear (L2) must stand clear of the nearest holes' tails, at least the post size b behind them.");
+            return null;
+        }
+
+        var notes = new List<string>();
+        foreach ((string name, Dimension? given, double fallback) in new[] { ("E", depth, RightAngleDepth), ("L1", mating, RightAngleMating), ("L2", offset, RightAngleTailOffset) })
+        {
+            if (given is null)
+            {
+                notes.Add(FormattableString.Invariant($"right angle: {name} assumed {fallback} mm (typical)"));
+            }
+        }
+
+        double half = length.Nominal / 2, halfPins = gridY / 2;
+        IReadOnlyList<Vec2> outline = [new(rear, -half), new(front, -half), new(front, half), new(rear, half)];
+        return new PackageGeometry(Id, Math.Round(gridX, 6), Math.Round(gridY, 6), a.Max, [])
+        {
+            Points = [.. places.Select(p => new PointTerminal(p.Pin, p.Centre))],
+            Standoff = lift,
+            HoleLead = new LeadSection(b, b),
+            Outline = outline,
+            Extent = new Rect2(new Vec2(-gridX / 2, -Math.Max(half, halfPins)), new Vec2(Math.Round(tips, 6), Math.Max(half, halfPins))),
+            Notes = notes,
+        };
+    }
+
+    /// <summary>
+    /// A surface-mount header: each post's foot is a lead in a row on the side it runs to. Two rows'
+    /// feet run outward; one row's alternate, pin 1's (the first place) to the right.
+    /// </summary>
+    private PackageGeometry? SurfaceMountGeometry(PackageReader reader, List<(string Pin, int Row, Vec2 Centre)> places, Dimension width, Dimension length, Dimension a, double lift, Dimension? span, Dimension b, double rowPitch, int rows)
+    {
+        double edge = (width.Nominal / 2) - (rows == 1 ? 0 : rowPitch / 2);
+        double foot = span is { } given ? (given.Nominal - ((rows - 1) * rowPitch)) / 2 : Math.Round(edge + 1.0, 2);
+        if (!(foot > edge) || !(foot > b.Nominal / 2))
+        {
+            reader.Issues.Error(reader.DimPath("E1"), "The feet (E1) must run out past the insulator's sides.");
+            return null;
+        }
+
+        // A foot runs from under the post's inner side out to its tip: the contact is b/2 + foot long.
+        double reach = ((rows - 1) * rowPitch / 2) + foot;
+        Dimension contact = Math.Round(foot + (b.Nominal / 2), 6);
+        LeadRow Row(PackageSide side, IEnumerable<(string Pin, int Row, Vec2 Centre)> leads) =>
+            new(side, LeadType.GullWing, Math.Round(reach, 6), contact, b, [.. leads.Select(p => new Lead(p.Pin, p.Centre.Y))]);
+
+        List<(string Pin, int Row, Vec2 Centre)> right = rows == 1
+            ? [.. places.Where((_, i) => i % 2 == 0)]
+            : [.. places.Where(p => p.Row == 1)];
+        List<(string Pin, int Row, Vec2 Centre)> left = [.. places.Except(right)];
+        return new PackageGeometry(Id, width, length, a.Max, [Row(PackageSide.Left, left.OrderByDescending(p => p.Centre.Y)), Row(PackageSide.Right, right.OrderBy(p => p.Centre.Y))])
+        {
+            Standoff = lift,
+        };
     }
 }
 

@@ -111,7 +111,7 @@ public class ThroughHoleFamilyTests
     }
 
     [Fact]
-    public void Without_a_manufacturer_pattern_a_header_footprint_is_an_error()
+    public void Without_a_manufacturer_pattern_a_through_hole_header_takes_the_house_rule()
     {
         var definition = new ComponentDefinition
         {
@@ -123,7 +123,14 @@ public class ThroughHoleFamilyTests
         definition.Package.Name = "HDR";
         var issues = new IssueList();
         DefinitionValidator.Validate(definition, issues);
-        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "landPatterns.manufacturer");
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Error);
+
+        // The holes come from the 0.64 mm posts' diagonal (0.905) plus the profile's allowance.
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(Describe(Header()), "HDR", null, Rotation.None, new StyleProfile(), issues);
+        Footprint f = Assert.Single(results).Footprint;
+        Assert.True(results[0].HouseRule);
+        Assert.Equal(10, f.Pads.Count);
+        Assert.All(f.Pads, p => Assert.True(p.Drill!.Diameter >= (0.64 * Math.Sqrt(2)) + new StyleProfile().Footprint.ThroughHoleAllowance - 0.05, $"{p.Drill.Diameter} mm hole"));
     }
 
     [Theory]

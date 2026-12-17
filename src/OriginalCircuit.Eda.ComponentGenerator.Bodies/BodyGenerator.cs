@@ -214,6 +214,24 @@ public static class BodyGenerator
             names[padTerminals[k].Name] = padNames[k];
         }
 
+        // A pin header's template, turned into the footprint's orientation, numbers its rows from
+        // the other side: each terminal takes the number of the pin at its place. The header's posts
+        // and feet are alike from either side, so only the names move.
+        if (package.Family == "pin-header" && described is not null)
+        {
+            var places = described.Points.Select(p => (p.Designator, Centre: p.Centre))
+                .Concat(described.AllLeads.Select(x => (x.Lead.Designator, Centre: x.Row.TipCentre(x.Lead, x.Row.TipDistance.Nominal - (x.Row.TerminalLength.Nominal / 2)))))
+                .ToList();
+            foreach (var t in model.Terminals)
+            {
+                var at = new OriginalCircuit.Eda.ComponentGenerator.Geometry.Vec2(t.Position.X, t.Position.Y);
+                if (places.Where(p => (p.Centre - at).Length < 0.01).Select(p => p.Designator).FirstOrDefault() is string pin)
+                {
+                    names[t.Name] = pin;
+                }
+            }
+        }
+
         return names;
     }
 
@@ -276,13 +294,13 @@ public static class BodyGenerator
         "chip-diode" => LedBodies.ChipDiode,
         "melf" => ChipBodies.Melf,
         "plcc-led" => LedBodies.PlccLed,
+        "pin-header" => ThroughHoleBodies.PinHeader,
         _ => null,
     };
 
     /// <summary>Families the STEP library has no template for, built from primitives with its custom builder.</summary>
     private static Func<PackageDefinition, string, ComponentBuildOptions, IReadOnlyList<Pad>, ComponentModel>? CustomFor(string family) => family switch
     {
-        "pin-header" => ThroughHoleBodies.PinHeader,
         "custom" => ThroughHoleBodies.Custom,
         "radial" => ThroughHoleBodies.Radial,
         "axial" => ThroughHoleBodies.Axial,

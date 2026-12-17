@@ -12,7 +12,8 @@ using StepProfile = OriginalCircuit.Mech.STEP.Modeling.Profile;
 namespace OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
 
 /// <summary>
-/// Bodies for families the STEP library has no template for: pin headers and custom outlines,
+/// Through-hole bodies: the pin header on the STEP library's template, and for families it has no
+/// template for (custom outlines, radial and axial parts, TO-220),
 /// built from primitives with its <see cref="ComponentBuilder.Custom"/>. Through-hole pins reach
 /// below the seating plane (Z = 0), so their terminals are their tails’ ends.
 /// </summary>
@@ -30,32 +31,49 @@ public static class ThroughHoleBodies
     /// <summary>A surface-mount terminal's size as a share of its pad.</summary>
     private const double SmdShareOfPad = 0.8;
 
-    /// <summary>Builds a <c>pin-header</c> body: an insulator with a square post at every pin.</summary>
-    public static ComponentModel PinHeader(PackageDefinition package, string name, ComponentBuildOptions options, IReadOnlyList<Pad> pads)
+    /// <summary>
+    /// A <c>pin-header</c> body: the STEP library's breakaway header template. The template lays the
+    /// rows along X, pin 1 at −X in the first row (+Y); turned 270° the rows run down Y with pin 1 at
+    /// the top, as the footprint has them, and a right-angle insulator lies to the right of its
+    /// holes. One row's pins keep their numbers; with several rows the turn puts the template's first
+    /// row on the right, so its terminals are named by place (see <see cref="BodyGenerator"/>).
+    /// </summary>
+    public static PackageTemplate PinHeader(PackageDefinition p, string name, Palette palette)
     {
-        ArgumentNullException.ThrowIfNull(package);
-        PackageGeometry g = Describe(new PinHeaderFamily(), package);
-        Dimension b = package.Dims["b"], a2 = package.Dims["A2"], l = package.Dims["L"];
-        double length = g.BodyLength.Nominal, width = g.BodyWidth.Nominal, height = g.Height;
-        var envelope = new Envelope(new Box3(new Vec3(-length / 2, -width / 2, -l.Max), new Vec3(length / 2, width / 2, height)));
-
-        return ComponentBuilder.Custom("pin-header", envelope, ctx =>
+        ArgumentNullException.ThrowIfNull(p);
+        Dim? Given(string key) => p.Dims.TryGetValue(key, out Dimension d) ? BodyGenerator.ToDim(d) : null;
+        double Nominal(string key) => p.Dims[key].Nominal;
+        bool smd = PinHeaderFamily.SurfaceMount(p), angled = PinHeaderFamily.RightAngle(p);
+        int rows = Param(p, "rows") ?? 1;
+        double lift = p.Dims.TryGetValue("A1", out Dimension a1) ? a1.Nominal : smd ? Nominal("b") : 0;
+        double rowPitch = p.Dims.TryGetValue("eR", out Dimension er) ? er.Nominal : Nominal("e");
+        return new OriginalCircuit.Mech.STEP.Components.PinHeader
         {
-            double post = ctx.Positive("b", BodyGenerator.ToDim(b)), insulator = ctx.Positive("A2", BodyGenerator.ToDim(a2));
-            double tail = ctx.Positive("L", new Dim(l.Max));
-            var part = new Part(name).Add("insulator", Primitives.Box(new Vec3(-length / 2, -width / 2, 0), new Vec3(length / 2, width / 2, insulator), "insulator"), ctx.Palette.Epoxy);
-            var terminals = new List<TerminalSpec>();
-            foreach (PointTerminal p in g.Points)
-            {
-                string body = "pin " + p.Designator;
-                Solid solid = Primitives.Box(new Vec3(p.Centre.X - (post / 2), p.Centre.Y - (post / 2), -tail), new Vec3(p.Centre.X + (post / 2), p.Centre.Y + (post / 2), height), body);
-                part = part.Add(body, solid, ctx.Palette.Gold);
-                terminals.Add(new TerminalSpec(p.Designator, body, Seated: false));
-            }
-
-            return (part, terminals);
-        }, options);
+            Name = name,
+            Rotation = 270,
+            Mount = smd ? HeaderMount.SurfaceMount : HeaderMount.ThroughHole,
+            Style = angled ? HeaderStyle.RightAngle : HeaderStyle.Vertical,
+            Rows = rows,
+            PinsPerRow = Param(p, "pins") ?? 1,
+            Pitch = Given("e"),
+            RowPitch = rows > 1 ? Given("eR") : null,
+            PinSize = Given("b"),
+            BodyLength = Given("D"),
+            // Vertical: E across the rows, A2 − A1 tall, the posts A − A2 above it. Right angle: the
+            // insulator stands A − A1 high and E deep along the posts, which run L1 beyond its front.
+            BodyWidth = angled ? new Dim(Math.Round(Nominal("A") - lift, 6)) : Given("E"),
+            BodyHeight = angled ? Given("E") : new Dim(Math.Round(Nominal("A2") - lift, 6)),
+            BodyStandoff = Given("A1"),
+            MatingLength = angled ? Given("L1") : new Dim(Math.Round(Nominal("A") - Nominal("A2"), 6)),
+            // A header is made with the tail it is sold with: L is kept as given.
+            TailLength = smd ? null : Given("L"),
+            TailOffset = angled ? Given("L2") : null,
+            FootLength = smd && p.Dims.TryGetValue("E1", out Dimension span) ? new Dim(Math.Round((span.Nominal - ((rows - 1) * rowPitch)) / 2, 6)) : null,
+        };
     }
+
+    private static int? Param(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out System.Text.Json.JsonElement v) && v.ValueKind == System.Text.Json.JsonValueKind.Number && v.TryGetInt32(out int n) ? n : null;
 
     /// <summary>
     /// Builds a <c>custom</c> body: the body box, a round pin through every drilled pad and a thin

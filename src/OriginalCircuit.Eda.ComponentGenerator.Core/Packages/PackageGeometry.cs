@@ -269,6 +269,12 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>The body's outline seen from above, counter-clockwise (default its nominal rectangle).</summary>
     public IReadOnlyList<Vec2>? Outline { get; init; }
 
+    /// <summary>
+    /// The whole part's reach over the board where it runs past the body and pads (a right-angle
+    /// header's insulator and posts beside its holes): the courtyard takes it in. Null for most parts.
+    /// </summary>
+    public Rect2? Extent { get; init; }
+
     /// <summary>Whether the body is a cylinder standing on the board, seen from above as a circle of diameter <see cref="BodyLength"/> (radial parts).</summary>
     public bool Round { get; init; }
 

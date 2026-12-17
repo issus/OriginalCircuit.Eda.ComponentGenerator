@@ -70,7 +70,7 @@ public static class FootprintGraphics
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(pads);
         ArgumentNullException.ThrowIfNull(style);
-        Rect2 extent = pads.Aggregate(package.BodyMaxRect, (r, p) => r.Union(p.Bounds));
+        Rect2 extent = pads.Aggregate(package.Extent is Rect2 reach ? package.BodyMaxRect.Union(reach) : package.BodyMaxRect, (r, p) => r.Union(p.Bounds));
         extent = package.BoardHoles.Aggregate(extent, (r, h) => r.Union(Rect2.Bounding(h))).Inflate(excess);
         return snap ? extent.SnapOutward(style.CourtyardGrid) : extent;
     }

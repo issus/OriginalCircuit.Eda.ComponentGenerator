@@ -1356,9 +1356,9 @@ the manufacturer's pattern beside the IPC levels.
 IPC-7351 covers surface-mount land patterns only, so the `pin-header`, `radial`, `axial`,
 `to-220`, `to-92`, `dip` and `custom` families have one footprint: the manufacturer's land
 pattern, with no IPC density levels. A `landPatterns.manufacturer` is required, except for
-`dip`, `to-220`, `to-92`, `radial` and `axial`, which fall back on the profile's through-hole
-rule. The rule takes the hole from the lead:
-its largest diameter (a round lead) or diagonal (a flat one) plus 0.30 mm. The pad is the hole
+`dip`, `to-220`, `to-92`, `radial`, `axial` and through-hole `pin-header`, which fall back on the
+profile's through-hole rule. The rule takes the hole from the lead: its largest diameter (a round
+lead) or diagonal (a flat one) plus 0.30 mm. The pad is the hole
 plus a 0.35 mm ring on each side, both rounded up to 0.05 mm, with pin 1 square. The report says
 when the rule was used.
 
@@ -1370,15 +1370,39 @@ so the leads end 3.0 mm below the board wherever the body stands) and `dip` (`L`
 `pin-header`'s tails keep their given length `L`, because a header is made with the tail it
 is soldered with.
 
-- **`pin-header`.** Straight headers and sockets.
+- **`pin-header`.** Breakaway pin headers (Würth WR-PHD, Samtec TSW/TSM, Sullins) and straight
+  sockets. The 3D model is the STEP library's header: square posts with chamfered ends through an
+  insulator notched between columns.
   - `params.pins` is the number of pins in each row. `params.rows` is the number of rows
     (default 1).
   - `params.numbering` is `zigzag` (pins 1 and 2 side by side, the default), `rows` or `dip`.
   - In IPC zero orientation each row runs down Y, with row 1 on the left and pin 1 at its top.
-    `orientation.rotation` turns the footprint to match the drawing (`90` puts pin 1 at the
-    bottom left with pin 2 above it).
-  - The pads are uniform: `padWidth` is the diameter and `drill` the hole.
-    [`examples/wurth-wr-phd-61301021121.json`](../examples/wurth-wr-phd-61301021121.json) shows a
+    The origin is the centre of the pin grid. `orientation.rotation` turns the footprint to match
+    the drawing (`90` puts pin 1 at the bottom left with pin 2 above it).
+  - `e` is the pitch, `eR` the row pitch when it differs, and `b` the square post. `D` is the
+    insulator's length along the rows (default pins × `e`). `A1` raises the insulator off the
+    board.
+  - `params.style` is `vertical` (the default) or `right-angle`:
+    - Vertical: `A` is the height to the post tops, `A2` the insulator's top, and `E` the
+      insulator's width across the rows (default rows × `eR`).
+    - Right angle: the insulator lies to the right of the holes, its posts pointing right. `A` is
+      the insulator's top above the board and `E` its depth along the posts (default 2.54).
+      `L2` runs from the nearest holes to the insulator's rear (default 1.5), and `L1` is the
+      posts' length beyond its front (default 6.0). The holes nearest the insulator are the last
+      row, so with two rows pin 1 is in the outer row. The silkscreen and assembly outlines are
+      the insulator, and the courtyard takes in the posts' tips as well.
+  - `params.mount` is `through-hole` (the default) or `smd`:
+    - Through-hole: `L` is the tails' length below the board, kept as given. The pads are the
+      manufacturer's (`padWidth` the diameter, `drill` the hole), or else the profile's
+      through-hole rule sized from the post's diagonal.
+    - Surface mount (vertical, one or two rows): each post ends in a foot on the board. One
+      row's feet alternate, pin 1's to the right; two rows' feet run outward. `E1` is the span
+      over the feet's tips (default the insulator's width plus 2.0). The pads are the
+      manufacturer's: `padWidth` along the row, `padLength` out along the foot, and
+      `rowSpacing` between the two columns of pads' centres.
+  - Dimensions that don't fit the kind of header (`A2` on a right-angle header, `L` on a
+    surface-mount one, `E1` on a through-hole one, `L1` and `L2` on a vertical one) are refused.
+  - [`examples/wurth-wr-phd-61301021121.json`](../examples/wurth-wr-phd-61301021121.json) shows a
     complete header.
 - **`radial`.** Cylinders standing on the board, such as electrolytic and film capacitors.
   - The two leads lie along X, `e` apart, with pin 1 on the left.
