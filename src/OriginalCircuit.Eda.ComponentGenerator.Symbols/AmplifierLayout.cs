@@ -14,15 +14,18 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Symbols;
 /// mil, the non-inverting input at (−200, 200) above the inverting input at (−200, −200), named
 /// "+" and "-", and the output at the apex with its name hidden. The supplies sit on the first
 /// part's slopes at x = 0, pointing up and down to rows 200 mil beyond the triangle; a second
-/// supply pin goes 100 mil toward the apex, beside the first and away from the inputs. Where the
-/// supply names don't fit between the slopes, the triangle grows (half-height 600, 800... mil, the
-/// apex as far out again in proportion). Each amplifier is a part; not-connected pins are hidden,
-/// one other pin goes on its amplifier's (or the first) triangle at the left edge between the
-/// inputs, and any more go on a last, rectangular part.
+/// supply pin goes 100 mil toward the apex, beside the first and away from the inputs. The
+/// triangle stays 800 mil tall; long supply names come closer to the slopes. Each amplifier is a
+/// part; not-connected pins are hidden. One other pin goes on its amplifier's (or the first)
+/// triangle: a shutdown, enable or select on the upper slope beside the positive supply, anything
+/// else at the left edge between the inputs. Any more go on a last, rectangular part.
 /// </summary>
 public static partial class AmplifierLayout
 {
-    private const double Left = -200, BaseHalf = 400, InputY = 200, SupplyReach = 200, MaxHalf = 2000;
+    private const double Left = -200, InputY = 200, SupplyReach = 200;
+
+    /// <summary>v2's triangle, 800 mil tall, kept whatever the names (request 20261217-1510).</summary>
+    private static readonly Triangle Shape = new(400);
 
     // v2 (LMV358B) draws the + and - in bold 30 mil in from the edge, and the supply names 50 mil in.
     private const double InputNameMargin = 30, SupplyNameMargin = 50;
@@ -111,20 +114,32 @@ public static partial class AmplifierLayout
             return null;
         }
 
-        // One other pin (a comparator's chip select or shutdown) goes on its amplifier's triangle, or
-        // the first, at the left edge between the inputs; more than one go on a rectangular part.
+        // One other pin per amplifier goes on its triangle (or the first); more than one go on a
+        // rectangular part. A shutdown, enable or select (or a pin placed on the top) sits on the
+        // upper slope beside the positive supply, on its own amplifier's part (request
+        // 20261217-1510: TI TLV4110's SHDN by VDD); any other (a latch) sits at the left edge
+        // between the inputs, as does a pin placed on the left.
         int Home(SymbolGenerator.PlacedPin p) =>
             ChannelKey(p.Pin) is string key && channels.FindIndex(g => string.Equals(g.Key, key, StringComparison.OrdinalIgnoreCase)) is int k and >= 0 ? k : 0;
-        var edge = extra.GroupBy(Home).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single());
-        extra = [.. extra.Except(edge.Values)];
+        var own = extra.GroupBy(Home).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single());
+        extra = [.. extra.Except(own.Values)];
 
         double em = style.FontSizePoints * style.FontEmMilsPerPoint;
         double Width(string drawn) => TextMetrics.TimesNewRoman.Ems(PinNames.Plain(drawn)) * em;
-        Triangle shape = Fit(positive, negative, edge.TryGetValue(0, out SymbolGenerator.PlacedPin? first) ? Width(first.DrawnName) : null, Width);
-        if (shape.Half > BaseHalf)
+        var onSlope = own.Where(o => OnSlope(o.Value)).ToDictionary(o => o.Key, o => o.Value);
+        Plan plan = Fit(positive, negative, onSlope, own, Width);
+        if (!plan.Fits)
         {
-            notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: the triangles are {2 * shape.Half} mil tall (not 800), for the supply names to fit between the slopes"));
+            issues.Warning("symbol.layout", $"The supply names ({string.Join(", ", positive.Concat(negative).Select(p => PinNames.Plain(p.DrawnName)))}) are too long to meet across the middle of the 800 mil triangle without touching: shorter names (V+, V-, VDD, GND) fit.");
         }
+
+        if (plan.EnableX is null && onSlope.Count > 0)
+        {
+            notes.Add($"symbol: pins {string.Join(", ", onSlope.Values.Select(p => p.Pin.Number))} are at the triangle's left edge: their names don't fit on the slope beside the supply");
+        }
+
+        var edge = plan.EnableX is null ? own : own.Where(o => !onSlope.ContainsKey(o.Key)).ToDictionary(o => o.Key, o => o.Value);
+        Dictionary<int, SymbolGenerator.PlacedPin> slope = plan.EnableX is null ? [] : onSlope;
 
         var parts = new List<SymbolPart>();
         double length = style.PinLengthMils;
@@ -140,7 +155,7 @@ public static partial class AmplifierLayout
                 {
                     Kind.Plus => ("+", new Vec2(Left, InputY), SymbolSide.Left, PinElectrical.Input),
                     Kind.Minus => ("-", new Vec2(Left, -InputY), SymbolSide.Left, PinElectrical.Input),
-                    _ => (pin.Name, new Vec2(shape.Apex, 0), SymbolSide.Right, PinElectrical.Output),
+                    _ => (pin.Name, new Vec2(Shape.Apex, 0), SymbolSide.Right, PinElectrical.Output),
                 };
                 result.Add(new SymbolPin(pin.Number, name, pin.Electrical ?? Electrical(electrical), side, at, length)
                 {
@@ -162,25 +177,32 @@ public static partial class AmplifierLayout
                 });
             }
 
+            if (slope.TryGetValue(c, out SymbolGenerator.PlacedPin? enable))
+            {
+                PinElectrical electrical = style.PinElectricalTypes == "role" ? enable.Pin.Electrical ?? enable.Role.Electrical : PinElectrical.Passive;
+                result.Add(OnSlopePin(enable, plan.EnableX!.Value, top: true, plan.Margin, electrical));
+            }
+
             if (id == 1)
             {
                 // The supplies meet the slopes and reach the rows 200 mil beyond the triangle.
+                PinElectrical Power(SymbolGenerator.PlacedPin p) => style.PinElectricalTypes == "role" ? p.Pin.Electrical ?? PinElectrical.Power : PinElectrical.Passive;
                 for (int i = 0; i < positive.Count; i++)
                 {
-                    result.Add(Supply(positive[i], i, top: true, shape, style));
+                    result.Add(OnSlopePin(positive[i], plan.PositiveX[i], top: true, plan.Margin, Power(positive[i])));
                 }
 
                 for (int i = 0; i < negative.Count; i++)
                 {
-                    result.Add(Supply(negative[i], i, top: false, shape, style));
+                    result.Add(OnSlopePin(negative[i], plan.NegativeX[i], top: false, plan.Margin, Power(negative[i])));
                 }
 
                 result.AddRange(hidden.Select(p => new SymbolPin(p.Pin.Number, p.DrawnName, PinElectrical.Passive, SymbolSide.Left, new Vec2(Left, 0), length) { Hidden = true }));
             }
 
-            parts.Add(new SymbolPart(id, new Rect2(new Vec2(Left, -shape.Half), new Vec2(shape.Apex, shape.Half)), result)
+            parts.Add(new SymbolPart(id, new Rect2(new Vec2(Left, -Shape.Half), new Vec2(Shape.Apex, Shape.Half)), result)
             {
-                Outline = [new Vec2(Left, shape.Half), new Vec2(shape.Apex, 0), new Vec2(Left, -shape.Half)],
+                Outline = [new Vec2(Left, Shape.Half), new Vec2(Shape.Apex, 0), new Vec2(Left, -Shape.Half)],
             });
         }
 
@@ -193,56 +215,115 @@ public static partial class AmplifierLayout
         return parts;
     }
 
-    /// <summary>The supply's x: the first at 0, the second 100 mil toward the apex, away from the inputs.</summary>
-    private static double SupplyX(int i) => 100 * i;
+    /// <summary>
+    /// Where the slope pins go: each supply's and the shutdown's x, and the supply names' margin in
+    /// from the slope; <see cref="Fits"/> false where the names still meet.
+    /// </summary>
+    private sealed record Plan(IReadOnlyList<double> PositiveX, IReadOnlyList<double> NegativeX, double? EnableX, double Margin, bool Fits);
 
     /// <summary>
-    /// The smallest triangle whose slopes leave room for the supply names (request 20261217-0100):
-    /// at each supply's x, the names above and below, each its margin in from its slope, with a gap
-    /// between them; and clear of the left-edge pin's name, if there is one, across the middle.
+    /// Whether an amplifier's own other pin goes on the upper slope: a shutdown, enable or chip
+    /// select (the low-power select of Microchip MCP6043), or a pin placed on the top; one placed
+    /// on the left stays at the edge.
     /// </summary>
-    private static Triangle Fit(List<SymbolGenerator.PlacedPin> positive, List<SymbolGenerator.PlacedPin> negative, double? edgeName, Func<string, double> width)
+    private static bool OnSlope(SymbolGenerator.PlacedPin p) => p.Pin.Placement?.Side switch
     {
-        bool Fits(Triangle t)
-        {
-            for (int i = 0; i < Math.Max(positive.Count, negative.Count); i++)
-            {
-                double x = SupplyX(i), slope = t.Slope(x);
-                double top = i < positive.Count ? SupplyNameMargin + width(positive[i].DrawnName) : 0;
-                double bottom = i < negative.Count ? SupplyNameMargin + width(negative[i].DrawnName) : 0;
+        SymbolSide.Top => true,
+        null => p.RoleId.StartsWith("control.enable", StringComparison.Ordinal) || p.RoleId == "bus.spi.cs",
+        _ => false,
+    };
 
-                // With a name across the middle that reaches this far, each supply name stops a gap short of it.
-                bool crossed = edgeName is double w && Left + InputNameMargin + w > x - HalfTextHeight - NameGap;
-                double middle = crossed ? 2 * NameGap : top > 0 && bottom > 0 ? NameGap : 0;
-                if (crossed ? Math.Max(top, bottom) > slope - NameGap : top + bottom + middle > 2 * slope)
-                {
-                    return false;
-                }
+    /// <summary>
+    /// The slope pins on v2's 800 mil triangle, which keeps its size whatever the names (request
+    /// 20261217-1510; v86 grew it for VDD over GND by 3 mil). Positive supplies run from x = 0
+    /// toward the apex 100 mil apart, then the shutdown; negative supplies from x = 0 likewise,
+    /// a step further where the shutdown's name would meet theirs. At each x the names above and
+    /// below, each its margin in from its slope, keep a gap between them, and keep clear of the
+    /// left-edge pin's name across the middle. The supply names' margin narrows from v2's 50 mil
+    /// to 30 (the inputs') before the shutdown gives up the slope for the left edge; failing both,
+    /// the plan says the names don't fit.
+    /// </summary>
+    private static Plan Fit(List<SymbolGenerator.PlacedPin> positive, List<SymbolGenerator.PlacedPin> negative, Dictionary<int, SymbolGenerator.PlacedPin> onSlope, Dictionary<int, SymbolGenerator.PlacedPin> own, Func<string, double> width)
+    {
+        Plan? Try(bool slope, double margin)
+        {
+            double? enable = slope && onSlope.Count > 0 ? onSlope.Values.Max(p => width(p.DrawnName)) : null;
+            double? edgeName = own.TryGetValue(0, out SymbolGenerator.PlacedPin? first) && !(slope && onSlope.ContainsKey(0)) ? width(first.DrawnName) : null;
+            var top = new SortedDictionary<double, double>();
+            var positiveX = new List<double>();
+            for (int i = 0; i < positive.Count; i++)
+            {
+                positiveX.Add(100 * i);
+                top[100 * i] = margin + width(positive[i].DrawnName);
             }
 
-            return true;
+            double? enableX = enable is null ? null : 100 * positive.Count;
+            if (enable is double e)
+            {
+                top[100 * positive.Count] = margin + e;
+            }
+
+            bool ColumnFits(double x, double above, double below)
+            {
+                double s = Shape.Slope(x);
+
+                // With a name across the middle that reaches this far, each name stops a gap short of it.
+                bool crossed = edgeName is double w && Left + InputNameMargin + w > x - HalfTextHeight - NameGap;
+                double middle = crossed ? 2 * NameGap : above > 0 && below > 0 ? NameGap : 0;
+                return s > 0 && (crossed ? Math.Max(above, below) <= s - NameGap : above + below + middle <= 2 * s);
+            }
+
+            var negativeX = new List<double>();
+            double next = 0;
+            foreach (SymbolGenerator.PlacedPin p in negative)
+            {
+                double below = margin + width(p.DrawnName);
+                double x = next;
+                if (x == enableX && !ColumnFits(x, top[x], below))
+                {
+                    x += 100;
+                }
+
+                if (!ColumnFits(x, top.GetValueOrDefault(x), below))
+                {
+                    return null;
+                }
+
+                negativeX.Add(x);
+                next = x + 100;
+            }
+
+            bool fits = top.All(t => negativeX.Contains(t.Key) || ColumnFits(t.Key, t.Value, 0));
+            return fits ? new Plan(positiveX, negativeX, enableX, margin, true) : null;
         }
 
-        var t = new Triangle(BaseHalf);
-        while (!Fits(t) && t.Half < MaxHalf)
+        double[] margins = [SupplyNameMargin, 40, InputNameMargin];
+        foreach (bool slope in onSlope.Count > 0 ? new[] { true, false } : [false])
         {
-            t = new Triangle(t.Half + 200);
+            foreach (double margin in margins)
+            {
+                if (Try(slope, margin) is Plan plan)
+                {
+                    return plan;
+                }
+            }
         }
 
-        return t;
+        // Nothing fits: the house layout at the narrowest margin, with the names meeting.
+        bool onTop = onSlope.Count > 0;
+        return new Plan([.. positive.Select((_, i) => 100.0 * i)], [.. negative.Select((_, i) => 100.0 * i)], onTop ? 100 * positive.Count : null, InputNameMargin, false);
     }
 
-    /// <summary>A supply pin on the triangle's upper or lower slope, the second one 100 mil toward the apex.</summary>
-    private static SymbolPin Supply(SymbolGenerator.PlacedPin p, int i, bool top, Triangle shape, SymbolStyle style)
+    /// <summary>A pin on the triangle's upper or lower slope at <paramref name="x"/>, reaching the row 200 mil beyond the triangle.</summary>
+    private static SymbolPin OnSlopePin(SymbolGenerator.PlacedPin p, double x, bool top, double margin, PinElectrical electrical)
     {
-        double x = SupplyX(i);
-        double slope = shape.Slope(x);
+        double slope = Shape.Slope(x);
         double y = top ? slope : -slope;
-        PinElectrical electrical = style.PinElectricalTypes == "role" ? p.Pin.Electrical ?? PinElectrical.Power : PinElectrical.Passive;
-        return new SymbolPin(p.Pin.Number, p.DrawnName, electrical, top ? SymbolSide.Top : SymbolSide.Bottom, new Vec2(x, y), shape.SupplyRow - slope)
+        return new SymbolPin(p.Pin.Number, p.DrawnName, electrical, top ? SymbolSide.Top : SymbolSide.Bottom, new Vec2(x, y), Shape.SupplyRow - slope)
         {
             Description = p.Pin.Description,
-            NameMarginMils = SupplyNameMargin,
+            Functions = p.Pin.AlternateFunctions ?? [],
+            NameMarginMils = margin,
         };
     }
 

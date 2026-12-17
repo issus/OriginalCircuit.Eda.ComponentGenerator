@@ -60,13 +60,13 @@ public class LayoutTests
         Assert.Equal(SymbolSide.Bottom, P(r, "5").Side);
         Assert.Equal("+", P(r, "3").Name);
 
-        // The shutdown pin goes on the triangle's left edge between the inputs (request
-        // 20261217-0100). Its name crosses the middle, so the triangle grows for the supply names
-        // to stop short of it.
+        // The shutdown pin goes on the upper slope beside the positive supply, 100 mil toward the
+        // apex (request 20261217-1510), and the triangle keeps v2's 800 mil.
         SymbolPart part = Assert.Single(r.Symbol.Parts);
-        Assert.Equal((new Vec2(-200, 0), SymbolSide.Left), (P(r, "6").Location, P(r, "6").Side));
-        Assert.Equal([new Vec2(-200, 600), new Vec2(700, 0), new Vec2(-200, -600)], part.Outline!);
-        Assert.Equal(new Vec2(700, 0), P(r, "1").Location);
+        Assert.Equal((new Vec2(100, 200), SymbolSide.Top, new Vec2(100, 600)), (P(r, "6").Location, P(r, "6").Side, P(r, "6").HotSpot));
+        Assert.Equal([new Vec2(-200, 400), new Vec2(400, 0), new Vec2(-200, -400)], part.Outline!);
+        Assert.Equal(new Vec2(0, 270), P(r, "2").Location);
+        Assert.Equal(new Vec2(400, 0), P(r, "1").Location);
     }
 
     /// <summary>
@@ -93,28 +93,86 @@ public class LayoutTests
         Assert.Equal(["1", "2", "3", "4", "8", "9"], r.Symbol.Parts[0].Pins.Select(p => p.Number).Order(StringComparer.Ordinal));
     }
 
-    /// <summary>Supply names of four characters or more (VCC+, VCC-) don't fit between v2's slopes: the triangle grows.</summary>
+    /// <summary>
+    /// The triangle keeps v2's 800 mil whatever the supply names (request 20261217-1510): VDD over
+    /// GND, 3 mil too long at v2's 50 mil margins, comes 10 mil closer to the slopes.
+    /// </summary>
     [Fact]
-    public void Long_supply_names_grow_the_triangle()
+    public void Supply_names_come_closer_to_the_slopes_rather_than_grow_the_triangle()
+    {
+        var (r, issues) = Generate([Pin("1", "OUT"), Pin("2", "GND"), Pin("3", "IN+"), Pin("4", "IN-"), Pin("5", "VDD")], "opamp");
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        Assert.Equal([new Vec2(-200, 400), new Vec2(400, 0), new Vec2(-200, -400)], Assert.Single(r.Symbol.Parts).Outline!);
+        Assert.Equal((new Vec2(0, 270), 40.0), (P(r, "5").Location, P(r, "5").NameMarginMils));
+        Assert.Equal((new Vec2(0, -270), 40.0), (P(r, "2").Location, P(r, "2").NameMarginMils));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+
+        // V+ over V- keeps v2's margins.
+        var (v, _) = Generate(s_dualOpAmp, "opamp");
+        Assert.Equal(50.0, P(v!, "8").NameMarginMils);
+    }
+
+    /// <summary>Names too long to meet across the 800 mil triangle (VCC+ over VCC-) keep it, with a warning.</summary>
+    [Fact]
+    public void Long_supply_names_keep_the_triangle_and_warn()
     {
         var (r, issues) = Generate([Pin("1", "OUT"), Pin("2", "VCC-"), Pin("3", "IN+"), Pin("4", "IN-"), Pin("5", "VCC+")], "comparator");
         Assert.True(r is not null, string.Join("\n", issues.All));
-        Assert.Equal([new Vec2(-200, 600), new Vec2(700, 0), new Vec2(-200, -600)], Assert.Single(r.Symbol.Parts).Outline!);
-        Assert.Equal((new Vec2(0, 470), new Vec2(0, 800)), (P(r, "5").Location, P(r, "5").HotSpot));
-        Assert.Equal(new Vec2(0, -470), P(r, "2").Location);
-        Assert.Equal(new Vec2(-200, 200), P(r, "3").Location);
+        Assert.Equal([new Vec2(-200, 400), new Vec2(400, 0), new Vec2(-200, -400)], Assert.Single(r.Symbol.Parts).Outline!);
+        Assert.Equal((new Vec2(0, 270), new Vec2(0, 600)), (P(r, "5").Location, P(r, "5").HotSpot));
+        Assert.Equal(new Vec2(0, -270), P(r, "2").Location);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "symbol.layout" && i.Message.Contains("VCC+", StringComparison.Ordinal));
     }
 
+    /// <summary>A comparator's chip select (Microchip MCP6043's low-power select) sits beside the supply.</summary>
     [Fact]
-    public void A_chip_select_goes_on_the_comparator_s_triangle()
+    public void A_chip_select_goes_on_the_upper_slope()
     {
         var (r, issues) = Generate([Pin("1", "OUT"), Pin("2", "VSS"), Pin("3", "VIN+"), Pin("4", "VIN-"), Pin("5", "CS"), Pin("6", "VDD")], "comparator");
         Assert.True(r is not null, string.Join("\n", issues.All));
         SymbolPart part = Assert.Single(r.Symbol.Parts);
-        Assert.Equal(new Vec2(-200, 0), P(r, "5").Location);
+        Assert.Equal((new Vec2(100, 200), SymbolSide.Top), (P(r, "5").Location, P(r, "5").Side));
         Assert.Equal([new Vec2(-200, 400), new Vec2(400, 0), new Vec2(-200, -400)], part.Outline!);
     }
 
+    /// <summary>A pin placed on the left, or any other control pin (a latch), stays at the left edge.</summary>
+    [Fact]
+    public void A_latch_or_a_pin_placed_left_stays_at_the_edge()
+    {
+        var (latch, issues) = Generate([Pin("1", "OUT"), Pin("2", "VSS"), Pin("3", "VIN+"), Pin("4", "VIN-"), Pin("5", "LE"), Pin("6", "VDD")], "comparator");
+        Assert.True(latch is not null, string.Join("\n", issues.All));
+        Assert.Equal((new Vec2(-200, 0), SymbolSide.Left), (P(latch, "5").Location, P(latch, "5").Side));
+
+        object placed = new { number = "5", name = "SHDN", placement = new { side = "left" } };
+        var (left, more) = Generate([Pin("1", "OUT"), Pin("2", "VSS"), Pin("3", "VIN+"), Pin("4", "VIN-"), placed, Pin("6", "VDD")], "comparator");
+        Assert.True(left is not null, string.Join("\n", more.All));
+        Assert.Equal(new Vec2(-200, 0), P(left, "5").Location);
+    }
+
+    /// <summary>
+    /// TI TLV4113 in HVSSOP-10 (request 20261217-1510, #2164): each amplifier's shutdown on its own
+    /// part beside VDD's place, and the PowerPAD's second GND a step further toward the apex, clear
+    /// of the shutdown's name.
+    /// </summary>
+    [Fact]
+    public void Each_amplifier_s_shutdown_goes_on_its_own_part()
+    {
+        object Pn(string number, string name, string? channel = null, string? role = null, bool? activeLow = null) => new { number, name, channel, role, activeLow };
+        var (r, issues) = Generate(
+        [
+            Pn("1", "1OUT", "1"), Pn("2", "1IN-", "1"), Pn("3", "1IN+", "1"), Pn("4", "GND", role: "ground"),
+            Pn("5", "1SHDN", "1", "control.enable", true), Pn("6", "2SHDN", "2", "control.enable", true),
+            Pn("7", "2IN+", "2"), Pn("8", "2IN-", "2"), Pn("9", "2OUT", "2"), Pn("10", "VDD", role: "power.in"), Pn("11", "GND", role: "ground"),
+        ], "opamp");
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        Assert.Equal(2, r.Symbol.Parts.Count);
+        Assert.All(r.Symbol.Parts, part => Assert.Equal([new Vec2(-200, 400), new Vec2(400, 0), new Vec2(-200, -400)], part.Outline!));
+        Assert.Contains(r.Symbol.Parts[0].Pins, p => p.Number == "5" && p.Location == new Vec2(100, 200) && p.Side == SymbolSide.Top);
+        Assert.Contains(r.Symbol.Parts[1].Pins, p => p.Number == "6" && p.Location == new Vec2(100, 200) && p.Side == SymbolSide.Top);
+        Assert.Equal(new Vec2(0, -270), P(r, "4").Location);
+        Assert.Equal((new Vec2(200, -130), SymbolSide.Bottom), (P(r, "11").Location, P(r, "11").Side));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+    }
     [Fact]
     public void Channels_are_read_from_spaced_names_and_from_the_pin_s_channel()
     {
