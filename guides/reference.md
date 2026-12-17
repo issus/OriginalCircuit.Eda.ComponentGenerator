@@ -250,7 +250,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
 ### sot-143
 
-SOT-143 / SOT-343. Four gull-wing leads with a wide pin 1. Draw it with pins 1 (top) and 2 on the left, 3 (bottom) and 4 on the right; pins 2, 3 and 4 sit at ±e/2 and pin 1 is e1 above pin 2.
+SOT-143 / SOT-343. Four gull-wing leads, one wide. Draw it with pins 1 (top) and 2 on the left, 3 (bottom) and 4 on the right; the narrow pins sit at ±e/2 and the wide one (pin 1, or pin 2 with widePin 2) is e1 from the other left pin.
 
 orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 
@@ -261,12 +261,16 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `E` | yes | Overall span from lead tip to lead tip |
 | `A` | yes | Seated height (maximum) |
 | `A1` | no | Standoff |
-| `e` | yes | Pitch between pins 3 and 4 (and from pin 2 to the centre line, doubled) |
-| `e1` | yes | Pitch from pin 2 to the wide pin 1 |
+| `e` | yes | Pitch between pins 3 and 4 (and between the narrow left pin and the centre line, doubled) |
+| `e1` | yes | Pitch from the narrow left pin to the wide one |
 | `b` | yes | Lead width |
-| `b1` | yes | Width of pin 1 |
+| `b1` | yes | Width of the wide pin |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Foot length (JEDEC L) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `widePin` | integer | no | Which left pin is the wide one: 1 (the default, JEDEC SOT-143) or 2 (Infineon SOT343, whose wide lead is pin 2 at the bottom left) |
 
 ### sot-223
 

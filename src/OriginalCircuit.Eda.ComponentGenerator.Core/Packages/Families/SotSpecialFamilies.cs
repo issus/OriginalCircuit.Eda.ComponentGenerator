@@ -70,9 +70,10 @@ public sealed class Sot223Family : PackageFamily
 }
 
 /// <summary>
-/// SOT-143 and SOT-343: four gull-wing leads, pin 1 wider than the rest. Pins 1 and 2 on the
-/// left (pin 1 at the top), 3 and 4 on the right (4 at the top). Pins 2, 3 and 4 sit at ±e/2;
-/// pin 1 is e1 above pin 2.
+/// SOT-143 and SOT-343: four gull-wing leads, one on the left wider than the rest. Pins 1 and 2 on
+/// the left (pin 1 at the top), 3 and 4 on the right (4 at the top). The narrow pins sit at ±e/2,
+/// the wide one e1 from the other left pin: pin 1 e1 above pin 2 (JEDEC SOT-143, NXP SOT343R), or,
+/// with widePin 2, pin 2 e1 below pin 1 (Infineon SOT343, the mirror image).
 /// </summary>
 public sealed class Sot143Family : PackageFamily
 {
@@ -84,7 +85,7 @@ public sealed class Sot143Family : PackageFamily
 
     /// <inheritdoc/>
     public override string Description =>
-        "Four gull-wing leads with a wide pin 1. Draw it with pins 1 (top) and 2 on the left, 3 (bottom) and 4 on the right; pins 2, 3 and 4 sit at ±e/2 and pin 1 is e1 above pin 2.";
+        "Four gull-wing leads, one wide. Draw it with pins 1 (top) and 2 on the left, 3 (bottom) and 4 on the right; the narrow pins sit at ±e/2 and the wide one (pin 1, or pin 2 with widePin 2) is e1 from the other left pin.";
 
     /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
@@ -94,13 +95,23 @@ public sealed class Sot143Family : PackageFamily
         new("E", "Overall span from lead tip to lead tip"),
         new("A", "Seated height (maximum)"),
         new("A1", "Standoff", Required: false),
-        new("e", "Pitch between pins 3 and 4 (and from pin 2 to the centre line, doubled)"),
-        new("e1", "Pitch from pin 2 to the wide pin 1"),
+        new("e", "Pitch between pins 3 and 4 (and between the narrow left pin and the centre line, doubled)"),
+        new("e1", "Pitch from the narrow left pin to the wide one"),
         new("b", "Lead width"),
-        new("b1", "Width of pin 1"),
+        new("b1", "Width of the wide pin"),
         new("c", "Lead thickness (for the 3D body)", Required: false),
         new("L", "Foot length (JEDEC L)"),
     ];
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters { get; } =
+    [
+        new("widePin", ParameterType.Integer, "Which left pin is the wide one: 1 (the default, JEDEC SOT-143) or 2 (Infineon SOT343, whose wide lead is pin 2 at the bottom left)"),
+    ];
+
+    /// <summary>The wide pin, 1 or 2, from params.widePin.</summary>
+    public static int WidePin(PackageDefinition package) =>
+        package is { Params: { } ps } && ps.TryGetValue("widePin", out System.Text.Json.JsonElement v) && v.TryGetInt32(out int n) ? n : 1;
 
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
@@ -108,11 +119,21 @@ public sealed class Sot143Family : PackageFamily
         Dimension d = reader.Positive("D"), e1 = reader.Positive("E1"), e = reader.Positive("E"), a = reader.Positive("A");
         Dimension pitch = reader.Positive("e"), pitch1 = reader.Positive("e1"), b = reader.Positive("b"), b1 = reader.Positive("b1"), l = reader.Positive("L");
         Dimension a1 = reader.OptionalDim("A1") ?? Dimension.Exact(0.1);
+        int wide = reader.Int("widePin", 1);
+        if (wide is not (1 or 2))
+        {
+            reader.Issues.Error(reader.ParamPath("widePin"), "widePin is 1 or 2: the wide lead is one of the left pins.");
+            return null;
+        }
+
         double half = pitch.Nominal / 2;
         Dimension tip = e.Scale(0.5);
+        Lead[] left = wide == 1
+            ? [new Lead("1", Math.Round(-half + pitch1.Nominal, 9), b1), new Lead("2", -half)]
+            : [new Lead("1", half), new Lead("2", Math.Round(half - pitch1.Nominal, 9), b1)];
         return new PackageGeometry(Id, e1, d, a.Max,
         [
-            new LeadRow(PackageSide.Left, LeadType.GullWing, tip, l, b, [new Lead("1", Math.Round(-half + pitch1.Nominal, 9), b1), new Lead("2", -half)]),
+            new LeadRow(PackageSide.Left, LeadType.GullWing, tip, l, b, left),
             new LeadRow(PackageSide.Right, LeadType.GullWing, tip, l, b, [new Lead("3", -half), new Lead("4", half)]),
         ]) { Standoff = a1.Nominal };
     }

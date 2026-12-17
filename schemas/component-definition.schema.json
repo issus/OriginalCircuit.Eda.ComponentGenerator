@@ -1515,7 +1515,7 @@
             ]
           },
           "then": {
-            "description": "Four gull-wing leads with a wide pin 1. Draw it with pins 1 (top) and 2 on the left, 3 (bottom) and 4 on the right; pins 2, 3 and 4 sit at ±e/2 and pin 1 is e1 above pin 2.",
+            "description": "Four gull-wing leads, one wide. Draw it with pins 1 (top) and 2 on the left, 3 (bottom) and 4 on the right; the narrow pins sit at ±e/2 and the wide one (pin 1, or pin 2 with widePin 2) is e1 from the other left pin.",
             "properties": {
               "dims": {
                 "properties": {
@@ -1541,11 +1541,11 @@
                   },
                   "e": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Pitch between pins 3 and 4 (and from pin 2 to the centre line, doubled)"
+                    "description": "Pitch between pins 3 and 4 (and between the narrow left pin and the centre line, doubled)"
                   },
                   "e1": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Pitch from pin 2 to the wide pin 1"
+                    "description": "Pitch from the narrow left pin to the wide one"
                   },
                   "b": {
                     "$ref": "#/$defs/dimension",
@@ -1553,7 +1553,7 @@
                   },
                   "b1": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Width of pin 1"
+                    "description": "Width of the wide pin"
                   },
                   "c": {
                     "$ref": "#/$defs/dimension",
@@ -1578,7 +1578,12 @@
                 "additionalProperties": false
               },
               "params": {
-                "properties": {},
+                "properties": {
+                  "widePin": {
+                    "type": "integer",
+                    "description": "Which left pin is the wide one: 1 (the default, JEDEC SOT-143) or 2 (Infineon SOT343, whose wide lead is pin 2 at the bottom left)"
+                  }
+                },
                 "additionalProperties": false
               }
             }

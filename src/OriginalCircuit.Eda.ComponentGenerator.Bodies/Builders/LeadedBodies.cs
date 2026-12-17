@@ -173,12 +173,23 @@ internal static class LeadedBodies
         Stack = Math.Max(1, Int(p, "stack")),
     };
 
-    public static PackageTemplate Sot143(PackageDefinition p, string name, Palette palette) => Common(new Sot143
+    /// <summary>
+    /// A sot-143 body. With params.widePin 2 (Infineon SOT343, the mirror image of JEDEC's) the leads
+    /// are listed for the template in pin order, the wide one pin 2, e1 below pin 1.
+    /// </summary>
+    public static PackageTemplate Sot143(PackageDefinition p, string name, Palette palette)
     {
-        Pitch1 = D(p, "e1"),
-        LeadWidth1 = D(p, "b1"),
-        Pitch = D(p, "e"),
-    }, p, name, 0.12);
+        double e = p.Dims["e"].Nominal, e1 = p.Dims["e1"].Nominal;
+        return Common(new Sot143
+        {
+            Pitch1 = D(p, "e1"),
+            LeadWidth1 = D(p, "b1"),
+            Pitch = D(p, "e"),
+            Leads = OriginalCircuit.Eda.ComponentGenerator.Packages.Families.Sot143Family.WidePin(p) == 2
+                ? [new(PackageSide.Left, e / 2), new(PackageSide.Left, Math.Round((e / 2) - e1, 9), D(p, "b1")), new(PackageSide.Right, -e / 2), new(PackageSide.Right, e / 2)]
+                : null,
+        }, p, name, 0.12);
+    }
 
     public static PackageTemplate Sot223(PackageDefinition p, string name, Palette palette) => Common(new Sot223
     {
