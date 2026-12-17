@@ -242,6 +242,23 @@ public static class PcbLibWriter
                 p.HoleType = PadHoleType.Slot;
                 p.HoleSlotLength = Mm(slot).ToRaw();
             }
+
+            if (drill.Offset is Vec2 offset)
+            {
+                // A hole off the pad's centre (request 20261217-1540). Altium places a pad at its hole
+                // and keeps the copper's offset from the hole per layer (AltiumSharp's
+                // OffsetXFromHoleCenter/OffsetYFromHoleCenter, raw coords, 32 layers), in the pad's own
+                // frame as its X and Y sizes are, so the offset turns with the pad.
+                p.Location = P(pad.HoleCentre);
+                int dx = Mm(-offset.X).ToRaw(), dy = Mm(-offset.Y).ToRaw();
+                for (int i = 0; i < p.OffsetXFromHoleCenter.Length; i++)
+                {
+                    p.OffsetXFromHoleCenter[i] = dx;
+                    p.OffsetYFromHoleCenter[i] = dy;
+                }
+
+                p.PadHasOffsetOnAny = true;
+            }
         }
         else
         {

@@ -113,7 +113,8 @@ public static class ThroughHoleBodies
         foreach (Pad p in pads)
         {
             (double hx, double hy) = TerminalHalfSize(p, givenPin);
-            box = box.Union(new Box3(new Vec3(p.Centre.X - hx, p.Centre.Y - hy, -tailBound), new Vec3(p.Centre.X + hx, p.Centre.Y + hy, 0)));
+            var at = p.HoleCentre; // a pin stands in its hole, wherever the hole is in the pad
+            box = box.Union(new Box3(new Vec3(at.X - hx, at.Y - hy, -tailBound), new Vec3(at.X + hx, at.Y + hy, 0)));
         }
 
         return ComponentBuilder.Custom("custom", new Envelope(box), ctx =>
@@ -137,11 +138,11 @@ public static class ThroughHoleBodies
                         double half = (slot - drill.Diameter) / 2 + radius;
                         solid = Primitives.Box(new Vec3(-half, -radius, -tail), new Vec3(half, radius, standoff), bodyName)
                             .Rotated(Vec3.Zero, Vec3.UnitZ, Angle.Deg(p.Rotation))
-                            .Translated(new Vec3(p.Centre.X, p.Centre.Y, 0));
+                            .Translated(new Vec3(p.HoleCentre.X, p.HoleCentre.Y, 0));
                     }
                     else
                     {
-                        solid = Primitives.Cylinder(radius, tail + standoff, null, bodyName).Translated(new Vec3(p.Centre.X, p.Centre.Y, -tail));
+                        solid = Primitives.Cylinder(radius, tail + standoff, null, bodyName).Translated(new Vec3(p.HoleCentre.X, p.HoleCentre.Y, -tail));
                     }
                 }
                 else

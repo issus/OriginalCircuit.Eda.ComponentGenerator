@@ -942,6 +942,10 @@ public sealed class ManufacturerPad
     [Description("A slotted plated hole: its overall length along the pad's X before the pad's rotation, round-ended, with drill its width (E-Switch EG1206, Laird CM5441's flat pins). It must be longer than drill and fit inside the pad.")]
     public double? SlotLength { get; set; }
 
+    /// <summary>The hole's centre from the pad's, for a hole off the pad's centre.</summary>
+    [Description("The hole's centre from the pad's centre, in the pad's own frame before its rotation, for a hole off the pad's centre: a pin-in-paste pin through its SMD pad (C&K PTS840's pins 3 and 4). It needs drill, and the hole must lie inside the pad.")]
+    public PadOffsetDefinition? DrillOffset { get; set; }
+
     /// <summary>Whether the pad is the exposed (thermal) pad.</summary>
     [Description("Whether the pad is the exposed (thermal) pad.")]
     public bool ExposedPad { get; set; }
@@ -975,6 +979,18 @@ public sealed class ManufacturerPad
     /// </summary>
     [Description("A solder mask opening of its own shape, for a solder-mask-defined land whose opening is not a rectangle (EPC PQFN: a comb-shaped opening over the copper bar): its corners, each [x, y] relative to the pad's x and y, turned with the pad, within the pad's copper. The pad's own opening is closed and this one drawn on the top solder mask; the paste covers it unless paste is false. In place of maskWidth, maskHeight and maskExpansion.")]
     public List<double[]>? MaskOutline { get; set; }
+}
+
+/// <summary>An offset within a pad, in mm.</summary>
+public sealed class PadOffsetDefinition
+{
+    /// <summary>Along the pad's X.</summary>
+    [Description("Along the pad's X, mm.")]
+    public double X { get; set; }
+
+    /// <summary>Along the pad's Y.</summary>
+    [Description("Along the pad's Y, mm.")]
+    public double Y { get; set; }
 }
 
 /// <summary>A thermal via: a plated hole in an exposed pad.</summary>

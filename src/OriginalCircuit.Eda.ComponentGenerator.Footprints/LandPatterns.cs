@@ -1207,6 +1207,22 @@ public static class LandPatterns
                 continue;
             }
 
+            // A hole off the pad's centre (request 20261217-1540: C&K PTS840's pin-in-paste pins),
+            // wholly inside the pad, its slot's reach included.
+            Vec2? holeOffset = null;
+            if (mp.DrillOffset is { } shift)
+            {
+                double reach = (mp.SlotLength ?? mp.Drill ?? 0) / 2, radius = (mp.Drill ?? 0) / 2;
+                if (mp.Drill is not double || polygon || !double.IsFinite(shift.X) || !double.IsFinite(shift.Y)
+                    || Math.Abs(shift.X) + reach > (mp.Width / 2) + 1e-9 || Math.Abs(shift.Y) + radius > (mp.Height / 2) + 1e-9)
+                {
+                    issues.Error($"{p}.drillOffset", "A drill offset needs drill, and moves the hole only within the pad: the whole hole must lie inside it (not for a polygon pad).");
+                    continue;
+                }
+
+                holeOffset = new Vec2(shift.X, shift.Y);
+            }
+
             var anchor = new Vec2(mp.X + offset.X, mp.Y + offset.Y);
             PadShape padShape = mp.Shape is PadShapeName ps ? ToShape(ps) : mp.ExposedPad ? PadShape.Rectangle : shape ?? style.PadShape;
             Pad pad = (polygon
@@ -1218,7 +1234,7 @@ public static class LandPatterns
                 PasteEnabled = mp.Paste ?? true,
                 PasteExpansion = mp.PasteExpansion,
                 SolderMaskExpansion = mp.MaskExpansion,
-                Drill = mp.Drill is double d && d > 0 ? new PadDrill(d, SlotLength: mp.SlotLength) : null,
+                Drill = mp.Drill is double d && d > 0 ? new PadDrill(d, SlotLength: mp.SlotLength, Offset: holeOffset) : null,
             };
             if ((mp.Shape ?? (mp.ExposedPad ? null : mfr.Shape)) == PadShapeName.DShaped)
             {

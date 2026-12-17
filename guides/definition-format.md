@@ -1585,6 +1585,11 @@ is soldered with.
     The slot must be longer than it is wide and fit inside the pad. Use it for flat pins (Laird
     CM5441's 3.07 × 0.97 pins), and for a rectangular hole on the drawing (E-Switch EG1248). The
     3D model puts a flat pin in it.
+  - `drillOffset` `{ "x", "y" }` moves a pad's hole off the pad's centre, in the pad's own frame
+    before its `rotation`. Use it for a pin-in-paste pin that goes through its SMD pad near one end
+    (C&K PTS840's pins 3 and 4). It needs `drill`, and the whole hole must lie inside the pad.
+    Altium places the pad at its hole, with the copper offset from it. The 3D pin stands in the
+    hole.
   - `package.holes` lists non-plated holes for the part's pegs and locating posts (a tactile
     switch's pegs). Each hole has `x` and `y` from the body centre and a `diameter`. A slot adds
     `slotLength` (round-ended, along X) and an optional `rotation`. They go into every land pattern

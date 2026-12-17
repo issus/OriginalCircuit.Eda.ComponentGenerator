@@ -5288,6 +5288,24 @@
                       "null"
                     ]
                   },
+                  "drillOffset": {
+                    "description": "The hole's centre from the pad's centre, in the pad's own frame before its rotation, for a hole off the pad's centre: a pin-in-paste pin through its SMD pad (C&K PTS840's pins 3 and 4). It needs drill, and the hole must lie inside the pad.",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "x": {
+                        "description": "Along the pad's X, mm.",
+                        "type": "number"
+                      },
+                      "y": {
+                        "description": "Along the pad's Y, mm.",
+                        "type": "number"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
                   "exposedPad": {
                     "description": "Whether the pad is the exposed (thermal) pad.",
                     "type": "boolean"

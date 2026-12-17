@@ -41,7 +41,9 @@ public enum PadRole
 /// <param name="Diameter">The finished hole diameter (the slot width for a slot).</param>
 /// <param name="Plated">Whether the hole is plated.</param>
 /// <param name="SlotLength">The slot's overall length, if the hole is a slot.</param>
-public sealed record PadDrill(double Diameter, bool Plated = true, double? SlotLength = null);
+/// <param name="Offset">The hole's centre from the pad's, in the pad's own frame before its rotation, for a
+/// hole off the pad's centre (a pin-in-paste pin in an SMD pad); null for a centred hole.</param>
+public sealed record PadDrill(double Diameter, bool Plated = true, double? SlotLength = null, Vec2? Offset = null);
 
 /// <summary>
 /// A pad. Its size is given unrotated (<see cref="Width"/> along X, <see cref="Height"/> along Y)
@@ -62,6 +64,9 @@ public sealed record Pad(string Designator, Vec2 Centre, double Width, double He
 
     /// <summary>The hole, for a through-hole pad; null for SMD.</summary>
     public PadDrill? Drill { get; init; }
+
+    /// <summary>The hole's centre in the footprint: the pad centre, moved by the drill's offset turned with the pad.</summary>
+    public Vec2 HoleCentre => Drill?.Offset is Vec2 offset ? Centre + Geometry.Rotation.FromDegrees(Rotation).Apply(offset) : Centre;
 
     /// <summary>What the pad is for.</summary>
     public PadRole Role { get; init; } = PadRole.Terminal;
@@ -130,6 +135,13 @@ public sealed record Pad(string Designator, Vec2 Centre, double Width, double He
         }
 
         var total = Geometry.Rotation.FromDegrees(Rotation + rotation.Degrees);
+        if (Drill is { SlotLength: not null } or { Offset: not null })
+        {
+            // A slot runs along the pad's X and an offset hole sits in the pad's frame (Altium keeps
+            // both so): the pad keeps its rotation, round or quarter-turned alike.
+            return this with { Centre = centre, Rotation = total.Degrees };
+        }
+
         if (total.IsQuarterTurn && Shape != PadShape.Circle)
         {
             // An axis-aligned pad turned by a quarter turn is the same pad with its sides swapped,
