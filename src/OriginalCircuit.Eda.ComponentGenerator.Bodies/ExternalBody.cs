@@ -227,6 +227,13 @@ public static class ExternalBody
             r = r.Union(new Rect2(new Vec2(p.Centre.X - lead, p.Centre.Y - lead), new Vec2(p.Centre.X + lead, p.Centre.Y + lead)));
         }
 
+        // The part's declared reach (package.outline, a right-angle header's insulator and posts):
+        // a model filling it is within the part (request 20261217-2310, Same Sky TS21).
+        if (geometry.Extent is Rect2 reach)
+        {
+            r = r.Union(reach);
+        }
+
         return r;
     }
 

@@ -107,6 +107,32 @@ public class ExternalBodyTests
         Assert.Contains(ModelIssues(past), i => i.Message.Contains("past the package", StringComparison.Ordinal));
     }
     [Fact]
+    public async Task A_model_within_the_plan_outline_is_within_the_part()
+    {
+        // request 20261217-2310 (Same Sky TS21): package.outline takes in a cover's tabs and clips past
+        // the 6 x 6 body, out to x = ±4.5; a model filling it fits, one past it does not.
+        const string json = """
+            {
+              "schemaVersion": "1.0",
+              "outputs": ["pcblib", "step"],
+              "part": { "manufacturer": "Test", "partNumber": "SW" },
+              "package": { "family": "custom", "name": "SW", "dims": { "D": 6.0, "E": 6.0, "A": 2.5 }, "params": { "polarised": false },
+                "outline": [[-4.5, -3], [4.5, -3], [4.5, 3], [-4.5, 3]], "body": { "model": "body.step" } },
+              "landPatterns": { "manufacturer": { "pads": [
+                { "number": "1", "x": -3.5, "y": 2.25, "width": 0.8, "height": 1.0 },
+                { "number": "2", "x": 3.5, "y": 2.25, "width": 0.8, "height": 1.0 } ] } },
+              "orientation": { "rotation": 0 }
+            }
+            """;
+        GenerationResult result = await GenerateAsync(json, Box(new Vec3(-4.5, -3, 0), new Vec3(4.5, 3, 2.5)));
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        Assert.Empty(ModelIssues(result));
+
+        GenerationResult past = await GenerateAsync(json, Box(new Vec3(-5.5, -3, 0), new Vec3(5.5, 3, 2.5)));
+        Assert.Contains(ModelIssues(past), i => i.Message.Contains("past the package", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task The_model_s_length_unit_is_read()
     {
         // The same numbers in metres are a body 1000 times the size.
