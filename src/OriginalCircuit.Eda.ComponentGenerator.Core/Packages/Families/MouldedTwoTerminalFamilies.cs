@@ -103,7 +103,7 @@ public sealed class MouldedDiodeFamily : PackageFamily
         : [new("kind", ParameterType.String, "The package name for the 3D model (\"SMA\")"), s_polarised];
 
     private static readonly ParameterSpec s_polarised = new("polarised", ParameterType.Boolean,
-        "Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part, which has no cathode band: the footprints and body then carry no polarity mark");
+        "Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part: the footprints then carry no polarity mark, and the body no band unless package.body.pin1Band asks for one (a bidirectional part printed with a band)");
 
     /// <inheritdoc/>
     public override string DesignatorPrefix => "D";

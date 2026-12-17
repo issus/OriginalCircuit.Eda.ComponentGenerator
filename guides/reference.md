@@ -386,6 +386,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `cornerPadSize` | number | no | Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it |
 | `cornerPadInset` | number | no | How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize |
 | `kind` | string | no | The package family name, for the 3D model One of: `DFN`, `SON`, `VSON`, `WSON`, `USON`, `TDFN`, `UDFN`, `WDFN`, `XDFN`, `TDSON`, `TSDSON`, `QFN`, `LFCSP`, `PQFN`, `PowerFLAT`, `MicroSMP`. |
+| `polarised` | boolean | no | Whether pin 1 is marked (default true). false for a two-terminal part with no polarity, such as a bidirectional ESD diode: no pin-1 mark on the silkscreen, no chamfer on the assembly outline, and no dot or band on the body unless package.body asks for one |
 
 ### sod
 
@@ -409,7 +410,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 |---|---|---|---|
 | `form` | string | no | Lead form: gull-wing (default) or flat One of: `gull-wing`, `flat`. |
 | `kind` | string | no | The package name for the 3D model ("SOD-123") |
-| `polarised` | boolean | no | Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part, which has no cathode band: the footprints and body then carry no polarity mark |
+| `polarised` | boolean | no | Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part: the footprints then carry no polarity mark, and the body no band unless package.body.pin1Band asks for one (a bidirectional part printed with a band) |
 
 ### do-214
 
@@ -432,7 +433,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `kind` | string | no | The package name for the 3D model ("SMA") |
-| `polarised` | boolean | no | Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part, which has no cathode band: the footprints and body then carry no polarity mark |
+| `polarised` | boolean | no | Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part: the footprints then carry no polarity mark, and the body no band unless package.body.pin1Band asks for one (a bidirectional part printed with a band) |
 
 ### moulded-capacitor
 
@@ -1057,6 +1058,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `pinFunctions` | string list | no | What each pin is, in pin order (default K, A; A, K with anodeFirst): the pads take them as designators when they are distinct, 1 to 6 letters or digits |
 | `wrapRound` | boolean | no | Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only |
 | `bottomMark` | string | no | The polarity mark on the underside, for the 3D body: bar, triangle, tab or none (the default) One of: `none`, `bar`, `triangle`, `tab`. |
+| `polarised` | boolean | no | Whether the cathode is marked (default true). false for a part with no polarity, such as a bidirectional ESD diode: no bar on the silkscreen, no chamfer on the assembly outline, and no band on the body unless package.body.pin1Band asks for one (the bottom mark is as bottomMark gives it) |
 
 ### plcc-led
 

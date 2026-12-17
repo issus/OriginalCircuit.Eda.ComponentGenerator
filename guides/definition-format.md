@@ -446,7 +446,11 @@ cathode's side. Where neither place is clear the dot is left off: silkscreen nev
 can.
 
 A polarised two-terminal part (a tantalum capacitor, a diode) gets a bold bar across its pin-1
-end instead.
+end instead. On a two-terminal `dfn` the courtyard takes in the bar, and the outline lines are cut
+back to the courtyard, so no silkscreen lies outside it where the pads are wider than the body
+(Comchip SOD-923F). `params.polarised: false` on a two-terminal `dfn` or a `chip-diode`, as on a
+`sod` or `do-214`, is for a part with no polarity (a bidirectional ESD diode): no bar, no chamfer on
+the assembly outline, and no dot or band on the body unless `body.pin1Band` asks for one.
 
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. The colour paints the
 moulding whatever the template's default: epoxy, a resistor's overcoat, ceramic, ferrite, and a
@@ -465,7 +469,10 @@ the top at pin 1's end in place of the dot, as two-terminal no-lead diodes mark 
 (onsemi DSN2, Comchip CDBU00340). `body.pin1BandWidth` (mm) sets its width, by default 0.15 of
 the body across that end, and `body.pin1BandOffset` (mm) its gap from that end (default the smaller
 of 0.1 and 0.05 of the body across it; 0 prints it right to the end, as Comchip CDBU0240). Don't
-give `pin1Dot: true` or `pin1MarkDiameter` with it; other bodies warn and ignore it.
+give `pin1Dot: true` or `pin1MarkDiameter` with it. On a `sod`, `do-214` or `chip-diode` body it
+draws the cathode band even when `params.polarised` is false, for a bidirectional part printed with
+a band (onsemi ESD5B5.0S): the footprint stays unmarked. A `sod` or `do-214` band sits at the end and
+takes no `pin1BandOffset`. Other bodies warn and ignore it.
 
 For `qfn` and `dfn` bodies, `body.wettableFlank` draws wettable-flank (step-cut) terminals: `depth`
 is how far in from the body edge the step reaches, and `height` its height up from the

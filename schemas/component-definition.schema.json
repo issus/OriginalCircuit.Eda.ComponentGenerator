@@ -2072,6 +2072,10 @@
                       "PowerFLAT",
                       "MicroSMP"
                     ]
+                  },
+                  "polarised": {
+                    "type": "boolean",
+                    "description": "Whether pin 1 is marked (default true). false for a two-terminal part with no polarity, such as a bidirectional ESD diode: no pin-1 mark on the silkscreen, no chamfer on the assembly outline, and no dot or band on the body unless package.body asks for one"
                   }
                 },
                 "additionalProperties": false
@@ -2158,7 +2162,7 @@
                   },
                   "polarised": {
                     "type": "boolean",
-                    "description": "Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part, which has no cathode band: the footprints and body then carry no polarity mark"
+                    "description": "Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part: the footprints then carry no polarity mark, and the body no band unless package.body.pin1Band asks for one (a bidirectional part printed with a band)"
                   }
                 },
                 "additionalProperties": false
@@ -2237,7 +2241,7 @@
                   },
                   "polarised": {
                     "type": "boolean",
-                    "description": "Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part, which has no cathode band: the footprints and body then carry no polarity mark"
+                    "description": "Whether the part has a cathode: default true. false for a bidirectional TVS or other unpolarised part: the footprints then carry no polarity mark, and the body no band unless package.body.pin1Band asks for one (a bidirectional part printed with a band)"
                   }
                 },
                 "additionalProperties": false
@@ -4655,6 +4659,10 @@
                       "triangle",
                       "tab"
                     ]
+                  },
+                  "polarised": {
+                    "type": "boolean",
+                    "description": "Whether the cathode is marked (default true). false for a part with no polarity, such as a bidirectional ESD diode: no bar on the silkscreen, no chamfer on the assembly outline, and no band on the body unless package.body.pin1Band asks for one (the bottom mark is as bottomMark gives it)"
                   }
                 },
                 "additionalProperties": false

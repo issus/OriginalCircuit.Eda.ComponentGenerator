@@ -613,7 +613,9 @@ public static class BodyGenerator
 
         if (package.Body?.Pin1MarkDiameter is not double diameter)
         {
-            return template;
+            // An unpolarised part (params.polarised false: a bidirectional ESD diode; request
+            // 20261217-0200) has no dot or band unless package.body asks for one.
+            return Unpolarised(package) && package.Body?.Pin1Dot != true ? Unmarked(template) : template;
         }
 
         if (!(diameter > 0) || !double.IsFinite(diameter))
@@ -686,15 +688,37 @@ public static class BodyGenerator
         {
             FlatNoLead t => t with { Pin1 = Pin1Mark.Band, Pin1BandWidth = width, Pin1BandOffset = offset },
             DualRowPackage t => t with { Pin1 = Pin1Mark.Band, Pin1BandWidth = width, Pin1BandOffset = offset },
+
+            // sod, do-214 and chip-diode: the cathode band, drawn even where the footprint is
+            // unmarked (onsemi ESD5B5.0S, a bidirectional SOD-523 printed with a band; request
+            // 20261217-0200). The moulded band sits at the end; it takes no offset.
+            Sod t => t with { BandWidth = width },
+            ChipDiode t => t with { BandWidth = width ?? t.BandWidth, BandOffset = offset ?? t.BandOffset },
             _ => null,
         };
         if (banded is null)
         {
-            issues.Warning("package.body.pin1Band", $"The {package.Family} 3D body draws no pin-1 band (flat no-lead and dual-row bodies only): pin1Band is ignored.");
+            issues.Warning("package.body.pin1Band", $"The {package.Family} 3D body draws no pin-1 band (flat no-lead, dual-row, sod, do-214 and chip-diode bodies only): pin1Band is ignored.");
+        }
+        else if (banded is Sod && offset is not null)
+        {
+            issues.Warning("package.body.pin1BandOffset", $"The {package.Family} body's band sits at the cathode end: pin1BandOffset is ignored.");
         }
 
         return banded ?? template;
     }
+
+    /// <summary>Whether the part is unpolarised: params.polarised false.</summary>
+    private static bool Unpolarised(PackageDefinition package) =>
+        package.Params is not null && package.Params.TryGetValue("polarised", out System.Text.Json.JsonElement v) && v.ValueKind == System.Text.Json.JsonValueKind.False;
+
+    /// <summary>The template with no pin-1 dot or cathode band.</summary>
+    private static PackageTemplate Unmarked(PackageTemplate template) => template switch
+    {
+        FlatNoLead t => t with { Pin1 = Pin1Mark.None },
+        ChipDiode t => t with { BandWidth = new Dim(0) },
+        _ => template,
+    };
 
     /// <summary>
     /// The template with package.body.pin1Bevel, a bevelled pin-1 edge (dual-row bodies), and

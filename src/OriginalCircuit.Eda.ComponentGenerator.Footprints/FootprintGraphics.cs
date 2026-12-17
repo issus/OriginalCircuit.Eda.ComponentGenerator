@@ -36,6 +36,40 @@ public static class FootprintGraphics
             Rect2 marks = silkscreen.Select(g => g.Bounds).Aggregate((a, b) => a.Union(b));
             courtyard = snapCourtyard ? courtyard.Union(marks).SnapOutward(style.CourtyardGrid) : courtyard.Union(marks);
         }
+        else if (silkscreen.Count > 0 && package.Family == "dfn" && TwoEnded(package))
+        {
+            // A two-terminal no-lead part's silkscreen stays inside the courtyard (request
+            // 20261217-0200; Comchip SOD-923F, SOD-523F, whose pads are wider than the body): the pin-1
+            // bar beyond pad 1 takes the courtyard out with it, and the outline lines are cut back to
+            // the courtyard, or left off where nothing of them is left.
+            double thin = style.SilkscreenLineWidth;
+            Rect2[] marks = [.. silkscreen.Where(g => g is not FootprintLine { Width: var lw } || lw > thin + 1e-9).Select(g => g.Bounds)];
+            if (marks.Length > 0 && marks.Any(b => !courtyard.Contains(b.Min, 1e-6) || !courtyard.Contains(b.Max, 1e-6)))
+            {
+                Rect2 grown = marks.Aggregate(courtyard, (a, b) => a.Union(b));
+                courtyard = snapCourtyard ? grown.SnapOutward(style.CourtyardGrid) : grown;
+            }
+
+            Rect2 inside = courtyard.Inflate(-thin / 2);
+            var kept = new List<FootprintGraphic>();
+            foreach (FootprintGraphic g in silkscreen)
+            {
+                if (g is FootprintLine line && line.Width <= thin + 1e-9)
+                {
+                    if (ClipToRect(line.Start, line.End, inside) is (Vec2 a, Vec2 b) && (b - a).Length >= style.SilkscreenMinSegment - 1e-9)
+                    {
+                        kept.Add(line with { Start = Clean(a), End = Clean(b) });
+                    }
+                }
+                else
+                {
+                    kept.Add(g);
+                }
+            }
+
+            graphics.RemoveRange(0, silkscreen.Count);
+            graphics.InsertRange(0, kept);
+        }
 
         graphics.AddRange(Closed(FootprintLayer.TopCourtyard, courtyard.Corners, style.CourtyardLineWidth));
         graphics.AddRange(package.Round
@@ -51,6 +85,37 @@ public static class FootprintGraphics
         }
 
         return graphics;
+    }
+
+    /// <summary>The part of segment a–b inside <paramref name="r"/> (Liang–Barsky), or null when none of it is.</summary>
+    private static (Vec2 A, Vec2 B)? ClipToRect(Vec2 a, Vec2 b, Rect2 r)
+    {
+        double t0 = 0, t1 = 1;
+        Vec2 d = b - a;
+        foreach ((double p, double q) in new[] { (-d.X, a.X - r.Min.X), (d.X, r.Max.X - a.X), (-d.Y, a.Y - r.Min.Y), (d.Y, r.Max.Y - a.Y) })
+        {
+            if (Math.Abs(p) < 1e-12)
+            {
+                if (q < -1e-9)
+                {
+                    return null;
+                }
+
+                continue;
+            }
+
+            double t = q / p;
+            if (p < 0)
+            {
+                t0 = Math.Max(t0, t);
+            }
+            else
+            {
+                t1 = Math.Min(t1, t);
+            }
+        }
+
+        return t0 <= t1 + 1e-12 ? (a + (d * t0), a + (d * t1)) : null;
     }
 
     /// <summary>The body outline seen from above (nominal).</summary>

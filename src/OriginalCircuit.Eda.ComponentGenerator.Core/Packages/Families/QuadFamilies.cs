@@ -610,10 +610,33 @@ public sealed class NoLeadFamily : PackageFamily
     public override IReadOnlyList<ParameterSpec> Parameters => Kind == NoLeadKind.Qfn
         ? [Unless(QuadReading.Nd), Unless(QuadReading.Ne), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds)]
         : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset,
-           new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds)];
+           new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds), s_polarised];
+
+    private static readonly ParameterSpec s_polarised = new("polarised", ParameterType.Boolean,
+        "Whether pin 1 is marked (default true). false for a two-terminal part with no polarity, such as a bidirectional ESD diode: no pin-1 mark on the silkscreen, no chamfer on the assembly outline, and no dot or band on the body unless package.body asks for one");
 
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        PackageGeometry? geometry = BuildMarked(reader);
+        if (Kind != NoLeadKind.Dfn || reader.Bool("polarised", fallback: true))
+        {
+            return geometry;
+        }
+
+        // An unpolarised two-terminal part (a bidirectional ESD diode; request 20261217-0200) has
+        // no pin-1 mark on the silkscreen, the assembly drawing or the body.
+        if (geometry is not null && geometry.Rows.Sum(r => r.Leads.Count) + geometry.Points.Count + geometry.ExposedPads.Count(p => !p.Widening) != 2)
+        {
+            reader.Issues.Error(reader.ParamPath("polarised"), "polarised false is for a two-terminal part: a dfn with more terminals keeps its pin-1 mark.");
+            return null;
+        }
+
+        return geometry is null ? null : geometry with { Polarised = false };
+    }
+
+    private PackageGeometry? BuildMarked(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), e = reader.Positive("E"), a = reader.Positive("A");
 

@@ -47,6 +47,7 @@ public sealed class ChipDiodeFamily : ChipLedFamily
         new("pinFunctions", ParameterType.StringList, "What each pin is, in pin order (default K, A; A, K with anodeFirst): the pads take them as designators when they are distinct, 1 to 6 letters or digits"),
         new("wrapRound", ParameterType.Boolean, "Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only"),
         new("bottomMark", ParameterType.String, "The polarity mark on the underside, for the 3D body: bar, triangle, tab or none (the default)", Allowed: ["none", "bar", "triangle", "tab"]),
+        new("polarised", ParameterType.Boolean, "Whether the cathode is marked (default true). false for a part with no polarity, such as a bidirectional ESD diode: no bar on the silkscreen, no chamfer on the assembly outline, and no band on the body unless package.body.pin1Band asks for one (the bottom mark is as bottomMark gives it)"),
     ];
 
     /// <inheritdoc/>
@@ -104,7 +105,8 @@ public sealed class ChipDiodeFamily : ChipLedFamily
             }
         }
 
-        return geometry;
+        // An unpolarised part (a bidirectional ESD diode; request 20261217-0200) has no cathode mark.
+        return reader.Bool("polarised", fallback: true) ? geometry : geometry with { Polarised = false };
     }
     /// <summary>The IPC-7351 name for a chip diode: DIOC, L and W in tenths of a millimetre, X, A in hundredths ("DIOC2012X100").</summary>
     public override string? DefaultPackageName(PackageDefinition package)

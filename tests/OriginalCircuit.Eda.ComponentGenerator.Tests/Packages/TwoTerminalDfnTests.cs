@@ -88,10 +88,10 @@ public class TwoTerminalDfnTests
     [Fact]
     public void A_band_on_a_body_that_cannot_draw_one_is_ignored_with_a_warning()
     {
-        PackageDefinition p = PackageFamilyTests.Package("chip-diode", new()
+        PackageDefinition p = PackageFamilyTests.Package("melf", new()
         {
-            ["L"] = Dimension.Tolerance(2.0, 0.1), ["W"] = Dimension.Tolerance(1.25, 0.1), ["A"] = 1.0, ["T"] = Dimension.Tolerance(0.5, 0.1),
-        });
+            ["L"] = Dimension.Range(3.3, 3.7), ["D"] = Dimension.Range(1.4, 1.6), ["T"] = Dimension.Range(0.25, 0.5),
+        }, """{ "polarised": true }""");
         p.Body = new BodyOptions { Pin1Band = true };
         (BodyResult? body, IssueList issues) = Body(p);
         Assert.NotNull(body);
