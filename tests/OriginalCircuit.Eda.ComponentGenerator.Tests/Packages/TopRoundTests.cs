@@ -71,6 +71,21 @@ public class TopRoundTests
     }
 
     [Fact]
+    public void An_anti_vibration_holder_takes_the_round_and_a_plain_can_warns()
+    {
+        // request 20261218-0800 (Nichicon UCM -AV, Knowles AFK; STEP 26754f4): the moulded holder's
+        // posts round; a plain electrolytic's metal can has no moulded edge for it.
+        (BodyResult? plain, _) = Build(AluminiumElectrolyticTests.AntiVibration(), null);
+        (BodyResult? round, IssueList issues) = Build(AluminiumElectrolyticTests.AntiVibration(), 0.2);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Path == "package.body.topRound");
+        Assert.NotEqual(plain!.StepText, round!.StepText);
+
+        (_, IssueList can) = Build(AluminiumElectrolyticTests.AntiVibration("""{ }"""), 0.2);
+        Assert.Contains(can.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.body.topRound");
+    }
+
+    [Fact]
     public void A_body_without_one_warns()
     {
         // A chip resistor's coat has no moulded top edge to round.

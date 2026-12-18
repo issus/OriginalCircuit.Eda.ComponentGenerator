@@ -150,7 +150,7 @@ public class AluminiumElectrolyticTests
     }
 
     // KEMET A783 MN (anti-vibration φ10 × 10.4): plate 10.3 across, 10.8 along; C 11.2, P 4.6, J 3.2.
-    private static PackageDefinition AntiVibration(string parameters = """{ "antiVibration": true }""", bool span = true)
+    internal static PackageDefinition AntiVibration(string parameters = """{ "antiVibration": true }""", bool span = true)
     {
         PackageDefinition p = PackageFamilyTests.Package("aluminium-electrolytic", new()
         {

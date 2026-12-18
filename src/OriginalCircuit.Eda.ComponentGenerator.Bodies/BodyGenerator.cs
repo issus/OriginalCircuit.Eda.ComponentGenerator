@@ -646,11 +646,14 @@ public static class BodyGenerator
             // AQFN-12's is about 0.05), so the base keeps its square edge.
             FlatNoLead { BaseHeight: not null } t => t with { LidRound = r },
             FlatNoLead t => t with { TopRound = r },
+            // An anti-vibration electrolytic's moulded holder (request 20261218-0800, STEP 26754f4):
+            // its posts' top edges, their outer corners at three times the radius. The can is metal.
+            AluminiumElectrolytic { AntiVibration: true } t => t with { HolderRound = r },
             _ => null,
         };
         if (rounded is null)
         {
-            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing, flat-lead, qfn, dfn, DIP, sod, do-214, moulded-capacitor and do-218 bodies).");
+            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing, flat-lead, qfn, dfn, DIP, sod, do-214, moulded-capacitor and do-218 bodies, and an anti-vibration electrolytic's holder).");
         }
 
         return rounded ?? template;
