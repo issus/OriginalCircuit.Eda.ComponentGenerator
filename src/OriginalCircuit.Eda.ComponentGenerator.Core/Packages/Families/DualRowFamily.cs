@@ -88,15 +88,18 @@ public sealed class DualRowFamily : PackageFamily
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind switch
     {
-        DualRowKind.Sop => [PinsPerSide, Omit, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sopKinds), Draft],
-        DualRowKind.Sot23 => [PinsPerSide, Omit, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sotKinds), Draft],
-        DualRowKind.SotFlat => [PinsPerSide, Omit, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_flatKinds), Draft],
-        _ => [PinsPerSide, Omit, QuadReading.ExposedPadNumber, Draft],
+        DualRowKind.Sop => [PinsPerSide, Omit, Numbering, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sopKinds), Draft],
+        DualRowKind.Sot23 => [PinsPerSide, Omit, Numbering, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sotKinds), Draft],
+        DualRowKind.SotFlat => [PinsPerSide, Omit, Numbering, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_flatKinds), Draft],
+        _ => [PinsPerSide, Omit, Numbering, QuadReading.ExposedPadNumber, Draft],
     };
 
     private static ParameterSpec PinsPerSide { get; } = new("pinsPerSide", ParameterType.Integer, "Lead places on each side, including empty places", Required: true);
 
     private static ParameterSpec Omit { get; } = new("omit", ParameterType.IntegerList, "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right)");
+
+    // Request 20261219-1030: Broadcom ASSR-601J, an SO-16 with 12 leads numbered 1-10, 15 and 16.
+    private static ParameterSpec Numbering { get; } = new("numbering", ParameterType.String, "How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16)", Allowed: ["sequence", "places"]);
 
     private static ParameterSpec Draft { get; } = new("draft", ParameterType.Number, "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)");
 
@@ -153,7 +156,7 @@ public sealed class DualRowFamily : PackageFamily
             reader.Issues.Warning(reader.DimPath("L"), "The feet reach under the body: check L against E and E1.");
         }
 
-        Dictionary<PackageSide, List<Lead>> rows = LeadLayout.Number(LeadLayout.Dual(perSide, pitch.Nominal), omit.ToHashSet());
+        Dictionary<PackageSide, List<Lead>> rows = LeadLayout.Number(LeadLayout.Dual(perSide, pitch.Nominal), omit.ToHashSet(), reader.String("numbering", "sequence") == "places");
         LeadType type = Kind == DualRowKind.SotFlat ? LeadType.FlatLug : LeadType.GullWing;
         Dimension tip = e.Scale(0.5);
         var leadRows = rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, type, tip, l, b, r.Value)).ToList();

@@ -170,6 +170,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 |---|---|---|---|
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `numbering` | string | no | How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16) One of: `sequence`, `places`. |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
 
@@ -197,6 +198,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 |---|---|---|---|
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `numbering` | string | no | How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16) One of: `sequence`, `places`. |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOP`, `SSOP`, `TSSOP`, `MSOP`, `TSOP`. |
 | `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
@@ -223,6 +225,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 |---|---|---|---|
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `numbering` | string | no | How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16) One of: `sequence`, `places`. |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOT-23`, `SC-70`, `SC-88`, `SOT-26`, `SOT-363`, `TSOT-23`. |
 | `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
 
@@ -248,6 +251,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 |---|---|---|---|
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `numbering` | string | no | How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16) One of: `sequence`, `places`. |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOT-563`, `SOT-666`, `SOT-723`, `SOT-23F`, `SC-89`, `SOT-FL`. |
 | `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
 

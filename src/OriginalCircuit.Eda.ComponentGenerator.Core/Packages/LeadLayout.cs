@@ -37,9 +37,10 @@ public static class LeadLayout
 
     /// <summary>
     /// Numbers places 1, 2, … in order, skipping omitted places (numbered as if every place were
-    /// filled), and groups them by side.
+    /// filled), and groups them by side. With <paramref name="byPlace"/> a lead keeps its place
+    /// number instead, so an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16.
     /// </summary>
-    public static Dictionary<PackageSide, List<Lead>> Number(IReadOnlyList<LeadPlace> places, IReadOnlyCollection<int> omit)
+    public static Dictionary<PackageSide, List<Lead>> Number(IReadOnlyList<LeadPlace> places, IReadOnlyCollection<int> omit, bool byPlace = false)
     {
         ArgumentNullException.ThrowIfNull(places);
         ArgumentNullException.ThrowIfNull(omit);
@@ -52,7 +53,7 @@ public static class LeadLayout
                 continue;
             }
 
-            pin++;
+            pin = byPlace ? i + 1 : pin + 1;
             LeadPlace p = places[i];
             if (!rows.TryGetValue(p.Side, out List<Lead>? row))
             {

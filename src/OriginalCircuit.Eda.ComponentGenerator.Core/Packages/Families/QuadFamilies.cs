@@ -123,6 +123,8 @@ internal static class QuadReading
         }
 
         var leads = rows.SelectMany(r => r.Leads.Select(l => l.Designator)).ToList();
+        // After the highest lead number: past the empty places when the leads keep their place numbers.
+        int after = Math.Max(leads.Count, leads.Select(n => int.TryParse(n, NumberStyles.None, CultureInfo.InvariantCulture, out int v) ? v : 0).DefaultIfEmpty(0).Max());
         if (reader.Package.ExposedPads is { Count: > 0 } list)
         {
             if (chamfer is not null)
@@ -143,7 +145,7 @@ internal static class QuadReading
                 return [];
             }
 
-            return Listed(reader, list, leads, reach?.X ?? bodyX, reach?.Y ?? bodyY, reach is not null);
+            return Listed(reader, list, leads, after, reach?.X ?? bodyX, reach?.Y ?? bodyY, reach is not null);
         }
 
         if (d2 is null && e2 is null)
@@ -174,12 +176,12 @@ internal static class QuadReading
             return [];
         }
 
-        string number = reader.String("exposedPadNumber") ?? (leads.Count + 1).ToString(CultureInfo.InvariantCulture);
+        string number = reader.String("exposedPadNumber") ?? (after + 1).ToString(CultureInfo.InvariantCulture);
         return [new ExposedPad(number, Vec2.Zero, e2.Value, d2.Value) { Chamfer = chamfer ?? 0, ChamferCorner = PadCorner.TopLeft }];
     }
 
     /// <summary>The pads of an <c>exposedPads</c> list, each checked to lie within the body.</summary>
-    private static List<ExposedPad> Listed(PackageReader reader, List<ExposedPadDefinition> list, List<string> leads, double bodyX, double bodyY, bool frame = false)
+    private static List<ExposedPad> Listed(PackageReader reader, List<ExposedPadDefinition> list, List<string> leads, int after, double bodyX, double bodyY, bool frame = false)
     {
         var pads = new List<ExposedPad>();
         string root = $"{reader.Path}.exposedPads";
@@ -194,7 +196,7 @@ internal static class QuadReading
         {
             ExposedPadDefinition p = list[i];
             string path = $"{root}[{i}]";
-            string number = p.Number ?? (leads.Count + 1 + i).ToString(CultureInfo.InvariantCulture);
+            string number = p.Number ?? (after + 1 + i).ToString(CultureInfo.InvariantCulture);
             bool ok = true;
             foreach ((string name, Dimension size) in new[] { ("width", p.Width), ("height", p.Height) })
             {

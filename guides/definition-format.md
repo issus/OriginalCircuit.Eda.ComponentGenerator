@@ -352,7 +352,11 @@ dimension, it treats it as exact, and you get a warning, as for a value with no 
 Take the values straight from the manufacturer's package drawing, with their tolerances: the
 IPC-7351 calculation uses the extremes. Lead places are numbered as if every place were filled
 (pin 1 at the top of the left row, counter-clockwise), and `omit` lists the empty places. The
-remaining leads are numbered in sequence, skipping the empty places.
+remaining leads are numbered in sequence, skipping the empty places. On the dual-row families
+(`soic`, `sop`, `sot-23`, `sot-flat-lead`), `params.numbering: "places"` keeps each lead's place
+number instead, as a `dip` does. Broadcom's ASSR-601J, an SO-16 without places 11 to 14, then has
+leads 1 to 10, 15 and 16, in the footprint and the 3D body alike, and an exposed pad is numbered
+after the highest lead.
 
 `name` and `code` make the footprint name: `{manufacturer} {name} {code}`, so the example above
 gives `TI SOT-23-5 DBV0005A`. The three IPC density levels add the IPC-7351 density letter:

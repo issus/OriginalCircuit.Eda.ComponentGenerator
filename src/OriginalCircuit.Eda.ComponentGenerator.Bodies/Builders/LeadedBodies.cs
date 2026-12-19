@@ -650,6 +650,9 @@ internal static class LeadedBodies
         PinsPerSide = Int(p, "pinsPerSide"),
         Omit = IntList(p, "omit") is { Count: > 0 } omit ? omit : null,
         D2 = PadD2(p), E2 = PadE2(p),
+        // params.numbering "places": the leads keep their place numbers, as the footprint numbers them
+        // (request 20261219-1030).
+        NumberByPlace = Str(p, "numbering") == "places" ? true : null,
     }, p, name, c);
 
     private static DualRowPackage Common(DualRowPackage t, PackageDefinition p, string name, double c) => t with

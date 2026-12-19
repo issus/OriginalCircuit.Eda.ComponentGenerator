@@ -1259,6 +1259,14 @@
                     },
                     "description": "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right)"
                   },
+                  "numbering": {
+                    "type": "string",
+                    "description": "How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16)",
+                    "enum": [
+                      "sequence",
+                      "places"
+                    ]
+                  },
                   "exposedPadNumber": {
                     "type": "string",
                     "description": "The exposed pad's pin number (default: one more than the last lead)"
@@ -1363,6 +1371,14 @@
                       "type": "integer"
                     },
                     "description": "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right)"
+                  },
+                  "numbering": {
+                    "type": "string",
+                    "description": "How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16)",
+                    "enum": [
+                      "sequence",
+                      "places"
+                    ]
                   },
                   "exposedPadNumber": {
                     "type": "string",
@@ -1472,6 +1488,14 @@
                     },
                     "description": "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right)"
                   },
+                  "numbering": {
+                    "type": "string",
+                    "description": "How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16)",
+                    "enum": [
+                      "sequence",
+                      "places"
+                    ]
+                  },
                   "kind": {
                     "type": "string",
                     "description": "The package family name, for the 3D model",
@@ -1576,6 +1600,14 @@
                       "type": "integer"
                     },
                     "description": "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right)"
+                  },
+                  "numbering": {
+                    "type": "string",
+                    "description": "How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16)",
+                    "enum": [
+                      "sequence",
+                      "places"
+                    ]
                   },
                   "kind": {
                     "type": "string",
