@@ -52,9 +52,14 @@ public static class FootprintGenerator
         }
 
         string? house = null;
+        string? maker = null;
         if (manufacturer is null && package.HoleLead is LeadSection lead)
         {
             (manufacturer, house) = HouseThroughHole(package, lead, style, issues);
+        }
+        else if (manufacturer is not null && package.HoleLead is LeadSection makerLead)
+        {
+            (manufacturer, maker) = MakerHole(package, makerLead, manufacturer, style, issues);
         }
 
         if (manufacturer is not null)
@@ -65,7 +70,7 @@ public static class FootprintGenerator
                 // The manufacturer gives no courtyard: the profile's, exactly that far from every pad
                 // and the body (not moved out to the courtyard grid).
                 double excess = style.ManufacturerCourtyard;
-                string note = house ?? $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {excess} mm from the pads and body (profile value).";
+                string note = house ?? maker ?? $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {excess} mm from the pads and body (profile value).";
                 results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, body, [note]) with { HouseRule = house is not null });
             }
         }
@@ -206,10 +211,11 @@ public static class FootprintGenerator
         var results = new List<FootprintResult>();
         if (manufacturer is not null)
         {
+            (manufacturer, string? maker) = MakerHole(package, lead, manufacturer, style, issues);
             LandPattern lands = SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer, style, issues));
             if (lands.Pads.Count > 0)
             {
-                string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).";
+                string note = maker ?? $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).";
                 results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, style.ManufacturerCourtyard, rotation, profile, body, [note]));
             }
         }
@@ -246,10 +252,10 @@ public static class FootprintGenerator
     /// <summary>How a through-hole land pattern sizes its holes and pads: the house rule's, or a density level's.</summary>
     private sealed record HoleRule(double Allowance, double Ring, double MinRing, double Grid, string Name, double Courtyard);
 
-    private static (ManufacturerLandPattern Pattern, string Note) HouseThroughHole(PackageGeometry package, LeadSection lead, FootprintStyle style, IssueList issues, HoleRule rule)
+    private static (ManufacturerLandPattern Pattern, string Note) HouseThroughHole(PackageGeometry package, LeadSection lead, FootprintStyle style, IssueList issues, HoleRule rule, double? makerDrill = null)
     {
         double diagonal = lead.Round ? lead.Width.Max : Math.Sqrt((lead.Width.Max * lead.Width.Max) + (lead.Thickness.Max * lead.Thickness.Max));
-        double drill = Snap.Up(diagonal + rule.Allowance, rule.Grid);
+        double drill = makerDrill ?? Snap.Up(diagonal + rule.Allowance, rule.Grid);
         double pad = Snap.Up(drill + (2 * rule.Ring), rule.Grid);
         double min = style.MinPadSpacing;
         var pairs = package.Points.SelectMany((p, i) => package.Points.Skip(i + 1).Select(q => (X: Math.Abs(p.Centre.X - q.Centre.X), Y: Math.Abs(p.Centre.Y - q.Centre.Y)))).ToList();
@@ -291,7 +297,51 @@ public static class FootprintGenerator
         string pads = narrowed is null
             ? FormattableString.Invariant($"{pad} mm round pads ({rule.Ring} mm annular ring)")
             : FormattableString.Invariant($"{Snap.Clean(width)} x {Snap.Clean(height)} mm obround pads ({rule.Ring} mm annular ring across the pitch, {narrowed})");
-        string note = FormattableString.Invariant($"{rule.Name}: {drill} mm holes from the {tails} plus {rule.Allowance} mm, {pads}, pin 1 square; courtyard {rule.Courtyard} mm from the pads and body (profile value).");
+        string holes = makerDrill is null ? FormattableString.Invariant($"{drill} mm holes from the {tails} plus {rule.Allowance} mm") : FormattableString.Invariant($"the maker's {drill} mm holes for the {tails}");
+        string note = FormattableString.Invariant($"{rule.Name}: {holes}, {pads}, pin 1 square; courtyard {rule.Courtyard} mm from the pads and body (profile value).");
+        return (pattern, note);
+    }
+
+    /// <summary>
+    /// A through-hole manufacturer land pattern that gives the maker's hole and no pad size (Omron's
+    /// DIP4 drawing gives a 0.8 mm hole only; request 20261219-1130): its pads are the hole plus the
+    /// profile's annular ring, narrowed for spacing as the house rule's are. The pattern's other
+    /// settings (shapes, offsets, expansions) carry over. Any other pattern is returned as it is.
+    /// </summary>
+    private static (ManufacturerLandPattern Pattern, string? Note) MakerHole(PackageGeometry package, LeadSection lead, ManufacturerLandPattern maker, FootprintStyle style, IssueList issues)
+    {
+        if (maker.Drill is not double drill || !(drill > 0) || maker.PadWidth is not null || maker.PadLength is not null || maker.Pads is { Count: > 0 })
+        {
+            return (maker, null);
+        }
+
+        double diagonal = lead.Round ? lead.Width.Max : Math.Sqrt((lead.Width.Max * lead.Width.Max) + (lead.Thickness.Max * lead.Thickness.Max));
+        if (drill < diagonal - 1e-9)
+        {
+            issues.Warning("landPatterns.manufacturer.drill", FormattableString.Invariant($"The maker's {drill} mm hole is smaller than the lead tail ({Math.Round(diagonal, 2)} mm across at its largest): check the drill."));
+        }
+
+        string source = maker.Source is { Length: > 0 } s ? $" ({s})" : "";
+        var rule = new HoleRule(style.ThroughHoleAllowance, style.ThroughHoleAnnularRing, style.ThroughHoleMinAnnularRing, style.ThroughHoleGrid, $"Manufacturer land pattern{source}, pads from the house annular ring (profile)", style.ManufacturerCourtyard);
+        (ManufacturerLandPattern house, string note) = HouseThroughHole(package, lead, style, issues, rule, drill);
+        var pattern = new ManufacturerLandPattern
+        {
+            Source = maker.Source,
+            PadWidth = house.PadWidth,
+            PadLength = house.PadLength,
+            Drill = drill,
+            Shape = maker.Shape ?? house.Shape,
+            CornerRatio = maker.CornerRatio,
+            Pin1Shape = maker.Pin1Shape ?? house.Pin1Shape,
+            RowSpacing = maker.RowSpacing,
+            RowSpacingY = maker.RowSpacingY,
+            MaskExpansion = maker.MaskExpansion,
+            PasteExpansion = maker.PasteExpansion,
+            OffsetX = maker.OffsetX,
+            OffsetY = maker.OffsetY,
+            Vias = maker.Vias,
+            Rotation = maker.Rotation,
+        };
         return (pattern, note);
     }
 

@@ -5464,7 +5464,7 @@
               "additionalProperties": false
             },
             "drill": {
-              "description": "The plated hole diameter of the uniform pads, for through-hole parts.",
+              "description": "The plated hole diameter of the uniform pads, for through-hole parts. Given with no padWidth, padLength or pads, it is the maker's hole alone (Omron DIP4: 0.8): the pads are that hole plus the profile's annular ring, round with pin 1 square.",
               "type": [
                 "number",
                 "null"

@@ -807,7 +807,7 @@ public sealed class ManufacturerLandPattern
     public BallStencilDefinition? BallStencil { get; set; }
 
     /// <summary>The plated hole diameter of the uniform pads, for through-hole parts.</summary>
-    [Description("The plated hole diameter of the uniform pads, for through-hole parts.")]
+    [Description("The plated hole diameter of the uniform pads, for through-hole parts. Given with no padWidth, padLength or pads, it is the maker's hole alone (Omron DIP4: 0.8): the pads are that hole plus the profile's annular ring, round with pin 1 square.")]
     public double? Drill { get; set; }
 
     /// <summary>The shape of pin 1's uniform pad when it differs (through-hole parts often mark pin 1 with a square pad).</summary>

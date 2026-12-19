@@ -1665,6 +1665,10 @@ corners by an amount that is not documented.
 For through-hole parts:
 
 - `drill` gives the uniform pads a plated hole, and `pin1Shape` marks pin 1 (often `rect`).
+- A `drill` with no `padWidth`, `padLength` or `pads` is the maker's hole alone (Omron's DIP4
+  gives a 0.8 mm hole and no pad). Each pad is then that hole plus the profile's annular ring, round
+  with pin 1 square, narrowed where neighbours crowd it, as the house through-hole rule draws them.
+  A given `shape` or `pin1Shape` still applies. A hole smaller than the lead tail is warned about.
 - An explicit pad takes its own `drill`.
 - `offsetX` and `offsetY` move explicit pads and paste apertures from the drawing's origin
   (often pin 1) to the body centre.
