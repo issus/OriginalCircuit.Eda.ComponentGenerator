@@ -140,14 +140,14 @@ public static class BodyGenerator
             ComponentModel model;
             try
             {
-                model = factory is not null ? WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
+                model = factory is not null ? WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1At(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
             }
             catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && (package.ExposedPads is { Count: > 0 } || OriginalCircuit.Eda.ComponentGenerator.Packages.Families.NoLeadFamily.CornerPads(package).Count > 0))
             {
                 // The template checks a pad list against the terminals more strictly than the
                 // footprint needs (a joined pad must reach its terminals; others mustn't touch).
                 // Rather than lose the body, draw it without the pads and say why.
-                model = WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options);
+                model = WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1At(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options);
                 issues.Warning("package.exposedPads", $"The 3D body is drawn without its exposed pads: {ex.Message}");
             }
 
@@ -719,6 +719,34 @@ public static class BodyGenerator
     /// (package.body.pin1Band; flat no-lead and dual-row bodies), as two-terminal no-lead diodes
     /// mark their cathode (request 20261214-1500).
     /// </summary>
+    /// <summary>
+    /// The pin-1 mark moved off its corner (body.pin1MarkAt; request 20261219-1600 item 3: TTM Xinger's
+    /// marker in the middle of a short side). The template checks the mark stays on the top.
+    /// </summary>
+    private static PackageTemplate WithPin1At(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        if (package.Body?.Pin1MarkAt is not { } at)
+        {
+            return template;
+        }
+
+        var centre = new OriginalCircuit.Mech.STEP.Geometry.Vec2(at.X, at.Y);
+        PackageTemplate? placed = template switch
+        {
+            Lga t => t with { Pin1At = centre },
+            FlatNoLead t => t with { Pin1At = centre },
+            DualRowPackage t => t with { Pin1At = centre },
+            _ => null,
+        };
+        if (placed is null)
+        {
+            issues.Warning("package.body.pin1MarkAt", $"The {package.Family} 3D body can't move its pin-1 mark: pin1MarkAt is ignored (lga, qfn, dfn and the dual-row bodies only).");
+            return template;
+        }
+
+        return placed;
+    }
+
     private static PackageTemplate WithPin1Band(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
         BodyOptions body = package.Body!;

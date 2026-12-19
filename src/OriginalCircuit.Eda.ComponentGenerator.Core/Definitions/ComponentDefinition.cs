@@ -601,6 +601,10 @@ public sealed class BodyOptions
     [Description("The pin-1 mark's diameter in mm, the dot on the top of an IC, crystal or BGA body, where the datasheet gives it (default: the template's, scaled to the body).")]
     public double? Pin1MarkDiameter { get; set; }
 
+    /// <summary>Where the pin-1 mark's centre sits on the top, from the body centre, mm.</summary>
+    [Description("Where the pin-1 mark sits on the top, its centre from the body centre in mm, in the top view in IPC zero orientation (pin 1 at the top left). Default: the corner by pin 1. For a mark the drawing shows elsewhere, as TTM Xinger's in the middle of a short side; a drawing's bottom view is mirrored (x becomes -x). lga, qfn, dfn and the dual-row bodies (soic, sop, sot-23, sot-flat-lead) only; the mark must lie on the top, no nearer an edge than the corner mark.")]
+    public PointDefinition? Pin1MarkAt { get; set; }
+
     /// <summary>A bevelled pin-1 edge on a dual-row body: how far in across the top the 45\u00B0 bevel reaches.</summary>
     [Description("A bevelled pin-1 edge on a dual-row (soic, sop, sot-23 and the like) body, as NXP marks SOT96-1: a 45\u00B0 bevel along the whole top edge on pin 1's side, reaching this far in across the top, in mm (JEDEC MS-012 h: 0.25-0.50). It combines with the pin-1 dot; set pin1Dot false for a bevel alone.")]
     public double? Pin1Bevel { get; set; }
@@ -1002,6 +1006,18 @@ public sealed class PadOffsetDefinition
 
     /// <summary>Along the pad's Y.</summary>
     [Description("Along the pad's Y, mm.")]
+    public double Y { get; set; }
+}
+
+/// <summary>A point, mm.</summary>
+public sealed class PointDefinition
+{
+    /// <summary>X, mm.</summary>
+    [Description("X, mm.")]
+    public double X { get; set; }
+
+    /// <summary>Y, mm.</summary>
+    [Description("Y, mm.")]
     public double Y { get; set; }
 }
 

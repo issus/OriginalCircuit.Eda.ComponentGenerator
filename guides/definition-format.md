@@ -487,6 +487,14 @@ body is an error. On an `aluminium-electrolytic` with `params.antiVibration`, it
 holder posts' top edges, and their outer corners at three times the radius. The posts' thinnest wall
 beside the can limits it (about 0.39 mm on a 10 mm can). The metal can itself keeps its shape.
 Other bodies ignore `topRound` with a warning.
+
+`body.pin1MarkAt` (`{ "x", "y" }`, mm from the body centre in the top view, pin 1 at the top left)
+moves the pin-1 mark off its corner, where the drawing shows it elsewhere: TTM's Xinger parts carry
+theirs in the middle of a short side. Mirror a bottom view's x. The mark must stay on the top, no
+nearer an edge than the corner mark; a mark off the top is an error. It works on `lga`, `qfn`,
+`dfn` and the dual-row bodies (`soic`, `sop`, `sot-23`, `sot-flat-lead`); other bodies ignore it
+with a warning.
+
 `body.pin1DotColour` (#RRGGBB) colours the pin-1 mark and any band printed on the top. By default
 the mark is white, or near-black when `body.colour` is light, so it shows on Mini-Circuits' white
 bodies. A `chip-array` body has no pin-1 mark unless asked: `body.pin1Mark` (`dot` or `square`, as
