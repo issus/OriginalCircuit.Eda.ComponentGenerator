@@ -18,7 +18,9 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Symbols;
 /// triangle stays 800 mil tall; long supply names come closer to the slopes. Each amplifier is a
 /// part; not-connected pins are hidden. One other pin goes on its amplifier's (or the first)
 /// triangle: a shutdown, enable or select on the upper slope beside the positive supply, anything
-/// else at the left edge between the inputs. Any more go on a last, rectangular part.
+/// else at the left edge between the inputs. Offset-null, balance and trim pins (or pins placed
+/// on the bottom), up to three, go on the lower slope left of the negative supplies, names hidden.
+/// Any more go on a last, rectangular part.
 /// </summary>
 public static partial class AmplifierLayout
 {
@@ -121,13 +123,19 @@ public static partial class AmplifierLayout
         // between the inputs, as does a pin placed on the left.
         int Home(SymbolGenerator.PlacedPin p) =>
             ChannelKey(p.Pin) is string key && channels.FindIndex(g => string.Equals(g.Key, key, StringComparison.OrdinalIgnoreCase)) is int k and >= 0 ? k : 0;
+        // Offset-null (balance, trim) pins, or pins placed on the bottom, go on their amplifier's
+        // lower slope left of the negative supplies, as datasheets draw the nulling pot between them
+        // (request 20261219-1800: TI THS4041 Figure 66, NULL pins 1 and 8), up to three a triangle.
+        var lower = extra.GroupBy(Home).Select(g => (g.Key, Pins: g.Where(OnLowerSlope).ToList())).Where(g => g.Pins.Count is > 0 and <= MaxLower).ToDictionary(g => g.Key, g => g.Pins);
+        extra = [.. extra.Except(lower.Values.SelectMany(l => l))];
         var own = extra.GroupBy(Home).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single());
         extra = [.. extra.Except(own.Values)];
+        double negativeStart = lower.TryGetValue(0, out List<SymbolGenerator.PlacedPin>? firstNulls) ? LowerStart + (100 * firstNulls.Count) : 0;
 
         double em = style.FontSizePoints * style.FontEmMilsPerPoint;
         double Width(string drawn) => TextMetrics.TimesNewRoman.Ems(PinNames.Plain(drawn)) * em;
         var onSlope = own.Where(o => OnSlope(o.Value)).ToDictionary(o => o.Key, o => o.Value);
-        Plan plan = Fit(positive, negative, onSlope, own, Width);
+        Plan plan = Fit(positive, negative, onSlope, own, Width, negativeStart);
         if (!plan.Fits)
         {
             issues.Warning("symbol.layout", $"The supply names ({string.Join(", ", positive.Concat(negative).Select(p => PinNames.Plain(p.DrawnName)))}) are too long to meet across the middle of the 800 mil triangle without touching: shorter names (V+, V-, VDD, GND) fit.");
@@ -183,6 +191,17 @@ public static partial class AmplifierLayout
                 result.Add(OnSlopePin(enable, plan.EnableX!.Value, top: true, plan.Margin, electrical));
             }
 
+            if (lower.TryGetValue(c, out List<SymbolGenerator.PlacedPin>? nulls))
+            {
+                for (int i = 0; i < nulls.Count; i++)
+                {
+                    PinElectrical electrical = style.PinElectricalTypes == "role" ? nulls[i].Pin.Electrical ?? nulls[i].Role.Electrical : PinElectrical.Passive;
+                    result.Add(OnSlopePin(nulls[i], LowerStart + (100 * i), top: false, plan.Margin, electrical) with { ShowName = false });
+                }
+
+                notes.Add($"symbol: pins {string.Join(", ", nulls.Select(p => p.Pin.Number))} are on the lower slope of part {id}, left of the negative supply, their names hidden as datasheets draw offset-null pins");
+            }
+
             if (id == 1)
             {
                 // The supplies meet the slopes and reach the rows 200 mil beyond the triangle.
@@ -219,6 +238,22 @@ public static partial class AmplifierLayout
     /// Where the slope pins go: each supply's and the shutdown's x, and the supply names' margin in
     /// from the slope; <see cref="Fits"/> false where the names still meet.
     /// </summary>
+    /// <summary>The lower slope's first pin column, left of the supplies at x = 0, and the most pins a triangle takes there.</summary>
+    private const double LowerStart = -100;
+
+    private const int MaxLower = 3;
+
+    /// <summary>
+    /// Whether an amplifier's other pin goes on its lower slope: one placed on the bottom, or an
+    /// offset-null, balance or trim pin (NULL, OFFSET NULL, BAL1, TRIM) placed nowhere.
+    /// </summary>
+    private static bool OnLowerSlope(SymbolGenerator.PlacedPin p) => p.Pin.Placement?.Side switch
+    {
+        SymbolSide.Bottom => true,
+        null => NullPattern().IsMatch(Squeezed(p.Pin.Name)),
+        _ => false,
+    };
+
     private sealed record Plan(IReadOnlyList<double> PositiveX, IReadOnlyList<double> NegativeX, double? EnableX, double Margin, bool Fits);
 
     /// <summary>
@@ -243,7 +278,7 @@ public static partial class AmplifierLayout
     /// to 30 (the inputs') before the shutdown gives up the slope for the left edge; failing both,
     /// the plan says the names don't fit.
     /// </summary>
-    private static Plan Fit(List<SymbolGenerator.PlacedPin> positive, List<SymbolGenerator.PlacedPin> negative, Dictionary<int, SymbolGenerator.PlacedPin> onSlope, Dictionary<int, SymbolGenerator.PlacedPin> own, Func<string, double> width)
+    private static Plan Fit(List<SymbolGenerator.PlacedPin> positive, List<SymbolGenerator.PlacedPin> negative, Dictionary<int, SymbolGenerator.PlacedPin> onSlope, Dictionary<int, SymbolGenerator.PlacedPin> own, Func<string, double> width, double negativeStart)
     {
         Plan? Try(bool slope, double margin)
         {
@@ -274,7 +309,7 @@ public static partial class AmplifierLayout
             }
 
             var negativeX = new List<double>();
-            double next = 0;
+            double next = negativeStart;
             foreach (SymbolGenerator.PlacedPin p in negative)
             {
                 double below = margin + width(p.DrawnName);
@@ -311,7 +346,7 @@ public static partial class AmplifierLayout
 
         // Nothing fits: the house layout at the narrowest margin, with the names meeting.
         bool onTop = onSlope.Count > 0;
-        return new Plan([.. positive.Select((_, i) => 100.0 * i)], [.. negative.Select((_, i) => 100.0 * i)], onTop ? 100 * positive.Count : null, InputNameMargin, false);
+        return new Plan([.. positive.Select((_, i) => 100.0 * i)], [.. negative.Select((_, i) => negativeStart + (100.0 * i))], onTop ? 100 * positive.Count : null, InputNameMargin, false);
     }
 
     /// <summary>A pin on the triangle's upper or lower slope at <paramref name="x"/>, reaching the row 200 mil beyond the triangle.</summary>
@@ -377,4 +412,7 @@ public static partial class AmplifierLayout
 
     [GeneratedRegex(@"^V?(?:OUT|IN[PN]?)|V?(?:OUT|IN[PN]?)$", RegexOptions.CultureInvariant)]
     private static partial Regex ChannelPattern();
+
+    [GeneratedRegex(@"^(?:OFFSET)?(?:NULL|BAL(?:ANCE)?|TRIM)[A-D1-4]?$", RegexOptions.CultureInvariant)]
+    private static partial Regex NullPattern();
 }

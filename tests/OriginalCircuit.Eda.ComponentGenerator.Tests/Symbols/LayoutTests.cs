@@ -188,6 +188,37 @@ public class LayoutTests
         Assert.DoesNotContain(more.All, i => i.Path.EndsWith(".channel", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// TI THS4041 (SLOS237B p.16 Figure 66; request 20261219-1800): both offset-null pins on the
+    /// lower slope, left of the negative supply, as the datasheet draws the nulling pot between them,
+    /// on the one part. The worker places them on the bottom; NULL names alone do the same.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Offset_null_pins_go_on_the_lower_slope(bool placed)
+    {
+        object Null(string number) => placed ? new { number, name = "NULL", role = "config.strap", placement = new { side = "bottom" } } : new { number, name = "NULL" };
+        var (r, issues) = Generate([Null("1"), Pin("2", "IN-"), Pin("3", "IN+"), Pin("4", "V-"), Pin("6", "OUT"), Pin("7", "V+"), Null("8")], "opamp");
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        Assert.Single(r.Symbol.Parts);
+        Assert.Equal((new Vec2(-100, -330), SymbolSide.Bottom, false), (P(r, "1").Location, P(r, "1").Side, P(r, "1").ShowName));
+        Assert.Equal((new Vec2(0, -270), SymbolSide.Bottom, false), (P(r, "8").Location, P(r, "8").Side, P(r, "8").ShowName));
+        Assert.Equal(-600, P(r, "1").Location.Y - P(r, "1").Length);
+        Assert.Equal(new Vec2(100, -200), P(r, "4").Location);
+        Assert.Equal(new Vec2(0, 270), P(r, "7").Location);
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+    }
+
+    [Fact]
+    public void Offset_null_pins_sit_left_of_both_negative_supplies()
+    {
+        var (r, issues) = Generate([Pin("1", "NULL"), Pin("2", "IN-"), Pin("3", "IN+"), Pin("4", "V-"), Pin("6", "OUT"), Pin("7", "V+"), Pin("8", "NULL"), new { number = "9", name = "GND", role = "ground" }], "opamp");
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        Assert.Single(r.Symbol.Parts);
+        Assert.Equal([-100.0, 0, 100, 200], new[] { "1", "8", "4", "9" }.Select(n => P(r, n).Location.X));
+    }
+
     [Fact]
     public void Not_connected_pins_are_hidden_on_an_amplifier()
     {
