@@ -606,7 +606,7 @@ public sealed class BodyOptions
     public double? Pin1Bevel { get; set; }
 
     /// <summary>Whether the body has its pin-1 dot (default true).</summary>
-    [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show. A dip body likewise has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple by pin 1 in place of the end notch (Vishay DIP-6).")]
+    [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show. A dip body likewise has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple by pin 1 in place of the end notch (Vishay DIP-6). A sot-flat-lead body has none unless asked either: then the moulded dimple a soic has (Panasonic SSOP4).")]
     public bool? Pin1Dot { get; set; }
 
     /// <summary>Whether a DIP body has its pin-1 notch in the end (default: true, false with a pin-1 dot).</summary>

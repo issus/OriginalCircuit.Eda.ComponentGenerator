@@ -80,7 +80,7 @@ public class MouldingShapeTests
     }
 
     /// <summary>A six-lead flat-lead SOT (SOT-563 size).</summary>
-    private static PackageDefinition FlatSot(string draft) => PackageFamilyTests.Package("sot-flat-lead", new()
+    internal static PackageDefinition FlatSot(string draft) => PackageFamilyTests.Package("sot-flat-lead", new()
     {
         ["D"] = Dimension.Range(1.50, 1.70), ["E1"] = Dimension.Range(1.10, 1.30), ["E"] = Dimension.Range(1.50, 1.70), ["A"] = Dimension.Range(0.50, 0.60),
         ["e"] = 0.5, ["b"] = Dimension.Range(0.17, 0.27), ["L"] = Dimension.Range(0.10, 0.30),

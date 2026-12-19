@@ -545,6 +545,10 @@ given (a dot), or `body.pin1Band` is `true` (a band across the top). The mark go
 the first lead, the first terminal in `package.terminals`. On a diode (a `pinout` naming K) that
 must be the cathode, so list the cathode's terminal first; a mark at the anode end is refused.
 
+A `sot-flat-lead` body likewise has no pin-1 mark unless `body.pin1Dot` is `true` or
+`body.pin1MarkDiameter` is given. Either one gives it the moulded dimple at pin 1's corner that a
+`soic` has, and `pin1MarkDiameter` sets its size (Panasonic AQY221 SSOP4).
+
 A `flat-lead` body takes `body.leadCombs`, bars joining leads along the moulding's side, as a
 TOLL's source comb: `[{ "pins": ["2", "3", "4", "5", "6", "7", "8"], "length": 0.45 }]`. Each comb
 joins two or more leads on one side, with no other lead between them, in the gaps between them,

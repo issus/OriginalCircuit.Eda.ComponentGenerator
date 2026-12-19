@@ -830,6 +830,15 @@ public static class BodyGenerator
             return sot with { Pin1 = Pin1Mark.Dimple };
         }
 
+        // A dual-row body whose template has no mark of its own (sot-flat-lead) takes the moulded
+        // dimple the soic and sop bodies have when pin1Dot or pin1MarkDiameter asks for one: the
+        // diameter sized it, but with no mark nothing was drawn (Panasonic AQY221 SSOP4; request
+        // 20261219-1200).
+        if ((package.Body?.Pin1Dot == true || (package.Body?.Pin1MarkDiameter is not null && package.Body.Pin1Dot != false)) && template is SotFlatLead flat && flat.Pin1 is null)
+        {
+            return flat with { Pin1 = Pin1Mark.Dimple };
+        }
+
         // A bumped die has no mark of its own; pin1Dot true gives it a dot at the corner of its top
         // nearest the marked pad, as EPC marks the gate (request 20261215-0100).
         if (package.Body?.Pin1Dot == true && template is BumpedDie die && die.Pin1 is null)

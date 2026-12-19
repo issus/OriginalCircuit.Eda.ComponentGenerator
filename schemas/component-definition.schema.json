@@ -618,7 +618,7 @@
               ]
             },
             "pin1Dot": {
-              "description": "Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show. A dip body likewise has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple by pin 1 in place of the end notch (Vishay DIP-6).",
+              "description": "Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show. A dip body likewise has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple by pin 1 in place of the end notch (Vishay DIP-6). A sot-flat-lead body has none unless asked either: then the moulded dimple a soic has (Panasonic SSOP4).",
               "type": [
                 "boolean",
                 "null"
