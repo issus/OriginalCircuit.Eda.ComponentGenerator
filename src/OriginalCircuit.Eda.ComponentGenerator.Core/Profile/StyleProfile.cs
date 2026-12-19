@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "93";
+    public string Version { get; set; } = "94";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -470,6 +470,8 @@ public sealed class NamingStyle
         ["AIDE CAPACITOR"] = "AIDE",
         ["AIDE"] = "AIDE",
         ["Fujie Electric"] = "FUJIE ELECTRIC",
+        ["TTM Technologies"] = "TTM",
+        ["TTM"] = "TTM",
     };
 }
 
