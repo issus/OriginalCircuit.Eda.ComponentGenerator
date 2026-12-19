@@ -347,14 +347,19 @@ public sealed class ComponentGenerator
 
         var components = library.Components.Cast<PcbComponent>().ToList();
         string? wanted = definition.Symbol?.Footprint?.Trim();
+
+        // Unnamed, several footprints that are land patterns of one package (the manufacturer's and
+        // the IPC levels, request 20261219-1030) share their pad numbers: check against those.
+        static string Pads(PcbComponent c) => string.Join("\n", c.Pads.Select(p => p.Designator ?? "").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        bool alike = components.Count > 1 && components.Select(Pads).Distinct(StringComparer.Ordinal).Count() == 1;
         PcbComponent? footprint = wanted is { Length: > 0 }
             ? components.FirstOrDefault(c => string.Equals(c.Name, wanted, StringComparison.OrdinalIgnoreCase))
-            : components.Count == 1 ? components[0] : null;
+            : components.Count == 1 || alike ? components[0] : null;
         if (footprint is null)
         {
             issues.Error("symbol.footprint", wanted is { Length: > 0 }
                 ? $"The footprint library has no footprint '{wanted}'. It holds: {string.Join(", ", components.Select(c => c.Name).Take(20))}."
-                : "Name the footprint to check the pins against in symbol.footprint: the library holds more than one.");
+                : $"Name the footprint to check the pins against in symbol.footprint: the library holds footprints with different pads ({string.Join(", ", components.Select(c => c.Name).Take(20))}).");
             return;
         }
 

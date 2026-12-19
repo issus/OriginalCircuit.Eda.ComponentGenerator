@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using OriginalCircuit.Altium;
+using OriginalCircuit.Altium.Models.Pcb;
 using OriginalCircuit.Altium.Models.Sch;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
@@ -70,6 +71,25 @@ public class SymbolGenerationTests
 
         GenerationResult garbage = await generator.GenerateAsync(SymbolOnly(5, "X"), new GenerationInputs { FootprintLibrary = [1, 2, 3, 4] });
         Assert.Contains(garbage.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "symbol.footprintLibrary");
+    }
+
+    [Fact]
+    public async Task Unnamed_land_patterns_of_one_package_are_checked_without_a_name()
+    {
+        // Request 20261219-1030: a PcbLib with the IPC levels (and the manufacturer's land pattern)
+        // of one package shares its pad numbers, so the symbol needs no symbol.footprint to check.
+        byte[] library = await FootprintLibraryAsync();
+        using (var stream = new MemoryStream(library))
+        {
+            Assert.True(((PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream)).Components.Count() > 1);
+        }
+
+        var generator = new ComponentGenerator();
+        GenerationResult ok = await generator.GenerateAsync(SymbolOnly(5, null), new GenerationInputs { FootprintLibrary = library });
+        Assert.True(ok.Success, string.Join("\n", ok.Issues));
+
+        GenerationResult extraPin = await generator.GenerateAsync(SymbolOnly(6, null), new GenerationInputs { FootprintLibrary = library });
+        Assert.Contains(extraPin.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "pins" && i.Message.Contains("no pad for pin 6", StringComparison.Ordinal));
     }
 
     [Fact]
