@@ -93,6 +93,7 @@
             "sot-23",
             "sot-flat-lead",
             "flat-lead",
+            "micro-x",
             "sot-143",
             "sot-223",
             "qfp",
@@ -1727,6 +1728,79 @@
                   "draft": {
                     "type": "number",
                     "description": "The draft of the moulding's sides in degrees, for the 3D body (Diodes PowerDI5: 10)"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "micro-x"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "A small ceramic RF package with one flat strip lead out of each of its four sides, in a cross, flush with the body's underside (Qorvo/RFMD Micro-X). Draw it with pin 1 the left lead; the others follow counter-clockwise (2 the bottom, 3 the right, 4 the top). E is the span over the left and right lead tips, D over the top and bottom ones (default E), E1 the body across its flats (or its diameter), b the width of leads 1 and 3, b2 of leads 2 and 4 (default b).",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Span over the left and right lead tips (X) (NBB-300: 5.08)"
+                  },
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Span over the top and bottom lead tips (Y) (default E)"
+                  },
+                  "E1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The body across its flats, or its diameter for a round body (NBB-300: 1.78)"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Overall height (maximum) (NBB-300: 1.40)"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width of leads 1 and 3, left and right (NBB-300's RF leads: 0.51)"
+                  },
+                  "b2": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Width of leads 2 and 4, bottom and top (NBB-300's ground leads: 1.02; default b)"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Each lead's exposed underside from its tip (default the lead's length out of the body, (E − E1)/2)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Lead thickness, for the 3D body (NBB-300: 0.13)"
+                  }
+                },
+                "required": [
+                  "E",
+                  "E1",
+                  "A",
+                  "b"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "bodyShape": {
+                    "type": "string",
+                    "description": "The body's plan, for the 3D body and the outlines: octagon (the default, as the NBB-300 drawing shows) or round",
+                    "enum": [
+                      "octagon",
+                      "round"
+                    ]
                   }
                 },
                 "additionalProperties": false

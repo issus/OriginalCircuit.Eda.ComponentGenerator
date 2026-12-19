@@ -18,12 +18,12 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Footprints;
 public static class Orientation
 {
     /// <summary>The rotation for an orientation, or null (with an error) when it is missing or does not fit the part.</summary>
-    public static Rotation? Resolve(OrientationDefinition? orientation, bool twoTerminal, IssueList issues, string path = "orientation")
+    public static Rotation? Resolve(OrientationDefinition? orientation, bool pin1OnSide, IssueList issues, string path = "orientation")
     {
         ArgumentNullException.ThrowIfNull(issues);
         if (orientation is null || (orientation.Pin1 is null && orientation.Rotation is null))
         {
-            issues.Error(path, twoTerminal
+            issues.Error(path, pin1OnSide
                 ? "A footprint needs the orientation: pin1 as \"left\", \"right\", \"top\" or \"bottom\", where pin 1 sits with the part in its tape or tray (X across the machine front, sprocket holes on the left)."
                 : "A footprint needs the orientation: pin1 as \"top-left\", \"top-right\", \"bottom-left\" or \"bottom-right\", where pin 1 sits with the part in its tape or tray (X across the machine front, sprocket holes on the left).");
             return null;
@@ -48,10 +48,10 @@ public static class Orientation
 
         Pin1Position pin1 = orientation.Pin1!.Value;
         bool side = pin1 is Pin1Position.Left or Pin1Position.Right or Pin1Position.Top or Pin1Position.Bottom;
-        if (twoTerminal != side)
+        if (pin1OnSide != side)
         {
-            issues.Error($"{path}.pin1", twoTerminal
-                ? "A two-terminal part's pin 1 is on a side: \"left\", \"right\", \"top\" or \"bottom\"."
+            issues.Error($"{path}.pin1", pin1OnSide
+                ? "This package's pin 1 is on a side: \"left\", \"right\", \"top\" or \"bottom\"."
                 : "This package's pin 1 is at a corner: \"top-left\", \"top-right\", \"bottom-left\" or \"bottom-right\".");
             return null;
         }

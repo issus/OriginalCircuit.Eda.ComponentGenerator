@@ -149,7 +149,7 @@ public static class DefinitionValidator
         if (footprint && (definition.Orientation is null || (definition.Orientation.Pin1 is null && definition.Orientation.Rotation is null)))
         {
             // Reported fully by the orientation resolver; a plain check here keeps validate-only calls complete.
-            issues.Error("orientation", family.HasTwoTerminals(package)
+            issues.Error("orientation", family.Pin1OnSide(package)
                 ? "A footprint needs orientation.pin1: \"left\", \"right\", \"top\" or \"bottom\", where pin 1 sits with the part in its tape or tray."
                 : "A footprint needs orientation.pin1: \"top-left\", \"top-right\", \"bottom-left\" or \"bottom-right\", where pin 1 sits with the part in its tape or tray.");
         }

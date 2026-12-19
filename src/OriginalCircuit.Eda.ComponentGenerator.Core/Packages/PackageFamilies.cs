@@ -17,6 +17,7 @@ public static class PackageFamilies
         new DualRowFamily(DualRowKind.Sot23),
         new DualRowFamily(DualRowKind.SotFlat),
         new FlatLeadFamily(),
+        new MicroXFamily(),
         new Sot143Family(),
         new Sot223Family(),
         new QfpFamily(),

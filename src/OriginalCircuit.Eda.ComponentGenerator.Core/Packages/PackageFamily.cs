@@ -77,6 +77,12 @@ public abstract class PackageFamily
     public virtual bool HasTwoTerminals(PackageDefinition package) => IsTwoTerminal;
 
     /// <summary>
+    /// Whether pin 1 sits on a side of the package rather than at a corner, so orientation.pin1 names a
+    /// side: a two-terminal part's, or one lead out of each side (Micro-X).
+    /// </summary>
+    public virtual bool Pin1OnSide(PackageDefinition package) => HasTwoTerminals(package);
+
+    /// <summary>
     /// Why IPC-7351 gives the family no land pattern (through-hole parts, connectors), so its only
     /// footprint is the manufacturer's; null for families with IPC density levels.
     /// </summary>

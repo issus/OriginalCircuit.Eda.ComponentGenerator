@@ -967,6 +967,28 @@ piece of lead frame in the model, so pads of different numbers must not touch.
 [`examples/diodes-powerdi5.json`](../examples/diodes-powerdi5.json) shows a PowerDI5: two anode
 leads and a cathode tab that is pin 1, joined to the exposed pad.
 
+### Micro-X RF packages
+
+`micro-x` is a small ceramic RF package with one flat strip lead out of each of its four sides, in a
+cross, flush with the body's underside (Qorvo/RFMD Micro-X, as on the NBB-300). Draw it with pin 1
+the left lead. The others follow counter-clockwise: 2 at the bottom, 3 at the right, 4 at the top.
+Because pin 1 is on a side, `orientation.pin1` names a side (`left`, `right`, `top` or `bottom`),
+as for a two-terminal part.
+
+- `E` is the span over the left and right lead tips, and `D` over the top and bottom ones
+  (default `E`).
+- `E1` is the body across its flats, or its diameter.
+- `b` is the width of leads 1 and 3, and `b2` of leads 2 and 4 (default `b`).
+- `L` is each lead's exposed underside from its tip. It defaults to the lead's length out of the
+  body.
+- `A` is the overall height, and `c` the lead thickness for the 3D body.
+- `params.bodyShape` is `octagon` (the default) or `round`, for the 3D body.
+
+The lands are IPC-7351 flat lugs, as on `flat-lead`. Where the wider leads' lands would come within
+the profile's spacing of their neighbours', they are cut back at the heel.
+There is no 3D body for it yet: the footprints carry none, with a warning. `bodyShape` and `c` are
+read for the body once it arrives.
+
 ### Metal-frame capacitors
 
 `metal-frame-capacitor` is a ceramic capacitor of one chip, or two stacked, held between two metal

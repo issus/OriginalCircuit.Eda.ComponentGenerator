@@ -492,11 +492,11 @@ public sealed class ComponentGenerator
             return new PackageOutputs(baseName, body, []);
         }
 
-        Rotation? rotation = Orientation.Resolve(definition.Orientation, family.HasTwoTerminals(package), new IssueList());
+        Rotation? rotation = Orientation.Resolve(definition.Orientation, family.Pin1OnSide(package), new IssueList());
         if (rotation is null)
         {
             // The validator has already reported a missing orientation; report a mismatched one here.
-            Orientation.Resolve(definition.Orientation, family.HasTwoTerminals(package), issues);
+            Orientation.Resolve(definition.Orientation, family.Pin1OnSide(package), issues);
             return null;
         }
 

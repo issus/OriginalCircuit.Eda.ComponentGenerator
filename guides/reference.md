@@ -20,6 +20,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`sot-23`](#sot-23) | SOT-23 / SC-70 / SC-88 |
 | [`sot-flat-lead`](#sot-flat-lead) | Flat-lead SOT (SOT-563, SOT-723, SOT-23F) |
 | [`flat-lead`](#flat-lead) | Flat-lead power package (PowerDI, CFP, SMPC) |
+| [`micro-x`](#micro-x) | Micro-X (ceramic body, one flat lead on each side) |
 | [`sot-143`](#sot-143) | SOT-143 / SOT-343 |
 | [`sot-223`](#sot-223) | SOT-223 |
 | [`qfp`](#qfp) | QFP / LQFP / TQFP |
@@ -282,6 +283,27 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `rightLeads` | integer | no | Leads on the right side (required unless package.terminals is given) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `draft` | number | no | The draft of the moulding's sides in degrees, for the 3D body (Diodes PowerDI5: 10) |
+
+### micro-x
+
+Micro-X (ceramic body, one flat lead on each side). A small ceramic RF package with one flat strip lead out of each of its four sides, in a cross, flush with the body's underside (Qorvo/RFMD Micro-X). Draw it with pin 1 the left lead; the others follow counter-clockwise (2 the bottom, 3 the right, 4 the top). E is the span over the left and right lead tips, D over the top and bottom ones (default E), E1 the body across its flats (or its diameter), b the width of leads 1 and 3, b2 of leads 2 and 4 (default b).
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `E` | yes | Span over the left and right lead tips (X) (NBB-300: 5.08) |
+| `D` | no | Span over the top and bottom lead tips (Y) (default E) |
+| `E1` | yes | The body across its flats, or its diameter for a round body (NBB-300: 1.78) |
+| `A` | yes | Overall height (maximum) (NBB-300: 1.40) |
+| `b` | yes | Width of leads 1 and 3, left and right (NBB-300's RF leads: 0.51) |
+| `b2` | no | Width of leads 2 and 4, bottom and top (NBB-300's ground leads: 1.02; default b) |
+| `L` | no | Each lead's exposed underside from its tip (default the lead's length out of the body, (E − E1)/2) |
+| `c` | no | Lead thickness, for the 3D body (NBB-300: 0.13) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `bodyShape` | string | no | The body's plan, for the 3D body and the outlines: octagon (the default, as the NBB-300 drawing shows) or round One of: `octagon`, `round`. |
 
 ### sot-143
 
