@@ -606,8 +606,12 @@ public sealed class BodyOptions
     public double? Pin1Bevel { get; set; }
 
     /// <summary>Whether the body has its pin-1 dot (default true).</summary>
-    [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show.")]
+    [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show. A dip body likewise has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple by pin 1 in place of the end notch (Vishay DIP-6).")]
     public bool? Pin1Dot { get; set; }
+
+    /// <summary>Whether a DIP body has its pin-1 notch in the end (default: true, false with a pin-1 dot).</summary>
+    [Description("dip only: whether the body has its half-round pin-1 notch in the end. Default: true, or false when pin1Dot or pin1MarkDiameter gives a pin-1 dimple. Set true to have both, false for neither.")]
+    public bool? Pin1Notch { get; set; }
 
     /// <summary>The radius rounding the moulding's top perimeter, mm.</summary>
     [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor and do-218, and an anti-vibration aluminium-electrolytic's holder posts. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.")]

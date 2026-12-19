@@ -837,6 +837,21 @@ public static class BodyGenerator
             return die with { Pin1 = Pin1Mark.Dot, Pin1Terminal = AreaArrayBodies.DieMarkTerminal(package) };
         }
 
+        // A dip body marks pin 1 with its end notch; a round pin-1 mark (pin1Dot true or
+        // pin1MarkDiameter) is a moulded dimple by pin 1 in place of it, as Vishay's DIP-6 and DIP-8
+        // drawings show (request 20261219-1000). pin1Notch sets the notch either way.
+        if (template is Dip dip)
+        {
+            bool dimple = package.Body?.Pin1Dot == true || (package.Body?.Pin1MarkDiameter is not null && package.Body.Pin1Dot != false);
+            bool notch = package.Body?.Pin1Notch ?? !dimple;
+            return dip with { Pin1 = dimple ? Pin1Mark.Dimple : dip.Pin1, NotchDiameter = notch ? dip.NotchDiameter : new Dim(0) };
+        }
+
+        if (package.Body?.Pin1Notch is not null)
+        {
+            issues.Warning("package.body.pin1Notch", $"pin1Notch is for dip bodies: the {package.Family} body ignores it.");
+        }
+
         // A power-tab body has no pin-1 mark of its own; pin1Dot true gives it the moulded dimple
         // LFPAK drawings show (request 20261214-1030).
         if (package.Body?.Pin1Dot == true && template is PowerTabPackage tab)

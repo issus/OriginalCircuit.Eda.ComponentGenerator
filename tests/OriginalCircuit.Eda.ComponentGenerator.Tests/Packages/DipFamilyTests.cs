@@ -17,7 +17,7 @@ public class DipFamilyTests
     /// TI's P package (R-PDIP-T8, 4040082/E), as the library read it for UCC27524P: leads 0.38–0.53
     /// wide and 0.25 thick; A2 from JEDEC MS-001 (TI gives only A).
     /// </summary>
-    private static PackageDefinition Pdip8(string parameters = """{ "pinsPerSide": 4 }""") => PackageFamilyTests.Package("dip", new()
+    internal static PackageDefinition Pdip8(string parameters = """{ "pinsPerSide": 4 }""") => PackageFamilyTests.Package("dip", new()
     {
         ["D"] = Dimension.Range(9.02, 10.16), ["E1"] = Dimension.Range(6.10, 6.60), ["A"] = Dimension.Range(4.0, 5.08), ["A1"] = Dimension.Range(0.51, 0.6),
         ["A2"] = Dimension.Range(2.92, 4.0), ["e"] = 2.54, ["eA"] = 7.62, ["b"] = Dimension.Range(0.38, 0.53), ["b1"] = Dimension.Range(1.14, 1.78),

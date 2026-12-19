@@ -463,6 +463,10 @@ cathode band: an `axial`, moulded or `chip-diode` diode's.
 prints it red), leaving the vent as it is. `body.pin1MarkDiameter` (mm) sizes the pin-1
 dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyworks Si5344's
 QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
+A `dip` body marks pin 1 with a half-round notch in its end. `body.pin1Dot: true` (or
+`body.pin1MarkDiameter`, which sizes it) gives a round moulded dimple by pin 1 in place of the
+notch, as Vishay's DIP-6 and DIP-8 drawings show. `body.pin1Notch` sets the notch either way: true
+for both the notch and the dimple, false for neither.
 `body.topRound` (mm) rounds the moulding's top perimeter, for a filleted look. It works on a
 gull-wing body (`soic`, `sop`, `sot-23`, `qfp` and the like), `flat-lead`, `dip`, `sod`, `do-214`,
 `moulded-capacitor` and `do-218`. Each already rounds its top by default, in proportion to the body:
