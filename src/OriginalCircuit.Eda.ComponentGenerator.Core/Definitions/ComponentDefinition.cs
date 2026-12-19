@@ -621,6 +621,10 @@ public sealed class BodyOptions
     [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor and do-218, and an anti-vibration aluminium-electrolytic's holder posts. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.")]
     public double? TopRound { get; set; }
 
+    /// <summary>The radius of the moulding's corners seen from above, mm.</summary>
+    [Description("The radius of the moulded body's corners seen from above, in mm, where the drawing rounds them: the dual-row bodies (soic, sop, sot-23, sot-flat-lead, flat-lead and the like). Default: square. Other bodies ignore it with a warning.")]
+    public double? CornerRadius { get; set; }
+
     /// <summary>The pin-1 mark's colour as #RRGGBB.</summary>
     [Description("The pin-1 mark's colour as #RRGGBB, and the other marks printed on the top (a band): default white, or near-black on a light body.colour, so the mark shows (Mini-Circuits CD542's white body).")]
     public string? Pin1DotColour { get; set; }

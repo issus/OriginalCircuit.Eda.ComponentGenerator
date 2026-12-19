@@ -657,6 +657,13 @@
                 "null"
               ]
             },
+            "cornerRadius": {
+              "description": "The radius of the moulded body's corners seen from above, in mm, where the drawing rounds them: the dual-row bodies (soic, sop, sot-23, sot-flat-lead, flat-lead and the like). Default: square. Other bodies ignore it with a warning.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
             "pin1DotColour": {
               "description": "The pin-1 mark's colour as #RRGGBB, and the other marks printed on the top (a band): default white, or near-black on a light body.colour, so the mark shows (Mini-Circuits CD542's white body).",
               "type": [

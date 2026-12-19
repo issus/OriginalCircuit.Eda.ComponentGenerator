@@ -488,6 +488,11 @@ holder posts' top edges, and their outer corners at three times the radius. The 
 beside the can limits it (about 0.39 mm on a 10 mm can). The metal can itself keeps its shape.
 Other bodies ignore `topRound` with a warning.
 
+`body.cornerRadius` (mm) rounds a dual-row moulding's corners seen from above, where the drawing
+rounds them (Mini-Circuits CD542): `soic`, `sop`, `sot-23`, `sot-flat-lead`, `flat-lead` and the like.
+The default is square. Other bodies ignore it with a warning. For now the radius must be larger than
+the mould draft's inset at the top (about 0.16 mm on a 1.1 mm tall body), or the body is not built.
+
 `body.pin1MarkAt` (`{ "x", "y" }`, mm from the body centre in the top view, pin 1 at the top left)
 moves the pin-1 mark off its corner, where the drawing shows it elsewhere: TTM's Xinger parts carry
 theirs in the middle of a short side. Mirror a bottom view's x. The mark must stay on the top, no

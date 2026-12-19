@@ -140,14 +140,14 @@ public static class BodyGenerator
             ComponentModel model;
             try
             {
-                model = factory is not null ? WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1At(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
+                model = factory is not null ? WithCornerRadius(WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1At(WithPin1Mark(factory(package, modelName, palette), package, issues), package, issues), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options) : custom!(package, modelName, options, pads ?? []);
             }
             catch (ArgumentException ex) when (package.Family is "qfn" or "dfn" && (package.ExposedPads is { Count: > 0 } || OriginalCircuit.Eda.ComponentGenerator.Packages.Families.NoLeadFamily.CornerPads(package).Count > 0))
             {
                 // The template checks a pad list against the terminals more strictly than the
                 // footprint needs (a joined pad must reach its terminals; others mustn't touch).
                 // Rather than lose the body, draw it without the pads and say why.
-                model = WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1At(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options);
+                model = WithCornerRadius(WithTopRound(WithTabSlots(WithTopPads(WithNoLeadOptions(WithPin1At(WithPin1Mark(LeadedBodies.NoLead(package, modelName, withPads: false), package, issues), package, issues), package, issues), package, issues), package, issues), package, issues), package, issues).Build(options);
                 issues.Warning("package.exposedPads", $"The 3D body is drawn without its exposed pads: {ex.Message}");
             }
 
@@ -658,6 +658,32 @@ public static class BodyGenerator
         }
 
         return rounded ?? template;
+    }
+
+    /// <summary>
+    /// The moulding's corners rounded in plan (body.cornerRadius; request 20261219-1800 item 2:
+    /// Mini-Circuits CD542). The STEP dual-row template checks it fits the body.
+    /// </summary>
+    private static PackageTemplate WithCornerRadius(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        if (package.Body?.CornerRadius is not double radius)
+        {
+            return template;
+        }
+
+        if (!(radius > 0) || !double.IsFinite(radius))
+        {
+            issues.Error("package.body.cornerRadius", "The corner radius is a radius greater than zero.");
+            return template;
+        }
+
+        if (template is not DualRowPackage dual)
+        {
+            issues.Warning("package.body.cornerRadius", $"The {package.Family} 3D body has no corner radius to set: cornerRadius is ignored (the dual-row bodies only: soic, sop, sot-23, sot-flat-lead, flat-lead and the like).");
+            return template;
+        }
+
+        return dual with { CornerRadius = new Dim(radius) };
     }
 
     private static PackageTemplate WithPin1Mark(PackageTemplate template, PackageDefinition package, IssueList issues)
