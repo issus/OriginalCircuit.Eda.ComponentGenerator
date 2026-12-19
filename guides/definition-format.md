@@ -986,8 +986,12 @@ as for a two-terminal part.
 
 The lands are IPC-7351 flat lugs, as on `flat-lead`. Where the wider leads' lands would come within
 the profile's spacing of their neighbours', they are cut back at the heel.
-There is no 3D body for it yet: the footprints carry none, with a warning. `bodyShape` and `c` are
-read for the body once it arrives.
+The 3D body is the STEP library's Micro-X: the ceramic body, white alumina, with the gold leads
+set flush into its underside. Pin 1's lead tip is cut at 45° on its corner toward +Y. The leads'
+reach under the body and the tip chamfer are the template's defaults, since drawings don't give them.
+[`examples/qorvo-nbb-300-micro-x.json`](../examples/qorvo-nbb-300-micro-x.json) shows the NBB-300. Its tolerances are
+assumed, because the maker's drawing gives none. Without them, each untoleranced dimension is
+warned about and treated as exact.
 
 ### Metal-frame capacitors
 

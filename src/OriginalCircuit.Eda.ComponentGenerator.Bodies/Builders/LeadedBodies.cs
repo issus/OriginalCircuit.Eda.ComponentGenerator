@@ -183,6 +183,28 @@ internal static class LeadedBodies
     }
 
     /// <summary>
+    /// A Micro-X ceramic RF package (request 20261219-1400: Qorvo/RFMD NBB-300): the STEP library's
+    /// template numbers its leads as the family does, counter-clockwise from the left, b the width of
+    /// leads 1 and 3 and b2 of 2 and 4. The leads' reach under the body, the lid split and pin 1's tip
+    /// chamfer are the template's defaults: the NBB-300 drawing gives none of them.
+    /// </summary>
+    public static PackageTemplate MicroX(PackageDefinition p, string name, Palette palette)
+    {
+        StepDim b = D(p, "b");
+        StepDim? b2 = Opt(p, "b2");
+        return new OriginalCircuit.Mech.STEP.Components.MicroX
+        {
+            Name = name,
+            BodyShape = Str(p, "bodyShape") == "round" ? MicroXBody.Round : MicroXBody.Octagon,
+            BodyAcross = D(p, "E1"), A = D(p, "A"),
+            LeadSpan = D(p, "E"), LeadSpanY = Opt(p, "D"),
+            LeadWidth = b2 ?? b,
+            PinWidths = b2 is null ? null : new Dictionary<int, StepDim> { [1] = b, [3] = b },
+            LeadThickness = Opt(p, "c") ?? StepDim.Assumed(0.13, "typical Micro-X lead (NBB-300: 0.13)"),
+        };
+    }
+
+    /// <summary>
     /// A metal-frame MLCC (request 20261214-2240): one chip or two stacked between frames whose
     /// feet fold under the body. F is the foot's width (default W, across the whole frame), c the
     /// frame's thickness and A1 the chips' standoff, each defaulted by the template when absent.

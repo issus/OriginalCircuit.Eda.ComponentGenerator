@@ -76,6 +76,23 @@ public class MicroXFamilyTests
     }
 
     [Fact]
+    public void The_body_has_its_four_leads_and_takes_its_shape()
+    {
+        var issues = new IssueList();
+        OriginalCircuit.Eda.ComponentGenerator.Bodies.BodyResult body = OriginalCircuit.Eda.ComponentGenerator.Bodies.BodyGenerator.Generate(Nbb300(), "X", issues)!;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Path.StartsWith("package.family", StringComparison.Ordinal));
+        foreach (string pin in new[] { "pin1", "pin2", "pin3", "pin4" })
+        {
+            Assert.Contains($"'{pin}'", body.StepText, StringComparison.Ordinal);
+        }
+
+        PackageDefinition round = Nbb300();
+        round.Params = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, System.Text.Json.JsonElement>>("""{ "bodyShape": "round" }""");
+        Assert.NotEqual(body.StepText, OriginalCircuit.Eda.ComponentGenerator.Bodies.BodyGenerator.Generate(round, "X", new IssueList())!.StepText);
+    }
+
+    [Fact]
     public void Pin_1_is_on_a_side()
     {
         Assert.True(PackageFamilies.Find("micro-x")!.Pin1OnSide(Nbb300()));

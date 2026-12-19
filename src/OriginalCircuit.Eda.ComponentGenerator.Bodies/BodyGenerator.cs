@@ -274,6 +274,7 @@ public static class BodyGenerator
         "sot-23" => LeadedBodies.Sot23,
         "sot-flat-lead" => LeadedBodies.SotFlat,
         "flat-lead" => LeadedBodies.FlatLead,
+        "micro-x" => LeadedBodies.MicroX,
         "do-218" => LeadedBodies.Do218,
         "sot-143" => LeadedBodies.Sot143,
         "sot-223" => LeadedBodies.Sot223,

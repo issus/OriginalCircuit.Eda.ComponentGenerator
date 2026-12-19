@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Qorvo",
+    "partNumber": "NBB-300",
+    "description": "Cascadable broadband GaAs MMIC amplifier, DC to 12 GHz, Micro-X ceramic package (DS131004 p.4; the drawing gives no tolerances, so the example assumes +/-0.13 on the spans and body and +/-0.05 on the leads)",
+    "category": "RF - Amplifier"
+  },
+  "package": {
+    "family": "micro-x",
+    "name": "Micro-X",
+    "dims": {
+      "E": { "nom": 5.08, "tol": 0.13 },
+      "E1": { "nom": 1.78, "tol": 0.13 },
+      "A": 1.40,
+      "b": { "nom": 0.51, "tol": 0.05 },
+      "b2": { "nom": 1.02, "tol": 0.05 },
+      "c": 0.13
+    },
+    "pinout": { "1": "RFIN", "2": "GND", "3": "RFOUT", "4": "GND" }
+  },
+  "orientation": { "pin1": "left" }
+}
