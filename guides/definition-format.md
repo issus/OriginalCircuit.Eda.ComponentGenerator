@@ -439,6 +439,11 @@ whose toes reach further out is left off. Pin 1 of a polarised part gets two mar
   under the part, a neighbouring part can't hide it even when it sits right against pin 1. A
   body whose pads leave no room gets only the dot.
 
+Where pin 1 is the middle pad of an edge (a `custom` part with the manufacturer's pads, such as
+Susumu's PS power dividers, whose input sits mid-way along the top), a corner chamfer would point
+at a corner pin. The dot goes beyond pin 1's pad off that edge, there is no silkscreen chamfer, and
+the assembly outline has a V notch in that edge over pin 1 in place of its corner chamfer.
+
 A polarised round body (a `radial` can) gets neither. Its cathode side, where the sleeve's stripe
 is, gets a filled segment under the body instead. The segment is the area between the body
 circle and a chord across the line through the leads. The chord sits the silkscreen-to-pad

@@ -175,17 +175,26 @@ public static class FootprintGraphics
             }
             else if (MarkedPad(package, pads) is Pad pin1)
             {
-                // The corner nearest pad 1 (or the cathode's pad, below), as the silkscreen chamfer takes
-                // it: pin 1 need not be at the top left (Diodes PowerDI5's cathode tab; request 20261212-2230).
-                Vec2 corner = body.Corners.OrderBy(k => (k - pin1.Centre).Length).ThenBy(k => k.X).ThenByDescending(k => k.Y).First();
-                if (corner.X > body.Centre.X)
+                if (MidEdge(package, pads.Count, pin1) is Vec2 notchSide)
                 {
-                    outline = [.. outline.Select(v => new Vec2((2 * body.Centre.X) - v.X, v.Y)).Reverse()];
+                    // Pad 1 in the middle of an edge (Susumu PS power dividers' In; request
+                    // 20261219-1600 item 4): a V notch in that edge over it, not a corner chamfer.
+                    outline = Notched(body, notchSide, notchSide.X != 0 ? pin1.Centre.Y : pin1.Centre.X, c);
                 }
-
-                if (corner.Y < body.Centre.Y)
+                else
                 {
-                    outline = [.. outline.Select(v => new Vec2(v.X, (2 * body.Centre.Y) - v.Y)).Reverse()];
+                    // The corner nearest pad 1 (or the cathode's pad, below), as the silkscreen chamfer takes
+                    // it: pin 1 need not be at the top left (Diodes PowerDI5's cathode tab; request 20261212-2230).
+                    Vec2 corner = body.Corners.OrderBy(k => (k - pin1.Centre).Length).ThenBy(k => k.X).ThenByDescending(k => k.Y).First();
+                    if (corner.X > body.Centre.X)
+                    {
+                        outline = [.. outline.Select(v => new Vec2((2 * body.Centre.X) - v.X, v.Y)).Reverse()];
+                    }
+
+                    if (corner.Y < body.Centre.Y)
+                    {
+                        outline = [.. outline.Select(v => new Vec2(v.X, (2 * body.Centre.Y) - v.Y)).Reverse()];
+                    }
                 }
             }
         }
@@ -572,7 +581,7 @@ public static class FootprintGraphics
     /// </summary>
     private static FootprintPolygon? Pin1Chamfer(PackageGeometry package, IReadOnlyList<Pad> pads, Pad pin1, FootprintStyle style)
     {
-        if (package.Round)
+        if (package.Round || MidEdge(package, pads.Count, pin1) is not null)
         {
             return null;
         }
@@ -680,12 +689,17 @@ public static class FootprintGraphics
         // Without a lead row (pins as points, or only the manufacturer's pads) the dot goes beyond the
         // body's end on the marked pad's side: the left, or the right for a pad there (a right-angle
         // chip LED's cathode numbered 2; request 20261214-0200).
+        // A pad 1 in the middle of the top or bottom edge has its dot beyond it, off that edge
+        // (Susumu PS; request 20261219-1600 item 4).
+        Vec2? mid = MidEdge(package, keepouts.Count, pin1);
         bool rightEnd = row is null && pin1.Centre.X > 1e-6;
-        Vec2 outward = row?.Side.Outward() ?? new Vec2(rightEnd ? 1 : -1, 0);
+        Vec2 outward = row?.Side.Outward() ?? (mid is { X: 0 } vertical ? vertical : new Vec2(rightEnd ? 1 : -1, 0));
         Rect2 b = pin1.Bounds;
         double reach = Math.Abs(outward.X) > 0 ? b.Width / 2 : b.Height / 2;
         Vec2 centre = row is not null
             ? pin1.Centre + (outward * (reach + style.SilkscreenToPadClearance + r))
+            : mid is { X: 0 }
+                ? new Vec2(pin1.Centre.X, outward.Y > 0 ? Math.Max(package.BodyRect.Max.Y, b.Max.Y + style.SilkscreenToPadClearance) + w + r : Math.Min(package.BodyRect.Min.Y, b.Min.Y - style.SilkscreenToPadClearance) - w - r)
             : rightEnd
                 ? new Vec2(Math.Max(package.BodyRect.Max.X, b.Max.X + style.SilkscreenToPadClearance) + w + r, pin1.Centre.Y)
                 : new Vec2(Math.Min(package.BodyRect.Min.X, b.Min.X - style.SilkscreenToPadClearance) - w - r, pin1.Centre.Y);
@@ -697,6 +711,52 @@ public static class FootprintGraphics
         }
 
         return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(centre), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
+    }
+
+    /// <summary>
+    /// The outward direction of the body edge whose middle pad 1 sits on, for a part of more than two
+    /// pads whose pin 1 has no lead row (manufacturer-only pads, as on Susumu PS power dividers, where
+    /// In is the middle of the top edge; request 20261219-1600 item 4); null otherwise. A corner
+    /// chamfer would point at a corner pin there.
+    /// </summary>
+    private static Vec2? MidEdge(PackageGeometry package, int padCount, Pad pin1)
+    {
+        if (padCount <= 2 || package.Round || package.Outline is not null || package.AllLeads.Any(x => x.Lead.Designator == pin1.Designator))
+        {
+            return null;
+        }
+
+        Rect2 body = package.BodyRect;
+        double nx = (pin1.Centre.X - body.Centre.X) / (body.Width / 2), ny = (pin1.Centre.Y - body.Centre.Y) / (body.Height / 2);
+        return Math.Abs(nx) < 0.2 && Math.Abs(ny) > 0.5 ? new Vec2(0, Math.Sign(ny))
+            : Math.Abs(ny) < 0.2 && Math.Abs(nx) > 0.5 ? new Vec2(Math.Sign(nx), 0)
+            : null;
+    }
+
+    /// <summary>
+    /// The body rectangle, counter-clockwise from its bottom-left corner, with a V notch <paramref name="c"/>
+    /// deep in the edge facing <paramref name="side"/>, centred at <paramref name="at"/> along that edge
+    /// (kept within it).
+    /// </summary>
+    private static IReadOnlyList<Vec2> Notched(Rect2 body, Vec2 side, double at, double c)
+    {
+        Vec2 bl = body.Min, br = new(body.Max.X, body.Min.Y), tr = body.Max, tl = new(body.Min.X, body.Max.Y);
+        if (side.Y > 0)
+        {
+            double x = Math.Clamp(at, body.Min.X + c, body.Max.X - c);
+            return [bl, br, tr, new Vec2(x + c, tr.Y), new Vec2(x, tr.Y - c), new Vec2(x - c, tr.Y), tl];
+        }
+
+        if (side.Y < 0)
+        {
+            double x = Math.Clamp(at, body.Min.X + c, body.Max.X - c);
+            return [bl, new Vec2(x - c, bl.Y), new Vec2(x, bl.Y + c), new Vec2(x + c, bl.Y), br, tr, tl];
+        }
+
+        double y = Math.Clamp(at, body.Min.Y + c, body.Max.Y - c);
+        return side.X > 0
+            ? [bl, br, new Vec2(br.X, y - c), new Vec2(br.X - c, y), new Vec2(br.X, y + c), tr, tl]
+            : [bl, br, tr, tl, new Vec2(tl.X, y + c), new Vec2(tl.X + c, y), new Vec2(tl.X, y - c)];
     }
 
 
