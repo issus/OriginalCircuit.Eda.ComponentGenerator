@@ -326,6 +326,10 @@ public sealed class TerminalDefinition
     [Description("Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.")]
     public List<CornerDefinition>? Corners { get; set; }
 
+    /// <summary>Whether its inner end is a full half round, for the 3D body.</summary>
+    [Description("dfn and qfn: its inner end (away from the body edge) drawn as a full half round across its width, for the 3D body, as ST's UDFN-6 rounds pins 2-6; the lands stay rectangular. Not with corners; the terminal must be longer than half its width.")]
+    public bool? RoundedEnd { get; set; }
+
     /// <summary>
     /// For a flat-lead terminal that widens under the moulding: its width there (ROHM TUMD2M's
     /// cathode, b6), with tolerances.
@@ -628,6 +632,10 @@ public sealed class BodyOptions
     /// <summary>The radius of the moulding's corners seen from above, mm.</summary>
     [Description("The radius of the moulded body's corners seen from above, in mm, where the drawing rounds them: the dual-row bodies (soic, sop, sot-23, sot-flat-lead, flat-lead and the like). Default: square. Other bodies ignore it with a warning.")]
     public double? CornerRadius { get; set; }
+
+    /// <summary>A 45-degree chamfer on all four body corners in plan, mm along each side.</summary>
+    [Description("qfn and dfn only: a 45-degree chamfer on all four corners of the body in plan, this far (mm) along each side, as a punched package's corners are cut (TI RTK VQFN-20). Terminals, exposed pads and a lid must stay inside it; the corner pin-1 mark moves in to keep clear. Not with pin1Band unless the body is lidded. Other bodies ignore it with a warning.")]
+    public double? CornerChamfer { get; set; }
 
     /// <summary>The pin-1 mark's colour as #RRGGBB.</summary>
     [Description("The pin-1 mark's colour as #RRGGBB, and the other marks printed on the top (a band): default white, or near-black on a light body.colour, so the mark shows (Mini-Circuits CD542's white body).")]

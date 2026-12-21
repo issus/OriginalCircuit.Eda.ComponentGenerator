@@ -548,8 +548,15 @@ warn and ignore both.
 A `qfn` or `dfn` body can be stepped, with a moulded lid on a full-size base (MACOM AQFN-12). `Ab`
 is the base's top above the seating plane, and `Dl` and `El` are the lid's top length and width.
 Give the three together. `params.lidDraft` is the lid's side draft in degrees, from its top
-outward down to the base (default 10). The drafted lid must stand on the base, inside its edges,
-and the base's top must lie between the lead frame and `A`. The land pattern is unaffected.
+outward down to the base (default 10). The drafted lid must stand on the base, inside its edges
+(a foot that its draft takes out past the base by up to 0.01 mm a side is fitted to the edge, as
+Micron's VFQFPN8 6x5 lid at its TYP size), and the base's top must lie between the lead frame and
+`A`. `Ab` may equal `A3`: the base stands flush with the lead frame and the terminals' tops show
+round the lid (TI RTK); `topRound` must then be left out. The land pattern is unaffected.
+`body.cornerChamfer` (mm) cuts all four corners of a `qfn` or `dfn` body at 45° in plan, this far
+along each side, as a punched package's corners are (TI RTK VQFN-20). Terminals, exposed pads and a
+lid must stay inside it, and the corner pin-1 mark moves in to keep clear. A pin-1 band needs a lid
+with it. Other bodies ignore it with a warning.
 
 The dual-row families (`soic`, `sop`, `sot-23` and `sot-flat-lead`) take `params.draft`, the
 moulding's side draft in degrees, for the 3D body. Without it the template's draft is used, 7° to
@@ -820,6 +827,7 @@ or `bottom`) and gives:
 | `number` | Its pad number (default: its place in the list, from 1). |
 | `numbers` | For a fused lead, one terminal that is several pins, its pad numbers in place of `number` (Infineon PG-TDSON-8 FL, source pins 1 to 3: `["1", "2", "3"]`). The body draws one bar; every footprint has one pad for it, numbered with the lowest number (see one pad per land). A manufacturer pattern gives the land under the first number. |
 | `corners` | Shaped corners for the 3D body, such as pin 1's notch (as for exposed pads). |
+| `roundedEnd` | `true` draws the inner end (away from the body edge) as a full half round across the width, for the 3D body, as ST's UDFN-6 rounds pins 2-6. Not with `corners`; the terminal must be longer than half its width. The land stays rectangular. |
 
 ```json
 "terminals": [

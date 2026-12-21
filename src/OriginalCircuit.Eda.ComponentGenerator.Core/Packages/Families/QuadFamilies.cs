@@ -771,9 +771,11 @@ public sealed class NoLeadFamily : PackageFamily
         }
 
         double frame = reader.OptionalDim("A3")?.Nominal ?? Math.Min(0.20, 0.4 * a.Nominal);
-        if (!(baseTop.Nominal > frame + 1e-9) || !(baseTop.Nominal < a.Nominal - 1e-9))
+        // The base may stand flush with the lead frame (Ab = A3: TI RTK; request 20261219-2230 item
+        // 2), the terminals' tops showing round the lid.
+        if (!(baseTop.Nominal > frame - 1e-9) || !(baseTop.Nominal < a.Nominal - 1e-9))
         {
-            reader.Issues.Error(reader.DimPath("Ab"), FormattableString.Invariant($"The base's top (Ab {baseTop.Nominal}) must be over the lead frame (A3 {frame}) and under the height (A {a.Nominal})."));
+            reader.Issues.Error(reader.DimPath("Ab"), FormattableString.Invariant($"The base's top (Ab {baseTop.Nominal}) must be at or over the lead frame (A3 {frame}) and under the height (A {a.Nominal})."));
             return false;
         }
 

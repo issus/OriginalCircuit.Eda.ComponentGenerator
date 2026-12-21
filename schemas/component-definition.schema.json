@@ -388,6 +388,13 @@
                   "$ref": "#/properties/package/properties/exposedPads/items/properties/corners/items"
                 }
               },
+              "roundedEnd": {
+                "description": "dfn and qfn: its inner end (away from the body edge) drawn as a full half round across its width, for the 3D body, as ST's UDFN-6 rounds pins 2-6; the lands stay rectangular. Not with corners; the terminal must be longer than half its width.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
               "bodyWidth": {
                 "description": "For a flat-lead terminal that widens under the moulding (ROHM TUMD2M's cathode: b 0.80 where it leaves the body, b6 1.00 underneath): its width there, with tolerances. The body draws the wider part one piece with the lead; every footprint widens the land over it, as one pad.",
                 "$ref": "#/$defs/dimension"
@@ -667,6 +674,13 @@
             },
             "cornerRadius": {
               "description": "The radius of the moulded body's corners seen from above, in mm, where the drawing rounds them: the dual-row bodies (soic, sop, sot-23, sot-flat-lead, flat-lead and the like). Default: square. Other bodies ignore it with a warning.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "cornerChamfer": {
+              "description": "qfn and dfn only: a 45-degree chamfer on all four corners of the body in plan, this far (mm) along each side, as a punched package's corners are cut (TI RTK VQFN-20). Terminals, exposed pads and a lid must stay inside it; the corner pin-1 mark moves in to keep clear. Not with pin1Band unless the body is lidded. Other bodies ignore it with a warning.",
               "type": [
                 "number",
                 "null"

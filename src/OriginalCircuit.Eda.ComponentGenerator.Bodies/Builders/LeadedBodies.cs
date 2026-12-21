@@ -376,7 +376,7 @@ internal static class LeadedBodies
             TerminalSide.Top => new(PackageSide.Top, t.Offset, (d / 2) - (l / 2), b, l),
             _ => new(PackageSide.Bottom, t.Offset, (-d / 2) + (l / 2), b, l),
         };
-        return x with { Corners = Corners(t.Corners, null, 0) };
+        return x with { Corners = Corners(t.Corners, null, 0), RoundedEnd = t.RoundedEnd == true };
     }
 
     /// <summary>A listed exposed pad as the template takes it, its joined leads given as the template's terminal numbers and its tabs (tie-bar tabs) unioned with it.</summary>

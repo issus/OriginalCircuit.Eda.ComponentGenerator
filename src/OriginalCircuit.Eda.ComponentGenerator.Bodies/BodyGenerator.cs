@@ -685,11 +685,44 @@ public static class BodyGenerator
     }
 
     /// <summary>
+    /// A punched no-lead body's corners chamfered in plan (body.cornerChamfer; STEP 7555a66, request
+    /// 20261219-2230 item 1: TI RTK VQFN-20), and the placed terminals' rounded inner ends, which
+    /// only the no-lead bodies draw (STEP 0f789ec, request 20261222-0130 item 2: ST UDFN-6).
+    /// </summary>
+    private static PackageTemplate WithCornerChamfer(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        if (template is not FlatNoLead && package.Terminals?.Any(t => t.RoundedEnd == true) == true)
+        {
+            issues.Warning("package.terminals", $"The {package.Family} 3D body draws its terminals' ends square: roundedEnd is ignored (qfn and dfn only).");
+        }
+
+        if (package.Body?.CornerChamfer is not double chamfer)
+        {
+            return template;
+        }
+
+        if (!(chamfer > 0) || !double.IsFinite(chamfer))
+        {
+            issues.Error("package.body.cornerChamfer", "The corner chamfer must be greater than zero.");
+            return template;
+        }
+
+        if (template is not FlatNoLead flat)
+        {
+            issues.Warning("package.body.cornerChamfer", $"The {package.Family} 3D body has no corner chamfer to set: cornerChamfer is ignored (qfn and dfn only).");
+            return template;
+        }
+
+        return flat with { BodyChamfer = new Dim(chamfer) };
+    }
+
+    /// <summary>
     /// The moulding's corners rounded in plan (body.cornerRadius; request 20261219-1800 item 2:
     /// Mini-Circuits CD542). The STEP dual-row template checks it fits the body.
     /// </summary>
     private static PackageTemplate WithCornerRadius(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
+        template = WithCornerChamfer(template, package, issues);
         if (package.Body?.CornerRadius is not double radius)
         {
             return template;
