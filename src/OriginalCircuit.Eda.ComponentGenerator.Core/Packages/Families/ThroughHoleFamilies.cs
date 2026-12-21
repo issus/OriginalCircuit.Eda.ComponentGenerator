@@ -504,7 +504,7 @@ public sealed class CustomFamily : PackageFamily
         new("A", "Height above the seating plane"),
         new("A1", "Standoff: from the seating plane to the body's underside (default 0)", Required: false),
         new("L", "Through-hole pin length below the seating plane, for the 3D model", Required: false),
-        new("b", "Through-hole pin diameter, for the 3D model (default 0.7 × the drill)", Required: false),
+        new("b", "Through-hole pin size, its largest across (a round pin's diameter, a flat one's diagonal), for the 3D model (default 0.7 × the drill) and the profile's through-hole levels: with it, every plated round hole gets least, nominal and most land patterns beside the maker's (a pad's lead overrides it)", Required: false),
     ];
 
     private static readonly string[] s_marks = ["dot", "bar"];
@@ -545,7 +545,7 @@ public sealed class CustomFamily : PackageFamily
             reader.Issues.Error(reader.ParamPath("polarityMark"), "polarityMark says how pin 1 is marked: leave it out when polarised is false.");
         }
 
-        return reader.Failed ? null : new PackageGeometry(Id, e, d, a.Max, []) { Standoff = a1?.Nominal ?? 0, BoardHoles = holes, Polarised = polarised, PolarityBar = reader.String("polarityMark") == "bar" };
+        return reader.Failed ? null : new PackageGeometry(Id, e, d, a.Max, []) { Standoff = a1?.Nominal ?? 0, BoardHoles = holes, Polarised = polarised, PolarityBar = reader.String("polarityMark") == "bar", PinSize = b };
     }
 }
 

@@ -188,7 +188,13 @@ public static class DefinitionValidator
             string pp = $"{path}.pads[{i}]";
             CheckNumbers(issues, pp, ("x", p.X), ("y", p.Y), ("width", p.Width), ("height", p.Height), ("cornerRatio", p.CornerRatio),
                 ("rotation", p.Rotation), ("drill", p.Drill), ("pasteExpansion", p.PasteExpansion), ("maskExpansion", p.MaskExpansion),
-                ("maskWidth", p.MaskWidth), ("maskHeight", p.MaskHeight));
+                ("maskWidth", p.MaskWidth), ("maskHeight", p.MaskHeight), ("lead", p.Lead));
+            if (p.Lead is double lead && (!(lead > 0) || lead > 20 || p.Drill is null))
+            {
+                // The lead a through-hole level sizes the hole from (request 20261222-0330 item 1).
+                issues.Error($"{pp}.lead", "A pad's lead is the lead through its plated hole: give it with drill, over zero and at most 20 mm.");
+            }
+
             if (p.MaskWidth is null != p.MaskHeight is null)
             {
                 issues.Error($"{pp}.{(p.MaskWidth is null ? "maskWidth" : "maskHeight")}", "Give both maskWidth and maskHeight for a solder-mask-defined pad.");

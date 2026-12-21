@@ -258,6 +258,12 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// </summary>
     public LeadSection? HoleLead { get; init; }
 
+    /// <summary>
+    /// A custom part's through-hole pin size (b), its largest across: the lead the profile's
+    /// through-hole levels size its drilled pads from (request 20261222-0330); null otherwise.
+    /// </summary>
+    public Dimension? PinSize { get; init; }
+
     /// <summary>The exposed pads.</summary>
     public IReadOnlyList<ExposedPad> ExposedPads { get; init; } = [];
 

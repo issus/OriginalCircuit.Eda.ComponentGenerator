@@ -1242,7 +1242,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `A` | yes | Height above the seating plane |
 | `A1` | no | Standoff: from the seating plane to the body's underside (default 0) |
 | `L` | no | Through-hole pin length below the seating plane, for the 3D model |
-| `b` | no | Through-hole pin diameter, for the 3D model (default 0.7 × the drill) |
+| `b` | no | Through-hole pin size, its largest across (a round pin's diameter, a flat one's diagonal), for the 3D model (default 0.7 × the drill) and the profile's through-hole levels: with it, every plated round hole gets least, nominal and most land patterns beside the maker's (a pad's lead overrides it) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|

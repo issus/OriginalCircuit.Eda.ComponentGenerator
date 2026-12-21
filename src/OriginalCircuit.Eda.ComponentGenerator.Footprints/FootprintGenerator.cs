@@ -51,6 +51,15 @@ public static class FootprintGenerator
             return ThroughHoleLevels(package, baseName, manufacturer, holeLead, levels, rotation, profile, body, pinout, issues);
         }
 
+        // A custom part's drilled pads with a lead size (pad lead, or package b for all) take the
+        // levels too, at the maker's places and shapes (request 20261222-0330 item 1: switches,
+        // trimmers and connectors made as custom).
+        if (package.Family == "custom" && manufacturer?.Pads is { } given && given.Any(p => LeveledLead(package, p) is not null)
+            && Levels(style, issues) is { } customLevels)
+        {
+            return CustomLevels(package, baseName, manufacturer, customLevels, rotation, profile, body, pinout, issues);
+        }
+
         string? house = null;
         string? maker = null;
         if (manufacturer is null && package.HoleLead is LeadSection lead)
@@ -234,6 +243,53 @@ public static class FootprintGenerator
         CheckClearances(package, results, style, pinout, issues);
         CheckHoles(package, results, rotation, issues);
         return results;
+    }
+
+    /// <summary>
+    /// The lead size a custom pad's hole is levelled from: its own lead, or the package's b (its
+    /// largest), for a plated round hole. Null for a pad the levels leave as the maker gives it: a
+    /// surface pad, a slot, an offset hole or a polygon.
+    /// </summary>
+    private static double? LeveledLead(PackageGeometry package, ManufacturerPad pad) =>
+        pad.Drill is null || pad.SlotLength is not null || pad.DrillOffset is not null || pad.Outline is not null ? null
+        : pad.Lead ?? package.PinSize?.Max;
+
+    /// <summary>
+    /// A custom part's land patterns at the profile's density levels (request 20261222-0330 item 1):
+    /// the maker's pattern under the bare name, and for each level the same pads with every levelled
+    /// hole the lead plus the level's allowance and its copper the hole plus the level's ring each
+    /// side, the pad's elongation (an obround's) kept, both rounded up to the level's grid. Pads
+    /// without a lead size stay as the maker gives them.
+    /// </summary>
+    private static IReadOnlyList<FootprintResult> CustomLevels(PackageGeometry package, string baseName, ManufacturerLandPattern manufacturer, IReadOnlyList<ThroughHoleLevel> levels, Rotation rotation, StyleProfile profile, FootprintBody? body, IReadOnlyDictionary<string, string>? pinout, IssueList issues)
+    {
+        FootprintStyle style = profile.Footprint;
+        var results = new List<FootprintResult>();
+        string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).";
+        results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer, style, issues)), style.ManufacturerCourtyard, rotation, profile, body, [note]));
+
+        FootprintVariant[] variants = [FootprintVariant.IpcLeast, FootprintVariant.IpcNominal, FootprintVariant.IpcMost];
+        for (int i = 0; i < variants.Length; i++)
+        {
+            ThroughHoleLevel level = levels[i];
+            double grid = level.Grid ?? style.ThroughHoleGrid;
+            List<ManufacturerPad> pads = [.. manufacturer.Pads!.Select(p => LeveledLead(package, p) is double lead ? Leveled(p, lead, level.HoleAllowance, level.AnnularRing, grid) : p)];
+            ManufacturerLandPattern pattern = manufacturer.WithPads(pads);
+            string levelNote = $"{variants[i].Id()} Through-hole {level.Level} level ({level.Source}) at the manufacturer's pad places: each levelled hole its lead plus {level.HoleAllowance} mm, its pad the hole plus a {level.AnnularRing} mm ring each side; courtyard {level.Courtyard} mm from the pads and body (profile value).";
+            results.Add(Assemble(package, baseName, variants[i], SharedLands.Apply(package, LandPatterns.FromManufacturer(package, pattern, style, issues)), level.Courtyard, rotation, profile, body, [levelNote]));
+        }
+
+        CheckSizes(results, issues);
+        CheckClearances(package, results, style, pinout, issues);
+        CheckHoles(package, results, rotation, issues);
+        return results;
+    }
+
+    private static ManufacturerPad Leveled(ManufacturerPad pad, double lead, double allowance, double ring, double grid)
+    {
+        double drill = Snap.Up(lead + allowance, grid);
+        double side = Snap.Up(drill + (2 * ring), grid), shortest = Math.Min(pad.Width, pad.Height);
+        return pad.With(drill, side + (pad.Width - shortest), side + (pad.Height - shortest));
     }
 
     /// <summary>

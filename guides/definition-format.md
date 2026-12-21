@@ -1604,6 +1604,14 @@ The least ring where pads are narrowed along a pitch is 0.05 mm. A 0.55 mm round
 0.75 and 0.80 mm holes with 1.20, 1.35 and 1.50 mm pads. To keep one land pattern, give a profile
 with `"throughHoleLevels": null`.
 
+A `custom` part takes the levels too when its drilled pads have a lead size: `package.dims.b` (the pin's
+largest size, a round pin's diameter or a flat one's diagonal) for every plated round hole, or a
+manufacturer pad's own `lead`, which wins over `b`. Each level keeps the maker's pad places and shapes:
+a levelled hole is the lead plus the level's allowance, its copper the hole plus the ring each side,
+an obround keeping its elongation. Surface pads, slots, offset holes and pads without a lead stay as
+the maker gives them. A mixed-mount `pin-header` (surface-mount and through-hole rows together) keeps
+the maker's pattern only.
+
 In the 3D body, a through-hole part's leads end 3.0 mm below the board, as they are cut on a
 finished board, not at their length as supplied. A shorter given tail is kept, so a DIP with
 `L` 3.18-3.81 ends at 3.0 and one with `L` 2.5-2.9 at 2.7. This applies to `radial` and

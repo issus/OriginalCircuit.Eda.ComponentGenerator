@@ -822,6 +822,14 @@ public sealed class ManufacturerLandPattern
     [Description("Explicit pads (replacing uniform pads of the same number).")]
     public List<ManufacturerPad>? Pads { get; set; }
 
+    /// <summary>A copy with other explicit pads, for a through-hole level.</summary>
+    public ManufacturerLandPattern WithPads(List<ManufacturerPad> pads)
+    {
+        var copy = (ManufacturerLandPattern)MemberwiseClone();
+        copy.Pads = pads;
+        return copy;
+    }
+
     /// <summary>The paste on exposed pads that give no stencil: one opening over the pad (default), or the profile's windowpane array, as the IPC patterns have.</summary>
     [Description("The paste on exposed pads that give no stencil: \"pad\", one opening over the pad (default), or \"profile\", the profile's windowpane array, as the IPC patterns have. A pad with its own paste setting, mask-defined opening or pasteApertures keeps them.")]
     public ExposedPadPasteMode? ExposedPadPaste { get; set; }
@@ -938,6 +946,16 @@ public sealed class ManufacturerPad
         return copy;
     }
 
+    /// <summary>A copy with another hole and size, for a through-hole level.</summary>
+    public ManufacturerPad With(double drill, double width, double height)
+    {
+        var copy = (ManufacturerPad)MemberwiseClone();
+        copy.Drill = drill;
+        copy.Width = width;
+        copy.Height = height;
+        return copy;
+    }
+
     /// <summary>The centre X.</summary>
     [Description("The centre X.")]
     public double X { get; set; }
@@ -981,6 +999,10 @@ public sealed class ManufacturerPad
     /// <summary>A slotted hole's overall length along the pad's long side, with <see cref="Drill"/> its width.</summary>
     [Description("A slotted plated hole: its overall length along the pad's long side, round-ended, with drill its width (E-Switch EG1206, Laird CM5441's flat pins). It must be longer than drill and fit inside the pad. A tall pad is written turned 90° with its sides swapped, since Altium keeps a slot along its pad's X.")]
     public double? SlotLength { get; set; }
+
+    /// <summary>custom: the lead through this pad's hole, its largest across, for the through-hole levels.</summary>
+    [Description("custom only: the lead through this pad's plated round hole, its largest across (a round lead's diameter, a flat one's diagonal), in mm. The profile's through-hole levels size this pad's hole and copper from it in the least, nominal and most land patterns, at the maker's place and shape; package b gives it for every hole. It needs drill, and is ignored on a slot or an offset hole.")]
+    public double? Lead { get; set; }
 
     /// <summary>The hole's centre from the pad's, for a hole off the pad's centre.</summary>
     [Description("The hole's centre from the pad's centre, in the pad's own frame before its rotation, for a hole off the pad's centre: a pin-in-paste pin through its SMD pad (C&K PTS840's pins 3 and 4). It needs drill, and the hole must lie inside the pad.")]

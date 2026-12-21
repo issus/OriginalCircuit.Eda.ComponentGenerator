@@ -5537,7 +5537,7 @@
                   },
                   "b": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Through-hole pin diameter, for the 3D model (default 0.7 × the drill)"
+                    "description": "Through-hole pin size, its largest across (a round pin's diameter, a flat one's diagonal), for the 3D model (default 0.7 × the drill) and the profile's through-hole levels: with it, every plated round hole gets least, nominal and most land patterns beside the maker's (a pad's lead overrides it)"
                   }
                 },
                 "required": [
@@ -5733,6 +5733,13 @@
                   },
                   "slotLength": {
                     "description": "A slotted plated hole: its overall length along the pad's long side, round-ended, with drill its width (E-Switch EG1206, Laird CM5441's flat pins). It must be longer than drill and fit inside the pad. A tall pad is written turned 90° with its sides swapped, since Altium keeps a slot along its pad's X.",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "lead": {
+                    "description": "custom only: the lead through this pad's plated round hole, its largest across (a round lead's diameter, a flat one's diagonal), in mm. The profile's through-hole levels size this pad's hole and copper from it in the least, nominal and most land patterns, at the maker's place and shape; package b gives it for every hole. It needs drill, and is ignored on a slot or an offset hole.",
                     "type": [
                       "number",
                       "null"
