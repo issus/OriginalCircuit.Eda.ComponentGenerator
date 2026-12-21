@@ -658,6 +658,8 @@ public static class BodyGenerator
             Sod t => t with { TopRound = r },
             MouldedCapacitor t => t with { TopRound = r },
             Do218 t => t with { TopRound = r },
+            // A moulded BGA's cap (request 20261221-2330 item 2); a wafer-level die has none.
+            Bga { Construction: not BgaConstruction.WaferLevel } t => t with { CapTopRound = r },
             // A qfn/dfn moulding (STEP 4c7f53a). On a lidded body the lid is the moulded top the
             // radius belongs to; the base's ledge round the lid is often too narrow to take it (MACOM
             // AQFN-12's is about 0.05), so the base keeps its square edge.
@@ -670,7 +672,7 @@ public static class BodyGenerator
         };
         if (rounded is null)
         {
-            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing, flat-lead, qfn, dfn, DIP, sod, do-214, moulded-capacitor and do-218 bodies, and an anti-vibration electrolytic's holder).");
+            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing, flat-lead, qfn, dfn, DIP, sod, do-214, moulded-capacitor, do-218 and moulded bga bodies, and an anti-vibration electrolytic's holder).");
         }
 
         return rounded ?? template;
@@ -779,6 +781,7 @@ public static class BodyGenerator
             Lga t => t with { Pin1At = centre },
             FlatNoLead t => t with { Pin1At = centre },
             DualRowPackage t => t with { Pin1At = centre },
+            Bga t => t with { Pin1At = centre },
             // Given in the footprint's frame: a clockwise part's template is turned a quarter turn
             // clockwise, so its frame is the footprint's turned back.
             RfTransformer t => t with { Pin1At = t.Rotation == RfTransformerBodies.ClockwiseTurn ? new OriginalCircuit.Mech.STEP.Geometry.Vec2(-at.Y, at.X) : centre },
@@ -786,7 +789,7 @@ public static class BodyGenerator
         };
         if (placed is null)
         {
-            issues.Warning("package.body.pin1MarkAt", $"The {package.Family} 3D body can't move its pin-1 mark: pin1MarkAt is ignored (lga, qfn, dfn, the dual-row bodies and rf-transformer only).");
+            issues.Warning("package.body.pin1MarkAt", $"The {package.Family} 3D body can't move its pin-1 mark: pin1MarkAt is ignored (lga, qfn, dfn, bga, the dual-row bodies and rf-transformer only).");
             return template;
         }
 

@@ -107,7 +107,7 @@ public class BgaPillarTests
     }
 
     [Theory]
-    [InlineData("""{ "rows": 2, "columns": 2, "kind": "wafer-level" }""", 0.03, null, "package.dims.A3")] // balls take no cap
+    [InlineData("""{ "rows": 2, "columns": 2 }""", 0.03, null, "package.dims.A3")] // moulded balls take no cap (a wafer-level die takes A3 as its coating)
     [InlineData("""{ "rows": 2, "columns": 2, "terminals": "pillar" }""", 0.085, null, "package.dims.A3")] // the whole of A1
     [InlineData("""{ "rows": 2, "columns": 2, "terminals": "pillar" }""", 0.0, null, "package.dims.A3")]
     [InlineData("""{ "rows": 2, "columns": 2, "terminals": "pillar" }""", null, 0.18, "package.dims.b1")] // a diameter without a height

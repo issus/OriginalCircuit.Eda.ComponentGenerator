@@ -480,8 +480,9 @@ notch, as Vishay's DIP-6 and DIP-8 drawings show. `body.pin1Notch` sets the notc
 for both the notch and the dimple, false for neither.
 `body.topRound` (mm) rounds the moulding's top perimeter, for a filleted look. It works on a
 gull-wing body (`soic`, `sop`, `sot-23`, `qfp` and the like), `flat-lead`, `dip`, `sod`, `do-214`,
-`moulded-capacitor` and `do-218`. Each already rounds its top by default, in proportion to the body:
-at most 0.1 mm on most, 0.2 on a DIP, 0.3 on a DO-218. Gull-wing leads already bend with a radius
+`moulded-capacitor`, `do-218` and a moulded `bga`'s cap (not a wafer-level die). Each already
+rounds its top by default, in proportion to the body: at most 0.1 mm on most, 0.2 on a DIP, 0.3 on
+a DO-218. Gull-wing leads already bend with a radius
 about the lead's thickness. A `qfn` or `dfn` moulding is square-edged unless `topRound` is given. On
 a lidded one (`Ab`, `Dl`, `El`), the lid's top edge takes the round and the base keeps its square
 edge, since the ledge around the lid is usually narrower than the radius. A radius too big for the
@@ -500,7 +501,8 @@ the least radius. With rounded corners the default top round shrinks to fit them
 moves the pin-1 mark off its corner, where the drawing shows it elsewhere: TTM's Xinger parts carry
 theirs in the middle of a short side. Mirror a bottom view's x. The mark must stay on the top, no
 nearer an edge than the corner mark; a mark off the top is an error. It works on `lga`, `qfn`,
-`dfn` and the dual-row bodies (`soic`, `sop`, `sot-23`, `sot-flat-lead`); other bodies ignore it
+`bga`, `dfn`, `rf-transformer` and the dual-row bodies (`soic`, `sop`, `sot-23`, `sot-flat-lead`);
+other bodies ignore it
 with a warning.
 
 `body.pin1DotColour` (#RRGGBB) colours the pin-1 mark and any band printed on the top. By default
@@ -1262,7 +1264,8 @@ with ball A1 at the top left:
   centre from the body's left edge and `G` row A's centre from its top edge (ST's F and G); the
   footprint's origin stays at the body centre, so the pads move with the balls.
 - `kind: "wafer-level"` models a bare die (WLCSP, DSBGA) instead of a moulded package on a
-  substrate.
+  substrate. On a die with balls, `A3` is its backside coating over the die (`A2`), as Renesas
+  draws it (A3 REF): give it so A1 + A2 + A3 reaches `A`.
 - `terminals: "pillar"` stands the part on copper pillars instead of solder balls, as TI's
   PowerWCSP does. `b` is then the pillar's side, `A1` its height (required), and `R` its corner
   radius (default 0.15 × `b`, 0 for square). IPC-7351's ball lands (Tables 14-3 and 14-5) are

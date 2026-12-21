@@ -27,15 +27,25 @@ internal static class AreaArrayBodies
             ? BodyGenerator.ToDim(given)
             : StepDim.Assumed(grid.BallHeight, "0.6 × the ball diameter");
 
+        // A wafer-level die with balls takes A3 as its backside coating, over the die's A2: the
+        // template's A2 is the die and its coat together (request 20261221-2300 item 1).
+        bool wafer = Str(p, "kind") == "wafer-level";
+        bool pillars = Str(p, "terminals") is "pillar" or "bump";
+        Dimension? coat = wafer && !pillars && p.Dims.TryGetValue("A3", out Dimension c) ? c : null;
+        StepDim? body = p.Dims.TryGetValue("A2", out Dimension a2)
+            ? coat is { } over ? new StepDim(Math.Round(a2.Nominal + over.Nominal, 6), Math.Round(a2.Min + over.Nominal, 6), Math.Round(a2.Max + over.Nominal, 6)) : BodyGenerator.ToDim(a2)
+            : null;
+
         return new Bga
         {
             Name = name,
-            Construction = Str(p, "kind") == "wafer-level" ? BgaConstruction.WaferLevel : BgaConstruction.Moulded,
+            Construction = wafer ? BgaConstruction.WaferLevel : BgaConstruction.Moulded,
             D = BodyGenerator.ToDim(p.Dims["D"]),
             E = BodyGenerator.ToDim(p.Dims["E"]),
             A = BodyGenerator.ToDim(p.Dims["A"]),
             A1 = a1,
-            A2 = p.Dims.TryGetValue("A2", out Dimension a2) ? BodyGenerator.ToDim(a2) : null,
+            A2 = body,
+            CoatingThickness = coat is { } backside ? BodyGenerator.ToDim(backside) : null,
             BallDiameter = BodyGenerator.ToDim(p.Dims["b"]),
             Pitch = BodyGenerator.ToDim(p.Dims["e"]),
             RowPitch = p.Dims.TryGetValue("eD", out Dimension rowPitch) ? BodyGenerator.ToDim(rowPitch) : null,
@@ -51,7 +61,7 @@ internal static class AreaArrayBodies
             TerminalShape = Str(p, "terminals") is "pillar" || (Str(p, "terminals") == "bump" && Str(p, "bumpShape") != "ball") ? BgaTerminalShape.Pillar : BgaTerminalShape.Ball,
             PillarCornerRadius = Str(p, "terminals") == "bump" && Str(p, "bumpShape") != "ball" ? StepDim.Derived(p.Dims["b"].Nominal / 2, "a round bump: half its width")
                 : p.Dims.TryGetValue("R", out Dimension radius) ? BodyGenerator.ToDim(radius) : null,
-            PillarCapHeight = p.Dims.TryGetValue("A3", out Dimension capHeight) ? BodyGenerator.ToDim(capHeight) : null,
+            PillarCapHeight = coat is null && p.Dims.TryGetValue("A3", out Dimension capHeight) ? BodyGenerator.ToDim(capHeight) : null,
             PillarCapDiameter = p.Dims.TryGetValue("b1", out Dimension capDiameter) ? BodyGenerator.ToDim(capDiameter) : null,
             FirstColumnOffset = p.Dims.TryGetValue("F", out Dimension f) ? BodyGenerator.ToDim(f) : null,
             FirstRowOffset = p.Dims.TryGetValue("G", out Dimension g) ? BodyGenerator.ToDim(g) : null,

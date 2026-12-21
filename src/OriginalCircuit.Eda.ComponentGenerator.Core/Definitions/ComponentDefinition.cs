@@ -602,7 +602,7 @@ public sealed class BodyOptions
     public double? Pin1MarkDiameter { get; set; }
 
     /// <summary>Where the pin-1 mark's centre sits on the top, from the body centre, mm.</summary>
-    [Description("Where the pin-1 mark sits on the top, its centre from the body centre in mm, in the top view in IPC zero orientation (pin 1 at the top left). Default: the corner by pin 1. For a mark the drawing shows elsewhere, as TTM Xinger's in the middle of a short side; a drawing's bottom view is mirrored (x becomes -x). lga, qfn, dfn and the dual-row bodies (soic, sop, sot-23, sot-flat-lead) only; the mark must lie on the top, no nearer an edge than the corner mark.")]
+    [Description("Where the pin-1 mark sits on the top, its centre from the body centre in mm, in the top view in IPC zero orientation (pin 1 at the top left). Default: the corner by pin 1. For a mark the drawing shows elsewhere, as TTM Xinger's in the middle of a short side; a drawing's bottom view is mirrored (x becomes -x). lga, qfn, dfn, bga, rf-transformer and the dual-row bodies (soic, sop, sot-23, sot-flat-lead) only; the mark must lie on the top, no nearer an edge than the corner mark.")]
     public PointDefinition? Pin1MarkAt { get; set; }
 
     /// <summary>A bevelled pin-1 edge on a dual-row body: how far in across the top the 45\u00B0 bevel reaches.</summary>
@@ -618,7 +618,7 @@ public sealed class BodyOptions
     public bool? Pin1Notch { get; set; }
 
     /// <summary>The radius rounding the moulding's top perimeter, mm.</summary>
-    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor and do-218, and an anti-vibration aluminium-electrolytic's holder posts. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.")]
+    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor, do-218 and a moulded bga's cap, and an anti-vibration aluminium-electrolytic's holder posts. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.")]
     public double? TopRound { get; set; }
 
     /// <summary>The radius of the moulding's corners seen from above, mm.</summary>

@@ -927,7 +927,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `F` | no | From the body's left edge to column 1's centre, where the grid is off centre (ST WLCSP: F; default centred) |
 | `G` | no | From the body's top edge (row A's side) to row A's centre, where the grid is off centre (ST WLCSP-180: G 0.477; default centred) |
 | `R` | no | A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners) |
-| `A3` | no | A pillar's solder cap height, for the 3D model: the cap between the pillar and the board, within A1 (TI PowerWCSP; default none) |
+| `A3` | no | A pillar's solder cap height, for the 3D model: the cap between the pillar and the board, within A1 (TI PowerWCSP; default none). On a wafer-level part with balls, the die's backside coating over A2 (Renesas CS16-11A's A3 REF; default none) |
 | `b1` | no | The pillars' solder cap diameter, with A3 (default the pillar's side, b) |
 
 | Parameter | Type | Required | Meaning |
