@@ -2491,7 +2491,8 @@
                       "MLF",
                       "LFCSP",
                       "PQFN",
-                      "PowerFLAT"
+                      "PowerFLAT",
+                      "LCC"
                     ]
                   },
                   "lidDraft": {
@@ -2644,6 +2645,11 @@
                       "UDFN",
                       "WDFN",
                       "XDFN",
+                      "VDFN",
+                      "WQFN",
+                      "TQFN",
+                      "XSON",
+                      "X2SON",
                       "TDSON",
                       "TSDSON",
                       "QFN",

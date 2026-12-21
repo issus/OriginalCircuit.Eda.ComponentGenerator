@@ -345,6 +345,13 @@ public static class BodyGenerator
         // 20261214-1050).
         Palette palette = Palette.Default;
 
+        // A ceramic leadless chip carrier (qfn kind LCC; request 20261219-2130 item 1: ADI HMC520ALC4):
+        // a ceramic body with gold-plated terminals, unless body.colour says otherwise.
+        if (package.Family == "qfn" && package.Params is not null && package.Params.TryGetValue("kind", out System.Text.Json.JsonElement kind) && kind.ValueKind == System.Text.Json.JsonValueKind.String && kind.GetString() == "LCC")
+        {
+            palette = palette with { Epoxy = palette.CeramicPackage, Tin = palette.Gold };
+        }
+
         // The body colour paints the moulding: epoxy, a tantalum capacitor's, a resistor's overcoat,
         // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP), and an electrolytic's sleeve.
         Appearance? body = Colour(package.Body?.Colour, "package.body.colour", "body");

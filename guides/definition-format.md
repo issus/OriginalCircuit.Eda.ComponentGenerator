@@ -468,6 +468,8 @@ moulding whatever the template's default: epoxy, a resistor's overcoat, ceramic,
 tantalum capacitor's yellow (`#1C1C1C` for a black MnO2 part such as Vishay TMCP), and a radial
 electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe, and a printed
 cathode band: an `axial`, moulded or `chip-diode` diode's.
+A `qfn` of `params.kind` `LCC` is a ceramic leadless chip carrier: its body defaults to black ceramic
+and its terminals to gold, unless `body.colour` paints it.
 `body.markColour` paints the polarity mark on an SMD aluminium electrolytic's can top (KEMET
 prints it red), leaving the vent as it is. `body.pin1MarkDiameter` (mm) sizes the pin-1
 dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyworks Si5344's
