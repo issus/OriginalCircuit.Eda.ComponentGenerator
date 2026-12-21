@@ -610,7 +610,7 @@ public sealed class BodyOptions
     public PointDefinition? Pin1MarkAt { get; set; }
 
     /// <summary>A bevelled pin-1 edge on a dual-row body: how far in across the top the 45\u00B0 bevel reaches.</summary>
-    [Description("A bevelled pin-1 edge on a dual-row (soic, sop, sot-23 and the like) or dip body, as NXP marks SOT96-1 and Toshiba its DIP4 (a dip: give pin1Dot true, as the bevel cannot yet cut through the end notch): a 45\u00B0 bevel along the whole top edge on pin 1's side, reaching this far in across the top, in mm (JEDEC MS-012 h: 0.25-0.50). It combines with the pin-1 dot; set pin1Dot false for a bevel alone.")]
+    [Description("A bevelled pin-1 edge on a dual-row (soic, sop, sot-23 and the like) or dip body, as NXP marks SOT96-1 and Toshiba its DIP4: a 45\u00B0 bevel along the whole top edge on pin 1's side, reaching this far in across the top, in mm (JEDEC MS-012 h: 0.25-0.50). It combines with the pin-1 dot; set pin1Dot false for a bevel alone.")]
     public double? Pin1Bevel { get; set; }
 
     /// <summary>Whether the body has its pin-1 dot (default true).</summary>

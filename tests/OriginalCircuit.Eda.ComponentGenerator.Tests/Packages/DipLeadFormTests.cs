@@ -69,4 +69,16 @@ public class DipLeadFormTests
         plain.Body = new BodyOptions { Pin1Dot = true };
         Assert.NotEqual(Step(plain, new IssueList()), bevelled);
     }
+
+    /// <summary>The bevel also cuts through the default end notch (STEP 0f308fd).</summary>
+    [Fact]
+    public void The_bevel_works_with_the_end_notch()
+    {
+        PackageDefinition p = DipFamilyTests.Pdip8();
+        p.Body = new BodyOptions { Pin1Bevel = 0.3 };
+        var issues = new IssueList();
+        string? bevelled = Step(p, issues);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(Step(DipFamilyTests.Pdip8(), new IssueList()), bevelled);
+    }
 }

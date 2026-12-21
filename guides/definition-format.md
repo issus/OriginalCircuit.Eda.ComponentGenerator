@@ -1728,9 +1728,8 @@ is soldered with.
     wider one: give `eA` at the board, where the holes go, and `eF` at the body (7.62 and 10.16).
     The 3D leads bend down at `eF` and splay out on a dogleg to `eA`. `eF` must lie between `E1`
     and `eA`.
-  - `body.pin1Bevel` bevels the top edge along pin 1's side at 45°, as on Toshiba's DIP4. Give it
-    with `pin1Dot: true` (a dimple in place of the end notch): the 3D kernel cannot yet cut the
-    bevel through the notch.
+  - `body.pin1Bevel` bevels the top edge along pin 1's side at 45°, as on Toshiba's DIP4, with the
+    end notch or a dimple.
   - Without `landPatterns.manufacturer` (TI's PDIP drawings give no hole pattern), the
     profile's through-hole rule makes the footprint. Each hole is the lead tail's diagonal, at
     the maximum `b` and `c`, plus `footprint.throughHoleAllowance` (0.3 mm). The pad is the hole
