@@ -645,9 +645,16 @@
               ]
             },
             "pin1Notch": {
-              "description": "dip only: whether the body has its half-round pin-1 notch in the end. Default: true, or false when pin1Dot or pin1MarkDiameter gives a pin-1 dimple. Set true to have both, false for neither.",
+              "description": "Whether the body has a half-round pin-1 notch in the end nearer pin 1. dip: default true, or false when pin1Dot or pin1MarkDiameter gives a pin-1 dimple; set true to have both, false for neither. Dual-row bodies (soic, sop, sot-23, sot-flat-lead): default false, as Allegro's MA/LA SOIC-16W show one (with pin1Dot false to drop the corner dimple). Other bodies ignore it.",
               "type": [
                 "boolean",
+                "null"
+              ]
+            },
+            "pin1NotchDiameter": {
+              "description": "The pin-1 notch's diameter, in mm (Allegro's R0.76 is 1.52). dip: default the template's; dual-row bodies: default min(1.0, 0.4 × the body's smaller side), and giving it cuts the notch unless pin1Notch is false. It must be under half the body's width across its end.",
+              "type": [
+                "number",
                 "null"
               ]
             },

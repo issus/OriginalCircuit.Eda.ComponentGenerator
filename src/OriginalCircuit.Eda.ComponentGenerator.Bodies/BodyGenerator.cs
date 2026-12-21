@@ -704,9 +704,47 @@ public static class BodyGenerator
         return dual with { CornerRadius = new Dim(radius) };
     }
 
+    /// <summary>
+    /// A dual-row body's half-round pin-1 notch in the end nearer pin 1, as Allegro's MA/LA SOIC-16W
+    /// draw it (R0.76; STEP 9630b16, request 20261221-1900 item 3). pin1Notch true, or a
+    /// pin1NotchDiameter, cuts it; it is off by default. The default diameter is
+    /// min(1.0, 0.4 × the body's smaller side), so it stays under the template's limit of half the
+    /// width across the end. A dip's notch is handled with its dimple, in the pin-1 rules.
+    /// </summary>
+    private static PackageTemplate WithEndNotch(PackageTemplate template, PackageDefinition package, IssueList issues)
+    {
+        double? given = package.Body?.Pin1NotchDiameter;
+        if (given is double bad && (!(bad > 0) || !double.IsFinite(bad)))
+        {
+            issues.Error("package.body.pin1NotchDiameter", "The pin-1 notch diameter must be greater than zero.");
+            return template;
+        }
+
+        if (template is not DualRowPackage row)
+        {
+            if (given is not null && template is not Dip)
+            {
+                issues.Warning("package.body.pin1NotchDiameter", $"pin1NotchDiameter is for dip and dual-row bodies: the {package.Family} body ignores it.");
+            }
+
+            return template;
+        }
+
+        if (!(package.Body?.Pin1Notch ?? given is not null))
+        {
+            return template;
+        }
+
+        StepDim diameter = given is double d
+            ? new StepDim(d)
+            : StepDim.Derived(Math.Round(Math.Min(1.0, 0.4 * Math.Min(row.E1.Nominal, row.D.Nominal)), 3), "min(1.0, 0.4 × the body's smaller side)");
+        return row with { NotchDiameter = diameter };
+    }
+
     private static PackageTemplate WithPin1Mark(PackageTemplate template, PackageDefinition package, IssueList issues)
     {
         template = WithPin1Bevel(template, package, issues);
+        template = WithEndNotch(template, package, issues);
         if (package.Body?.Pin1BandOffset is not null && package.Body.Pin1Band != true)
         {
             issues.Error("package.body.pin1BandOffset", "pin1BandOffset places the pin-1 band: give pin1Band true with it.");
@@ -953,12 +991,12 @@ public static class BodyGenerator
         {
             bool dimple = package.Body?.Pin1Dot == true || (package.Body?.Pin1MarkDiameter is not null && package.Body.Pin1Dot != false);
             bool notch = package.Body?.Pin1Notch ?? !dimple;
-            return dip with { Pin1 = dimple ? Pin1Mark.Dimple : dip.Pin1, NotchDiameter = notch ? dip.NotchDiameter : new Dim(0) };
+            return dip with { Pin1 = dimple ? Pin1Mark.Dimple : dip.Pin1, NotchDiameter = !notch ? new Dim(0) : package.Body?.Pin1NotchDiameter is double size ? new Dim(size) : dip.NotchDiameter };
         }
 
-        if (package.Body?.Pin1Notch is not null)
+        if (package.Body?.Pin1Notch is not null && template is not DualRowPackage)
         {
-            issues.Warning("package.body.pin1Notch", $"pin1Notch is for dip bodies: the {package.Family} body ignores it.");
+            issues.Warning("package.body.pin1Notch", $"pin1Notch is for dip and dual-row bodies (soic, sop, sot-23 and the like): the {package.Family} body ignores it.");
         }
 
         // A power-tab body has no pin-1 mark of its own; pin1Dot true gives it the moulded dimple

@@ -54,7 +54,7 @@ public class DipPin1MarkTests
     [Fact]
     public void Other_bodies_warn_about_pin1Notch()
     {
-        PackageDefinition p = PackageFamilyTests.So14();
+        PackageDefinition p = BgaFamilyTests.Ufbga64(); // a dual-row body takes the notch (request 20261221-1900)
         p.Body = new BodyOptions { Pin1Notch = false };
         var issues = new IssueList();
         BodyGenerator.Generate(p, "X", issues);

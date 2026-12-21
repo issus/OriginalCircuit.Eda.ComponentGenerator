@@ -477,7 +477,11 @@ QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
 A `dip` body marks pin 1 with a half-round notch in its end. `body.pin1Dot: true` (or
 `body.pin1MarkDiameter`, which sizes it) gives a round moulded dimple by pin 1 in place of the
 notch, as Vishay's DIP-6 and DIP-8 drawings show. `body.pin1Notch` sets the notch either way: true
-for both the notch and the dimple, false for neither.
+for both the notch and the dimple, false for neither. The dual-row bodies (`soic`, `sop`, `sot-23`,
+`sot-flat-lead`) have no notch unless `body.pin1Notch: true` or `body.pin1NotchDiameter` (mm) asks
+for one, as Allegro's MA/LA SOIC-16W show (R0.76: `pin1NotchDiameter: 1.52`, with `pin1Dot: false`
+to drop the corner dimple). Their default diameter is min(1.0, 0.4 × the body's smaller side), and
+it must be under half the body's width across its end. `pin1NotchDiameter` sizes a dip's notch too.
 `body.topRound` (mm) rounds the moulding's top perimeter, for a filleted look. It works on a
 gull-wing body (`soic`, `sop`, `sot-23`, `qfp` and the like), `flat-lead`, `dip`, `sod`, `do-214`,
 `moulded-capacitor`, `do-218` and a moulded `bga`'s cap (not a wafer-level die). Each already

@@ -613,9 +613,13 @@ public sealed class BodyOptions
     [Description("Whether the body has its pin-1 dot or dimple (default true): false for a body marked only by a bevel (pin1Bevel), as NXP's SO8. A power-tab body has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple at the top-left corner, as LFPAK drawings show. A dip body likewise has none unless this is true (or pin1MarkDiameter is given): then a moulded dimple by pin 1 in place of the end notch (Vishay DIP-6). A sot-flat-lead body has none unless asked either: then the moulded dimple a soic has (Panasonic SSOP4).")]
     public bool? Pin1Dot { get; set; }
 
-    /// <summary>Whether a DIP body has its pin-1 notch in the end (default: true, false with a pin-1 dot).</summary>
-    [Description("dip only: whether the body has its half-round pin-1 notch in the end. Default: true, or false when pin1Dot or pin1MarkDiameter gives a pin-1 dimple. Set true to have both, false for neither.")]
+    /// <summary>Whether a DIP or dual-row body has a pin-1 notch in its end.</summary>
+    [Description("Whether the body has a half-round pin-1 notch in the end nearer pin 1. dip: default true, or false when pin1Dot or pin1MarkDiameter gives a pin-1 dimple; set true to have both, false for neither. Dual-row bodies (soic, sop, sot-23, sot-flat-lead): default false, as Allegro's MA/LA SOIC-16W show one (with pin1Dot false to drop the corner dimple). Other bodies ignore it.")]
     public bool? Pin1Notch { get; set; }
+
+    /// <summary>The pin-1 notch's diameter, in mm.</summary>
+    [Description("The pin-1 notch's diameter, in mm (Allegro's R0.76 is 1.52). dip: default the template's; dual-row bodies: default min(1.0, 0.4 × the body's smaller side), and giving it cuts the notch unless pin1Notch is false. It must be under half the body's width across its end.")]
+    public double? Pin1NotchDiameter { get; set; }
 
     /// <summary>The radius rounding the moulding's top perimeter, mm.</summary>
     [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor, do-218 and a moulded bga's cap, and an anti-vibration aluminium-electrolytic's holder posts. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.")]
