@@ -630,8 +630,12 @@ public sealed class BodyOptions
     public string? Pin1DotColour { get; set; }
 
     /// <summary>The pin-1 mark's shape on a chip-array body.</summary>
-    [Description("The pin-1 mark printed on a chip-array body's top at pin 1's corner: dot or square (Sunlord SLBL's black square). A chip array has none otherwise; pin1Dot true gives the dot. Other bodies ignore it with a warning.")]
+    [Description("The pin-1 mark printed on the body's top at pin 1's corner: dot or square. A chip-array body (Sunlord SLBL's black square) or an rf-transformer (on its top hat, or else its core) has none otherwise; pin1Dot true gives the dot. Other bodies ignore it with a warning.")]
     public Pin1MarkShape? Pin1Mark { get; set; }
+
+    /// <summary>The terminals' plating, which colours them.</summary>
+    [Description("The terminals' plating, which colours them, as the datasheet gives it: tin, gold or silver. rf-transformer bodies (default: gold castellations, tin otherwise); other bodies ignore it with a warning.")]
+    public TerminalFinish? TerminalFinish { get; set; }
 
     /// <summary>Whether a flat no-lead or dual-row body is marked by a band at pin 1's end in place of the dot.</summary>
     [Description("A printed band across the top at pin 1's end in place of the pin-1 dot, as two-terminal no-lead diodes mark their cathode (onsemi DSN2, Comchip CDBU00340): true for a qfn or dfn body, or a dual-row (soic, sop and the like) body. Its width defaults to 0.15 of the body across that end.")]
@@ -1205,6 +1209,23 @@ public enum SpiBusRole
     /// <summary>A peripheral (slave): the whole port on the left in bus order; select, clock and data in are inputs, data out an output.</summary>
     [JsonStringEnumMemberName("peripheral")]
     Peripheral,
+}
+
+/// <summary>A terminal plating.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TerminalFinish>))]
+public enum TerminalFinish
+{
+    /// <summary>Tin (matte tin, the usual finish).</summary>
+    [JsonStringEnumMemberName("tin")]
+    Tin,
+
+    /// <summary>Gold (ENIG, gold flash).</summary>
+    [JsonStringEnumMemberName("gold")]
+    Gold,
+
+    /// <summary>Silver.</summary>
+    [JsonStringEnumMemberName("silver")]
+    Silver,
 }
 
 /// <summary>A printed pin-1 mark's shape.</summary>

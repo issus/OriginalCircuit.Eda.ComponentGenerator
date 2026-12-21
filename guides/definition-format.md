@@ -1012,6 +1012,62 @@ reach under the body and the tip chamfer are the template's defaults, since draw
 assumed, because the maker's drawing gives none. Without them, each untoleranced dimension is
 warned about and treated as exact.
 
+### RF transformers, baluns and splitters
+
+`rf-transformer` covers wound RF transformers, baluns and power splitters such as Mini-Circuits
+TC, TCM and TCP and MACOM MABA, MAPD and ETC. These have a ferrite core glued on a base, with
+magnet wire run to terminals in two rows at the base's edges. The body is the STEP library's
+`RfTransformer` template: the base, the core, its glue, the turns and a wire to each terminal.
+Only the outline and the terminals come from the drawing; the core fills the space the lands
+leave unless params size it.
+
+- **Layout.** By default the rows are on the left and right, with pin 1 at the top left,
+  numbered down the left and up the right.
+  - Most of these datasheets draw the rows at the top and bottom, numbered clockwise: pin 1 at
+    the top left, 1-2-3 along the top, 6 under 1. Give such a part `params.clockwise: true`. It is
+    then laid out as drawn, rows along the top and bottom with pin 1 at the top left, so
+    `orientation.pin1` is where pin 1 sits in the tape as usual.
+  - `pinsPerSide` (default 3), `omit` and `numbering` (`sequence` or `places`) work as on the
+    dual-row families.
+  - `unwired` lists terminals with no wire to them (a not-connected pin), for the 3D body.
+- **Dims.** These are named relative to the rows, whichever way they lie:
+  - `D` is the base along the rows.
+  - `E` is the width over the terminals across them.
+  - `A` is the overall height (the drawing's maximum).
+  - `b` is the terminals' width and `e` their pitch.
+  - `L` is their length on the underside, from the outer edge, as drawings dimension it.
+  - `c` is the terminal thickness.
+- **`params.terminalStyle`** says how the terminals are made. It sets both the land goals and
+  the body:
+  - `wrapped` (the default): a strip folded round the base's edge and back under it, as on
+    Mini-Circuits' plastic bases. This is a three-sided wrap termination like a chip component's,
+    so the lands take IPC-7351 Table 3-5: a toe fillet up the strip on the base's edge and no heel
+    fillet under the base. The base is `E1 = E − 2c`. Give `E1` or `c` (default 0.1), not
+    necessarily both.
+  - `castellated`: plated half-holes in a laminate base's edge (MACOM MAPD and MABA). Table 3-9.
+    The base is the full width `E`.
+  - `gull-wing`: leads out of a moulded base (MACOM MABA-011056). Tables 3-2 and 3-3, by pitch.
+    The base's width `E1` is required, and `A1` (default 0.1) is its stand-off.
+- **The body.**
+  - `body.colour` paints the base only; the core stays ferrite.
+  - `body.terminalFinish` (`tin`, `gold` or `silver`) plates the terminals. The default is gold on
+    a castellated base and tin otherwise.
+  - The core and its wire take params: `core` (`binocular` or `ring`) and `coreAxis` (`across`
+    the rows, the default, or `along` them). Sizes: `coreLength`, `coreWidth`, `coreRound`,
+    `holeDiameter`, `holeSpacing`, `ringWall`, `glueThickness`, `glueSpread`, `wireDiameter` and
+    `turns`. Colours (#RRGGBB): `glueColour`, `wireColours` (in turn) and `topHatColour`.
+  - The base and terminals take `baseThickness`, `topLength`, `castellationDiameter` and
+    `leadExitHeight`.
+  - `topHatThickness` (with `topHatLength` and `topHatWidth`) adds a flat pick-and-place cap on
+    the core.
+- **Pin-1 mark.** The body has none unless `body.pin1Dot` is true or `body.pin1Mark` (`dot` or
+  `square`) asks for one. It goes on the top hat, or else on the core. `pin1MarkDiameter` sizes
+  it and `pin1MarkAt` places it, in the footprint's frame.
+
+[`examples/minicircuits-tcp-2-10-db714.json`](../examples/minicircuits-tcp-2-10-db714.json) is wrapped and clockwise, with
+Mini-Circuits' land. [`examples/macom-mapd-011007.json`](../examples/macom-mapd-011007.json) is castellated: a green
+laminate with gold terminals.
+
 ### Metal-frame capacitors
 
 `metal-frame-capacitor` is a ceramic capacitor of one chip, or two stacked, held between two metal

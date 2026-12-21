@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "MACOM",
+    "partNumber": "MAPD-011007",
+    "description": "2-way power divider: a binocular core on a green laminate base with castellated ENIG terminals, numbered clockwise as drawn (Rev. V7 p.5)",
+    "category": "RF - Power Dividers"
+  },
+  "package": {
+    "family": "rf-transformer",
+    "name": "SMD-6",
+    "code": "MAPD-011007",
+    "codeVerbatim": true,
+    "dims": {
+      "D": { "nom": 4.25, "tol": 0.2 },
+      "E": { "nom": 4.25, "tol": 0.2 },
+      "A": { "nom": 2.93, "tol": 0.2 },
+      "b": { "nom": 0.89, "tol": 0.2 },
+      "L": { "nom": 1.04, "tol": 0.2 },
+      "e": 1.27
+    },
+    "params": { "terminalStyle": "castellated", "pinsPerSide": 3, "clockwise": true, "baseThickness": 0.4, "castellationDiameter": 0.5 },
+    "body": { "colour": "#2E7340", "terminalFinish": "gold" }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "MACOM MAPD-011007 Rev. V7 p.5, Outline Drawing, Footprint for PCB design (0.76 x 1.40 pads, 1.27 pitch, 4.83 over the rows)",
+      "shape": "rect",
+      "padLength": 1.40,
+      "padWidth": 0.76,
+      "rowSpacing": 3.43
+    }
+  },
+  "orientation": { "pin1": "top-left" }
+}

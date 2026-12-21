@@ -21,6 +21,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`sot-flat-lead`](#sot-flat-lead) | Flat-lead SOT (SOT-563, SOT-723, SOT-23F) |
 | [`flat-lead`](#flat-lead) | Flat-lead power package (PowerDI, CFP, SMPC) |
 | [`micro-x`](#micro-x) | Micro-X (ceramic body, one flat lead on each side) |
+| [`rf-transformer`](#rf-transformer) | RF transformer (ferrite core and wire on a base) |
 | [`sot-143`](#sot-143) | SOT-143 / SOT-343 |
 | [`sot-223`](#sot-223) | SOT-223 |
 | [`qfp`](#qfp) | QFP / LQFP / TQFP |
@@ -304,6 +305,55 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `bodyShape` | string | no | The body's plan, for the 3D body and the outlines: octagon (the default, as the NBB-300 drawing shows) or round One of: `octagon`, `round`. |
+
+### rf-transformer
+
+RF transformer (ferrite core and wire on a base). A wound RF transformer, balun or power splitter: a ferrite core (binocular or ring) glued on a base, its wire run to terminals in two rows at the base's edges (Mini-Circuits TC, TCM and TCP; MACOM MABA, MAPD and ETC). Draw it with the rows on the left and right, pin 1 at the top left, numbered down the left and up the right; a part numbered clockwise (most of these datasheets: pin 1 at the top left, 1-2-3 along the top) takes params.clockwise true and is laid out with its rows along the top and bottom, as drawn. D is the base along the rows, E the width over the terminals across them, E1 the base across them, b the terminals' width, L their length on the underside from their outer edge, e the pitch. terminalStyle says how the terminals are made, and sets the IPC goals: wrapped (a strip folded round the base's edge and under it, Table 3-5), castellated (plated half-holes in a laminate base, Table 3-9) or gull-wing (Tables 3-2/3-3). The core, glue and wire are cosmetic and default to fill the space the lands leave; params size them where a side view or photograph shows them.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | The base's length along the rows (DB714: B 3.81) |
+| `E` | yes | The width over the terminals, across the rows (DB714: A 4.06) |
+| `E1` | no | The base's width across the rows: E on a castellated base, E − 2c on a wrapped one (either may be given; c defaults to 0.1), required with gull-wing leads |
+| `A` | yes | Overall height, the drawing's maximum (DB714: C 4.06) |
+| `A1` | no | Stand-off of a gull-wing base's underside (default 0.1) |
+| `b` | yes | The terminals' width (DB714: G 0.71) |
+| `L` | yes | The terminals' length on the underside, from their outer edge; a gull-wing's foot (DB714: E 1.02) |
+| `c` | no | Terminal thickness: the wrapped strip, the castellated plating or the gull-wing lead, for the 3D body (defaults: 0.1, 0.035, 0.15) |
+| `e` | no | Pitch along the rows (DB714: D 1.27); needed with more than one terminal a side |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `terminalStyle` | string | no | How the terminals are made, which sets the land goals: wrapped (the default: a strip folded round the base's edge and back under it, Mini-Circuits' plastic bases), castellated (plated half-holes in a laminate base, MACOM MAPD and MABA) or gull-wing (leads out of a moulded base) One of: `wrapped`, `castellated`, `gull-wing`. |
+| `pinsPerSide` | integer | no | Terminal places on each side, including empty ones (default 3) |
+| `omit` | integer list | no | Empty places, numbered as if every place were filled |
+| `numbering` | string | no | With empty places: sequence (the default: 1, 2, 3, … in order) or places (each terminal keeps its place's number) One of: `sequence`, `places`. |
+| `clockwise` | boolean | no | Number clockwise, as most of these datasheets do: pin 1 at the top left, along the top and back along the bottom, the rows laid out along the top and bottom |
+| `unwired` | string list | no | Terminals with no wire to them (a not-connected pin), by number, for the 3D body |
+| `topLength` | number | no | 3D body: the terminal's land on the base's top, from its edge, mm (default L; 0.15 E1 for gull-wing leads) |
+| `castellationDiameter` | number | no | 3D body: a castellated terminal's half-hole, mm (default 0.6 b) |
+| `leadExitHeight` | number | no | 3D body: a gull-wing lead's centre where it leaves the base, mm (default halfway up the base) |
+| `baseThickness` | number | no | 3D body: the base's thickness, mm (default 0.17 A; 0.3 A for gull-wing leads) |
+| `core` | string | no | 3D body: the ferrite core, binocular (the default: two holes, lying on its side) or ring (one hole, standing on its edge) One of: `binocular`, `ring`. |
+| `coreAxis` | string | no | 3D body: the core's holes across the rows (the default, each mouth facing a row) or along them One of: `across`, `along`. |
+| `coreLength` | number | no | 3D body: the core's length along its holes, mm (default: to fill the space the lands leave) |
+| `coreWidth` | number | no | 3D body: the core's width across its holes, mm |
+| `coreRound` | number | no | 3D body: the rounding of the core's long edges, mm |
+| `holeDiameter` | number | no | 3D body: a binocular core's holes, mm |
+| `holeSpacing` | number | no | 3D body: a binocular core's holes centre to centre, mm |
+| `ringWall` | number | no | 3D body: a ring core's wall thickness, mm |
+| `glueThickness` | number | no | 3D body: the glue under the core, mm (default 0.05; 0 for none) |
+| `glueSpread` | number | no | 3D body: how far the glue spreads past the core, mm |
+| `glueColour` | string | no | 3D body: the glue's colour, #RRGGBB (default red epoxy) |
+| `wireDiameter` | number | no | 3D body: the magnet wire's diameter, mm |
+| `turns` | integer | no | 3D body: turns on each binocular wall, or over a ring's top (default as many as fit; 0 for none) |
+| `wireColours` | string list | no | 3D body: the colours the turns and wires take in turn, #RRGGBB (default copper, red and green enamel) |
+| `topHatThickness` | number | no | 3D body: a flat pick-and-place cap on the core, mm (default none); it carries the pin-1 mark |
+| `topHatLength` | number | no | 3D body: the top hat across the rows, mm |
+| `topHatWidth` | number | no | 3D body: the top hat along the rows, mm |
+| `topHatColour` | string | no | 3D body: the top hat's colour, #RRGGBB |
 
 ### sot-143
 

@@ -115,6 +115,9 @@ public class FamilyGenerationTests
             ["b"] = Dimension.Tolerance(0.25, 0.05), ["L"] = Dimension.Tolerance(0.475, 0.05),
         }, """{ "nd": 4, "ne": 4 }"""),
         ["bga"] = () => BgaFamilyTests.Ufbga64(),
+        ["rf-transformer-wrapped"] = () => RfTransformerFamilyTests.Db714(),
+        ["rf-transformer-castellated"] = () => RfTransformerFamilyTests.Mapd011007(),
+        ["rf-transformer-gull-wing"] = () => RfTransformerFamilyTests.Maba011056(),
         ["bga-wafer-level"] = () => BgaFamilyTests.Ufbga64("""{ "rows": 8, "columns": 8, "omit": ["D4:E5"], "kind": "wafer-level" }"""),
     };
 

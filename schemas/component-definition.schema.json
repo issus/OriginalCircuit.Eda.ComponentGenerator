@@ -94,6 +94,7 @@
             "sot-flat-lead",
             "flat-lead",
             "micro-x",
+            "rf-transformer",
             "sot-143",
             "sot-223",
             "qfp",
@@ -672,10 +673,19 @@
               ]
             },
             "pin1Mark": {
-              "description": "The pin-1 mark printed on a chip-array body's top at pin 1's corner: dot or square (Sunlord SLBL's black square). A chip array has none otherwise; pin1Dot true gives the dot. Other bodies ignore it with a warning.",
+              "description": "The pin-1 mark printed on the body's top at pin 1's corner: dot or square. A chip-array body (Sunlord SLBL's black square) or an rf-transformer (on its top hat, or else its core) has none otherwise; pin1Dot true gives the dot. Other bodies ignore it with a warning.",
               "enum": [
                 "dot",
                 "square",
+                null
+              ]
+            },
+            "terminalFinish": {
+              "description": "The terminals' plating, which colours them, as the datasheet gives it: tin, gold or silver. rf-transformer bodies (default: gold castellations, tin otherwise); other bodies ignore it with a warning.",
+              "enum": [
+                "tin",
+                "gold",
+                "silver",
                 null
               ]
             },
@@ -1826,6 +1836,214 @@
                       "octagon",
                       "round"
                     ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "family": {
+                "const": "rf-transformer"
+              }
+            },
+            "required": [
+              "family"
+            ]
+          },
+          "then": {
+            "description": "A wound RF transformer, balun or power splitter: a ferrite core (binocular or ring) glued on a base, its wire run to terminals in two rows at the base's edges (Mini-Circuits TC, TCM and TCP; MACOM MABA, MAPD and ETC). Draw it with the rows on the left and right, pin 1 at the top left, numbered down the left and up the right; a part numbered clockwise (most of these datasheets: pin 1 at the top left, 1-2-3 along the top) takes params.clockwise true and is laid out with its rows along the top and bottom, as drawn. D is the base along the rows, E the width over the terminals across them, E1 the base across them, b the terminals' width, L their length on the underside from their outer edge, e the pitch. terminalStyle says how the terminals are made, and sets the IPC goals: wrapped (a strip folded round the base's edge and under it, Table 3-5), castellated (plated half-holes in a laminate base, Table 3-9) or gull-wing (Tables 3-2/3-3). The core, glue and wire are cosmetic and default to fill the space the lands leave; params size them where a side view or photograph shows them.",
+            "properties": {
+              "dims": {
+                "properties": {
+                  "D": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The base's length along the rows (DB714: B 3.81)"
+                  },
+                  "E": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The width over the terminals, across the rows (DB714: A 4.06)"
+                  },
+                  "E1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The base's width across the rows: E on a castellated base, E − 2c on a wrapped one (either may be given; c defaults to 0.1), required with gull-wing leads"
+                  },
+                  "A": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Overall height, the drawing's maximum (DB714: C 4.06)"
+                  },
+                  "A1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Stand-off of a gull-wing base's underside (default 0.1)"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The terminals' width (DB714: G 0.71)"
+                  },
+                  "L": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The terminals' length on the underside, from their outer edge; a gull-wing's foot (DB714: E 1.02)"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Terminal thickness: the wrapped strip, the castellated plating or the gull-wing lead, for the 3D body (defaults: 0.1, 0.035, 0.15)"
+                  },
+                  "e": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Pitch along the rows (DB714: D 1.27); needed with more than one terminal a side"
+                  }
+                },
+                "required": [
+                  "D",
+                  "E",
+                  "A",
+                  "b",
+                  "L"
+                ],
+                "additionalProperties": false
+              },
+              "params": {
+                "properties": {
+                  "terminalStyle": {
+                    "type": "string",
+                    "description": "How the terminals are made, which sets the land goals: wrapped (the default: a strip folded round the base's edge and back under it, Mini-Circuits' plastic bases), castellated (plated half-holes in a laminate base, MACOM MAPD and MABA) or gull-wing (leads out of a moulded base)",
+                    "enum": [
+                      "wrapped",
+                      "castellated",
+                      "gull-wing"
+                    ]
+                  },
+                  "pinsPerSide": {
+                    "type": "integer",
+                    "description": "Terminal places on each side, including empty ones (default 3)"
+                  },
+                  "omit": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Empty places, numbered as if every place were filled"
+                  },
+                  "numbering": {
+                    "type": "string",
+                    "description": "With empty places: sequence (the default: 1, 2, 3, … in order) or places (each terminal keeps its place's number)",
+                    "enum": [
+                      "sequence",
+                      "places"
+                    ]
+                  },
+                  "clockwise": {
+                    "type": "boolean",
+                    "description": "Number clockwise, as most of these datasheets do: pin 1 at the top left, along the top and back along the bottom, the rows laid out along the top and bottom"
+                  },
+                  "unwired": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Terminals with no wire to them (a not-connected pin), by number, for the 3D body"
+                  },
+                  "topLength": {
+                    "type": "number",
+                    "description": "3D body: the terminal's land on the base's top, from its edge, mm (default L; 0.15 E1 for gull-wing leads)"
+                  },
+                  "castellationDiameter": {
+                    "type": "number",
+                    "description": "3D body: a castellated terminal's half-hole, mm (default 0.6 b)"
+                  },
+                  "leadExitHeight": {
+                    "type": "number",
+                    "description": "3D body: a gull-wing lead's centre where it leaves the base, mm (default halfway up the base)"
+                  },
+                  "baseThickness": {
+                    "type": "number",
+                    "description": "3D body: the base's thickness, mm (default 0.17 A; 0.3 A for gull-wing leads)"
+                  },
+                  "core": {
+                    "type": "string",
+                    "description": "3D body: the ferrite core, binocular (the default: two holes, lying on its side) or ring (one hole, standing on its edge)",
+                    "enum": [
+                      "binocular",
+                      "ring"
+                    ]
+                  },
+                  "coreAxis": {
+                    "type": "string",
+                    "description": "3D body: the core's holes across the rows (the default, each mouth facing a row) or along them",
+                    "enum": [
+                      "across",
+                      "along"
+                    ]
+                  },
+                  "coreLength": {
+                    "type": "number",
+                    "description": "3D body: the core's length along its holes, mm (default: to fill the space the lands leave)"
+                  },
+                  "coreWidth": {
+                    "type": "number",
+                    "description": "3D body: the core's width across its holes, mm"
+                  },
+                  "coreRound": {
+                    "type": "number",
+                    "description": "3D body: the rounding of the core's long edges, mm"
+                  },
+                  "holeDiameter": {
+                    "type": "number",
+                    "description": "3D body: a binocular core's holes, mm"
+                  },
+                  "holeSpacing": {
+                    "type": "number",
+                    "description": "3D body: a binocular core's holes centre to centre, mm"
+                  },
+                  "ringWall": {
+                    "type": "number",
+                    "description": "3D body: a ring core's wall thickness, mm"
+                  },
+                  "glueThickness": {
+                    "type": "number",
+                    "description": "3D body: the glue under the core, mm (default 0.05; 0 for none)"
+                  },
+                  "glueSpread": {
+                    "type": "number",
+                    "description": "3D body: how far the glue spreads past the core, mm"
+                  },
+                  "glueColour": {
+                    "type": "string",
+                    "description": "3D body: the glue's colour, #RRGGBB (default red epoxy)"
+                  },
+                  "wireDiameter": {
+                    "type": "number",
+                    "description": "3D body: the magnet wire's diameter, mm"
+                  },
+                  "turns": {
+                    "type": "integer",
+                    "description": "3D body: turns on each binocular wall, or over a ring's top (default as many as fit; 0 for none)"
+                  },
+                  "wireColours": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "3D body: the colours the turns and wires take in turn, #RRGGBB (default copper, red and green enamel)"
+                  },
+                  "topHatThickness": {
+                    "type": "number",
+                    "description": "3D body: a flat pick-and-place cap on the core, mm (default none); it carries the pin-1 mark"
+                  },
+                  "topHatLength": {
+                    "type": "number",
+                    "description": "3D body: the top hat across the rows, mm"
+                  },
+                  "topHatWidth": {
+                    "type": "number",
+                    "description": "3D body: the top hat along the rows, mm"
+                  },
+                  "topHatColour": {
+                    "type": "string",
+                    "description": "3D body: the top hat's colour, #RRGGBB"
                   }
                 },
                 "additionalProperties": false

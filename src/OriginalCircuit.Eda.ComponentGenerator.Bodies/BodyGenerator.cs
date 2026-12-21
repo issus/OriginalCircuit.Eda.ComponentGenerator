@@ -133,6 +133,11 @@ public static class BodyGenerator
         {
             Palette palette = PaletteFor(package, issues);
             CheckFlatLead(package, issues);
+            if (package.Body?.TerminalFinish is not null && package.Family != "rf-transformer")
+            {
+                issues.Warning("package.body.terminalFinish", $"The {package.Family} 3D body keeps its own terminal colour: terminalFinish is ignored (rf-transformer only).");
+            }
+
             var options = new ComponentBuildOptions(
                 BuildVariant.Nominal,
                 package.Body?.Simplified == true ? DetailLevel.Simplified : DetailLevel.Full,
@@ -275,6 +280,7 @@ public static class BodyGenerator
         "sot-flat-lead" => LeadedBodies.SotFlat,
         "flat-lead" => LeadedBodies.FlatLead,
         "micro-x" => LeadedBodies.MicroX,
+        "rf-transformer" => RfTransformerBodies.Build,
         "do-218" => LeadedBodies.Do218,
         "sot-143" => LeadedBodies.Sot143,
         "sot-223" => LeadedBodies.Sot223,
@@ -342,9 +348,12 @@ public static class BodyGenerator
         // The body colour paints the moulding: epoxy, a tantalum capacitor's, a resistor's overcoat,
         // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP), and an electrolytic's sleeve.
         Appearance? body = Colour(package.Body?.Colour, "package.body.colour", "body");
+        // On an rf-transformer it paints the base only: the core is ferrite, whatever the base.
         if (body is Appearance a)
         {
-            palette = palette with { Epoxy = a, Tantalum = a, Overcoat = a, Ceramic = a, Ferrite = a, Sleeve = a };
+            palette = package.Family == "rf-transformer"
+                ? palette with { PlasticBase = a }
+                : palette with { Epoxy = a, Tantalum = a, Overcoat = a, Ceramic = a, Ferrite = a, Sleeve = a };
         }
 
         if (Colour(package.Body?.StripeColour, "package.body.stripeColour", "polarity stripe") is Appearance stripe)
@@ -729,6 +738,7 @@ public static class BodyGenerator
             CrystalPackage t => t with { Pin1Diameter = dot },
             PowerTabPackage t => t with { Pin1 = t.Pin1 ?? Pin1Mark.Dimple, Pin1Diameter = dot },
             ChipArray t => t with { Pin1 = t.Pin1 ?? Pin1Mark.Dot, Pin1Size = dot },
+            RfTransformer t => t with { Pin1Diameter = dot },
             BumpedDie t => t with { Pin1 = Pin1Mark.Dot, Pin1Diameter = dot, Pin1Terminal = AreaArrayBodies.DieMarkTerminal(package) },
             _ => null,
         };
@@ -762,11 +772,14 @@ public static class BodyGenerator
             Lga t => t with { Pin1At = centre },
             FlatNoLead t => t with { Pin1At = centre },
             DualRowPackage t => t with { Pin1At = centre },
+            // Given in the footprint's frame: a clockwise part's template is turned a quarter turn
+            // clockwise, so its frame is the footprint's turned back.
+            RfTransformer t => t with { Pin1At = t.Rotation == RfTransformerBodies.ClockwiseTurn ? new OriginalCircuit.Mech.STEP.Geometry.Vec2(-at.Y, at.X) : centre },
             _ => null,
         };
         if (placed is null)
         {
-            issues.Warning("package.body.pin1MarkAt", $"The {package.Family} 3D body can't move its pin-1 mark: pin1MarkAt is ignored (lga, qfn, dfn and the dual-row bodies only).");
+            issues.Warning("package.body.pin1MarkAt", $"The {package.Family} 3D body can't move its pin-1 mark: pin1MarkAt is ignored (lga, qfn, dfn, the dual-row bodies and rf-transformer only).");
             return template;
         }
 
@@ -871,7 +884,13 @@ public static class BodyGenerator
             return array with { Pin1 = package.Body?.Pin1Mark == Pin1MarkShape.Square ? Pin1Mark.Square : Pin1Mark.Dot };
         }
 
-        if (package.Body?.Pin1Mark is not null && template is not ChipArray)
+        // An rf-transformer has no mark unless asked: on its top hat, or else its core.
+        if (template is RfTransformer rf && rf.Pin1 is null && (package.Body?.Pin1Mark is not null || package.Body?.Pin1Dot == true || (package.Body?.Pin1MarkDiameter is not null && package.Body.Pin1Dot != false)))
+        {
+            return rf with { Pin1 = package.Body?.Pin1Mark == Pin1MarkShape.Square ? Pin1Mark.Square : Pin1Mark.Dot };
+        }
+
+        if (package.Body?.Pin1Mark is not null && template is not ChipArray and not RfTransformer)
         {
             issues.Warning("package.body.pin1Mark", $"pin1Mark is for chip-array bodies: the {package.Family} body ignores it (pin1Dot and pin1MarkDiameter set its mark).");
         }

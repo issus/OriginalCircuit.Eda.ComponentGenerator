@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0",
+  "outputs": ["pcblib", "step"],
+  "part": {
+    "manufacturer": "Mini-Circuits",
+    "partNumber": "TCP-2-10+",
+    "description": "2-way 0 deg power splitter/combiner, 50 ohm, 5-1000 MHz, case style DB714: a binocular core on a white plastic base with folded leads, numbered clockwise as drawn (98-DB Rev. S; outline +/-0.127 as the library's definition takes it)",
+    "category": "RF - Power Dividers"
+  },
+  "package": {
+    "family": "rf-transformer",
+    "name": "DB714",
+    "dims": {
+      "D": { "nom": 3.81, "tol": 0.127 },
+      "E": { "nom": 4.06, "tol": 0.127 },
+      "A": 4.06,
+      "b": { "nom": 0.71, "tol": 0.127 },
+      "L": { "min": 0.791, "nom": 1.02, "max": 1.147 },
+      "c": 0.10,
+      "e": 1.27
+    },
+    "params": { "terminalStyle": "wrapped", "pinsPerSide": 3, "clockwise": true },
+    "body": { "pin1Dot": true }
+  },
+  "landPatterns": {
+    "manufacturer": {
+      "source": "Mini-Circuits case style DB714 (98-DB Rev. S) PCB Land Pattern, suggested layout: pads K 0.76 x H 1.65 at D 1.27 pitch, J 4.83 over the pads",
+      "shape": "rect",
+      "padLength": 1.65,
+      "padWidth": 0.76,
+      "rowSpacing": 3.18
+    }
+  },
+  "orientation": { "pin1": "top-left" }
+}
