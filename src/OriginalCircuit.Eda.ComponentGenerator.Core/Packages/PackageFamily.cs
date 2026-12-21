@@ -208,8 +208,10 @@ public abstract class PackageFamily
     }
 
     /// <summary>
-    /// package.outline (request 20261217-1520): 3 to 256 finite corners within 1000 mm of the body
+    /// package.outline (request 20261217-1520): 3 to 1024 finite corners within 1000 mm of the body
     /// centre, a simple polygon with area, turned anticlockwise. Refused for a family that takes none.
+    /// The cap was 256 until a header outlined round every pin needed more (request 20261222-0230
+    /// item 4); the simplicity check is quadratic, about half a million edge pairs at the cap.
     /// </summary>
     private IReadOnlyList<Geometry.Vec2>? ReadOutline(PackageDefinition package, string path, IssueList issues)
     {
@@ -224,9 +226,9 @@ public abstract class PackageFamily
             return null;
         }
 
-        if (list.Count is < 3 or > 256 || list.Any(p => p is not { Length: 2 } || !double.IsFinite(p[0]) || !double.IsFinite(p[1]) || Math.Abs(p[0]) > 1000 || Math.Abs(p[1]) > 1000))
+        if (list.Count is < 3 or > 1024 || list.Any(p => p is not { Length: 2 } || !double.IsFinite(p[0]) || !double.IsFinite(p[1]) || Math.Abs(p[0]) > 1000 || Math.Abs(p[1]) > 1000))
         {
-            issues.Error($"{path}.outline", "The outline is 3 to 256 corners, each [x, y] in mm within 1000 mm of the body centre.");
+            issues.Error($"{path}.outline", "The outline is 3 to 1024 corners, each [x, y] in mm within 1000 mm of the body centre.");
             return null;
         }
 

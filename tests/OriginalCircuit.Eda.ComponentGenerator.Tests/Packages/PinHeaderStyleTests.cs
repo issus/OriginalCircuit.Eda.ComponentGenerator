@@ -262,4 +262,18 @@ public class PinHeaderStyleTests
         Assert.Null(PackageFamilies.Find("pin-header")!.Describe(p, issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.Ac");
     }
+
+    /// <summary>The posts take body.terminalFinish in place of their gold (request 20261222-0300 item 1).</summary>
+    [Fact]
+    public void The_posts_take_the_terminal_finish()
+    {
+        string? gold = OriginalCircuit.Eda.ComponentGenerator.Bodies.BodyGenerator.Generate(ThroughHoleFamilyTests.Header(), "X", new IssueList())?.StepText;
+        PackageDefinition p = ThroughHoleFamilyTests.Header();
+        p.Body = new BodyOptions { TerminalFinish = TerminalFinish.Tin };
+        var issues = new IssueList();
+        string? tin = OriginalCircuit.Eda.ComponentGenerator.Bodies.BodyGenerator.Generate(p, "X", issues)?.StepText;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.NotEqual(gold, tin);
+        Assert.Contains("matte tin", tin!, StringComparison.Ordinal);
+    }
 }

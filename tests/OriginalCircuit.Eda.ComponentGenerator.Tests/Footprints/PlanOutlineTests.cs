@@ -101,4 +101,33 @@ public class PlanOutlineTests
             Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.outline");
         }
     }
+
+    /// <summary>
+    /// A box with <paramref name="teeth"/> square teeth along its top, 3 + 4 × teeth corners, as an
+    /// outline that follows every pin of a long header does (request 20261222-0230 item 4).
+    /// </summary>
+    private static double[][] Comb(int teeth)
+    {
+        var points = new List<double[]> { new[] { -3.0, -3 }, new[] { 3.0, -3 }, new[] { 3.0, 3 } };
+        double w = 6.0 / ((2 * teeth) + 1);
+        for (int k = 0; k < teeth; k++)
+        {
+            double x = 3 - (((2 * k) + 1) * w);
+            points.AddRange([[x, 3], [x, 3.2], [x - w, 3.2], [x - w, 3]]);
+        }
+
+        points.Add([-3.0, 3]);
+        return [.. points];
+    }
+
+    [Theory]
+    [InlineData(250, false)]
+    [InlineData(256, true)]
+    public void An_outline_takes_up_to_1024_corners(int teeth, bool tooMany)
+    {
+        PackageDefinition p = Switch(Comb(teeth));
+        var issues = new IssueList();
+        _ = OriginalCircuit.Eda.ComponentGenerator.Packages.PackageFamilies.Find("custom")!.Describe(p, issues);
+        Assert.Equal(tooMany, issues.All.Any(i => i.Severity == IssueSeverity.Error && i.Path == "package.outline"));
+    }
 }

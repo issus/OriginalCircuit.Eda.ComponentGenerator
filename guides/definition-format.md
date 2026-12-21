@@ -465,8 +465,9 @@ the assembly outline, and no dot or band on the body unless `body.pin1Band` asks
 
 `body.terminalFinish` (`tin`, `gold` or `silver`) colours the terminal metal as the datasheet plates
 it, on every body: leads, sawn no-lead terminals, balls, exposed pads and tabs. The default is matte
-tin, except gold on a `qfn` LCC and an `rf-transformer`'s castellations. Pick the nearest colour
-for other finishes (NiPdAu reads as `silver` or `gold`, as the photo shows).
+tin, except gold on a `qfn` LCC, an `rf-transformer`'s castellations and a `pin-header`'s posts.
+Pick the nearest colour for other finishes (NiPdAu reads as `silver` or `gold`, as the photo
+shows).
 
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. The colour paints the
 moulding whatever the template's default: epoxy, a resistor's overcoat, ceramic, ferrite, and a
@@ -1775,7 +1776,7 @@ is soldered with.
     follow it, the silkscreen kept clear of the pads, and the courtyard takes it in. The 3D body
     is still the `D` x `E` box, so keep the box on the housing and let the outline reach the
     actuator. A `pin-header` takes `package.outline` the same way, in place of its insulator
-    outline.
+    outline. An outline takes 3 to 1024 corners, enough to follow every pin of a long header.
   - Pad 1 is marked with a silkscreen dot and an assembly-layer chamfer. Set `params.polarised`
     to `false` for a part with no polarity, such as a bidirectional TVS, to leave both off. For a
     diode, `params.polarityMark: "bar"` draws a cathode bar across the body's end at pad 1 in

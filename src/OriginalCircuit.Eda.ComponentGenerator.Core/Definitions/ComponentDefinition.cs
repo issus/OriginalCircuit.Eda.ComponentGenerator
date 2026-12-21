@@ -646,7 +646,7 @@ public sealed class BodyOptions
     public Pin1MarkShape? Pin1Mark { get; set; }
 
     /// <summary>The terminals' plating, which colours them.</summary>
-    [Description("The terminals' plating, which colours them, as the datasheet gives it: tin, gold or silver, on every body: its leads, terminals, balls, exposed pads and tabs. Default tin (matte tin), except an rf-transformer's castellations and a qfn LCC's terminals (gold). NiPdAu and other finishes: pick the nearest colour.")]
+    [Description("The terminals' plating, which colours them, as the datasheet gives it: tin, gold or silver, on every body: its leads, terminals, balls, exposed pads and tabs. Default tin (matte tin), except an rf-transformer's castellations, a qfn LCC's terminals and a pin-header's posts (gold). NiPdAu and other finishes: pick the nearest colour.")]
     public TerminalFinish? TerminalFinish { get; set; }
 
     /// <summary>Which surface carries the pin-1 mark on an rf-transformer.</summary>

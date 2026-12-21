@@ -83,6 +83,9 @@ public static class ThroughHoleBodies
             CapHeight = Given("Ac"),
             CapThickness = Given("Tc"),
             CapStemWidth = Given("bc"),
+
+            // The posts' plating, gold by default (request 20261222-0300 item 1).
+            PinColour = p.Body?.TerminalFinish is TerminalFinish finish ? RfTransformerBodies.Finish(finish, palette) : null,
         };
     }
 
