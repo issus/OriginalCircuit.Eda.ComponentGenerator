@@ -23,6 +23,21 @@ public class DefinitionJsonTests
         Assert.Equal(max, l.Max, 9);
     }
 
+    /// <summary>A value of the wrong kind names what is accepted (request 20261222-0100 item 5).</summary>
+    [Theory]
+    [InlineData("""{"pins":[{"number":"1","name":"A","electrical":"openCollector"}]}""", "pins[0].electrical", "open-collector")]
+    [InlineData("""{"package":{"family":"soic","body":{"pin1Dot":"yes"}}}""", "package.body.pin1Dot", "true or false")]
+    [InlineData("""{"package":{"family":"soic","body":{"pin1MarkDiameter":"big"}}}""", "package.body.pin1MarkDiameter", "a number")]
+    public void A_wrong_value_names_what_is_accepted(string json, string path, string named)
+    {
+        var issues = new IssueList();
+        Assert.Null(DefinitionJson.Parse(json, issues));
+        Issue issue = Assert.Single(issues.All);
+        Assert.Equal(path, issue.Path);
+        Assert.Contains(named, issue.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("System.", issue.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Dimension_round_trips()
     {

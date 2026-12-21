@@ -81,7 +81,7 @@ as hidden component parameters.
 | `number` | The pin number, which is the footprint pad designator. Unique. |
 | `name` | The name as the datasheet prints it. |
 | `role` | Where the pin belongs, from the role vocabulary in [reference.md](reference.md#pin-roles). |
-| `electrical` | An explicit electrical type, used when the profile takes types from roles. |
+| `electrical` | An explicit electrical type, used when the profile takes types from roles: `input`, `output`, `bidirectional`, `open-collector`, `open-emitter`, `passive`, `hi-z` or `power`. |
 | `activeLow` | `true` draws the whole name with an overbar; `false` keeps it plain. Left out, it is guessed from the name: `nRESET`, `RESET#`, `~CS`, and a trailing `_N` unless another pin has its `_P` mate (each `/` alternative is matched on its own, so `XIN/FB_N` beside `XOUT/FB_P` is a pair). To bar only part of a name, see [Partly barred names](#partly-barred-names). |
 | `group`, `index` | The port or bus a pin belongs to and its bit (`PA`, `7`). Port names such as PA7, P1_3 and GPIO12 are recognised, also with a function after the bit (`PA19/SWDIO`, `PA0-WKUP`). A group of pins with different roles is a block (see below). |
 | `channel` | The channel the pin belongs to (`A`, `1`, a phase `U`). Each channel is drawn as its own part, in channel order, after part 1 (the pins that name no channel; when those are only supplies and grounds they go on the first channel's part instead) and any part named with `placement.part`. A pin gives a channel or `placement.part`, not both. |
