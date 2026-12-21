@@ -463,6 +463,11 @@ back to the courtyard, so no silkscreen lies outside it where the pads are wider
 `sod` or `do-214`, is for a part with no polarity (a bidirectional ESD diode): no bar, no chamfer on
 the assembly outline, and no dot or band on the body unless `body.pin1Band` asks for one.
 
+`body.terminalFinish` (`tin`, `gold` or `silver`) colours the terminal metal as the datasheet plates
+it, on every body: leads, sawn no-lead terminals, balls, exposed pads and tabs. The default is matte
+tin, except gold on a `qfn` LCC and an `rf-transformer`'s castellations. Pick the nearest colour
+for other finishes (NiPdAu reads as `silver` or `gold`, as the photo shows).
+
 `body.colour` (`#RRGGBB`) and `body.simplified` adjust the 3D model. The colour paints the
 moulding whatever the template's default: epoxy, a resistor's overcoat, ceramic, ferrite, and a
 tantalum capacitor's yellow (`#1C1C1C` for a black MnO2 part such as Vishay TMCP), and a radial
@@ -1060,7 +1065,7 @@ leave unless params size it.
     The base's width `E1` is required, and `A1` (default 0.1) is its stand-off.
 - **The body.**
   - `body.colour` paints the base only; the core stays ferrite.
-  - `body.terminalFinish` (`tin`, `gold` or `silver`) plates the terminals. The default is gold on
+  - `body.terminalFinish` (`tin`, `gold` or `silver`) plates the terminals, as on any body. The default is gold on
     a castellated base and tin otherwise.
   - The core and its wire take params: `core` (`binocular` or `ring`) and `coreAxis` (`across`
     the rows, the default, or `along` them). Sizes: `coreLength`, `coreWidth`, `coreRound`,

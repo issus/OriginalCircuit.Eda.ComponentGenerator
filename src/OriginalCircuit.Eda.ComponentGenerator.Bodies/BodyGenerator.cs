@@ -133,11 +133,6 @@ public static class BodyGenerator
         {
             Palette palette = PaletteFor(package, issues);
             CheckFlatLead(package, issues);
-            if (package.Body?.TerminalFinish is not null && package.Family != "rf-transformer")
-            {
-                issues.Warning("package.body.terminalFinish", $"The {package.Family} 3D body keeps its own terminal colour: terminalFinish is ignored (rf-transformer only).");
-            }
-
             var options = new ComponentBuildOptions(
                 BuildVariant.Nominal,
                 package.Body?.Simplified == true ? DetailLevel.Simplified : DetailLevel.Full,
@@ -350,6 +345,14 @@ public static class BodyGenerator
         if (package.Family == "qfn" && package.Params is not null && package.Params.TryGetValue("kind", out System.Text.Json.JsonElement kind) && kind.ValueKind == System.Text.Json.JsonValueKind.String && kind.GetString() == "LCC")
         {
             palette = palette with { Epoxy = palette.CeramicPackage, Tin = palette.Gold };
+        }
+
+        // The terminals' plating as the datasheet gives it (requests 20261219-2200: gold TSON4 and
+        // VSON4 photorelays; 20261221-2300 item 2). Tin is every template's terminal metal; an
+        // rf-transformer colours its terminals itself, with its own default.
+        if (package.Body?.TerminalFinish is TerminalFinish finish && package.Family != "rf-transformer")
+        {
+            palette = palette with { Tin = RfTransformerBodies.Finish(finish, palette) };
         }
 
         // The body colour paints the moulding: epoxy, a tantalum capacitor's, a resistor's overcoat,

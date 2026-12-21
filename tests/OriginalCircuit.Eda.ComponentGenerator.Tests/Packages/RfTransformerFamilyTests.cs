@@ -206,13 +206,24 @@ public class RfTransformerFamilyTests
         Assert.NotEqual(under, BodyGenerator.Generate(Mapd011007(), "X", new IssueList())?.StepText);
     }
 
-    [Fact]
-    public void Other_bodies_ignore_the_terminal_finish_with_a_warning()
+    /// <summary>
+    /// Every body takes the finish: gold terminals on a photorelay (request 20261219-2200), NiPdAu
+    /// leads on a SOIC (20261221-2300 item 2), gold balls.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Other_bodies_take_the_terminal_finish(bool grid)
     {
-        PackageDefinition p = PackageFamilyTests.So14();
+        PackageDefinition Make() => grid ? BgaFamilyTests.Ufbga64() : PackageFamilyTests.So14();
+        string? tin = BodyGenerator.Generate(Make(), "X", new IssueList())?.StepText;
+        PackageDefinition p = Make();
         p.Body = new BodyOptions { TerminalFinish = TerminalFinish.Gold };
         var issues = new IssueList();
-        _ = BodyGenerator.Generate(p, "X", issues);
-        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.body.terminalFinish");
+        string? gold = BodyGenerator.Generate(p, "X", issues)?.StepText;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Path == "package.body.terminalFinish");
+        Assert.NotEqual(tin, gold);
+        Assert.Contains("gold", gold!, StringComparison.OrdinalIgnoreCase);
     }
 }
