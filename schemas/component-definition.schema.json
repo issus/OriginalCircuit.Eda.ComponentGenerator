@@ -1292,6 +1292,10 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board"
                   },
+                  "b1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b)"
+                  },
                   "D2": {
                     "$ref": "#/$defs/dimension",
                     "description": "Exposed (thermal) pad length along Y, the rows"
@@ -1339,7 +1343,15 @@
                   },
                   "draft": {
                     "type": "number",
-                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)"
+                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line"
+                  },
+                  "draftBelow": {
+                    "type": "number",
+                    "description": "The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft)"
+                  },
+                  "leadAngle": {
+                    "type": "number",
+                    "description": "The gull-wing lead's drop to the board in degrees, 20 to 90, for the 3D body (Toshiba LF4: 45; default the template's, about 80). A shallow drop needs room between E1 and E: a span too tight for it is an error"
                   }
                 },
                 "additionalProperties": false,
@@ -1405,6 +1417,10 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board"
                   },
+                  "b1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b)"
+                  },
                   "D2": {
                     "$ref": "#/$defs/dimension",
                     "description": "Exposed (thermal) pad length along Y, the rows"
@@ -1463,7 +1479,15 @@
                   },
                   "draft": {
                     "type": "number",
-                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)"
+                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line"
+                  },
+                  "draftBelow": {
+                    "type": "number",
+                    "description": "The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft)"
+                  },
+                  "leadAngle": {
+                    "type": "number",
+                    "description": "The gull-wing lead's drop to the board in degrees, 20 to 90, for the 3D body (Toshiba LF4: 45; default the template's, about 80). A shallow drop needs room between E1 and E: a span too tight for it is an error"
                   }
                 },
                 "additionalProperties": false,
@@ -1528,6 +1552,10 @@
                   "L": {
                     "$ref": "#/$defs/dimension",
                     "description": "Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board"
+                  },
+                  "b1": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b)"
                   }
                 },
                 "required": [
@@ -1576,7 +1604,15 @@
                   },
                   "draft": {
                     "type": "number",
-                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)"
+                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line"
+                  },
+                  "draftBelow": {
+                    "type": "number",
+                    "description": "The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft)"
+                  },
+                  "leadAngle": {
+                    "type": "number",
+                    "description": "The gull-wing lead's drop to the board in degrees, 20 to 90, for the 3D body (Toshiba LF4: 45; default the template's, about 80). A shallow drop needs room between E1 and E: a span too tight for it is an error"
                   }
                 },
                 "additionalProperties": false,
@@ -1689,7 +1725,11 @@
                   },
                   "draft": {
                     "type": "number",
-                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)"
+                    "description": "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line"
+                  },
+                  "draftBelow": {
+                    "type": "number",
+                    "description": "The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft)"
                   }
                 },
                 "additionalProperties": false,

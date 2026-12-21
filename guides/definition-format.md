@@ -561,6 +561,13 @@ with it. Other bodies ignore it with a warning.
 The dual-row families (`soic`, `sop`, `sot-23` and `sot-flat-lead`) take `params.draft`, the
 moulding's side draft in degrees, for the 3D body. Without it the template's draft is used, 7° to
 12° by package. Give 0 for vertical sides (Mini-Circuits CD542).
+`params.draftBelow` drafts the sides below the parting line apart from those above, where the drawing
+gives two (Coto C338S: `draft` 10, `draftBelow` 2). The gull-wing families (`soic`, `sop`, `sot-23`)
+also take `b1`, the lead's width at the shoulder, from the body down the drop, narrowing to `b` at
+the lower bend (Coto CS128: `b1` 1.2, `b` 0.5), and `params.leadAngle`, the drop's angle to the
+board in degrees, 20 to 90 (Toshiba LF4: 45; default about 80). A shallow drop needs room between
+`E1` and `E`: a span too tight for it is an error, and a shortened foot is reported. All three shape
+the 3D body only; the land pattern is unaffected.
 
 `body.topPads` sets exposed metal into the body's top, such as a top-cooled DFN's source clip
 (onsemi Dual Cool). Give each pad as a rectangle in top view, IPC zero orientation: `x` and `y` from

@@ -165,6 +165,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Lead width |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+| `b1` | no | Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b) |
 | `D2` | no | Exposed (thermal) pad length along Y, the rows |
 | `E2` | no | Exposed (thermal) pad width along X, across the rows |
 
@@ -174,7 +175,9 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
 | `numbering` | string | no | How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16) One of: `sequence`, `places`. |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
-| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
+| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line |
+| `draftBelow` | number | no | The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft) |
+| `leadAngle` | number | no | The gull-wing lead's drop to the board in degrees, 20 to 90, for the 3D body (Toshiba LF4: 45; default the template's, about 80). A shallow drop needs room between E1 and E: a span too tight for it is an error |
 
 ### sop
 
@@ -193,6 +196,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Lead width |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+| `b1` | no | Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b) |
 | `D2` | no | Exposed (thermal) pad length along Y, the rows |
 | `E2` | no | Exposed (thermal) pad width along X, across the rows |
 
@@ -203,7 +207,9 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `numbering` | string | no | How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16) One of: `sequence`, `places`. |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOP`, `SSOP`, `TSSOP`, `MSOP`, `TSOP`. |
-| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
+| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line |
+| `draftBelow` | number | no | The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft) |
+| `leadAngle` | number | no | The gull-wing lead's drop to the board in degrees, 20 to 90, for the 3D body (Toshiba LF4: 45; default the template's, about 80). A shallow drop needs room between E1 and E: a span too tight for it is an error |
 
 ### sot-23
 
@@ -222,6 +228,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Lead width |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+| `b1` | no | Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -229,7 +236,9 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
 | `numbering` | string | no | How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16) One of: `sequence`, `places`. |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOT-23`, `SC-70`, `SC-88`, `SOT-26`, `SOT-363`, `TSOT-23`. |
-| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
+| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line |
+| `draftBelow` | number | no | The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft) |
+| `leadAngle` | number | no | The gull-wing lead's drop to the board in degrees, 20 to 90, for the 3D body (Toshiba LF4: 45; default the template's, about 80). A shallow drop needs room between E1 and E: a span too tight for it is an error |
 
 ### sot-flat-lead
 
@@ -255,7 +264,8 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
 | `numbering` | string | no | How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16) One of: `sequence`, `places`. |
 | `kind` | string | no | The package family name, for the 3D model One of: `SOT-563`, `SOT-666`, `SOT-723`, `SOT-23F`, `SC-89`, `SOT-FL`. |
-| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542) |
+| `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line |
+| `draftBelow` | number | no | The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft) |
 
 ### flat-lead
 

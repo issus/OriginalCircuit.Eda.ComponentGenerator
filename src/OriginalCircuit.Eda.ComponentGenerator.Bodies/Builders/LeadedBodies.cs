@@ -686,6 +686,9 @@ internal static class LeadedBodies
 
         // The moulding's side draft (Mini-Circuits CD542's vertical sides: 0; request 20261217-0400).
         Draft = Num(p, "draft") is double draft ? new StepDim(draft) : t.Draft,
+        DraftBelow = Num(p, "draftBelow") is double below ? new StepDim(below) : t.DraftBelow,
+        ShoulderWidth = Opt(p, "b1") ?? t.ShoulderWidth,
+        LeadAngle = Num(p, "leadAngle") is double angle ? new StepDim(angle) : t.LeadAngle,
     };
 
     private static StepDim D(PackageDefinition p, string key) => BodyGenerator.ToDim(p.Dims[key]);

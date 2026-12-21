@@ -64,7 +64,16 @@ public sealed class DualRowFamily : PackageFamily
         (Kind is DualRowKind.Soic or DualRowKind.Sop ? " A thermal pad (PowerPAD, EPAD, HSOIC, HTSSOP) takes D2 and E2, and exposedPadNumber if it is not numbered after the leads." : "");
 
     /// <inheritdoc/>
-    public override IReadOnlyList<DimensionSpec> Dimensions => Kind is DualRowKind.Soic or DualRowKind.Sop ? [.. s_dimensions, .. s_padDimensions] : s_dimensions;
+    public override IReadOnlyList<DimensionSpec> Dimensions => Kind switch
+    {
+        DualRowKind.Soic or DualRowKind.Sop => [.. s_dimensions, s_shoulder, .. s_padDimensions],
+        DualRowKind.SotFlat => s_dimensions,
+        _ => [.. s_dimensions, s_shoulder],
+    };
+
+    // Coto's COTOMOS relays: 1.2 mm leads at the shoulder narrowing to a 0.5 mm foot (request
+    // 20261219-2100 item 1; STEP e61decb).
+    private static readonly DimensionSpec s_shoulder = new("b1", "Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b)", Required: false);
 
     private static readonly DimensionSpec[] s_dimensions =
     [
@@ -88,10 +97,10 @@ public sealed class DualRowFamily : PackageFamily
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind switch
     {
-        DualRowKind.Sop => [PinsPerSide, Omit, Numbering, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sopKinds), Draft],
-        DualRowKind.Sot23 => [PinsPerSide, Omit, Numbering, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sotKinds), Draft],
-        DualRowKind.SotFlat => [PinsPerSide, Omit, Numbering, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_flatKinds), Draft],
-        _ => [PinsPerSide, Omit, Numbering, QuadReading.ExposedPadNumber, Draft],
+        DualRowKind.Sop => [PinsPerSide, Omit, Numbering, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sopKinds), Draft, DraftBelow, LeadAngle],
+        DualRowKind.Sot23 => [PinsPerSide, Omit, Numbering, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sotKinds), Draft, DraftBelow, LeadAngle],
+        DualRowKind.SotFlat => [PinsPerSide, Omit, Numbering, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_flatKinds), Draft, DraftBelow],
+        _ => [PinsPerSide, Omit, Numbering, QuadReading.ExposedPadNumber, Draft, DraftBelow, LeadAngle],
     };
 
     private static ParameterSpec PinsPerSide { get; } = new("pinsPerSide", ParameterType.Integer, "Lead places on each side, including empty places", Required: true);
@@ -101,7 +110,14 @@ public sealed class DualRowFamily : PackageFamily
     // Request 20261219-1030: Broadcom ASSR-601J, an SO-16 with 12 leads numbered 1-10, 15 and 16.
     private static ParameterSpec Numbering { get; } = new("numbering", ParameterType.String, "How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16)", Allowed: ["sequence", "places"]);
 
-    private static ParameterSpec Draft { get; } = new("draft", ParameterType.Number, "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542)");
+    private static ParameterSpec Draft { get; } = new("draft", ParameterType.Number, "The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line");
+
+    // Coto C338S: 10 degrees above the parting line, 2 below (request 20261219-2100 item 2; STEP 9bc4f3f).
+    private static ParameterSpec DraftBelow { get; } = new("draftBelow", ParameterType.Number, "The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft)");
+
+    // Toshiba LF4 (11-5B204S): the lead runs down at about 45 degrees (request 20261219-2030 item 1;
+    // STEP e61decb).
+    private static ParameterSpec LeadAngle { get; } = new("leadAngle", ParameterType.Number, "The gull-wing lead's drop to the board in degrees, 20 to 90, for the 3D body (Toshiba LF4: 45; default the template's, about 80). A shallow drop needs room between E1 and E: a span too tight for it is an error");
 
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
@@ -117,6 +133,24 @@ public sealed class DualRowFamily : PackageFamily
         if (reader.Number("draft") is double draft && !(draft >= 0 && draft < 45))
         {
             reader.Issues.Error(reader.ParamPath("draft"), "draft is the moulding's side draft in degrees, from 0 up to (not including) 45.");
+            return null;
+        }
+
+        if (reader.Number("draftBelow") is double below && !(below >= 0 && below < 45))
+        {
+            reader.Issues.Error(reader.ParamPath("draftBelow"), "draftBelow is the side draft below the parting line in degrees, from 0 up to (not including) 45.");
+            return null;
+        }
+
+        if (reader.Number("leadAngle") is double angle && !(angle >= 20 && angle <= 90))
+        {
+            reader.Issues.Error(reader.ParamPath("leadAngle"), "leadAngle is the lead's drop to the board in degrees, from 20 to 90.");
+            return null;
+        }
+
+        if (reader.OptionalDim("b1") is { } shoulder && !(shoulder.Nominal >= b.Max - 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("b1"), "The shoulder width b1 must be at least the lead width b (its maximum).");
             return null;
         }
 
