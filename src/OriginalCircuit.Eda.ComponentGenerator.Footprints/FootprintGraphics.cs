@@ -914,7 +914,13 @@ public static class FootprintGraphics
         && (package.AllLeads.Any(x => x.Lead.Designator == mark && x.Row.Side == PackageSide.Right)
             || package.Points.Any(p => p.Designator == mark && p.Centre.X > 0));
 
+    // A pin header with two contacts, or any part with a drawn outline, is not a two-ended chip:
+    // it keeps its outline and pin-1 dot, not a polarity bar (request 20261222-0300 item 3:
+    // Sullins 1X2-VWTC).
     private static bool TwoEnded(PackageGeometry package) =>
+        package.Outline is null && package.Family != "pin-header" && TwoTerminals(package);
+
+    private static bool TwoTerminals(PackageGeometry package) =>
         (package.Rows.Count == 2 && package.Rows.All(r => r.Leads.Count == 1)
             && package.ExposedPads.Where(ep => !ep.Widening).All(ep => Math.Abs(ep.Centre.X) + (ep.Width.Max / 2) < package.BodyRect.Width / 2 && Math.Abs(ep.Centre.Y) + (ep.Height.Max / 2) < package.BodyRect.Height / 2)
             && package.Rows.Select(r => r.Side).Order().SequenceEqual([PackageSide.Left, PackageSide.Right]))
