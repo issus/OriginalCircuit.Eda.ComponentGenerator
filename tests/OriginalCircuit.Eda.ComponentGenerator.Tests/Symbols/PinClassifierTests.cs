@@ -138,6 +138,33 @@ public class PinNamesTests
         Assert.Equal("CS_N", PinNames.WithoutMarker("CS_N"));
     }
 
+    /// <summary>
+    /// TI processor names: the marker after an upper-case stem, before any index (request
+    /// 20261221-1200: AM335x); a differential pair's negative half is not active low, by its _P, p
+    /// or bare mate (20261219-2300 item 5: AM62x DDR0_CK0_n).
+    /// </summary>
+    [Theory]
+    [InlineData("DDR_RASn", true)]
+    [InlineData("DDR_RESETn", true)]
+    [InlineData("TRSTn", true)]
+    [InlineData("MCU_PORz", true)]
+    [InlineData("DDR_CSn0", true)]
+    [InlineData("CSn1", true)]
+    [InlineData("DDR_CKn", false)]
+    [InlineData("DDR_DQSn0", false)]
+    [InlineData("DDR_DQSn1", false)]
+    [InlineData("CK_n", false)]
+    [InlineData("DDR0_CK0_n", false)]
+    [InlineData("DQS0_n", false)]
+    [InlineData("XTALin", false)]
+    [InlineData("VIN", false)]
+    [InlineData("Vin", false)]
+    public void Recognises_inner_markers_and_skips_pair_halves(string name, bool activeLow)
+    {
+        string[] all = ["DDR_RASn", "DDR_RESETn", "TRSTn", "MCU_PORz", "DDR_CSn0", "CSn1", "DDR_CK", "DDR_CKn", "DDR_DQS0", "DDR_DQSn0", "DDR_DQSp1", "DDR_DQSn1", "CK_t", "CK", "CK_n", "DDR0_CK0_p", "DDR0_CK0_n", "DQS0", "DQS0_n", "XTALin", "VIN", "Vin"];
+        Assert.Equal(activeLow, PinNames.LooksActiveLow(name, all));
+    }
+
     [Fact]
     public void Draws_overbars_the_Altium_way()
     {

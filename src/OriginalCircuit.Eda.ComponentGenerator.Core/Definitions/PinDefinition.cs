@@ -132,8 +132,8 @@ public sealed class PinDefinition
     [Description("The electrical type (default from the role).")]
     public PinElectrical? Electrical { get; set; }
 
-    /// <summary>Whether the signal is active low (drawn with a bar); unset, it is guessed from the name (nRESET, RESET#, a trailing _N without a _P mate).</summary>
-    [Description("Whether the signal is active low (drawn with a bar). Unset, it is guessed from the name (nRESET, RESET#, a trailing _N without a _P mate); false keeps a bar off a name the guess would bar.")]
+    /// <summary>Whether the signal is active low (drawn with a bar); unset, it is guessed from the name (nRESET, RESET#, a trailing _N without a _P or bare mate, and TI's RESETn, PORz and CSn0 unless a p or bare mate such as CK beside CKn makes it a differential pair's negative half).</summary>
+    [Description("Whether the signal is active low (drawn with a bar). Unset, it is guessed from the name (nRESET, RESET#, a trailing _N without a _P or bare mate, and TI's RESETn, PORz and CSn0 unless a p or bare mate such as CK beside CKn makes it a differential pair's negative half); false keeps a bar off a name the guess would bar.")]
     public bool? ActiveLow { get; set; }
 
     /// <summary>The port, bus or block the pin belongs to ("PA", "SPI1", "D", a gate driver's phase "A") for grouping. Pins of one group with different roles sit together as one block.</summary>

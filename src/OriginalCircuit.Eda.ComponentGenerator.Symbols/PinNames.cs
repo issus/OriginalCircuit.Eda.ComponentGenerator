@@ -32,8 +32,9 @@ public static partial class PinNames
 
     /// <summary>
     /// Whether a name marks its signal active low: a leading n before a capital (nRESET), a
-    /// leading ~, ! or /, or a trailing #. A trailing _N counts unless a matching _P pin makes it
-    /// one half of a differential pair.
+    /// leading ~, ! or /, a trailing #, a trailing _N, or TI's n or z after an upper-case stem
+    /// (RESETn, PORz, CSn0). An n does not count where a mate pin (_P, p or the bare stem) makes
+    /// it one half of a differential pair.
     /// </summary>
     public static bool LooksActiveLow(string name, IReadOnlyCollection<string>? allNames = null)
     {
@@ -49,18 +50,36 @@ public static partial class PinNames
             return true;
         }
 
-        if (n.EndsWith("_N", StringComparison.OrdinalIgnoreCase) && n.Length > 2)
+        // The mate is looked for by the alternative that carries the marker: TI CDCI6214's XIN/FB_N
+        // is half of the FB_P, FB_N pair (XOUT/FB_P), not an active-low XIN.
+        string segment = n[(n.LastIndexOf('/') + 1)..];
+        if (segment.EndsWith("_N", StringComparison.OrdinalIgnoreCase) && segment.Length > 2)
         {
-            // The _P mate is looked for by the alternative that ends in _N: TI CDCI6214's XIN/FB_N
-            // is half of the FB_P, FB_N pair (XOUT/FB_P), not an active-low XIN.
-            string segment = n[(n.LastIndexOf('/') + 1)..];
-            string positive = segment[..^2] + "_P";
-            return allNames is null || !allNames.Any(other => other.Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                .Contains(positive, StringComparer.OrdinalIgnoreCase));
+            // A pair's negative half has a _P mate, or a bare one (DDR CK_n beside CK).
+            string stem = segment[..^2];
+            return !HasMate(allNames, stem + "_P", stem);
+        }
+
+        // TI's processor names put the marker after an upper-case stem, before any index:
+        // DDR_RASn, RESETn, MCU_PORz, DDR_CSn0 (request 20261221-1200). DDR_CKn beside DDR_CK, or
+        // DQSn0 beside DQS0 or DQSp0, is a differential pair's negative half instead
+        // (20261219-2300 item 5).
+        if (InnerMarker().Match(segment) is { Success: true } m)
+        {
+            string stem = m.Groups["s"].Value, index = m.Groups["i"].Value;
+            return m.Groups["m"].Value == "z" || !HasMate(allNames, stem + "p" + index, stem + "P" + index, stem + "_P" + index, stem + index);
         }
 
         return false;
     }
+
+    private static bool HasMate(IReadOnlyCollection<string>? allNames, params string[] mates) =>
+        allNames is not null && allNames.Any(other => other.Split('/', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Any(alternative => mates.Contains(alternative, StringComparer.OrdinalIgnoreCase)));
+
+    /// <summary>An upper-case stem, a lower-case active-low n or z, then an optional index.</summary>
+    [GeneratedRegex(@"^(?<s>[A-Z0-9_]*[A-Z])(?<m>[nz])(?<i>\d*)$", RegexOptions.CultureInvariant)]
+    private static partial Regex InnerMarker();
 
     /// <summary>
     /// The name without an active-low marker that the overbar replaces (nRESET → RESET, RESET# →

@@ -6004,7 +6004,7 @@
             ]
           },
           "activeLow": {
-            "description": "Whether the signal is active low (drawn with a bar). Unset, it is guessed from the name (nRESET, RESET#, a trailing _N without a _P mate); false keeps a bar off a name the guess would bar.",
+            "description": "Whether the signal is active low (drawn with a bar). Unset, it is guessed from the name (nRESET, RESET#, a trailing _N without a _P or bare mate, and TI's RESETn, PORz and CSn0 unless a p or bare mate such as CK beside CKn makes it a differential pair's negative half); false keeps a bar off a name the guess would bar.",
             "type": [
               "boolean",
               "null"
