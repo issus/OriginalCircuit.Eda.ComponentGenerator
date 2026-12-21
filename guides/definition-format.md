@@ -521,7 +521,7 @@ the mark is white, or near-black when `body.colour` is light, so it shows on Min
 bodies. A `chip-array` body has no pin-1 mark unless asked: `body.pin1Mark` (`dot` or `square`, as
 Sunlord SLBL prints a square) or `pin1Dot: true` prints one at pin 1's corner, and
 `pin1MarkDiameter` sizes it.
-`body.pin1Bevel` (mm) bevels a dual-row body's top edge on pin 1's side (`soic`, `sop`, `sot-23` and the like)
+`body.pin1Bevel` (mm) bevels a dual-row body's top edge on pin 1's side (`soic`, `sop`, `sot-23` and the like; `dip`)
 at 45°, reaching that far in across the top, as NXP marks SOT96-1 (JEDEC MS-012 gives 0.25 to
 0.50). `body.pin1Dot: false` leaves the dot off, for a body marked by the bevel alone. A `sot-23`
 with `params.omit` (SOT-23-5, SOT-23-3) has a dimple at pin 1's corner like the six-lead body,
@@ -1723,6 +1723,13 @@ is soldered with.
     1 at the top of the left row, numbered down the left and up the right.
   - `omit` leaves out lead places. The other pins keep their place numbers, as DIP drawings
     number them: a DIP-8 with `[6]` has pins 1 to 5, 7 and 8.
+  - A wide lead form (Toshiba 11-5B202S) leaves the body at one spacing and meets the board at a
+    wider one: give `eA` at the board, where the holes go, and `eF` at the body (7.62 and 10.16).
+    The 3D leads bend down at `eF` and splay out on a dogleg to `eA`. `eF` must lie between `E1`
+    and `eA`.
+  - `body.pin1Bevel` bevels the top edge along pin 1's side at 45°, as on Toshiba's DIP4. Give it
+    with `pin1Dot: true` (a dimple in place of the end notch): the 3D kernel cannot yet cut the
+    bevel through the notch.
   - Without `landPatterns.manufacturer` (TI's PDIP drawings give no hole pattern), the
     profile's through-hole rule makes the footprint. Each hole is the lead tail's diagonal, at
     the maximum `b` and `c`, plus `footprint.throughHoleAllowance` (0.3 mm). The pad is the hole

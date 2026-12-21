@@ -1121,7 +1121,8 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `A1` | no | Standoff: from the seating plane to the body's underside (default 0.51 for the 3D body) |
 | `A2` | yes | Body thickness |
 | `e` | yes | Lead pitch along a row |
-| `eA` | yes | Row spacing, lead centre to lead centre with the leads straight (7.62 or 15.24) |
+| `eA` | yes | Row spacing at the board, lead centre to lead centre through the holes (7.62 or 15.24 with the leads straight) |
+| `eF` | no | Row spacing at the body, where the leads are formed out to a wider eA at the board (Toshiba 11-5B202S: eF 7.62, eA 10.16), for the 3D body; the holes stay at eA (default eA: straight leads) |
 | `b` | yes | Lead width below the shoulder, through the board |
 | `b1` | yes | Shoulder width, from the body down to the seating plane (b2 on some drawings) |
 | `c` | yes | Lead thickness |

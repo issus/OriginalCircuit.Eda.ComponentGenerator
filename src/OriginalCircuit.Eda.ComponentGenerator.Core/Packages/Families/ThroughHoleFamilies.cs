@@ -1020,7 +1020,10 @@ public sealed class DipFamily : PackageFamily
         new("A1", "Standoff: from the seating plane to the body's underside (default 0.51 for the 3D body)", Required: false),
         new("A2", "Body thickness"),
         new("e", "Lead pitch along a row"),
-        new("eA", "Row spacing, lead centre to lead centre with the leads straight (7.62 or 15.24)"),
+        new("eA", "Row spacing at the board, lead centre to lead centre through the holes (7.62 or 15.24 with the leads straight)"),
+        // Toshiba's wide lead form (11-5B202S): the leads leave the body 7.62 apart and are formed
+        // out to 10.16 at the board (request 20261219-2030 item 2; STEP e6cd573).
+        new("eF", "Row spacing at the body, where the leads are formed out to a wider eA at the board (Toshiba 11-5B202S: eF 7.62, eA 10.16), for the 3D body; the holes stay at eA (default eA: straight leads)", Required: false),
         new("b", "Lead width below the shoulder, through the board"),
         new("b1", "Shoulder width, from the body down to the seating plane (b2 on some drawings)"),
         new("c", "Lead thickness"),
@@ -1040,8 +1043,8 @@ public sealed class DipFamily : PackageFamily
     {
         Dimension d = reader.Positive("D"), e1 = reader.Positive("E1"), a = reader.Positive("A"), a2 = reader.Positive("A2");
         Dimension pitch = reader.Positive("e"), ea = reader.Positive("eA"), b = reader.Positive("b"), b1 = reader.Positive("b1"), c = reader.Positive("c"), l = reader.Positive("L");
-        Dimension? a1 = reader.OptionalDim("A1");
-        LeadedReading.Positive(reader, ("A1", a1));
+        Dimension? a1 = reader.OptionalDim("A1"), formed = reader.OptionalDim("eF");
+        LeadedReading.Positive(reader, ("A1", a1), ("eF", formed));
         int perSide = reader.Int("pinsPerSide", -1);
         if (perSide is < 1 or > MaxPerSide)
         {
@@ -1062,7 +1065,9 @@ public sealed class DipFamily : PackageFamily
 
         (string Name, bool Bad, string Message)[] checks =
         [
-            ("eA", ea.Nominal <= e1.Nominal, "The rows (eA) must be wider apart than the body (E1): the leads leave its sides."),
+            ("eA", formed is null && ea.Nominal <= e1.Nominal, "The rows (eA) must be wider apart than the body (E1): the leads leave its sides."),
+            ("eF", formed is { } f && f.Nominal <= e1.Nominal, "The rows at the body (eF) must be wider apart than the body (E1): the leads leave its sides."),
+            ("eF", formed is { } g && g.Nominal >= ea.Nominal - 1e-9, "The leads are formed out from eF at the body to eA at the board: eF must be under eA (leave eF out for straight leads)."),
             ("b1", b1.Nominal < b.Nominal, "The shoulder (b1) must be at least as wide as the lead below it (b)."),
             ("b1", b1.Nominal >= pitch.Nominal, "The shoulders are as wide as the pitch: check b1 and e."),
             ("e", (perSide - 1) * pitch.Nominal + b1.Nominal > d.Max + 1e-9, "The leads reach beyond the body's length: check e, pinsPerSide and D."),

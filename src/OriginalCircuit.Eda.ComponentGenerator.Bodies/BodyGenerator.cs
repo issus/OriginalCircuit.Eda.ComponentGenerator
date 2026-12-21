@@ -958,9 +958,15 @@ public static class BodyGenerator
             {
                 template = dual with { Pin1Bevel = new Dim(bevel) };
             }
+            else if (template is Dip bevelled)
+            {
+                // Toshiba DIP4: a bevel along the pin 1-2 edge beside the dimple (request
+                // 20261219-2030 item 3; STEP e6cd573).
+                template = bevelled with { Pin1Bevel = new Dim(bevel) };
+            }
             else
             {
-                issues.Warning("package.body.pin1Bevel", $"The {package.Family} 3D body has no bevelled pin-1 edge: pin1Bevel is ignored (dual-row bodies only).");
+                issues.Warning("package.body.pin1Bevel", $"The {package.Family} 3D body has no bevelled pin-1 edge: pin1Bevel is ignored (dual-row and dip bodies only).");
             }
         }
 
