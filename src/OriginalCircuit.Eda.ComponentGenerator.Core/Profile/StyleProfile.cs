@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "99";
+    public string Version { get; set; } = "100";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -168,11 +168,35 @@ public sealed class FootprintStyle
     /// The through-hole density levels (request 20261217-1400: through-hole parts get least,
     /// nominal and most land patterns, as surface-mount parts do, beside the maker's). Three
     /// entries, least first; each sizes holes and pads as the house rule does, with its own
-    /// allowance, ring and courtyard. Null (the default) until IPC-7251's values are given with
-    /// their source: the project has no copy of IPC-7251 and does not guess them, so without the
-    /// table a through-hole part keeps one land pattern (the maker's, or the house rule's).
+    /// allowance, ring and courtyard. Null for one land pattern (the maker's, or the house rule's).
+    /// <para>
+    /// The built-in table is the one the owner chose (request 20261222-0330), from the PCB-3D.com
+    /// tutorial "How to calculate PTH hole and pad diameter sizes according to IPC-7251, IPC-2222
+    /// and IPC-2221 standards?" (https://www.pcb-3d.com/wordpress/tutorials/how-to-calculate-pth-hole-and-pad-diameter-sizes-according-to-ipc-7251-ipc-2222-and-ipc-2221-standards/,
+    /// retrieved 2026-12-22; read and checked against its worked example). The project has no copy
+    /// of IPC-7251, IPC-2221 or IPC-2222, so these are not verified against the standards:
+    /// <list type="bullet">
+    /// <item>Hole = the lead's largest size + 0.25 (Level A, most) / 0.20 (B, nominal) / 0.15 (C,
+    /// least), which the page attributes to IPC-2222.</item>
+    /// <item>Pad = hole + 2 × 0.05 minimum annular ring + 0.60 / 0.50 / 0.40 fabrication allowance
+    /// (the page cites IPC-2221): a ring of 0.35 / 0.30 / 0.25 each side. Its worked example, a
+    /// 0.55 lead, gives holes 0.80 / 0.75 / 0.70 and pads 1.50 / 1.35 / 1.20, as these do.</item>
+    /// <item>The page gives no courtyard, rounding or flat-lead rule. The courtyard is IPC-7351's
+    /// surface-mount excess for the level (0.5 / 0.25 / 0.1), rounding stays the profile's 0.05 grid,
+    /// and a flat lead's size is its diagonal, as the owner chose.</item>
+    /// </list>
+    /// </para>
     /// </summary>
-    public List<ThroughHoleLevel>? ThroughHoleLevels { get; set; }
+    public List<ThroughHoleLevel>? ThroughHoleLevels { get; set; } = DefaultThroughHoleLevels();
+
+    private const string ThroughHoleSource = "PCB-3D.com PTH hole and pad tutorial (IPC-2222 hole allowance, IPC-2221 fabrication allowance; not verified against the standards), retrieved 2026-12-22; courtyard IPC-7351 level excess";
+
+    private static List<ThroughHoleLevel> DefaultThroughHoleLevels() =>
+    [
+        new() { Level = "least", HoleAllowance = 0.15, AnnularRing = 0.25, MinAnnularRing = 0.05, Courtyard = 0.10, Source = "Level C: " + ThroughHoleSource },
+        new() { Level = "nominal", HoleAllowance = 0.20, AnnularRing = 0.30, MinAnnularRing = 0.05, Courtyard = 0.25, Source = "Level B: " + ThroughHoleSource },
+        new() { Level = "most", HoleAllowance = 0.25, AnnularRing = 0.35, MinAnnularRing = 0.05, Courtyard = 0.50, Source = "Level A: " + ThroughHoleSource },
+    ];
 
     /// <summary>The smallest copper gap between lead pads and an exposed pad.</summary>
     public double MinExposedPadSpacing { get; set; } = 0.20;

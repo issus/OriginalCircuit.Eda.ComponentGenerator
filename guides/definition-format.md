@@ -1583,8 +1583,26 @@ Each level gives:
 With the table, every part that falls back on the through-hole rule (`dip`, `to-220`, `to-92`,
 `radial`, `axial` and a through-hole `pin-header`) gets `-L`, `-N` and `-M` land patterns. Each
 is sized as the rule sizes it, from that level's values. The manufacturer's pattern, when given,
-sits beside them under the bare name. The built-in profile has no table yet, because the project
-does not guess IPC-7251's values, so for now these parts keep one land pattern.
+sits beside them under the bare name.
+
+The built-in profile (v100 on) has the table the owner chose, from the PCB-3D.com tutorial "How
+to calculate PTH hole and pad diameter sizes according to IPC-7251, IPC-2222 and IPC-2221
+standards?" (retrieved 2026-12-22). The project has no copy of those standards, so the values
+are not verified against them:
+
+| Level | Page's level | Hole over the lead | Ring each side | Courtyard |
+|---|---|---|---|---|
+| `least` | C (reduced) | 0.15 | 0.25 | 0.10 |
+| `nominal` | B (standard) | 0.20 | 0.30 | 0.25 |
+| `most` | A (preferred) | 0.25 | 0.35 | 0.50 |
+
+The page attributes the hole allowance to IPC-2222. Its pad is the hole plus twice a 0.05 mm least
+ring plus a fabrication allowance of 0.40, 0.50 or 0.60 mm, which it cites to IPC-2221: the ring
+column is half of that sum. The page gives no courtyard, so each level takes IPC-7351's
+surface-mount excess. Holes and pads round up to 0.05 mm, and a flat lead's size is its diagonal.
+The least ring where pads are narrowed along a pitch is 0.05 mm. A 0.55 mm round lead gets 0.70,
+0.75 and 0.80 mm holes with 1.20, 1.35 and 1.50 mm pads. To keep one land pattern, give a profile
+with `"throughHoleLevels": null`.
 
 In the 3D body, a through-hole part's leads end 3.0 mm below the board, as they are cut on a
 finished board, not at their length as supplied. A shorter given tail is kept, so a DIP with

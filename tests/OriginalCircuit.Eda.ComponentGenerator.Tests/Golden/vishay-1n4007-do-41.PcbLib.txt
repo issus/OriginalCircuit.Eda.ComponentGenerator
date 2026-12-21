@@ -1,4 +1,4 @@
-PcbLib components=1 models=1
+PcbLib components=4 models=1
 mechanical 1 name="Top 3D Body" enabled=True kind=3DBodyTop
 mechanical 2 name="Bottom 3D Body" enabled=True kind=3DBodyBottom
 mechanical 3 name="Top Component Center" enabled=True kind=ComponentCenterTop
@@ -35,6 +35,81 @@ component ComponentType=Standard Description="Axial leaded (through-hole), 4.65 
   track ComponentIndex=-1 Enabled=True End=(6.08,1.55) IsFreePrimitive=True Layer=71 LengthMils=122.0472 NetIndex=65535 Start=(6.08,-1.55) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-6.08,1.55) IsFreePrimitive=True Layer=71 LengthMils=478.7402 NetIndex=65535 Start=(6.08,1.55) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-6.08,-1.55) IsFreePrimitive=True Layer=71 LengthMils=122.0472 NetIndex=65535 Start=(-6.08,1.55) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=61 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=61 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.325,1.175) IsFreePrimitive=True Layer=61 LengthMils=183.0708 NetIndex=65535 Start=(2.325,1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.325,-1.175) IsFreePrimitive=True Layer=61 LengthMils=92.5196 NetIndex=65535 Start=(-2.325,1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=490598824 ModelEmbed=True ModelId={1A9914AD-ECB5-5EB8-995F-A7696912402E} ModelName="VISHAY DO-41.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=2.7 SubPolyIndex=-1 outline=[(-2.325,-1.175) (2.325,-1.175) (2.325,1.175) (-2.325,1.175)]
+
+component ComponentType=Standard Description="Axial leaded (through-hole), 4.65 x 2.35 x 2.7 mm, IPC-7351 least density (L)" Enabled=True Height=2.7 JumpersVisible=True Name="VISHAY DO-41-L"
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1.05 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(-5.08,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Rectangular ShapeMiddle=Rectangular ShapeTop=Rectangular SizeBottom=(1.55,1.55) SizeMiddle=(1.55,1.55) SizeTop=(1.55,1.55) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=2 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1.05 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(5.08,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.55,1.55) SizeMiddle=(1.55,1.55) SizeTop=(1.55,1.55) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(-2.325,1.175) IsFreePrimitive=True Layer=33 LengthMils=92.5196 NetIndex=65535 Start=(-2.325,-1.175) Width=0.4
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=33 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,1.175) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=33 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=33 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.325,-1.175) IsFreePrimitive=True Layer=69 LengthMils=69.3897 NetIndex=65535 Start=(-2.325,0.5875) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=69 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=69 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-1.7375,1.175) IsFreePrimitive=True Layer=69 LengthMils=159.9409 NetIndex=65535 Start=(2.325,1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-2.325,0.5875) IsFreePrimitive=True Layer=69 LengthMils=32.710618 NetIndex=65535 Start=(-1.7375,1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(6,-1.45) IsFreePrimitive=True Layer=71 LengthMils=472.441 NetIndex=65535 Start=(-6,-1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(6,1.45) IsFreePrimitive=True Layer=71 LengthMils=114.1732 NetIndex=65535 Start=(6,-1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6,1.45) IsFreePrimitive=True Layer=71 LengthMils=472.441 NetIndex=65535 Start=(6,1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6,-1.45) IsFreePrimitive=True Layer=71 LengthMils=114.1732 NetIndex=65535 Start=(-6,1.45) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=61 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=61 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.325,1.175) IsFreePrimitive=True Layer=61 LengthMils=183.0708 NetIndex=65535 Start=(2.325,1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.325,-1.175) IsFreePrimitive=True Layer=61 LengthMils=92.5196 NetIndex=65535 Start=(-2.325,1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=490598824 ModelEmbed=True ModelId={1A9914AD-ECB5-5EB8-995F-A7696912402E} ModelName="VISHAY DO-41.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=2.7 SubPolyIndex=-1 outline=[(-2.325,-1.175) (2.325,-1.175) (2.325,1.175) (-2.325,1.175)]
+
+component ComponentType=Standard Description="Axial leaded (through-hole), 4.65 x 2.35 x 2.7 mm, IPC-7351 nominal density (N)" Enabled=True Height=2.7 JumpersVisible=True Name="VISHAY DO-41-N"
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1.1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(-5.08,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Rectangular ShapeMiddle=Rectangular ShapeTop=Rectangular SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=2 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1.1 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(5.08,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.7,1.7) SizeMiddle=(1.7,1.7) SizeTop=(1.7,1.7) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(-2.325,1.175) IsFreePrimitive=True Layer=33 LengthMils=92.5196 NetIndex=65535 Start=(-2.325,-1.175) Width=0.4
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=33 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,1.175) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=33 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=33 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.325,-1.175) IsFreePrimitive=True Layer=69 LengthMils=69.3897 NetIndex=65535 Start=(-2.325,0.5875) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=69 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=69 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-1.7375,1.175) IsFreePrimitive=True Layer=69 LengthMils=159.9409 NetIndex=65535 Start=(2.325,1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-2.325,0.5875) IsFreePrimitive=True Layer=69 LengthMils=32.710618 NetIndex=65535 Start=(-1.7375,1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(6.2,-1.6) IsFreePrimitive=True Layer=71 LengthMils=488.189 NetIndex=65535 Start=(-6.2,-1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(6.2,1.6) IsFreePrimitive=True Layer=71 LengthMils=125.9842 NetIndex=65535 Start=(6.2,-1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.2,1.6) IsFreePrimitive=True Layer=71 LengthMils=488.189 NetIndex=65535 Start=(6.2,1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.2,-1.6) IsFreePrimitive=True Layer=71 LengthMils=125.9842 NetIndex=65535 Start=(-6.2,1.6) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=61 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=61 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.325,1.175) IsFreePrimitive=True Layer=61 LengthMils=183.0708 NetIndex=65535 Start=(2.325,1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-2.325,-1.175) IsFreePrimitive=True Layer=61 LengthMils=92.5196 NetIndex=65535 Start=(-2.325,1.175) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0.5,0) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(-0.5,0) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(0,0.5) IsFreePrimitive=True Layer=59 LengthMils=39.37 NetIndex=65535 Start=(0,-0.5) Width=0.05
+  text BarCodeFontName=Arial BarCodeFullHeight=5.334 BarCodeFullWidth=26.67 BarCodeInverted=True BarCodeRenderMode=1 BarCodeShowText=True BarCodeType=Code39 BarCodeXMargin=0.508 BarCodeYMargin=0.508 ComponentIndex=-1 Enabled=True FontId=1 FontName=Arial Height=1 InvertedRectJustification=LeftBottom IsFreePrimitive=True Justification=BottomLeft Layer=63 Location=(-1.2,-0.5) NetIndex=65535 StrokeFont=Default StrokeWidth=0.15 Text=.Designator TextKind=Stroke
+  body ArcResolutionBody=0.0127 ArcResolutionPrefix=0.0127 BodyColor3D=4210752 BodyOpacity3D=1 ComponentIndex=-1 Enabled=True IsFreePrimitive=True Layer=57 LayerName=MECHANICAL1 ModelChecksum=490598824 ModelEmbed=True ModelId={1A9914AD-ECB5-5EB8-995F-A7696912402E} ModelName="VISHAY DO-41.step" ModelType=1 Name=" " NetIndex=65535 OverallHeight=2.7 SubPolyIndex=-1 outline=[(-2.325,-1.175) (2.325,-1.175) (2.325,1.175) (-2.325,1.175)]
+
+component ComponentType=Standard Description="Axial leaded (through-hole), 4.65 x 2.35 x 2.7 mm, IPC-7351 most density (M)" Enabled=True Height=2.7 JumpersVisible=True Name="VISHAY DO-41-M"
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=1 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1.15 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(-5.08,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Rectangular ShapeMiddle=Rectangular ShapeTop=Rectangular SizeBottom=(1.85,1.85) SizeMiddle=(1.85,1.85) SizeTop=(1.85,1.85) SolderMaskExpansionMode=1
+  pad ComponentIndex=-1 CornerRadiusPercentage=50 Designator=2 Enabled=True HoleNegativeTolerance=5454.6085 HolePositiveTolerance=5454.6085 HoleSize=1.15 HoleType=Round IsFreePrimitive=True IsPlated=True IsReliefEnabled=True Layer=74 Location=(5.08,0) NetIndex=65535 PasteMaskExpansionMode=1 PowerPlaneClearance=0.508 PowerPlaneConnection=Relief PowerPlaneReliefExpansion=0.508 ReliefAirGap=0.254 ReliefConductorWidth=0.254 ReliefEntries=4 ShapeBottom=Round ShapeMiddle=Round ShapeTop=Round SizeBottom=(1.85,1.85) SizeMiddle=(1.85,1.85) SizeTop=(1.85,1.85) SolderMaskExpansionMode=1
+  track ComponentIndex=-1 Enabled=True End=(-2.325,1.175) IsFreePrimitive=True Layer=33 LengthMils=92.5196 NetIndex=65535 Start=(-2.325,-1.175) Width=0.4
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=33 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,1.175) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=33 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=33 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.15
+  track ComponentIndex=-1 Enabled=True End=(-2.325,-1.175) IsFreePrimitive=True Layer=69 LengthMils=69.3897 NetIndex=65535 Start=(-2.325,0.5875) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=69 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=69 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-1.7375,1.175) IsFreePrimitive=True Layer=69 LengthMils=159.9409 NetIndex=65535 Start=(2.325,1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(-2.325,0.5875) IsFreePrimitive=True Layer=69 LengthMils=32.710618 NetIndex=65535 Start=(-1.7375,1.175) Width=0.1
+  track ComponentIndex=-1 Enabled=True End=(6.55,-1.85) IsFreePrimitive=True Layer=71 LengthMils=515.748 NetIndex=65535 Start=(-6.55,-1.85) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(6.55,1.85) IsFreePrimitive=True Layer=71 LengthMils=145.6692 NetIndex=65535 Start=(6.55,-1.85) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.55,1.85) IsFreePrimitive=True Layer=71 LengthMils=515.748 NetIndex=65535 Start=(6.55,1.85) Width=0.05
+  track ComponentIndex=-1 Enabled=True End=(-6.55,-1.85) IsFreePrimitive=True Layer=71 LengthMils=145.6692 NetIndex=65535 Start=(-6.55,1.85) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.325,-1.175) IsFreePrimitive=True Layer=61 LengthMils=183.0708 NetIndex=65535 Start=(-2.325,-1.175) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(2.325,1.175) IsFreePrimitive=True Layer=61 LengthMils=92.5196 NetIndex=65535 Start=(2.325,-1.175) Width=0.05
   track ComponentIndex=-1 Enabled=True End=(-2.325,1.175) IsFreePrimitive=True Layer=61 LengthMils=183.0708 NetIndex=65535 Start=(2.325,1.175) Width=0.05

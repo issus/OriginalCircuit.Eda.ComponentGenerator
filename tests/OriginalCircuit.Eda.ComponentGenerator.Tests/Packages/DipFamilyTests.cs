@@ -59,7 +59,7 @@ public class DipFamilyTests
     {
         // 0.53 × 0.25 lead: 0.586 across + 0.3 → 0.9 mm drill; + 2 × 0.35 → 1.6 mm pad.
         var issues = new IssueList();
-        FootprintResult result = Assert.Single(FootprintGenerator.Generate(Describe(Pdip8()), "PDIP-8", null, Rotation.None, new StyleProfile(), issues));
+        FootprintResult result = Assert.Single(FootprintGenerator.Generate(Describe(Pdip8()), "PDIP-8", null, Rotation.None, HouseRule.Profile(), issues));
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
         Footprint f = result.Footprint;
         Assert.Equal(8, f.Pads.Count);
@@ -70,7 +70,7 @@ public class DipFamilyTests
         Assert.Contains(result.Notes, n => n.StartsWith("House through-hole rule", StringComparison.Ordinal) && n.Contains("0.9 mm holes", StringComparison.Ordinal));
 
         // The rule is the profile's.
-        var profile = new StyleProfile();
+        var profile = HouseRule.Profile();
         profile.Footprint.ThroughHoleAllowance = 0.5;
         Footprint wider = Assert.Single(FootprintGenerator.Generate(Describe(Pdip8()), "PDIP-8", null, Rotation.None, profile, new IssueList())).Footprint;
         Assert.All(wider.Pads, p => Assert.Equal(1.1, p.Drill?.Diameter));
@@ -81,7 +81,7 @@ public class DipFamilyTests
     {
         var issues = new IssueList();
         var mfr = new ManufacturerLandPattern { PadWidth = 1.8, Drill = 1.0, Shape = PadShapeName.Circle, Pin1Shape = PadShapeName.Rect };
-        FootprintResult result = Assert.Single(FootprintGenerator.Generate(Describe(Pdip8()), "PDIP-8", mfr, Rotation.None, new StyleProfile(), issues));
+        FootprintResult result = Assert.Single(FootprintGenerator.Generate(Describe(Pdip8()), "PDIP-8", mfr, Rotation.None, HouseRule.Profile(), issues));
         Assert.All(result.Footprint.Pads, p => Assert.Equal(1.0, p.Drill?.Diameter));
         Assert.DoesNotContain(result.Notes, n => n.StartsWith("House", StringComparison.Ordinal));
     }
@@ -91,7 +91,7 @@ public class DipFamilyTests
     {
         // 0.9 mm holes and a 0.8 mm ring: 2.5 mm pads at 2.54 pitch, narrowed along the row to
         // 2.54 - 0.2 = 2.3 mm (a 0.7 mm ring along it).
-        var profile = new StyleProfile();
+        var profile = HouseRule.Profile();
         profile.Footprint.ThroughHoleAnnularRing = 0.8;
         var issues = new IssueList();
         FootprintResult result = Assert.Single(FootprintGenerator.Generate(Describe(Pdip8()), "PDIP-8", null, Rotation.None, profile, issues));
@@ -107,7 +107,7 @@ public class DipFamilyTests
     [Fact]
     public void Pads_too_large_to_narrow_are_an_error()
     {
-        var profile = new StyleProfile();
+        var profile = HouseRule.Profile();
         profile.Footprint.ThroughHoleAnnularRing = 0.8;
         profile.Footprint.ThroughHoleMinAnnularRing = 0.75;
         var issues = new IssueList();

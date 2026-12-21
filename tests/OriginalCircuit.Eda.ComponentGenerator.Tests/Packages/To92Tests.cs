@@ -80,7 +80,7 @@ public class To92Tests
     {
         (PackageGeometry? g, _) = Describe(Lp0003a());
         var issues = new IssueList();
-        FootprintResult result = Assert.Single(FootprintGenerator.Generate(g!, "X", null, Rotation.None, new StyleProfile(), issues));
+        FootprintResult result = Assert.Single(FootprintGenerator.Generate(g!, "X", null, Rotation.None, HouseRule.Profile(), issues));
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
 
         // 0.55 × 0.43 max: 0.70 across + 0.3 → 1.0 hole, 1.7 pads (TI's own pattern is 0.9 / 1.4).

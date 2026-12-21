@@ -23,7 +23,7 @@ public class To220HouseRuleTests
     [Fact]
     public async Task The_house_rule_sizes_the_holes_from_the_lead_section()
     {
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition());
+        GenerationResult result = await new ComponentGenerator(HouseRule.Profile()).GenerateAsync(Definition());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         Assert.DoesNotContain(result.Issues, i => i.Severity >= Validation.IssueSeverity.Warning);
 

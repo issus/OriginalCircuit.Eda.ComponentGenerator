@@ -93,7 +93,7 @@ public class ThroughHoleFamilyTests
     public void Header_footprint_is_the_manufacturers_only_with_drilled_pads_and_a_marked_pin_1()
     {
         var issues = new IssueList();
-        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(Describe(Header()), "HDR", HeaderPads(), Rotation.None, new StyleProfile(), issues);
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(Describe(Header()), "HDR", HeaderPads(), Rotation.None, HouseRule.Profile(), issues);
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
         Footprint f = Assert.Single(results).Footprint;
         Assert.Equal(FootprintVariant.Manufacturer, f.Variant);
@@ -126,11 +126,11 @@ public class ThroughHoleFamilyTests
         Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Error);
 
         // The holes come from the 0.64 mm posts' diagonal (0.905) plus the profile's allowance.
-        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(Describe(Header()), "HDR", null, Rotation.None, new StyleProfile(), issues);
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(Describe(Header()), "HDR", null, Rotation.None, HouseRule.Profile(), issues);
         Footprint f = Assert.Single(results).Footprint;
         Assert.True(results[0].HouseRule);
         Assert.Equal(10, f.Pads.Count);
-        Assert.All(f.Pads, p => Assert.True(p.Drill!.Diameter >= (0.64 * Math.Sqrt(2)) + new StyleProfile().Footprint.ThroughHoleAllowance - 0.05, $"{p.Drill.Diameter} mm hole"));
+        Assert.All(f.Pads, p => Assert.True(p.Drill!.Diameter >= (0.64 * Math.Sqrt(2)) + HouseRule.Profile().Footprint.ThroughHoleAllowance - 0.05, $"{p.Drill.Diameter} mm hole"));
     }
 
     [Theory]
@@ -167,7 +167,7 @@ public class ThroughHoleFamilyTests
         (PackageDefinition package, ManufacturerLandPattern mfr) = Connector();
         PackageGeometry g = Describe(package);
         var issues = new IssueList();
-        LandPattern lands = LandPatterns.FromManufacturer(g, mfr, new StyleProfile().Footprint, issues);
+        LandPattern lands = LandPatterns.FromManufacturer(g, mfr, HouseRule.Profile().Footprint, issues);
         Assert.False(issues.HasErrors);
         Assert.Equal(new Vec2(-2, 0.55), lands.Pads.Single(p => p.Designator == "1").Centre);
         Assert.Equal(new Vec2(0, -2.45), lands.Pads.Single(p => p.Designator == "MP").Centre);
@@ -207,7 +207,7 @@ public class ThroughHoleFamilyTests
             Orientation = new OrientationDefinition { Pin1 = PackageFamilies.Find(package.Family)!.IsTwoTerminal ? Pin1Position.Left : Pin1Position.TopLeft },
         };
 
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition);
+        GenerationResult result = await new ComponentGenerator(HouseRule.Profile()).GenerateAsync(definition);
         Assert.True(result.Success, string.Join("\n", result.Issues));
         Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
         Assert.NotNull(result.File(GeneratedFileKind.Step));
@@ -244,7 +244,7 @@ public class ThroughHoleFamilyTests
     public void Radial_footprint_has_a_round_outline_and_obround_drilled_pads()
     {
         var issues = new IssueList();
-        Footprint f = Assert.Single(FootprintGenerator.Generate(Describe(Radial()), "C", RadialPads(), Rotation.None, new StyleProfile(), issues)).Footprint;
+        Footprint f = Assert.Single(FootprintGenerator.Generate(Describe(Radial()), "C", RadialPads(), Rotation.None, HouseRule.Profile(), issues)).Footprint;
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
         Pad p1 = f.Pads.Single(p => p.Designator == "1");
         Assert.Equal((1.5, 2.0, 0.8), (p1.Width, p1.Height, p1.Drill!.Diameter));
@@ -288,11 +288,11 @@ public class ThroughHoleFamilyTests
     public void Axial_footprint_marks_pin_1_with_a_bold_bar_on_the_body_s_end()
     {
         var issues = new IssueList();
-        Footprint f = Assert.Single(FootprintGenerator.Generate(Describe(Axial()), "D", AxialPads(), Rotation.None, new StyleProfile(), issues)).Footprint;
+        Footprint f = Assert.Single(FootprintGenerator.Generate(Describe(Axial()), "D", AxialPads(), Rotation.None, HouseRule.Profile(), issues)).Footprint;
         Assert.Equal(new Vec2(-5.08, 0), f.Pads.Single(p => p.Designator == "1").Centre);
         Assert.Equal(PadShape.Rectangle, f.Pads.Single(p => p.Designator == "1").Shape);
         // The body (4.65 mm nominal) has a polarity bar across its pin-1 end, like the cathode band.
-        var style = new StyleProfile().Footprint;
+        var style = HouseRule.Profile().Footprint;
         FootprintLine bar = Assert.Single(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintLine>(), l => l.Width == style.SilkscreenPolarityLineWidth);
         Assert.Equal((-2.325, -2.325), (bar.Start.X, bar.End.X));
         Assert.Empty(f.On(FootprintLayer.TopSilkscreen).OfType<FootprintPolygon>());

@@ -16,7 +16,7 @@ public class MakerHoleTests
     {
         JsonNode d = JsonNode.Parse(await File.ReadAllTextAsync(TestPaths.Example("pdip-8-ms-001.json")))!;
         d["landPatterns"] = new JsonObject { ["manufacturer"] = manufacturer };
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(d.ToJsonString());
+        GenerationResult result = await new ComponentGenerator(HouseRule.Profile()).GenerateAsync(d.ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
         var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);

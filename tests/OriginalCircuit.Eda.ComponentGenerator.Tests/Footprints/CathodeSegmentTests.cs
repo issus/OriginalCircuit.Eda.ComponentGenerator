@@ -28,7 +28,7 @@ public class CathodeSegmentTests
         var issues = new IssueList();
         PackageGeometry g = PackageFamilies.Find("radial")!.Describe(p, issues)!;
         var pattern = new ManufacturerLandPattern { PadWidth = pad, Drill = 0.8, Shape = PadShapeName.Circle, Pin1Shape = PadShapeName.Rect };
-        Footprint f = Assert.Single(FootprintGenerator.Generate(g, "X", pattern, Rotation.None, new StyleProfile(), issues)).Footprint;
+        Footprint f = Assert.Single(FootprintGenerator.Generate(g, "X", pattern, Rotation.None, HouseRule.Profile(), issues)).Footprint;
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
         return f;
     }

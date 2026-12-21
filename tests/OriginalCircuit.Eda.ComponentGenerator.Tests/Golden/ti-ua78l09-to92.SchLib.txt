@@ -8,3 +8,6 @@ component AllPinCount=3 AreaColor=11599871 Color=128 Comment="=Part Number" Comp
   parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 IsReadOnly=True IsVisible=True Justification=BottomLeft Location=(-15.24,3.81) Name=Designator NameIsReadOnly=True OwnerPartId=-1 ReadOnlyState=Name Value=IC?
   parameter AllowDatabaseSynchronize=True AllowLibrarySynchronize=True AutoPosition=True Color=8388608 FontId=1 IndexInSheet=-1 Justification=BottomLeft Location=(-15.24,-11.43) Name=Comment OwnerPartId=-1 ReadOnlyState=None Value="=Part Number"
   implementation IndexInSheet=-1 IsCurrent=True ModelName="TI TO-92-3 LP0003A" ModelType=PCBLIB OwnerIndex=7
+  implementation IndexInSheet=-1 ModelName="TI TO-92-3 LP0003A-L" ModelType=PCBLIB OwnerIndex=7
+  implementation IndexInSheet=-1 ModelName="TI TO-92-3 LP0003A-N" ModelType=PCBLIB OwnerIndex=7
+  implementation IndexInSheet=-1 ModelName="TI TO-92-3 LP0003A-M" ModelType=PCBLIB OwnerIndex=7

@@ -26,7 +26,7 @@ public class RoundLeadHouseRuleTests
             node["package"]!["dims"]!["e"] = e;
         }
 
-        GenerationResult result = await new ComponentGenerator().GenerateAsync(node.ToJsonString());
+        GenerationResult result = await new ComponentGenerator(HouseRule.Profile()).GenerateAsync(node.ToJsonString());
         Assert.True(result.Success, string.Join("\n", result.Issues));
         using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
         var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
