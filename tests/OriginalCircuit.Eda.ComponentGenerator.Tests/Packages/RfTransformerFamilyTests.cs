@@ -182,6 +182,30 @@ public class RfTransformerFamilyTests
         Assert.NotEqual(unmarked, marked);
     }
 
+    /// <summary>
+    /// MAPD-011007's orientation dot is on the laminate's underside, by pin 6 (request
+    /// 20261222-0200): pin1Surface puts it there and implies the mark.
+    /// </summary>
+    [Fact]
+    public void The_pin_1_mark_can_go_on_the_base()
+    {
+        string? Step(Pin1Surface surface, PointDefinition? at)
+        {
+            PackageDefinition p = Mapd011007();
+            p.Body = new BodyOptions { Pin1Surface = surface, Pin1MarkAt = at };
+            var issues = new IssueList();
+            string? step = BodyGenerator.Generate(p, "X", issues)?.StepText;
+            Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+            Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+            return step;
+        }
+
+        string? under = Step(Pin1Surface.BaseUnderside, new PointDefinition { X = -1.27, Y = -0.8 });
+        Assert.NotNull(under);
+        Assert.NotEqual(under, Step(Pin1Surface.BaseTop, null));
+        Assert.NotEqual(under, BodyGenerator.Generate(Mapd011007(), "X", new IssueList())?.StepText);
+    }
+
     [Fact]
     public void Other_bodies_ignore_the_terminal_finish_with_a_warning()
     {

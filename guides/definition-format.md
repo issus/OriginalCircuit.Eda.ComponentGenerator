@@ -1066,7 +1066,9 @@ leave unless params size it.
     the core.
 - **Pin-1 mark.** The body has none unless `body.pin1Dot` is true or `body.pin1Mark` (`dot` or
   `square`) asks for one. It goes on the top hat, or else on the core. `pin1MarkDiameter` sizes
-  it and `pin1MarkAt` places it, in the footprint's frame.
+  it and `pin1MarkAt` places it, in the footprint's frame. `body.pin1Surface` moves it to the base:
+  `base-top` (beside pin 1, clear of the lands and glue) or `base-underside` (as MACOM's bottom views
+  draw it; `pin1MarkAt` is still seen from above). It gives the part a mark by itself.
 
 [`examples/minicircuits-tcp-2-10-db714.json`](../examples/minicircuits-tcp-2-10-db714.json) is wrapped and clockwise, with
 Mini-Circuits' land. [`examples/macom-mapd-011007.json`](../examples/macom-mapd-011007.json) is castellated: a green

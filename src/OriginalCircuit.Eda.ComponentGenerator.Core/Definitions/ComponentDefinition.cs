@@ -637,6 +637,10 @@ public sealed class BodyOptions
     [Description("The terminals' plating, which colours them, as the datasheet gives it: tin, gold or silver. rf-transformer bodies (default: gold castellations, tin otherwise); other bodies ignore it with a warning.")]
     public TerminalFinish? TerminalFinish { get; set; }
 
+    /// <summary>Which surface carries the pin-1 mark on an rf-transformer.</summary>
+    [Description("rf-transformer only: the surface the pin-1 mark is on: top (the default: the top hat, or else the core), base-top (the base's top beside pin 1) or base-underside (the base's underside, as MACOM's bottom views draw it). Gives the part a mark; pin1MarkAt places it, seen from above, also underneath.")]
+    public Pin1Surface? Pin1Surface { get; set; }
+
     /// <summary>Whether a flat no-lead or dual-row body is marked by a band at pin 1's end in place of the dot.</summary>
     [Description("A printed band across the top at pin 1's end in place of the pin-1 dot, as two-terminal no-lead diodes mark their cathode (onsemi DSN2, Comchip CDBU00340): true for a qfn or dfn body, or a dual-row (soic, sop and the like) body. Its width defaults to 0.15 of the body across that end.")]
     public bool? Pin1Band { get; set; }
@@ -1209,6 +1213,23 @@ public enum SpiBusRole
     /// <summary>A peripheral (slave): the whole port on the left in bus order; select, clock and data in are inputs, data out an output.</summary>
     [JsonStringEnumMemberName("peripheral")]
     Peripheral,
+}
+
+/// <summary>The surface an rf-transformer's pin-1 mark is on.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<Pin1Surface>))]
+public enum Pin1Surface
+{
+    /// <summary>The top hat, or else the core.</summary>
+    [JsonStringEnumMemberName("top")]
+    Top,
+
+    /// <summary>The base's top, beside pin 1.</summary>
+    [JsonStringEnumMemberName("base-top")]
+    BaseTop,
+
+    /// <summary>The base's underside.</summary>
+    [JsonStringEnumMemberName("base-underside")]
+    BaseUnderside,
 }
 
 /// <summary>A terminal plating.</summary>

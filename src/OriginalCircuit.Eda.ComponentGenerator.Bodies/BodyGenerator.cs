@@ -895,9 +895,25 @@ public static class BodyGenerator
         }
 
         // An rf-transformer has no mark unless asked: on its top hat, or else its core.
-        if (template is RfTransformer rf && rf.Pin1 is null && (package.Body?.Pin1Mark is not null || package.Body?.Pin1Dot == true || (package.Body?.Pin1MarkDiameter is not null && package.Body.Pin1Dot != false)))
+        // pin1Surface puts it on the base, top or underside, as MACOM's bottom views draw the dot on
+        // the laminate's underside (STEP 851a354; request 20261222-0200), and implies a mark.
+        if (template is RfTransformer rf && rf.Pin1 is null && (package.Body?.Pin1Mark is not null || package.Body?.Pin1Dot == true || package.Body?.Pin1Surface is not null || (package.Body?.Pin1MarkDiameter is not null && package.Body.Pin1Dot != false)))
         {
-            return rf with { Pin1 = package.Body?.Pin1Mark == Pin1MarkShape.Square ? Pin1Mark.Square : Pin1Mark.Dot };
+            return rf with
+            {
+                Pin1 = package.Body?.Pin1Mark == Pin1MarkShape.Square ? Pin1Mark.Square : Pin1Mark.Dot,
+                Pin1Surface = package.Body?.Pin1Surface switch
+                {
+                    Pin1Surface.BaseTop => RfPin1Surface.BaseTop,
+                    Pin1Surface.BaseUnderside => RfPin1Surface.BaseUnderside,
+                    _ => RfPin1Surface.TopHatOrCore,
+                },
+            };
+        }
+
+        if (package.Body?.Pin1Surface is not null && template is not RfTransformer)
+        {
+            issues.Warning("package.body.pin1Surface", $"pin1Surface is for rf-transformer bodies: the {package.Family} body ignores it.");
         }
 
         if (package.Body?.Pin1Mark is not null && template is not ChipArray and not RfTransformer)
