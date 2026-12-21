@@ -668,11 +668,14 @@ public static class BodyGenerator
             // An anti-vibration electrolytic's moulded holder (request 20261218-0800, STEP 26754f4):
             // its posts' top edges, their outer corners at three times the radius. The can is metal.
             AluminiumElectrolytic { AntiVibration: true } t => t with { HolderRound = r },
+            // A chip array's ceramic edges (STEP 7becf22; request 20261219-2000: TDK HHM2293A1). A
+            // concave array's notched long edges stay square.
+            ChipArray t => t with { EdgeRound = r },
             _ => null,
         };
         if (rounded is null)
         {
-            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing, flat-lead, qfn, dfn, DIP, sod, do-214, moulded-capacitor, do-218 and moulded bga bodies, and an anti-vibration electrolytic's holder).");
+            issues.Warning("package.body.topRound", $"The {package.Family} 3D body has no rounded top edge to set: topRound is ignored (gull-wing, flat-lead, qfn, dfn, DIP, sod, do-214, moulded-capacitor, do-218, moulded bga and chip-array bodies, and an anti-vibration electrolytic's holder).");
         }
 
         return rounded ?? template;

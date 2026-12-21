@@ -175,4 +175,29 @@ public class ChipArrayFamilyTests
         Assert.False(issues.HasErrors, string.Join("; ", issues.All));
         Assert.Equal(4, body!.Terminals.Count);
     }
+
+    /// <summary>
+    /// topRound rounds a chip array's ceramic edges (request 20261219-2000: TDK HHM2293A1), convex
+    /// or concave, and STEP refuses one too large for the part.
+    /// </summary>
+    [Theory]
+    [InlineData("convex")]
+    [InlineData("concave")]
+    public void TopRound_rounds_the_ceramic_edges(string style)
+    {
+        (string? Step, IssueList Issues) Build(double? round)
+        {
+            PackageDefinition p = Yc124(style);
+            p.Body = round is null ? null : new BodyOptions { TopRound = round };
+            var issues = new IssueList();
+            return (OriginalCircuit.Eda.ComponentGenerator.Bodies.BodyGenerator.Generate(p, "X", issues)?.StepText, issues);
+        }
+
+        (string? square, _) = Build(null);
+        (string? rounded, IssueList issues) = Build(0.05);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.DoesNotContain(issues.All, i => i.Path == "package.body.topRound");
+        Assert.NotEqual(square, rounded);
+        Assert.True(Build(0.3).Issues.HasErrors);
+    }
 }

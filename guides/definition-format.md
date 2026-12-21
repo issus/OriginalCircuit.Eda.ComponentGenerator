@@ -487,7 +487,9 @@ gull-wing body (`soic`, `sop`, `sot-23`, `qfp` and the like), `flat-lead`, `dip`
 `moulded-capacitor`, `do-218` and a moulded `bga`'s cap (not a wafer-level die). Each already
 rounds its top by default, in proportion to the body: at most 0.1 mm on most, 0.2 on a DIP, 0.3 on
 a DO-218. Gull-wing leads already bend with a radius
-about the lead's thickness. A `qfn` or `dfn` moulding is square-edged unless `topRound` is given. On
+about the lead's thickness. On a `chip-array` it rounds every ceramic edge, the plating following it
+(a concave array's notched long edges stay square); it is square-edged unless `topRound` is given.
+A `qfn` or `dfn` moulding is square-edged unless `topRound` is given. On
 a lidded one (`Ab`, `Dl`, `El`), the lid's top edge takes the round and the base keeps its square
 edge, since the ledge around the lid is usually narrower than the radius. A radius too big for the
 body is an error. On an `aluminium-electrolytic` with `params.antiVibration`, it rounds the moulded

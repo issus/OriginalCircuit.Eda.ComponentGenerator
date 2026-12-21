@@ -622,7 +622,7 @@ public sealed class BodyOptions
     public double? Pin1NotchDiameter { get; set; }
 
     /// <summary>The radius rounding the moulding's top perimeter, mm.</summary>
-    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor, do-218 and a moulded bga's cap, and an anti-vibration aluminium-electrolytic's holder posts. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.")]
+    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor, do-218, a moulded bga's cap and a chip-array's ceramic edges (a concave array's notched long edges stay square), and an anti-vibration aluminium-electrolytic's holder posts. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.")]
     public double? TopRound { get; set; }
 
     /// <summary>The radius of the moulding's corners seen from above, mm.</summary>
