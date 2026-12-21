@@ -32,6 +32,14 @@ public class ManufacturerNameTests
     [InlineData("Fujie Electric Co., Ltd.", "FUJIE ELECTRIC")]
     [InlineData("TTM Technologies, Inc.", "TTM")]
     [InlineData("TTM Technologies", "TTM")]
+    [InlineData("Winbond Electronics Corp.", "WINBOND")]
+    [InlineData("Allegro MicroSystems, LLC", "ALLEGRO")]
+    [InlineData("Allegro MicroSystems", "ALLEGRO")]
+    [InlineData("GigaDevice Semiconductor Inc.", "GIGADEVICE")]
+    [InlineData("Integrated Silicon Solution, Inc.", "ISSI")]
+    [InlineData("Alliance Memory, Inc.", "ALLIANCE")]
+    [InlineData("Samsung Electronics", "SAMSUNG")]
+    [InlineData("Micron Technology, Inc.", "MICRON")]
     public void A_company_suffix_does_not_hide_the_short_form(string manufacturer, string expected)
     {
         Assert.Equal(expected, Names.Manufacturer(manufacturer, s_naming));

@@ -16,7 +16,7 @@ public sealed class StyleProfile
     public string Name { get; set; } = "Celestial v3";
 
     /// <summary>The profile's version, recorded in every manifest.</summary>
-    public string Version { get; set; } = "96";
+    public string Version { get; set; } = "97";
 
     /// <summary>Footprint style.</summary>
     public FootprintStyle Footprint { get; set; } = new();
@@ -472,6 +472,20 @@ public sealed class NamingStyle
         ["Fujie Electric"] = "FUJIE ELECTRIC",
         ["TTM Technologies"] = "TTM",
         ["TTM"] = "TTM",
+        ["Winbond Electronics"] = "WINBOND",
+        ["Winbond"] = "WINBOND",
+        ["Allegro MicroSystems"] = "ALLEGRO",
+        ["Allegro"] = "ALLEGRO",
+        ["GigaDevice Semiconductor"] = "GIGADEVICE",
+        ["GigaDevice"] = "GIGADEVICE",
+        ["Integrated Silicon Solution"] = "ISSI",
+        ["ISSI"] = "ISSI",
+        ["Alliance Memory"] = "ALLIANCE",
+        ["Samsung Electronics"] = "SAMSUNG",
+        ["Samsung Semiconductor"] = "SAMSUNG",
+        ["Samsung"] = "SAMSUNG",
+        ["Micron Technology"] = "MICRON",
+        ["Micron"] = "MICRON",
     };
 }
 
