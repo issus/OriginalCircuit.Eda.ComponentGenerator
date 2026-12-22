@@ -48,7 +48,14 @@ internal static class AreaArrayBodies
         return new Bga
         {
             Name = name,
-            Construction = wafer ? BgaConstruction.WaferLevel : BgaConstruction.Moulded,
+            Construction = Str(p, "kind") switch { "wafer-level" => BgaConstruction.WaferLevel, "lidded" => BgaConstruction.Lidded, "bare-die" => BgaConstruction.BareDie, _ => BgaConstruction.Moulded },
+
+            // The cap, lid or die on the substrate and a window BGA's underside strip (requests
+            // 20261219-2300 item 1, 20261221-2230; STEP 8137f9c).
+            CapD = Opt(p, "Dc"), CapE = Opt(p, "Ec") ?? Opt(p, "Dc"), CapCornerRadius = Opt(p, "Rc"),
+            CapDraft = Num(p, "capDraft") is double capDraft ? new StepDim(capDraft) : null,
+            LidFlangeThickness = Opt(p, "Tf"), LidTopD = Opt(p, "Dt"), LidTopE = Opt(p, "Et") ?? Opt(p, "Dt"),
+            UndersideStripWidth = Opt(p, "Ws"), UndersideStripHeight = Opt(p, "Hs"), UndersideStripLength = Opt(p, "Ls"), UndersideStripX = Opt(p, "Xs"),
             D = BodyGenerator.ToDim(p.Dims["D"]),
             E = BodyGenerator.ToDim(p.Dims["E"]),
             A = BodyGenerator.ToDim(p.Dims["A"]),
@@ -155,6 +162,11 @@ internal static class AreaArrayBodies
 
     private static string? Str(PackageDefinition p, string key) =>
         p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+
+    private static StepDim? Opt(PackageDefinition p, string key) => p.Dims.TryGetValue(key, out Dimension d) ? BodyGenerator.ToDim(d) : null;
+
+    private static double? Num(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out double v) ? v : null;
 
     private static List<string> Strings(PackageDefinition p, string key) =>
         p.Params is not null && p.Params.TryGetValue(key, out JsonElement e) && e.ValueKind == JsonValueKind.Array

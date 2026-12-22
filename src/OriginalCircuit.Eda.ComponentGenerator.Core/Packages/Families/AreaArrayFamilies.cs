@@ -47,6 +47,18 @@ public sealed class BgaFamily : PackageFamily
         new("A3", "A pillar's solder cap height, for the 3D model: the cap between the pillar and the board, within A1 (TI PowerWCSP; default none). On a wafer-level part with balls, the die's backside coating over A2 (Renesas CS16-11A's A3 REF; default none)", Required: false),
         new("b1", "The pillars' solder cap diameter, with A3 (default the pillar's side, b)", Required: false),
         new("A4", "The mould cap's thickness over the substrate, as ST draws it (request 20261222-0230 item 11): with A4, A2 is the substrate alone, and the body A2 + A4. Not on wafer-level parts", Required: false),
+        // The top and underside of the 3D body (requests 20261219-2300 item 1, TI ALV0441A and
+        // AMC0441A lidded FCBGAs; 20261221-2230, window DDR BGAs; STEP 8137f9c).
+        new("Dc", "The cap's, lid's or die's foot along Y, on the substrate, for the 3D body (default: a moulded cap fills the substrate; a lid stops short of its edge; a bare die is about 40 % of it)", Required: false),
+        new("Ec", "The cap's, lid's or die's foot along X (default as Dc)", Required: false),
+        new("Rc", "The cap's or lid's corner radius in plan, for the 3D body (default 0 for a moulded cap, proportional for a lid)", Required: false),
+        new("Tf", "kind lidded: a stepped lid's flange thickness above the substrate; the flange covers Dc x Ec and the lid's raised top Dt x Et stands on it (default a plain plate)", Required: false),
+        new("Dt", "kind lidded, with Tf: the lid's raised top along Y (default the lid less max(1.0, 10 % of its smaller side) each side)", Required: false),
+        new("Et", "kind lidded, with Tf: the lid's raised top along X (default as Dt)", Required: false),
+        new("Ws", "Window BGA: the width of the encapsulant strip down the underside between the ball fields, over the bond wires (Micron FBGA-96: 1.8)", Required: false),
+        new("Hs", "Window BGA: how far the strip stands proud of the substrate's underside, less than A1 (Micron: 0.155; default min(0.1, A1 / 3))", Required: false),
+        new("Ls", "Window BGA: the strip's length along Y (default the ball field's length less one pitch)", Required: false),
+        new("Xs", "Window BGA: the strip's centre in X from the body centre (default 0)", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -57,7 +69,8 @@ public sealed class BgaFamily : PackageFamily
         new("staggered", ParameterType.Boolean, "A staggered (hexagonal) array: give the grid at the stagger's half pitch, and only alternate places hold balls, chequerboard fashion, A1 included (ST WLCSP68 B0JP: 15 rows A-R by 9 columns)"),
         new("staggerStart", ParameterType.String, "With staggered: the corner place that holds row A's first ball, A1 (the default) or A2, where row A sits on the even columns and A1 is empty (ST WLCSP-208 B0KC)", Allowed: ["A1", "A2"]),
         new("omit", ParameterType.StringList, "Empty ball places: names (\"E5\") or rectangles of places from one corner to the other (\"D4:K11\")"),
-        new("kind", ParameterType.String, "The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level)", Allowed: ["moulded", "wafer-level"]),
+        new("kind", ParameterType.String, "The construction, for the 3D model: a moulded package on a substrate (moulded, the default), a flip chip under a metal lid (lidded: FCBGA), a flip chip with its die bare on the substrate (bare-die), or a bare die with balls (wafer-level)", Allowed: ["moulded", "lidded", "bare-die", "wafer-level"]),
+        new("capDraft", ParameterType.Number, "The cap's side draft in degrees, for the 3D body (default 10 for a moulded cap smaller than the substrate, else none)"),
         new("terminals", ParameterType.String, "The terminals: solder balls (ball, the default), copper pillars (pillar: rounded-square posts, as TI's PowerWCSP) or flat bumps that do not collapse (bump: low round bumps, as on EPC's dies, b wide and A1 high); a pillar or bump part takes the manufacturer's land pattern", Allowed: ["ball", "pillar", "bump"]),
         new("bumpShape", ParameterType.String, "With terminals: bump, the bumps' shape for the 3D model: flat (low round posts, the default) or ball (domes: a solder sphere b across resting on the board, cut off at the body A1 up, as EPC draws its bumps)", Allowed: ["flat", "ball"]),
     ];
@@ -175,7 +188,7 @@ public sealed class BgaFamily : PackageFamily
         {
             if (reader.String("kind") == "wafer-level" || reader.OptionalDim("A2") is null)
             {
-                reader.Issues.Error(reader.DimPath("A4"), "A4 is a moulded part's cap over its substrate A2: give A2, the substrate, with it (not on a wafer-level part).");
+                reader.Issues.Error(reader.DimPath("A4"), "A4 is the cap, lid or die over a substrate A2: give A2, the substrate, with it (not on a wafer-level part).");
             }
             else if (mould.Min <= 0 || reader.OptionalDim("A2")!.Value.Nominal + mould.Nominal + (a1?.Nominal ?? 0) > a.Max + 1e-9)
             {
@@ -183,6 +196,7 @@ public sealed class BgaFamily : PackageFamily
             }
         }
 
+        CheckTop(reader);
         reader.WantTolerance("b");
         int rows = reader.Int("rows", -1), columns = reader.Int("columns", -1);
         if (rows is < 1 or > MaxSide)
@@ -299,6 +313,48 @@ public sealed class BgaFamily : PackageFamily
                 : bumps ? "IPC-7351 (2005) sizes ball lands for collapsing solder balls only (14.4, Tables 14-3 and 14-5); it notes terminations that do not collapse (14.1.1) but gives them no land goals, so flat bumps take the manufacturer's land pattern"
                 : null,
         };
+    }
+
+    /// <summary>
+    /// The 3D body's cap, lid and window strip dimensions: each above zero, given where it belongs
+    /// (a flange only on a lid, its top only with a flange, a cap only on a substrate). The STEP
+    /// template checks they fit the body.
+    /// </summary>
+    private static void CheckTop(PackageReader reader)
+    {
+        string kind = reader.String("kind") ?? "moulded";
+        foreach (string name in new[] { "Dc", "Ec", "Rc", "Tf", "Dt", "Et", "Ws", "Hs", "Ls" })
+        {
+            if (reader.OptionalDim(name) is { } given && !(given.Min > 0) && !(name == "Rc" && given.Min == 0))
+            {
+                reader.Issues.Error(reader.DimPath(name), $"{name} must be greater than zero.");
+            }
+        }
+
+        if (kind == "wafer-level" && new[] { "Dc", "Ec", "Rc", "Ws" }.FirstOrDefault(n => reader.OptionalDim(n) is not null) is string onDie)
+        {
+            reader.Issues.Error(reader.DimPath(onDie), $"{onDie} sizes a part on a substrate: a wafer-level die has no cap or underside strip.");
+        }
+
+        if (kind != "lidded" && reader.OptionalDim("Tf") is not null)
+        {
+            reader.Issues.Error(reader.DimPath("Tf"), "Tf is a lid's flange: give params.kind lidded with it.");
+        }
+
+        if (reader.OptionalDim("Tf") is null && new[] { "Dt", "Et" }.FirstOrDefault(n => reader.OptionalDim(n) is not null) is string top)
+        {
+            reader.Issues.Error(reader.DimPath(top), $"{top} is a flanged lid's raised top: give the flange thickness Tf with it.");
+        }
+
+        if (reader.OptionalDim("Ws") is null && new[] { "Hs", "Ls", "Xs" }.FirstOrDefault(n => reader.OptionalDim(n) is not null) is string strip)
+        {
+            reader.Issues.Error(reader.DimPath(strip), $"{strip} places a window BGA's underside strip: give its width Ws with it.");
+        }
+
+        if (kind == "wafer-level" && reader.Package.Params?.ContainsKey("capDraft") == true)
+        {
+            reader.Issues.Error(reader.ParamPath("capDraft"), "capDraft is a cap's draft: a wafer-level die has none.");
+        }
     }
 
     private static HashSet<(int, int)>? Omitted(PackageReader reader, int rows, int columns)

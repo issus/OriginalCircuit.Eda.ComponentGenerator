@@ -1027,6 +1027,16 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `A3` | no | A pillar's solder cap height, for the 3D model: the cap between the pillar and the board, within A1 (TI PowerWCSP; default none). On a wafer-level part with balls, the die's backside coating over A2 (Renesas CS16-11A's A3 REF; default none) |
 | `b1` | no | The pillars' solder cap diameter, with A3 (default the pillar's side, b) |
 | `A4` | no | The mould cap's thickness over the substrate, as ST draws it (request 20261222-0230 item 11): with A4, A2 is the substrate alone, and the body A2 + A4. Not on wafer-level parts |
+| `Dc` | no | The cap's, lid's or die's foot along Y, on the substrate, for the 3D body (default: a moulded cap fills the substrate; a lid stops short of its edge; a bare die is about 40 % of it) |
+| `Ec` | no | The cap's, lid's or die's foot along X (default as Dc) |
+| `Rc` | no | The cap's or lid's corner radius in plan, for the 3D body (default 0 for a moulded cap, proportional for a lid) |
+| `Tf` | no | kind lidded: a stepped lid's flange thickness above the substrate; the flange covers Dc x Ec and the lid's raised top Dt x Et stands on it (default a plain plate) |
+| `Dt` | no | kind lidded, with Tf: the lid's raised top along Y (default the lid less max(1.0, 10 % of its smaller side) each side) |
+| `Et` | no | kind lidded, with Tf: the lid's raised top along X (default as Dt) |
+| `Ws` | no | Window BGA: the width of the encapsulant strip down the underside between the ball fields, over the bond wires (Micron FBGA-96: 1.8) |
+| `Hs` | no | Window BGA: how far the strip stands proud of the substrate's underside, less than A1 (Micron: 0.155; default min(0.1, A1 / 3)) |
+| `Ls` | no | Window BGA: the strip's length along Y (default the ball field's length less one pitch) |
+| `Xs` | no | Window BGA: the strip's centre in X from the body centre (default 0) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -1035,7 +1045,8 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `staggered` | boolean | no | A staggered (hexagonal) array: give the grid at the stagger's half pitch, and only alternate places hold balls, chequerboard fashion, A1 included (ST WLCSP68 B0JP: 15 rows A-R by 9 columns) |
 | `staggerStart` | string | no | With staggered: the corner place that holds row A's first ball, A1 (the default) or A2, where row A sits on the even columns and A1 is empty (ST WLCSP-208 B0KC) One of: `A1`, `A2`. |
 | `omit` | string list | no | Empty ball places: names ("E5") or rectangles of places from one corner to the other ("D4:K11") |
-| `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate, or a bare die with balls (wafer-level) One of: `moulded`, `wafer-level`. |
+| `kind` | string | no | The construction, for the 3D model: a moulded package on a substrate (moulded, the default), a flip chip under a metal lid (lidded: FCBGA), a flip chip with its die bare on the substrate (bare-die), or a bare die with balls (wafer-level) One of: `moulded`, `lidded`, `bare-die`, `wafer-level`. |
+| `capDraft` | number | no | The cap's side draft in degrees, for the 3D body (default 10 for a moulded cap smaller than the substrate, else none) |
 | `terminals` | string | no | The terminals: solder balls (ball, the default), copper pillars (pillar: rounded-square posts, as TI's PowerWCSP) or flat bumps that do not collapse (bump: low round bumps, as on EPC's dies, b wide and A1 high); a pillar or bump part takes the manufacturer's land pattern One of: `ball`, `pillar`, `bump`. |
 | `bumpShape` | string | no | With terminals: bump, the bumps' shape for the 3D model: flat (low round posts, the default) or ball (domes: a solder sphere b across resting on the board, cut off at the body A1 up, as EPC draws its bumps) One of: `flat`, `ball`. |
 

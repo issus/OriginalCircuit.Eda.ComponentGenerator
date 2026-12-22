@@ -165,8 +165,20 @@ public static class BodyGenerator
                 notes.Add($"simplified: {missing}");
             }
 
+            // A body drawn at its parts' nominal heights tops out under the seated height's maximum,
+            // which the template's envelope is built from: that shortfall at the top alone is a note,
+            // not a warning (request 20261219-2300 item 6: TI ZCE, YFP). Other shortfalls still warn.
+            string? lowTop = model.Report.Envelope.FirstOrDefault(e => e.Axis == "Z") is { } z && z.ActualMax < z.StatedMax && Math.Abs(z.ActualMin - z.StatedMin) <= 1e-6
+                ? string.Create(CultureInfo.InvariantCulture, $"The part spans {z.ActualMin:0.####} to {z.ActualMax:0.####} in Z, short of the envelope {z.StatedMin:0.####} to {z.StatedMax:0.####}.")
+                : null;
             foreach (string w in model.Report.Warnings)
             {
+                if (w == lowTop)
+                {
+                    notes.Add(string.Create(CultureInfo.InvariantCulture, $"the body tops out at {model.Report.Envelope.First(e => e.Axis == "Z").ActualMax:0.####} mm, drawn at its nominal heights under the seated height's maximum"));
+                    continue;
+                }
+
                 issues.Warning("package", $"3D body: {w}");
             }
 

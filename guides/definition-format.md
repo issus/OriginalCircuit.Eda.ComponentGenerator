@@ -1391,6 +1391,16 @@ with ball A1 at the top left:
 - A moulded part's `A2` is its whole body, substrate and mould cap together. Where the drawing
   gives them apart, as ST does (substrate `A2`, mould `A4`), give both: with `A4`, `A2` is the
   substrate alone, and the 3D body stands an `A4` cap on an `A2` substrate.
+- `kind: "lidded"` draws a flip chip under a metal lid (FCBGA: TI ALV0441A, AMC0441A) and
+  `kind: "bare-die"` one with its silicon bare on the substrate. `Dc` × `Ec` is the cap's, lid's or
+  die's foot on the substrate, `Rc` its corner radius in plan and `params.capDraft` its side draft
+  (degrees); a moulded cap takes them too (an overmoulded PBGA's cap smaller than the substrate).
+  A lid with a stepped flange gives the flange's thickness `Tf`, and optionally its raised top
+  `Dt` × `Et`. Left out, each takes the template's typical value, and the report says so.
+- A window (board-on-chip) BGA, such as a DDR4 or LPDDR FBGA-96, has an encapsulant strip down
+  the underside between its ball fields, over the bond wires: `Ws` is its width, `Hs` how far it
+  stands proud of the substrate (under `A1`), `Ls` its length along Y and `Xs` its centre in X.
+  Micron FBGA-96: `Ws` 1.8, `Hs` 0.155. These change only the 3D body.
 - `terminals: "pillar"` stands the part on copper pillars instead of solder balls, as TI's
   PowerWCSP does. `b` is then the pillar's side, `A1` its height (required), and `R` its corner
   radius (default 0.15 × `b`, 0 for square). IPC-7351's ball lands (Tables 14-3 and 14-5) are
