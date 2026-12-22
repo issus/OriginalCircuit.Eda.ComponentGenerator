@@ -161,6 +161,13 @@ reference, not a ground, and sits on the left directly above the ground block, o
 between. A pin that is also an analog ground (VSSA/VREF−) is a ground: give it `ground.analog`.
 The positive reference (VREF+, VREFH) stays `power.ref`, with the supplies.
 
+A reference output (REFOUT, VREFOUT, VZCR) takes `analog.ref.out`: on the right below the analog
+outputs, one blank row between (VIOUT, a row, VZCR).
+
+`placement.gapBefore` sets the blank rows between a pin and the pin above it on its side, so it
+is not used on a side's top pin, nor by the `opamp`, `comparator` and channel-row layouts, which
+space pins by their own rules. Where it is not used, a warning says so.
+
 A current sensor's current path (IP+, IP−: Allegro ACS, LEM) takes `analog.current`, at the top of the
 left side's middle. Where the halves of a pair repeat (IP+, IP−, IP+, IP− on a SOIC-8 or QSOP-24),
 every pin of the positive name is drawn first, then every pin of the negative, rather than

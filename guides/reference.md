@@ -1410,6 +1410,7 @@ settle is an error asking for the role.
 | `feedback` | right | upper | Feedback or output sense (FB, VSENSE, VOS) |
 | `signal.out` | right | middle | Digital output |
 | `analog.out` | right | middle | Analog output (AOUT, DAC) |
+| `analog.ref.out` | right | middle | Reference output (REFOUT, VREFOUT, VZCR): below the analog outputs, one blank row between (VIOUT, a row, VZCR) |
 | `signal.bidir` | right | middle | Bidirectional signal |
 | `rf` | right | middle | RF port or output (ANT, RFOUT, RFIO) |
 | `io.port` | right | middle | General-purpose I/O port pin (PA0, P1_3, GPIO5) |

@@ -119,6 +119,7 @@ public static class SymbolGenerator
         if (layout is "opamp" or "comparator")
         {
             IReadOnlyList<SymbolPart>? amplifier = AmplifierLayout.Generate(pins, style, issues, notes);
+            WarnDroppedGaps(pins, null, $"the {layout} layout places each pin by its role", issues);
             return amplifier is null ? null : new SymbolResult(Make(amplifier), notes);
         }
 
@@ -268,6 +269,8 @@ public static class SymbolGenerator
             }
         }
 
+        WarnDroppedGaps(pins, symbolParts, channelRows ? "the channel rows line each gate's or channel's pins up with each other" : null, issues);
+
         foreach (SymbolPart part in symbolParts.Where(p => p.Body.Height > maxHeight + 1e-6))
         {
             issues.Warning("symbol", FormattableString.Invariant(
@@ -348,6 +351,40 @@ public static class SymbolGenerator
         return ([.. placed.Select(p => p with { Part = Device(p) ? 1 : p.Part - 1 })], parts);
     }
 
+
+    /// <summary>
+    /// Warns of each placement.gapBefore the layout drops (request 20261222-0030: ACS716's gapBefore
+    /// on VZCR, the top pin of its side, did nothing and said nothing): the op amp, comparator and
+    /// channel-row layouts space pins by their own rules, and a pin with no pin above it on its
+    /// side has no gap to set.
+    /// </summary>
+    private static void WarnDroppedGaps(List<PinDefinition> pins, IReadOnlyList<SymbolPart>? parts, string? layoutRule, IssueList issues)
+    {
+        for (int i = 0; i < pins.Count; i++)
+        {
+            if (pins[i].Placement?.GapBefore is not int rows)
+            {
+                continue;
+            }
+
+            string path = $"pins[{i}].placement.gapBefore";
+            if (layoutRule is not null)
+            {
+                issues.Warning(path, $"{pins[i].Name}'s gapBefore is not used: {layoutRule}.");
+                continue;
+            }
+
+            foreach (SymbolPart part in parts ?? [])
+            {
+                SymbolPin? pin = part.Pins.FirstOrDefault(p => p.Number == pins[i].Number);
+                if (pin is not null && rows > 0 && !part.Pins.Any(p => p.Side == pin.Side && p.Location.Y > pin.Location.Y + 1e-6))
+                {
+                    issues.Warning(path, $"{pins[i].Name}'s gapBefore is not used: it is the top pin on its side, with no pin above it to keep the rows from. Give gapBefore to the pin below the gap.");
+                    break;
+                }
+            }
+        }
+    }
     /// <summary>Gives each pin its role, drawn name and placement.</summary>
     internal static List<PlacedPin>? Resolve(List<PinDefinition> pins, IEnumerable<int> indices, SymbolStyle style, IssueList issues, List<string> notes, bool logic = false, bool spiPeripheral = false, IReadOnlyDictionary<string, int>? channelParts = null)
     {

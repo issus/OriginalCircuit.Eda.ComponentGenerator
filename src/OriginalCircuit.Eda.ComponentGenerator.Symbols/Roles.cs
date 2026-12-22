@@ -68,6 +68,7 @@ public static class Roles
         // the right: 103 of 121 SCL, 166 of 196 SWDIO and 38 of 39 DP pins in the v2 symbols.
         new("signal.out", "Digital output", SymbolSide.Right, SymbolZone.Middle, 30, PinElectrical.Output),
         new("analog.out", "Analog output (AOUT, DAC)", SymbolSide.Right, SymbolZone.Middle, 31, PinElectrical.Output),
+        new("analog.ref.out", "Reference output (REFOUT, VREFOUT, VZCR): below the analog outputs, one blank row between (VIOUT, a row, VZCR)", SymbolSide.Right, SymbolZone.Middle, 33, PinElectrical.Output),
         new("signal.bidir", "Bidirectional signal", SymbolSide.Right, SymbolZone.Middle, 32, PinElectrical.Bidirectional),
         new("rf", "RF port or output (ANT, RFOUT, RFIO)", SymbolSide.Right, SymbolZone.Middle, 34, PinElectrical.Passive),
         new("io.port", "General-purpose I/O port pin (PA0, P1_3, GPIO5)", SymbolSide.Right, SymbolZone.Middle, 35, PinElectrical.Bidirectional, System: false),
