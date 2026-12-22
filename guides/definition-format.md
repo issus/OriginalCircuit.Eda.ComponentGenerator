@@ -156,6 +156,11 @@ On a full-duplex channel (Y and Z driven, A and B received: LVDS, RS-422), each 
 level with the pair it drives (D with Y, Z below) and each receiver output with the pair it
 receives (R with A, B below).
 
+A current sensor's current path (IP+, IP−: Allegro ACS, LEM) takes `analog.current`, at the top of the
+left side's middle. Where the halves of a pair repeat (IP+, IP−, IP+, IP− on a SOIC-8 or QSOP-24),
+every pin of the positive name is drawn first, then every pin of the negative, rather than
+interleaved; this holds for any repeated pair of one role.
+
 A quick-output-discharge pin (`power.discharge`, QOD) sits directly below the output it
 discharges, so the resistor between them is a short connection, as a bootstrap pin sits above
 its switch node.

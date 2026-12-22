@@ -1501,13 +1501,14 @@ public static class SymbolGenerator
     /// </summary>
     internal static List<PlacedPin> Pairs(List<PlacedPin> ordered)
     {
-        var byName = ordered.GroupBy(p => p.Pin.Name.Trim().ToUpperInvariant(), StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
-        PlacedPin? Partner(PlacedPin p, out bool positive)
+        var byName = ordered.GroupBy(p => Key(p), StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+        static string Key(PlacedPin p) => p.Pin.Name.Trim().ToUpperInvariant();
+        List<PlacedPin>? Partner(PlacedPin p, out bool positive)
         {
-            string n = p.Pin.Name.Trim().ToUpperInvariant();
+            string n = Key(p);
             foreach ((string pos, string neg) in s_pairSuffixes)
             {
-                if (n.Length > pos.Length && n.EndsWith(pos, StringComparison.Ordinal) && byName.TryGetValue(n[..^pos.Length] + neg, out PlacedPin? other))
+                if (n.Length > pos.Length && n.EndsWith(pos, StringComparison.Ordinal) && byName.TryGetValue(n[..^pos.Length] + neg, out List<PlacedPin>? other))
                 {
                     positive = true;
                     return other;
@@ -1526,6 +1527,7 @@ public static class SymbolGenerator
 
         var result = new List<PlacedPin>(ordered.Count);
         var placed = new HashSet<PlacedPin>(ReferenceEqualityComparer.Instance);
+        bool Fellow(PlacedPin p, PlacedPin o) => !placed.Contains(o) && o.Role == p.Role && o.Zone == p.Zone && (p.BlockRole is null && o.BlockRole is null || p.SameBlock(o));
         foreach (PlacedPin p in ordered)
         {
             if (placed.Contains(p))
@@ -1533,14 +1535,18 @@ public static class SymbolGenerator
                 continue;
             }
 
-            PlacedPin? other = Partner(p, out bool positive);
-            if (other is not null && !placed.Contains(other) && other.Role == p.Role && other.Zone == p.Zone && (p.BlockRole is null && other.BlockRole is null || p.SameBlock(other)))
+            // A pair's halves may each be repeated (a current sensor's IP+, IP-, IP+, IP-; request
+            // 20261221-1830 item 1): every pin of the positive name, then every pin of the
+            // negative, so the repeats are not interleaved.
+            if (Partner(p, out bool positive) is { } others && others.Where(o => Fellow(p, o)).ToList() is { Count: > 0 } partners)
             {
-                (PlacedPin first, PlacedPin second) = positive ? (p, other) : (other, p);
-                result.Add(first);
-                result.Add(second);
-                placed.Add(first);
-                placed.Add(second);
+                List<PlacedPin> mine = [.. byName[Key(p)].Where(o => ReferenceEquals(o, p) || Fellow(p, o))];
+                foreach (PlacedPin q in positive ? mine.Concat(partners) : partners.Concat(mine))
+                {
+                    result.Add(q);
+                    placed.Add(q);
+                }
+
                 continue;
             }
 

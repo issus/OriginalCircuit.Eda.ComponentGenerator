@@ -103,6 +103,7 @@ public static partial class PinClassifier
         R(@"BCLK|BCK|LRCLK|LRCK|WCLK|FSYNC|SDOUT|SDIN|ASDOUT|DACDAT|ADCDAT|DACLRC|ADCLRC|I2S_?\w+", "bus.i2s", 0.8),
 
         // Analog.
+        R(@"IP[+-]|IP_?[PN]|IP(?:PLUS|MINUS)", "analog.current", 0.9),
         R(@"AIN\d*|ADC|IN[+-]|INP|INN|INP\d|INN\d|VIN[+-]|AINP|AINN|AIN\d*[+-]|CH\d+|CH\d*[+-]|ISNS\d*|ISENSE|IMON|VMON|SENSE[+-]|SNS[+-]|CSP|CSN|CS[+-]|IN\d+|IN[A-D]", "analog.in", 0.75),
         R(@"AOUT\d*|DAC\d*|DAC_?OUT\d*|IOUT\d*|VOUT[A-H]|OUT[A-H]", "analog.out", 0.8),
 

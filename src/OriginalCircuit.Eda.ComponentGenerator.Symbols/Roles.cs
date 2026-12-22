@@ -32,6 +32,7 @@ public static class Roles
         new("power.ref", "Reference voltage input (VREF, REFIN)", SymbolSide.Left, SymbolZone.Upper, 15, PinElectrical.Power),
 
         // Left, middle: controls, inputs and clocks.
+        new("analog.current", "Current path of a current sensor (IP+, IP−; Allegro ACS, LEM): at the top of the left side's middle, every IP+ then every IP−, kept together however many there are", SymbolSide.Left, SymbolZone.Middle, 19, PinElectrical.Passive),
         new("control.enable", "Enable or shutdown (EN, SHDN, CE); one that enables, sleeps or shuts down the whole chip (EN, CE, SHDN, STB, SLP, SLEEP, PD, ENABLE, with or without an active-low N) goes first below the supplies, after one blank row", SymbolSide.Left, SymbolZone.Middle, 20, PinElectrical.Input),
         new("control.enable.chip", "Whole-chip enable, standby, sleep or shutdown whatever its name, drawn first below the supplies, after one blank row", SymbolSide.Left, SymbolZone.Middle, 20, PinElectrical.Input),
         new("control.reset", "Reset (RST, NRST, MR)", SymbolSide.Left, SymbolZone.Middle, 21, PinElectrical.Input),

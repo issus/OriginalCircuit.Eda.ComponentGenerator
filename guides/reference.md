@@ -1366,6 +1366,7 @@ settle is an error asking for the role.
 | `power.in.io` | left | upper | I/O supply input (VDDIO, VIO) |
 | `power.core` | left | upper | Core regulator capacitor of a microcontroller (VCAP, DECOUPLE, VDDCORE); v2 puts 523 of 527 VCAP pins here |
 | `power.ref` | left | upper | Reference voltage input (VREF, REFIN) |
+| `analog.current` | left | middle | Current path of a current sensor (IP+, IP−; Allegro ACS, LEM): at the top of the left side's middle, every IP+ then every IP−, kept together however many there are |
 | `control.enable` | left | middle | Enable or shutdown (EN, SHDN, CE); one that enables, sleeps or shuts down the whole chip (EN, CE, SHDN, STB, SLP, SLEEP, PD, ENABLE, with or without an active-low N) goes first below the supplies, after one blank row |
 | `control.enable.chip` | left | middle | Whole-chip enable, standby, sleep or shutdown whatever its name, drawn first below the supplies, after one blank row |
 | `control.reset` | left | middle | Reset (RST, NRST, MR) |
