@@ -82,6 +82,7 @@ public sealed class PinHeaderFamily : PackageFamily
         new("L3", "Surface-mount rows: each foot's length from its post's centre line, outward (right angle default 1.0; vertical default from E1)", Required: false),
         new("L1", "Right angle: the posts' length beyond the insulator's front (default 6.0)", Required: false),
         new("L2", "Right angle: from the centre of the row nearest the insulator to its rear face (default 1.5)", Required: false),
+        new("R", "Right angle: the radius of each pin's bend behind the insulator, at its centre line, for the 3D model (default the post's size, or tighter to land on a foot)", Required: false),
         new("Dc", "Pick-and-place cap: its length along the rows (vertical headers; with Ec and Ac)", Required: false),
         new("Ec", "Pick-and-place cap: its width across the rows", Required: false),
         new("Ac", "Pick-and-place cap: its top above the insulator's top", Required: false),
@@ -157,6 +158,13 @@ public sealed class PinHeaderFamily : PackageFamily
         string? mount = reader.String("mount");
         bool angled = reader.String("style", "vertical") == "right-angle";
         IReadOnlyList<string> rowMountNames = reader.StringList("rowMounts");
+        if (reader.OptionalDim("R") is { } bend && (!angled || bend.Min <= b.Nominal / 2))
+        {
+            // The right-angle bend behind the insulator (request 20261222-0300 item 2); the template
+            // has no bend on vertical posts.
+            reader.Issues.Error(reader.DimPath("R"), angled ? "The bend radius (R) must be over half the post (b / 2)." : "R is the bend of a right-angle header's pins: a vertical header has none.");
+        }
+
         if (pins < 1 || pins > DefinitionValidator.MaxPins)
         {
             reader.Issues.Error(reader.ParamPath("pins"), $"pins must be between 1 and {DefinitionValidator.MaxPins}.");

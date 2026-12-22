@@ -74,6 +74,7 @@ public static class ThroughHoleBodies
             // A header is made with the tail it is sold with: L is kept as given.
             TailLength = smd ? null : Given("L"),
             TailOffset = angled ? Given("L2") : null,
+            BendRadius = angled ? Given("R") : null,
             FootLength = foot is double f ? new Dim(f) : null,
 
             // A pick-and-place cap (Harwin M20-877…P/R): Dc along the rows, Ec across, its top Ac

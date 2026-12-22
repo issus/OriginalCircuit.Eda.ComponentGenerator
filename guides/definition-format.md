@@ -1682,6 +1682,9 @@ is soldered with.
       posts' length beyond its front (default 6.0). The holes nearest the insulator are the last
       row, so with two rows pin 1 is in the outer row. The silkscreen and assembly outlines are
       the insulator, and the courtyard takes in the posts' tips as well.
+      `R` sets the pins' bend behind the insulator, at their centre line, for the 3D model (default
+      the post size, or tighter to land on a foot). It must be over half the post; a vertical header
+      refuses it.
   - `params.mount` is `through-hole` (the default) or `smd`:
     - Through-hole: `L` is the tails' length below the board, kept as given. The pads are the
       manufacturer's (`padWidth` the diameter, `drill` the hole), or else the profile's

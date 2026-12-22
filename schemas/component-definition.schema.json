@@ -4949,6 +4949,10 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Right angle: from the centre of the row nearest the insulator to its rear face (default 1.5)"
                   },
+                  "R": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Right angle: the radius of each pin's bend behind the insulator, at its centre line, for the 3D model (default the post's size, or tighter to land on a foot)"
+                  },
                   "Dc": {
                     "$ref": "#/$defs/dimension",
                     "description": "Pick-and-place cap: its length along the rows (vertical headers; with Ec and Ac)"

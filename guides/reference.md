@@ -1099,6 +1099,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `L3` | no | Surface-mount rows: each foot's length from its post's centre line, outward (right angle default 1.0; vertical default from E1) |
 | `L1` | no | Right angle: the posts' length beyond the insulator's front (default 6.0) |
 | `L2` | no | Right angle: from the centre of the row nearest the insulator to its rear face (default 1.5) |
+| `R` | no | Right angle: the radius of each pin's bend behind the insulator, at its centre line, for the 3D model (default the post's size, or tighter to land on a foot) |
 | `Dc` | no | Pick-and-place cap: its length along the rows (vertical headers; with Ec and Ac) |
 | `Ec` | no | Pick-and-place cap: its width across the rows |
 | `Ac` | no | Pick-and-place cap: its top above the insulator's top |

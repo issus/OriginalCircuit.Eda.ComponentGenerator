@@ -276,4 +276,18 @@ public class PinHeaderStyleTests
         Assert.NotEqual(gold, tin);
         Assert.Contains("matte tin", tin!, StringComparison.Ordinal);
     }
+
+    /// <summary>R sets a right-angle header's bend behind the insulator (request 20261222-0300 item 2), and only there.</summary>
+    [Fact]
+    public void A_right_angle_header_takes_its_bend_radius()
+    {
+        PackageDefinition bent = RightAngle();
+        bent.Dims["R"] = 1.0;
+        Assert.NotEqual(Body(RightAngle()).StepText, Body(bent).StepText);
+
+        var issues = new IssueList();
+        PackageDefinition vertical = Header(new() { ["e"] = 2.54, ["b"] = 0.64, ["A"] = 8.54, ["A2"] = 2.54, ["L"] = 3.0, ["R"] = 1.0 }, """{ "pins": 2 }""");
+        Assert.Null(PackageFamilies.Find("pin-header")!.Describe(vertical, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.R");
+    }
 }
