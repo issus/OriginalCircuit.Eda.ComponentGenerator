@@ -971,6 +971,39 @@ faces at `E`, and curling in under the body. Three optional dimensions shape it:
 
 A `plcc` has no 3D body yet: ask for `pcblib` without `step`.
 
+### Leadless ceramic chip carriers
+
+`lccc` is a ceramic body with castellated terminals on all four sides, such as TI's FK (LCCC-20,
+JEDEC MS-004). Each terminal is a plated half-round up the side and a pad `L` in from the edge on
+the underside. Pin 1 is at the centre of the top side and the pins run counter-clockwise, so `ne`
+(the terminals on the top and bottom sides) must be odd. TI's FK reads 3 2 1 20 19 across the top.
+`nd` is the terminals on the left and right sides. `D` and `E` are the body along Y and X, `b` the
+pad width and `e` the pitch. The lands are IPC-7351 Table 3-9 castellated lands. The 3D body is
+black ceramic with a chamfered index corner and a gold lid, the castellations plated gold. `d`
+sets the castellations' diameter (default 0.7 × b) and `A1` how far the pads stand proud (default
+0.03).
+
+```json
+"package": {
+  "family": "lccc", "name": "LCCC-20", "code": "FK",
+  "dims": {
+    "D": { "min": 8.69, "max": 9.09 }, "E": { "min": 8.69, "max": 9.09 }, "A": { "min": 1.63, "max": 2.03 },
+    "e": 1.27, "b": { "min": 0.56, "max": 0.71 }, "L": { "min": 1.14, "max": 1.40 }
+  },
+  "params": { "nd": 5, "ne": 5 }
+}
+```
+
+### Ceramic flatpacks
+
+`cfp` is a ceramic dual flatpack, such as TI's CFP-14 W (MIL-STD-1835 GDFP1-F14). Its leads come
+straight out of the sides and the user forms them for the board. The dimensions are those of the
+`soic` family, with `E` and `L` the leads as formed: the lands are IPC gull-wing lands for them,
+and by default the 3D body shows them formed. `params.leads: "straight"` draws the body as
+shipped instead, its leads level in the air: `Es` is the span over their tips and `Ae` their
+centre line above the seating plane (default 40 % up the body). The lands stay those of the
+formed leads, and the report says so.
+
 ### Flat-lead power packages
 
 `flat-lead` covers power packages whose flat leads and tabs stand out of the left and right ends
@@ -1802,6 +1835,32 @@ is soldered with.
     pattern for them.
   - [`examples/ti-ua78l09-to92.json`](../examples/ti-ua78l09-to92.json) shows a complete TO-92
     part with formed leads.
+- **`to-can`.** Metal cans (TO-18, TO-46, TO-5, TO-39, TO-99): a round header with a key tab and a
+  can on it, and round leads on a circle running straight down through the board.
+  - The origin is the centre of the lead circle. `D` is the can's diameter, `D1` the header's, `A`
+    the height from the header's underside to the can's top and `A1` the header's underside above
+    the board (default 0). `e` is the lead circle's diameter, `b` the lead diameter and `L` the
+    leads' length below the header.
+  - Enter the leads seen from above. Drawings usually show a bottom view, which mirrors them: a
+    TO-46 drawn with pin 2 above pins 1 and 3 has it below them seen from above. Pin 1 lies at
+    `pin1Angle` (default 180°, on −X). The rest follow counter-clockwise `leadSpacing` apart
+    (default 90° for three leads, else evenly round the circle). `leads` is the count (default 3).
+  - `k` and `k1` give the key tab: its width and how far it reaches past the header. `tabAngle`
+    turns it (default half a lead spacing clockwise from pin 1).
+  - Without `landPatterns.manufacturer`, the through-hole rule sizes the holes from `b`. Where
+    pin 1's square pad would come nearer a diagonal neighbour than the pad spacing, pin 1 is
+    round like the others and the note says so.
+
+  ```json
+  "package": {
+    "family": "to-can", "name": "TO-46", "code": "NDV0003H",
+    "dims": {
+      "D": { "min": 4.55, "max": 4.95 }, "D1": { "min": 5.32, "max": 5.56 }, "A": { "min": 2.41, "max": 2.67 },
+      "e": 2.54, "b": { "min": 0.407, "max": 0.483 }, "L": { "min": 12.7, "max": 14.0 },
+      "k": { "min": 0.92, "max": 1.16 }, "k1": { "min": 0.72, "max": 1.22 }
+    }
+  }
+  ```
 - **`dip`.** Dual in-line packages (PDIP, JEDEC MS-001 and MS-011), with the letters of the
   JEDEC drawings: `D` and `E1` the body, `A2` its thickness on the standoff `A1`, `e` the pitch,
   `eA` the row spacing (7.62 or 15.24), `b` the lead below the shoulder, `b1` the shoulder (`b2`

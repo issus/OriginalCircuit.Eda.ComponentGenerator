@@ -19,6 +19,7 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`sop`](#sop) | SOP / SSOP / TSSOP / MSOP / TSOP-II |
 | [`sot-23`](#sot-23) | SOT-23 / SC-70 / SC-88 |
 | [`sot-flat-lead`](#sot-flat-lead) | Flat-lead SOT (SOT-563, SOT-723, SOT-23F) |
+| [`cfp`](#cfp) | CFP (ceramic dual flatpack) |
 | [`flat-lead`](#flat-lead) | Flat-lead power package (PowerDI, CFP, SMPC) |
 | [`micro-x`](#micro-x) | Micro-X (ceramic body, one flat lead on each side) |
 | [`rf-transformer`](#rf-transformer) | RF transformer (ferrite core and wire on a base) |
@@ -43,6 +44,8 @@ of `min`, `nom`, `max` and `tol`, as the drawing gives them.
 | [`crystal-4`](#crystal-4) | Ceramic SMD crystal or oscillator, four pads |
 | [`soj`](#soj) | SOJ (J-lead small outline) |
 | [`plcc`](#plcc) | PLCC (J-lead chip carrier) |
+| [`lccc`](#lccc) | LCCC (leadless ceramic chip carrier) |
+| [`to-can`](#to-can) | Metal-can transistor outline (TO-18, TO-46, TO-5, TO-39) |
 | [`bga`](#bga) | BGA (ball grid array) |
 | [`die`](#die) | Bumped die (flip-chip, solder bars) |
 | [`radial`](#radial) | Radial leaded (through-hole) |
@@ -169,6 +172,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Lead width |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+| `A2` | no | Body thickness, for the 3D body: without A1, the standoff is A - A2 (both maxima; ST HTSSOP-38: A 1.2, A2 0.8 to 1.05) |
 | `b1` | no | Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b) |
 | `D2` | no | Exposed (thermal) pad length along Y, the rows |
 | `E2` | no | Exposed (thermal) pad width along X, across the rows |
@@ -200,6 +204,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Lead width |
 | `c` | no | Lead thickness (for the 3D body) |
 | `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+| `A2` | no | Body thickness, for the 3D body: without A1, the standoff is A - A2 (both maxima; ST HTSSOP-38: A 1.2, A2 0.8 to 1.05) |
 | `b1` | no | Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b) |
 | `D2` | no | Exposed (thermal) pad length along Y, the rows |
 | `E2` | no | Exposed (thermal) pad width along X, across the rows |
@@ -270,6 +275,33 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `kind` | string | no | The package family name, for the 3D model One of: `SOT-563`, `SOT-666`, `SOT-723`, `SOT-23F`, `SC-89`, `SOT-FL`. |
 | `draft` | number | no | The moulding's side draft in degrees, for the 3D body (default the template's, 7 to 12 by package; 0 for vertical sides, as Mini-Circuits CD542). With draftBelow, the draft above the parting line |
 | `draftBelow` | number | no | The side draft below the parting line in degrees, for the 3D body, where the drawing gives it apart from the upper draft (Coto C338S: draft 10, draftBelow 2; default draft) |
+
+### cfp
+
+CFP (ceramic dual flatpack). Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). Take D, E1, E, A, e, b and L from the package drawing with their tolerances. A CFP's leads come straight out of its sides and are formed for the board by the user: E and L are the formed gull-wing leads, which the lands are for. params.leads straight draws the 3D body as shipped instead, Es the span over the straight leads' tips and Ae their centre line above the seating plane.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along the rows |
+| `E1` | yes | Body width across the rows (without leads) |
+| `E` | yes | Overall span from lead tip to lead tip |
+| `A` | yes | Seated height (maximum) |
+| `A1` | no | Standoff from the seating plane to the body's underside |
+| `e` | yes | Lead pitch |
+| `b` | yes | Lead width |
+| `c` | no | Lead thickness (for the 3D body) |
+| `L` | yes | Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board |
+| `Es` | no | params.leads straight: the span over the straight leads' tips, as shipped, for the 3D body (E1 plus twice the leads' length out of the body) |
+| `Ae` | no | params.leads straight: the straight leads' centre line above the seating plane, for the 3D body (default 40 % up the body) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
+| `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
+| `numbering` | string | no | How the leads are numbered with empty places (omit): sequence (the default: 1, 2, 3, … in order, skipping the empty places) or places (each lead keeps its place number, as a dip does: an SO-16 without places 11 to 14 has leads 1 to 10, 15 and 16) One of: `sequence`, `places`. |
+| `leads` | string | no | The 3D body's leads: formed (the default), gull-wings on the board as E and L give them, or straight, out of the sides in the air as shipped (Es, Ae) One of: `formed`, `straight`. |
 
 ### flat-lead
 
@@ -924,6 +956,54 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `nd` | integer | yes | Leads on each of the left and right sides (JEDEC ND) |
 | `ne` | integer | yes | Leads on each of the top and bottom sides (JEDEC NE) |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the centre of the top side, counter-clockwise) |
+
+### lccc
+
+LCCC (leadless ceramic chip carrier). Castellated terminals on four sides of a ceramic body, the pads L in from its edge on the underside. Draw it with pin 1 at the centre of the top side, numbered counter-clockwise (TI FK: 3 2 1 20 19 along the top). D and E are the body, along Y and X; nd and ne the terminals on the left and right, and on the top and bottom, sides (ne odd).
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | Body length along Y (the left and right sides) |
+| `E` | yes | Body width along X (the top and bottom sides) |
+| `A` | yes | Seated height, to the lid's top (maximum) |
+| `A1` | no | How far the pads stand proud of the ceramic's underside, for the 3D model (default 0.03) |
+| `e` | yes | Terminal pitch |
+| `b` | yes | Pad width along its side |
+| `L` | yes | Pad length in from the body's edge on the underside |
+| `d` | no | The castellations' diameter, for the 3D model (default 0.7 × b) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `nd` | integer | yes | Leads on each of the left and right sides (JEDEC ND) |
+| `ne` | integer | yes | Leads on each of the top and bottom sides (JEDEC NE) |
+| `omit` | integer list | no | Empty terminal places, numbered as if every place were filled (1 at the centre of the top side, counter-clockwise) |
+
+### to-can
+
+Metal-can transistor outline (TO-18, TO-46, TO-5, TO-39). A round header (flange) with a key tab, a can on it, and round leads on a circle running straight down through the board. Enter the leads seen from above: drawings usually show a bottom view, which mirrors them. Pin 1 lies at pin1Angle (default 180°, on −X), the others counter-clockwise from it, leadSpacing apart (default 90° for three leads, else evenly round the circle). The footprint is the manufacturer's (landPatterns.manufacturer), or else the profile's through-hole levels from the lead diameter b.
+
+orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
+
+| Dimension | Required | Meaning |
+|---|---|---|
+| `D` | yes | The can's diameter |
+| `D1` | yes | The header's (flange's) diameter, at least the can's |
+| `A` | yes | Height from the header's underside to the can's top |
+| `A1` | no | The header's underside above the board (default 0, resting on it) |
+| `e` | yes | The diameter of the circle the leads' centres lie on |
+| `b` | yes | Lead diameter |
+| `L` | yes | The leads' length below the header, for the 3D model |
+| `k` | no | The key tab's width (default none: no tab) |
+| `k1` | no | How far the key tab reaches out past the header's edge (with k) |
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `leads` | integer | no | The number of leads (default 3) |
+| `leadSpacing` | number | no | The angle between neighbouring leads in degrees (default 90 for three leads, else 360 / leads) |
+| `pin1Angle` | number | no | Pin 1's direction seen from above, degrees counter-clockwise from +X (default 180, on −X) |
+| `tabAngle` | number | no | The key tab's direction seen from above, degrees counter-clockwise from +X (default half a lead spacing clockwise from pin 1) |
 
 ### bga
 

@@ -16,6 +16,9 @@ public enum DualRowKind
 
     /// <summary>Flat-lead small outlines lying on the seating plane (SOT-563, SOT-723, SOT-23F, SC-89).</summary>
     SotFlat,
+
+    /// <summary>Ceramic dual flatpacks (CFP; TI W, MIL-STD-1835 GDFP): straight leads, formed for the board.</summary>
+    Cfp,
 }
 
 /// <summary>
@@ -44,6 +47,7 @@ public sealed class DualRowFamily : PackageFamily
         DualRowKind.Soic => "soic",
         DualRowKind.Sop => "sop",
         DualRowKind.Sot23 => "sot-23",
+        DualRowKind.Cfp => "cfp",
         _ => "sot-flat-lead",
     };
 
@@ -53,6 +57,7 @@ public sealed class DualRowFamily : PackageFamily
         DualRowKind.Soic => "SOIC",
         DualRowKind.Sop => "SOP / SSOP / TSSOP / MSOP / TSOP-II",
         DualRowKind.Sot23 => "SOT-23 / SC-70 / SC-88",
+        DualRowKind.Cfp => "CFP (ceramic dual flatpack)",
         _ => "Flat-lead SOT (SOT-563, SOT-723, SOT-23F)",
     };
 
@@ -61,18 +66,23 @@ public sealed class DualRowFamily : PackageFamily
         "Leads along the left and right sides. Draw it with the rows vertical: pin 1 at the top of the left row, numbered down the left and up the right. " +
         "pinsPerSide counts lead places on one side, including empty ones; list empty places in omit (numbered as if every place were filled). " +
         "Take D, E1, E, A, e, b and L from the package drawing with their tolerances." +
-        (Kind is DualRowKind.Soic or DualRowKind.Sop ? " A thermal pad (PowerPAD, EPAD, HSOIC, HTSSOP) takes D2 and E2, and exposedPadNumber if it is not numbered after the leads." : "");
+        (Kind is DualRowKind.Soic or DualRowKind.Sop ? " A thermal pad (PowerPAD, EPAD, HSOIC, HTSSOP) takes D2 and E2, and exposedPadNumber if it is not numbered after the leads." : "") +
+        (Kind == DualRowKind.Cfp ? " A CFP's leads come straight out of its sides and are formed for the board by the user: E and L are the formed gull-wing leads, which the lands are for. params.leads straight draws the 3D body as shipped instead, Es the span over the straight leads' tips and Ae their centre line above the seating plane." : "");
 
     /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions => Kind switch
     {
-        DualRowKind.Soic or DualRowKind.Sop => [.. s_dimensions, s_shoulder, .. s_padDimensions],
+        DualRowKind.Soic or DualRowKind.Sop => [.. s_dimensions, s_bodyThickness, s_shoulder, .. s_padDimensions],
         DualRowKind.SotFlat => s_dimensions,
+        DualRowKind.Cfp => [.. s_dimensions, s_cfpDimensions[0], s_cfpDimensions[1]],
         _ => [.. s_dimensions, s_shoulder],
     };
 
     // Coto's COTOMOS relays: 1.2 mm leads at the shoulder narrowing to a 0.5 mm foot (request
     // 20261219-2100 item 1; STEP e61decb).
+    // ST SCLT3-8B (HTSSOP-38): A 1.2 maximum, A2 0.8 to 1.05 (request 20261221-2000 item 6).
+    private static readonly DimensionSpec s_bodyThickness = new("A2", "Body thickness, for the 3D body: without A1, the standoff is A - A2 (both maxima; ST HTSSOP-38: A 1.2, A2 0.8 to 1.05)", Required: false);
+
     private static readonly DimensionSpec s_shoulder = new("b1", "Gull-wing lead width at the shoulder, from the body down the drop, for the 3D body: it narrows to b at the lower bend (Coto CS128: b1 1.2, b 0.5; default b)", Required: false);
 
     private static readonly DimensionSpec[] s_dimensions =
@@ -88,6 +98,14 @@ public sealed class DualRowFamily : PackageFamily
         new("L", "Foot length: from the lead tip to the gauge plane (JEDEC L); for flat leads, the length on the board"),
     ];
 
+    // TI 4040180 (CFP-14 W): leads 6.35 to 9.14 out of each side, their centre line 0.66 to 1.14 up
+    // (request 20261221-2000 item 2, STEP 489a33c).
+    private static readonly DimensionSpec[] s_cfpDimensions =
+    [
+        new("Es", "params.leads straight: the span over the straight leads' tips, as shipped, for the 3D body (E1 plus twice the leads' length out of the body)", Required: false),
+        new("Ae", "params.leads straight: the straight leads' centre line above the seating plane, for the 3D body (default 40 % up the body)", Required: false),
+    ];
+
     private static readonly DimensionSpec[] s_padDimensions =
     [
         new("D2", "Exposed (thermal) pad length along Y, the rows", Required: false),
@@ -100,6 +118,7 @@ public sealed class DualRowFamily : PackageFamily
         DualRowKind.Sop => [PinsPerSide, Omit, Numbering, QuadReading.ExposedPadNumber, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sopKinds), Draft, DraftBelow, LeadAngle],
         DualRowKind.Sot23 => [PinsPerSide, Omit, Numbering, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_sotKinds), Draft, DraftBelow, LeadAngle],
         DualRowKind.SotFlat => [PinsPerSide, Omit, Numbering, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_flatKinds), Draft, DraftBelow],
+        DualRowKind.Cfp => [PinsPerSide, Omit, Numbering, new("leads", ParameterType.String, "The 3D body's leads: formed (the default), gull-wings on the board as E and L give them, or straight, out of the sides in the air as shipped (Es, Ae)", Allowed: ["formed", "straight"])],
         _ => [PinsPerSide, Omit, Numbering, QuadReading.ExposedPadNumber, Draft, DraftBelow, LeadAngle],
     };
 
@@ -180,6 +199,36 @@ public sealed class DualRowFamily : PackageFamily
             return null;
         }
 
+        if (reader.OptionalDim("A2") is { } a2 && (a2.Min <= 0 || a2.Max + (reader.OptionalDim("A1")?.Min ?? 0) > a.Max + 1e-9))
+        {
+            reader.Issues.Error(reader.DimPath("A2"), $"The body's thickness A2 ({a2}) must be above zero, and A1 + A2 no more than the seated height A ({a}).");
+            return null;
+        }
+
+        if (Kind == DualRowKind.Cfp)
+        {
+            // The straight leads as shipped, for the 3D body (request 20261221-2000 item 2).
+            bool straight = reader.String("leads", "formed") == "straight";
+            Dimension? es = reader.OptionalDim("Es"), ae = reader.OptionalDim("Ae");
+            if (straight && es is null)
+            {
+                reader.Issues.Error(reader.DimPath("Es"), "Straight leads (params.leads straight) need Es, the span over their tips as shipped.");
+                return null;
+            }
+
+            if (!straight && (es is not null || ae is not null))
+            {
+                reader.Issues.Error(reader.DimPath(es is not null ? "Es" : "Ae"), "Es and Ae describe the straight leads as shipped: give them with params.leads straight.");
+                return null;
+            }
+
+            if (es is { } span && span.Nominal <= e1.Nominal || ae is { } up && (up.Min <= 0 || up.Max >= a.Max))
+            {
+                reader.Issues.Error(reader.DimPath(es is { } s && s.Nominal <= e1.Nominal ? "Es" : "Ae"), "The straight leads must run out past the body (Es over E1) at a height inside it (Ae between zero and A).");
+                return null;
+            }
+        }
+
         if ((perSide - 1) * pitch.Nominal + b.Max > d.Max + 1e-9)
         {
             reader.Issues.Warning(reader.DimPath("D"), "The leads reach beyond the body's length: check D, e and pinsPerSide.");
@@ -198,6 +247,6 @@ public sealed class DualRowFamily : PackageFamily
             ? QuadReading.ExposedPads(reader, leadRows, e1.Nominal, d.Nominal)
             : [];
 
-        return new PackageGeometry(Id, e1, d, a.Max, leadRows) { Standoff = a1.Nominal, ExposedPads = pads };
+        return new PackageGeometry(Id, e1, d, a.Max, leadRows) { Standoff = reader.OptionalDim("A1") is null && reader.OptionalDim("A2") is { } body ? Math.Max(0, a.Max - body.Max) : a1.Nominal, ExposedPads = pads };
     }
 }

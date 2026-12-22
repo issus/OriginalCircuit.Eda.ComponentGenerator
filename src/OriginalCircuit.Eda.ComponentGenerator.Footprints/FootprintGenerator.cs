@@ -373,7 +373,28 @@ public static class FootprintGenerator
             issues.Info("landPatterns.manufacturer", FormattableString.Invariant($"The profile's through-hole rule's {pad} mm round pads would leave {Snap.Clean(pairs.Min(d => Math.Sqrt((d.X * d.X) + (d.Y * d.Y))) - pad)} mm between neighbours: they are {Snap.Clean(width)} x {Snap.Clean(height)} mm obrounds, {narrowed}."));
         }
 
-        var pattern = new ManufacturerLandPattern { PadWidth = width, PadLength = height, Drill = drill, Shape = narrowed is null || Math.Abs(width - height) < 1e-9 ? PadShapeName.Circle : PadShapeName.Obround, Pin1Shape = PadShapeName.Rect };
+        // Pin 1's square pad reaches out at its corners: where that would bring it nearer a diagonal
+        // neighbour than the pad spacing (a TO-46's leads a quarter turn apart on a 2.54 circle;
+        // request 20261221-1930), pin 1 keeps the others' round shape.
+        PadShapeName pin1Shape = PadShapeName.Rect;
+        string pin1Note = "pin 1 square";
+        if (package.Points.FirstOrDefault(p => p.Designator == "1") is { } one)
+        {
+            double r = Math.Min(width, height) / 2;
+            double SquareGap(Vec2 q)
+            {
+                double gx = Math.Abs(q.X - one.Centre.X) - (width / 2), gy = Math.Abs(q.Y - one.Centre.Y) - (height / 2);
+                return (gx > 0 && gy > 0 ? Math.Sqrt((gx * gx) + (gy * gy)) : Math.Max(gx, gy)) - r;
+            }
+
+            if (package.Points.Where(p => p.Designator != "1").Any(p => SquareGap(p.Centre) < min - 1e-9))
+            {
+                pin1Shape = narrowed is null || Math.Abs(width - height) < 1e-9 ? PadShapeName.Circle : PadShapeName.Obround;
+                pin1Note = "pin 1 shaped as the others, a square pad coming nearer a diagonal neighbour than the pad spacing";
+            }
+        }
+
+        var pattern = new ManufacturerLandPattern { PadWidth = width, PadLength = height, Drill = drill, Shape = narrowed is null || Math.Abs(width - height) < 1e-9 ? PadShapeName.Circle : PadShapeName.Obround, Pin1Shape = pin1Shape };
         string tails = lead.Round
             ? FormattableString.Invariant($"{Snap.Clean(lead.Width.Max)} mm round leads")
             : FormattableString.Invariant($"{Snap.Clean(lead.Width.Max)} x {Snap.Clean(lead.Thickness.Max)} mm lead tails ({Math.Round(diagonal, 2)} mm across)");
@@ -381,7 +402,7 @@ public static class FootprintGenerator
             ? FormattableString.Invariant($"{pad} mm round pads ({rule.Ring} mm annular ring)")
             : FormattableString.Invariant($"{Snap.Clean(width)} x {Snap.Clean(height)} mm obround pads ({rule.Ring} mm annular ring across the pitch, {narrowed})");
         string holes = makerDrill is null ? FormattableString.Invariant($"{drill} mm holes from the {tails} plus {rule.Allowance} mm") : FormattableString.Invariant($"the maker's {drill} mm holes for the {tails}");
-        string note = FormattableString.Invariant($"{rule.Name}: {holes}, {pads}, pin 1 square; courtyard {rule.Courtyard} mm from the pads and body (profile value).");
+        string note = FormattableString.Invariant($"{rule.Name}: {holes}, {pads}, {pin1Note}; courtyard {rule.Courtyard} mm from the pads and body (profile value).");
         return (pattern, note);
     }
 

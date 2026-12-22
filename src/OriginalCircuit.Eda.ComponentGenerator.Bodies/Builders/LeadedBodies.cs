@@ -21,6 +21,31 @@ internal static class LeadedBodies
 
     public static PackageTemplate Sop(PackageDefinition p, string name, Palette palette) => Dual(new Sop { Kind = Str(p, "kind") ?? "SOP" }, p, name, 0.15);
 
+    /// <summary>
+    /// A ceramic dual flatpack (request 20261221-2000 item 2, STEP 489a33c): its leads formed into
+    /// gull-wings on the board as E and L give them, or straight out of the sides as shipped, Es the
+    /// span over their tips and Ae their centre line's height.
+    /// </summary>
+    public static PackageTemplate Cfp(PackageDefinition p, string name, Palette palette)
+    {
+        DualRowPackage t = Dual(new Cfp(), p, name, 0.15);
+        return Str(p, "leads") == "straight"
+            ? t with { E = D(p, "Es"), ExitHeight = Opt(p, "Ae") }
+            : t with { Form = LeadForm.GullWing };
+    }
+
+    /// <summary>A metal can (request 20261221-1930 item 1, STEP 8661d81): header, key tab, can and the leads on their circle.</summary>
+    public static PackageTemplate ToCan(PackageDefinition p, string name, Palette palette) => new ToCan
+    {
+        Name = name,
+        CanDiameter = D(p, "D"), FlangeDiameter = D(p, "D1"), A = D(p, "A"), A1 = Opt(p, "A1"),
+        TabWidth = Opt(p, "k"), TabLength = Opt(p, "k1"), TabAngle = Num(p, "tabAngle") is double tab ? new StepDim(tab) : null,
+        Leads = p.Params is not null && p.Params.ContainsKey("leads") ? Int(p, "leads") : 3,
+        PinCircle = D(p, "e"), LeadSpacing = Num(p, "leadSpacing") is double s ? new StepDim(s) : null,
+        Pin1Angle = Num(p, "pin1Angle") is double a ? new StepDim(a) : null,
+        LeadDiameter = D(p, "b"), L = D(p, "L"),
+    };
+
     public static PackageTemplate Sot23(PackageDefinition p, string name, Palette palette) => Dual(new Sot23 { Kind = Str(p, "kind") ?? "SOT-23" }, p, name, 0.15);
 
     public static PackageTemplate SotFlat(PackageDefinition p, string name, Palette palette) => Dual(new SotFlatLead { Kind = Str(p, "kind") ?? "SOT-FL" }, p, name, 0.12);
@@ -248,6 +273,15 @@ internal static class LeadedBodies
         PinsPerSide = Int(p, "pinsPerSide"),
         Pitch = D(p, "e"),
     }, p, name, 0.28);
+
+    /// <summary>A leadless ceramic chip carrier (request 20261221-2000 item 1, STEP 46e06db): castellations and underside pads, a gold lid.</summary>
+    public static PackageTemplate Lccc(PackageDefinition p, string name, Palette palette) => new Lccc
+    {
+        Name = name,
+        D = D(p, "D"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"),
+        ND = Int(p, "nd"), NE = Int(p, "ne"), Pitch = D(p, "e"),
+        LeadWidth = D(p, "b"), L = D(p, "L"), CastellationDiameter = Opt(p, "d"),
+    };
 
     public static PackageTemplate Qfp(PackageDefinition p, string name, Palette palette) => new QuadFlatPack
     {
@@ -684,7 +718,11 @@ internal static class LeadedBodies
         // params.numbering "places": the leads keep their place numbers, as the footprint numbers them
         // (request 20261219-1030).
         NumberByPlace = Str(p, "numbering") == "places" ? true : null,
-    }, p, name, c);
+    }, p, name, c) with
+    {
+        // Without A1, a soic or sop's A2 gives the standoff A - A2 (request 20261221-2000 item 6).
+        A1 = Opt(p, "A1") ?? (p.Dims.TryGetValue("A2", out Dimension a2) ? StepDim.Assumed(Math.Max(0, Math.Round(p.Dims["A"].Max - a2.Max, 4)), "A - A2") : null),
+    };
 
     private static DualRowPackage Common(DualRowPackage t, PackageDefinition p, string name, double c) => t with
     {

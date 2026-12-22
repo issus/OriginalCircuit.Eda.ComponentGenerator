@@ -294,13 +294,17 @@ public sealed class ComponentGenerator
         static IReadOnlyList<Vec2> Shape(Pad p) => p.PlacedOutline ?? (Math.Abs(Math.IEEERemainder(p.Rotation, 90)) < 1e-9
             ? p.Bounds.Corners
             : [.. Rect2.Centred(Vec2.Zero, p.Width, p.Height).Corners.Select(v => Rotation.FromDegrees(p.Rotation).Apply(v) + p.Centre)]);
+        // Round and rounded pads on the axes are measured truly, so diagonal neighbours whose bounds
+        // overlap at the corners (a TO-46's leads a quarter turn apart) are not flagged.
+        static bool Square(Pad p) => p.PlacedOutline is null && Math.Abs(Math.IEEERemainder(p.Rotation, 90)) < 1e-9;
+        static double Gap(Pad a, Pad b) => Square(a) && Square(b) ? FootprintGenerator.PadGap(a, b) : Polygon2.Distance(Shape(a), Shape(b));
         var pairs = new List<string>();
         IReadOnlyList<Pad> pads = footprint.Pads;
         for (int i = 0; i < pads.Count; i++)
         {
             for (int j = i + 1; j < pads.Count; j++)
             {
-                if (pads[i].Designator != pads[j].Designator && pads[i].Bounds.Inflate(1e-6).Overlaps(pads[j].Bounds) && Polygon2.Distance(Shape(pads[i]), Shape(pads[j])) < 1e-6)
+                if (pads[i].Designator != pads[j].Designator && pads[i].Bounds.Inflate(1e-6).Overlaps(pads[j].Bounds) && Gap(pads[i], pads[j]) < 1e-6)
                 {
                     pairs.Add($"{pads[i].Designator} and {pads[j].Designator}");
                 }
@@ -540,7 +544,13 @@ public sealed class ComponentGenerator
         }
 
         IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(geometry, baseName, definition.LandPatterns?.Manufacturer, rotation.Value, _profile, issues, footprintBody, package.Pinout);
-        if (body is not null)
+        if (body is not null && package.Family == "cfp" && package.Params is not null && package.Params.TryGetValue("leads", out System.Text.Json.JsonElement leads) && leads.ValueKind == System.Text.Json.JsonValueKind.String && leads.GetString() == "straight")
+        {
+            // Straight CFP leads stand in the air as shipped; the lands are for them formed (request
+            // 20261221-2000 item 2), so the body's contacts are not checked against them.
+            issues.Info("package.params.leads", "The 3D body shows the leads straight, as shipped; the lands are for them formed as E and L give them.");
+        }
+        else if (body is not null)
         {
             CheckTerminals(body, results, rotation.Value, issues);
         }
