@@ -1983,7 +1983,10 @@ and [`examples/st-wlcsp25.json`](../examples/st-wlcsp25.json).
 Where the drawing gives the mask opening (Dsm) or stencil opening apart from Dpad, `maskExpansion`
 and `pasteExpansion` set them for every uniform pad: ST WLCSP-68 B0JP's Dpad 0.200, Dsm 0.275 and
 0.275 stencil are `{ "padWidth": 0.200, "maskExpansion": 0.0375, "pasteExpansion": 0.0375 }`. An
-explicit pad's own values win. They apply to any uniform pattern, not only a ball grid.
+explicit pad's own values win. They apply to any uniform pattern, not only a ball grid. A
+solder-mask-defined ball land, its copper larger than the mask opening, takes a negative
+`maskExpansion`: TI YCJ0008's 0.18 opening over 0.25 copper is `{ "padWidth": 0.25, "maskExpansion":
+-0.035 }`.
 
 Where a ball grid's stencil openings have their own shape or pitch, give `ballStencil`. Each ball
 land's own paste is then turned off, and one opening of `width` × `height` is drawn for it, with

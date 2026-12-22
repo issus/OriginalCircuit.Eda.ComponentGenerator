@@ -283,6 +283,18 @@ public class BgaFamilyTests
     }
 
     [Fact]
+    public void A_negative_mask_expansion_makes_a_solder_mask_defined_ball_land()
+    {
+        // TI YCJ0008 (request 20261219-2330): a 0.18 mask opening over 0.25 copper.
+        (PackageGeometry? g, _) = Describe(Ufbga64());
+        var issues = new IssueList();
+        var mfr = new ManufacturerLandPattern { PadWidth = 0.25, Shape = PadShapeName.Circle, MaskExpansion = -0.035 };
+        Footprint f = FootprintGenerator.Generate(g!, "X", mfr, Rotation.None, new StyleProfile(), issues).Single(r => r.Footprint.Variant == FootprintVariant.Manufacturer).Footprint;
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.All(f.Pads, p => Assert.Equal(0.18, p.Width + (2 * p.SolderMaskExpansion!.Value), 6));
+    }
+
+    [Fact]
     public void A_uniform_manufacturer_pattern_carries_its_mask_and_paste_expansion()
     {
         // ST VFBGA178 (DS14791 Table 135; request 20261211-2215): Dpad 0.40, Dsm 0.470.
