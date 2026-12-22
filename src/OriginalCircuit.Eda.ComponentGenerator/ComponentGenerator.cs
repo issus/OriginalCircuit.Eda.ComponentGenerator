@@ -78,9 +78,20 @@ public sealed class ComponentGenerator
         WarnLongManufacturer(definition, issues);
 
         // Every identifier in the output derives from the definition's canonical JSON, so the same
-        // definition (however it was formatted) gives the same ids.
+        // definition (however it was formatted) gives the same ids. The symbol library's derive from
+        // the definition without its package, land patterns and orientation (and from the footprint
+        // links it writes, below): one symbol made with several packages writes the same SchLib
+        // whenever its content is the same (request 20261221-2330 item 4).
+        ComponentDefinition symbolInput = new()
+        {
+            SchemaVersion = definition.SchemaVersion,
+            Outputs = [OutputKind.SchLib],
+            Part = definition.Part,
+            Pins = definition.Pins,
+            Symbol = definition.Symbol,
+        };
+        string symbolSeed = DefinitionJson.Write(symbolInput);
         string inputHash = DeterministicIds.SeedFrom(DefinitionJson.Write(definition));
-        var ids = new DeterministicIds(inputHash);
 
         // The footprint library's ids derive only from what its footprints are made from (the
         // package, its land patterns and orientation, the maker and category that name it), not the
@@ -173,6 +184,7 @@ public sealed class ComponentGenerator
                 }
 
                 var links = FootprintLinks(definition, linked);
+                var ids = new DeterministicIds(DeterministicIds.SeedFrom(symbolSeed + "\n" + string.Join("\n", links.Select(l => $"{l.Name}|{l.Current}"))));
                 var library = SchLibWriter.Build(symbol.Symbol, links, ids);
                 byte[] bytes = await SchLibWriter.ToBytesAsync(library, cancellationToken).ConfigureAwait(false);
                 string name = Names.File(_profile.Naming.SchLibFileTemplate, category, new Dictionary<string, string?> { ["symbol"] = symbol.Symbol.Name });
