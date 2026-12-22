@@ -384,17 +384,21 @@ public sealed class PinHeaderFamily : PackageFamily
         // heel lies at the bend, and the heel goal takes the land in under the post. A foot turned in
         // under the header reaches foot − near from the centre, its row its own.
         Dimension contact = Math.Round(foot - (b.Nominal / 2), 6);
-        LeadRow Row(PackageSide side, IEnumerable<(string Pin, int Row, Vec2 Centre)> leads, double tip) =>
-            new(side, LeadType.GullWing, Math.Round(tip, 6), contact, b, [.. leads.Select(p => new Lead(p.Pin, p.Centre.Y))]) { FeetUnderBody = true };
+        // The tips' reach keeps the drawing's tolerance (request 20261222-0300 item 4): E1 is the span
+        // over them, L3 each foot from its post.
+        Dimension outward = footDim is { } l3 ? l3.Shift(near) : span is { } over ? over.Scale(0.5) : Math.Round(reach, 6);
+        bool staggered = rows == 1 && leftFeet.Count > 0 && rightFeet.Count > 0;
+        LeadRow Row(PackageSide side, IEnumerable<(string Pin, int Row, Vec2 Centre)> leads, Dimension tip) =>
+            new(side, LeadType.GullWing, tip, contact, b, [.. leads.Select(p => new Lead(p.Pin, p.Centre.Y))]) { FeetUnderBody = true, Staggered = staggered };
         List<LeadRow> leadRows = [];
         foreach (var group in leftFeet.GroupBy(p => p.Centre.X < 0 || rows == 1).OrderByDescending(g => g.Key))
         {
-            leadRows.Add(Row(PackageSide.Left, group.OrderByDescending(p => p.Centre.Y), group.Key ? reach : foot - near));
+            leadRows.Add(Row(PackageSide.Left, group.OrderByDescending(p => p.Centre.Y), group.Key ? outward : outward.Shift(-2 * near)));
         }
 
         foreach (var group in rightFeet.GroupBy(p => p.Centre.X > 0 || rows == 1).OrderByDescending(g => g.Key))
         {
-            leadRows.Add(Row(PackageSide.Right, group.OrderBy(p => p.Centre.Y), group.Key ? reach : foot - near));
+            leadRows.Add(Row(PackageSide.Right, group.OrderBy(p => p.Centre.Y), group.Key ? outward : outward.Shift(-2 * near)));
         }
 
         IReadOnlyList<PointTerminal> points = [.. holes.Select(p => new PointTerminal(p.Pin, p.Centre))];

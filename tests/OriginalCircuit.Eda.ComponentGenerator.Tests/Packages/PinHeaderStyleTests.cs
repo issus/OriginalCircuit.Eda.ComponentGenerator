@@ -383,4 +383,22 @@ public class PinHeaderStyleTests
         Assert.Null(PackageFamilies.Find("pin-header")!.Describe(p, issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.Rf");
     }
+
+    /// <summary>
+    /// The feet's span keeps its tolerance in the IPC calculation, and a single row's alternating
+    /// lands, never facing each other, are not pushed apart to the pad spacing (request 20261222-0300 item 4).
+    /// </summary>
+    [Fact]
+    public void Smd_lands_keep_the_span_tolerance_and_alternate_freely()
+    {
+        PackageDefinition p = Header(
+            new() { ["e"] = 1.27, ["b"] = Dimension.Range(0.38, 0.42), ["A"] = 6.0, ["A2"] = 2.5, ["E1"] = Dimension.Range(4.9, 5.3) },
+            """{ "pins": 6, "mount": "smd" }""");
+        var issues = new IssueList();
+        FootprintResult n = FootprintGenerator.Generate(Describe(p), "HDR", null, Rotation.None, new StyleProfile(), issues).Single(r => r.Footprint.Variant == FootprintVariant.IpcNominal);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains(n.Notes, x => x.Contains("L=4.9..5.3", StringComparison.Ordinal));
+        Assert.DoesNotContain(n.Notes, x => x.Contains("G raised", StringComparison.Ordinal));
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+    }
 }

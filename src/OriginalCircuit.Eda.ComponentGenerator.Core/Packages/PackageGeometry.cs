@@ -138,6 +138,14 @@ public sealed record LeadRow(PackageSide Side, LeadType LeadType, Dimension TipD
     public bool FeetUnderBody { get; init; }
 
     /// <summary>
+    /// Whether the row's lands never face the opposite row's: a single-row pin header's feet alternate
+    /// side to side, each opposite a gap, so the IPC gap between the rows is not raised to the
+    /// profile's pad spacing (request 20261222-0300 item 4); the neighbours' spacing is checked on the
+    /// pads themselves.
+    /// </summary>
+    public bool Staggered { get; init; }
+
+    /// <summary>
     /// The point the row's tip distance is measured from: the body centre by default. Two ends whose
     /// terminals differ in length (a PLCC LED's large cathode and small anode pads) measure from the
     /// centre of the gap between them, where the IPC calculation's symmetric S is the real gap.

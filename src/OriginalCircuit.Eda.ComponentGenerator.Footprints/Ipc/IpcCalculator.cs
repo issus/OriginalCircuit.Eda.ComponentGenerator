@@ -118,7 +118,7 @@ public static class IpcCalculator
         // Opposite lands must keep the minimum copper gap across the centre (tabs may cross it).
         string raised = "";
         bool floored = false;
-        if (gr < style.MinPadSpacing - 1e-9 && !row.IsTab && !unequal)
+        if (gr < style.MinPadSpacing - 1e-9 && !row.IsTab && !unequal && !row.Staggered)
         {
             // But not past the terminations' nominal inner edges (L − 2T nominal): on the smallest
             // chips (Murata GRM011, 008004) the minimum spacing exceeds the space between the
