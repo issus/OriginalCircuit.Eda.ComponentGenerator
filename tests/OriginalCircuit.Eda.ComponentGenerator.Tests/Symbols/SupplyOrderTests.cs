@@ -59,4 +59,23 @@ public class SupplyOrderTests
         Assert.Equal(["VDD", "VDD9", "VDD9", "VDD10"], Names(part, "VDD"));
         Assert.Equal(["AGND1", "AGND2"], Names(part, "AGND"));
     }
+
+    [Fact]
+    public void An_indexed_supply_comes_before_its_unindexed_fellows()
+    {
+        // A BGA's VBAT on a late ball (request 20261222-0230 item 12): index 1 puts it first.
+        List<object> pins =
+        [
+            new { number = "A1", name = "VDD", role = "power.in" },
+            new { number = "B2", name = "VDDA", role = "power.in" },
+            new { number = "C3", name = "VBAT", role = "power.in", index = 1 },
+            new { number = "D1", name = "PA0", role = "io.port" },
+            new { number = "D2", name = "VSS", role = "ground" },
+        ];
+        Assert.Equal(["VBAT", "VDD", "VDDA"], Names(One(pins), "V").Where(n => n != "VSS"));
+
+        // Unindexed, the supplies keep their name and ball order.
+        pins[2] = new { number = "C3", name = "VBAT", role = "power.in" };
+        Assert.Equal(["VDD", "VDDA", "VBAT"], Names(One(pins), "V").Where(n => n != "VSS"));
+    }
 }

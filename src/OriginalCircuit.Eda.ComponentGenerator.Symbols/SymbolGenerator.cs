@@ -1250,7 +1250,9 @@ public static class SymbolGenerator
         .ThenBy(p => p.Port is null ? p.Pin.Group ?? "" : "", NaturalComparer.Instance)
         .ThenBy(p => p.JoinsPort || p.BlockRole is not null ? "" : p.BusPort, NaturalComparer.Instance)
         .ThenBy(p => p.JoinsPort || p.BlockRole is not null ? 0 : Roles.BusOrder(p.RoleId))
-        .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? 0)
+        // An indexed pin comes before its unindexed fellows (VBAT given index 1 heads the supplies;
+        // request 20261222-0230 item 12).
+        .ThenBy(p => p.Port?.Index ?? p.Pin.Index ?? int.MaxValue)
         .ThenBy(p => p.BlockRole is null ? 0 : p.Role.Rank)
         .ThenBy(FirstNumber, NaturalComparer.Instance)
         .ThenBy(p => SupplyByName(p) ? p.Pin.Name ?? "" : "", NaturalComparer.Instance)

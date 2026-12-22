@@ -101,7 +101,9 @@ straps above them, controls, inputs, clocks and buses on the left, and outputs, 
 status signals on the right. Pins are grouped by role, port and bus with a gap between groups.
 Supplies and grounds sort by name: a family (VddRF1 to VddRF5) together, in natural number order
 (VDD9 before VDD10), the families in the order of their first pin number, and pins of one name
-together. Output, switch, bootstrap, discharge and pump pins follow their channel instead.
+together. A pin's `index` comes first: indexed pins sort before their unindexed fellows of the
+same role, so VBAT given `"index": 1` heads a BGA's supplies whatever its ball. Output, switch,
+bootstrap, discharge and pump pins follow their channel instead.
 A pin that enables, sleeps or shuts down the whole chip is the first pin below the supplies, one
 blank row under them and above the side's other pins (several sit together): a `control.enable` named EN, CE, SHDN, STB, SLP, SLEEP, PD or ENABLE (with an active-low N
 or B too: nSLEEP, STB_N, SHDN_N, PDN, ENB), or any pin given `control.enable.chip`. Numbered and
