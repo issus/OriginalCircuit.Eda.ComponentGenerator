@@ -34,7 +34,8 @@ public static partial class PinClassifier
         R(@"VDD_?\w+|VCC_?\w+|VIN_?\w+|VBAT_?\w+", "power.in", 0.7),
         R(@"AVDD\d*|VDDA\d*|AVCC|VCCA|VDD_?A|VA|AVDD_?\w+|VDDA_?\w+", "power.in.analog", 0.95),
         R(@"VDDIO\d*|VIO|VCCIO\d*|VDD_?IO\w*|IOVDD\d*|DVDDIO|VL|VLOGIC|VDDIO_?\w+|OVDD", "power.in.io", 0.95),
-        R(@"VREF\+?|VREFP|VREFH|REFIN|REF_?IN|VREF_?IN|REF\+|VREF-|VREFN|VREFL|REF-|AVR[HL]|AVREF\w*|AREF", "power.ref", 0.9),
+        R(@"VREF\+?|VREFP|VREFH|REFIN|REF_?IN|VREF_?IN|REF\+|AVRH|AVREF\w*|AREF\+?", "power.ref", 0.9),
+        R(@"VREF-|VREFN|VREFL|VREF_?LO|VREF_?L|REF-|REFN|REFL|AVRL|VREFA-|AREF-|ADREFLO|ADREFL|VRL", "power.ref.low", 0.9),
         R(@"REFOUT|REF_?OUT|VREF_?OUT", "analog.out", 0.85),
         R(@"VCAP\d*|VCAP_\w+|DECOUPLE\d*|VDD_?CAP|LDO_?CAP|VREG_?CAP|VCORE_?CAP|DEC\d", "power.core", 0.9),
 

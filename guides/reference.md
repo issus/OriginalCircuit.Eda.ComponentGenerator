@@ -1393,6 +1393,7 @@ settle is an error asking for the role.
 | `clock.xtal` | left | middle | Crystal connection (XIN, XOUT, OSC_IN) |
 | `config.mode` | left | lower | Mode select (MODE, BOOT0) |
 | `config.strap` | left | lower | Configuration strap or setting component (ADDR, ILIM, RT, SS, COMP) |
+| `power.ref.low` | left | lower | Low or negative reference input (VREF−, VREFL, VREFN, ADREFLO, AREF−): a reference, not a ground, on the left directly above the ground block, one blank row between. A pin that is also an analog ground (VSSA/VREF−, ADREFLO/VSSAD) is a ground |
 | `ground` | left | lower | Ground (GND, VSS) |
 | `ground.analog` | left | lower | Analog ground (AGND, VSSA) |
 | `ground.power` | left | lower | Power ground (PGND) |

@@ -1265,7 +1265,7 @@ public static class SymbolGenerator
     /// negative and decoupling supplies and grounds; not outputs, switch nodes, bootstraps,
     /// discharges or pumps, which follow their channel.
     /// </summary>
-    private static bool SupplyByName(PlacedPin p) => p.Role.Id is "power.in" or "power.core" or "power.ref" or "power.negative" or "power.decouple"
+    private static bool SupplyByName(PlacedPin p) => p.Role.Id is "power.in" or "power.core" or "power.ref" or "power.ref.low" or "power.negative" or "power.decouple"
         || p.Role.Id.StartsWith("power.in.", StringComparison.Ordinal) || p.Role.Id == "ground" || p.Role.Id.StartsWith("ground.", StringComparison.Ordinal);
 
     /// <summary>A supply name's family: the name without its trailing number (VddRF3 is VddRF, VDD_1 is VDD_).</summary>

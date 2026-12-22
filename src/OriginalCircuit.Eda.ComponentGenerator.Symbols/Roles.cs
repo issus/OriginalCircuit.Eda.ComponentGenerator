@@ -46,6 +46,7 @@ public static class Roles
         // Left, lower: straps and modes above the grounds.
         new("config.mode", "Mode select (MODE, BOOT0)", SymbolSide.Left, SymbolZone.Lower, 70, PinElectrical.Input),
         new("config.strap", "Configuration strap or setting component (ADDR, ILIM, RT, SS, COMP)", SymbolSide.Left, SymbolZone.Lower, 71, PinElectrical.Input),
+        new("power.ref.low", "Low or negative reference input (VREF−, VREFL, VREFN, ADREFLO, AREF−): a reference, not a ground, on the left directly above the ground block, one blank row between. A pin that is also an analog ground (VSSA/VREF−, ADREFLO/VSSAD) is a ground", SymbolSide.Left, SymbolZone.Lower, 89, PinElectrical.Power),
         new("ground", "Ground (GND, VSS)", SymbolSide.Left, SymbolZone.Lower, 90, PinElectrical.Power),
         new("ground.analog", "Analog ground (AGND, VSSA)", SymbolSide.Left, SymbolZone.Lower, 91, PinElectrical.Power),
         new("ground.power", "Power ground (PGND)", SymbolSide.Left, SymbolZone.Lower, 92, PinElectrical.Power),

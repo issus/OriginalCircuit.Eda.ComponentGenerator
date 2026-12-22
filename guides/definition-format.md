@@ -156,6 +156,11 @@ On a full-duplex channel (Y and Z driven, A and B received: LVDS, RS-422), each 
 level with the pair it drives (D with Y, Z below) and each receiver output with the pair it
 receives (R with A, B below).
 
+A low or negative reference (VREF−, VREFL, VREFN, ADREFLO, AREF−) takes `power.ref.low`: it is a
+reference, not a ground, and sits on the left directly above the ground block, one blank row
+between. A pin that is also an analog ground (VSSA/VREF−) is a ground: give it `ground.analog`.
+The positive reference (VREF+, VREFH) stays `power.ref`, with the supplies.
+
 A current sensor's current path (IP+, IP−: Allegro ACS, LEM) takes `analog.current`, at the top of the
 left side's middle. Where the halves of a pair repeat (IP+, IP−, IP+, IP− on a SOIC-8 or QSOP-24),
 every pin of the positive name is drawn first, then every pin of the negative, rather than

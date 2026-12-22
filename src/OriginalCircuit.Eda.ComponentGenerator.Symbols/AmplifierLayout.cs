@@ -107,7 +107,7 @@ public static partial class AmplifierLayout
         }
 
         var positive = rest.Where(p => p.Role.Id is "power.in" or "power.in.analog" or "power.in.io" or "power.ref").ToList();
-        var negative = rest.Where(p => p.Role.Id is "ground" or "ground.analog" or "ground.power" or "power.negative" or "thermal").ToList();
+        var negative = rest.Where(p => p.Role.Id is "ground" or "ground.analog" or "ground.power" or "power.negative" or "power.ref.low" or "thermal").ToList();
         var hidden = rest.Where(p => p.Role.Id == "nc").ToList();
         var extra = rest.Except(positive).Except(negative).Except(hidden).ToList();
         if (positive.Count > 2 || negative.Count > 2)
@@ -370,7 +370,7 @@ public static partial class AmplifierLayout
     private static bool IsSupply(PinDefinition pin, IReadOnlyCollection<string> names)
     {
         string? role = pin.Role is { Length: > 0 } r ? r.Trim() : PinClassifier.Classify(pin.Name, names).Role;
-        return role is not null && (role.StartsWith("power.in", StringComparison.Ordinal) || role.StartsWith("ground", StringComparison.Ordinal) || role is "power.ref" or "power.negative" or "thermal" or "nc");
+        return role is not null && (role.StartsWith("power.in", StringComparison.Ordinal) || role.StartsWith("ground", StringComparison.Ordinal) || role is "power.ref" or "power.ref.low" or "power.negative" or "thermal" or "nc");
     }
 
     /// <summary>Whether a pin is an amplifier input (and which) or output, from its name.</summary>
