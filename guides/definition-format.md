@@ -539,7 +539,9 @@ of 0.1 and 0.05 of the body across it; 0 prints it right to the end, as Comchip 
 give `pin1Dot: true` or `pin1MarkDiameter` with it. On a `sod`, `do-214` or `chip-diode` body it
 draws the cathode band even when `params.polarised` is false, for a bidirectional part printed with
 a band (onsemi ESD5B5.0S): the footprint stays unmarked. A `sod` or `do-214` band sits at the end and
-takes no `pin1BandOffset`. Other bodies warn and ignore it.
+takes no `pin1BandOffset`. Other bodies warn and ignore it. A pads-only `qfn` or `dfn`
+(`terminals: []`) has no edge terminals to place the band by and refuses it: mark its pin 1 with
+`pin1MarkAt`.
 
 For `qfn` and `dfn` bodies, `body.wettableFlank` draws wettable-flank (step-cut) terminals: `depth`
 is how far in from the body edge the step reaches, and `height` its height up from the
@@ -1636,6 +1638,12 @@ surface-mount excess. Holes and pads round up to 0.05 mm, and a flat lead's size
 The least ring where pads are narrowed along a pitch is 0.05 mm. A 0.55 mm round lead gets 0.70,
 0.75 and 0.80 mm holes with 1.20, 1.35 and 1.50 mm pads. To keep one land pattern, give a profile
 with `"throughHoleLevels": null`.
+
+At a fine pitch (1.27 mm TO-92 leads, a 1.27 × 1.27 header grid), a level's round pads too big for
+the pitch are narrowed along each crowded axis to the pitch less the profile's pad spacing: obrounds
+along a row, smaller round pads on a grid. They keep at least the level's least ring (0.05 mm) around
+the hole. A level whose hole leaves less than that takes the least level's holes and pads, keeping its
+own courtyard, and the report says so.
 
 A `custom` part takes the levels too when its drilled pads have a lead size: `package.dims.b` (the pin's
 largest size, a round pin's diameter or a flat one's diagonal) for every plated round hole, or a

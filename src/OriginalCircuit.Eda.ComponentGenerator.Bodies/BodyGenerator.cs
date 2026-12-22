@@ -883,6 +883,13 @@ public static class BodyGenerator
             return template;
         }
 
+        if (template is FlatNoLead && package.Terminals is { Count: 0 })
+        {
+            // The STEP template places the band by the edge terminals (request 20261222-0115 item 3).
+            issues.Error("package.body.pin1Band", "A pads-only qfn or dfn (terminals: []) has no edge terminals to place the band by: mark pin 1 with pin1MarkAt instead.");
+            return template;
+        }
+
         Dim? width = null;
         if (body.Pin1BandWidth is double w)
         {
