@@ -567,6 +567,7 @@ outward down to the base (default 10). The drafted lid must stand on the base, i
 Micron's VFQFPN8 6x5 lid at its TYP size), and the base's top must lie between the lead frame and
 `A`. `Ab` may equal `A3`: the base stands flush with the lead frame and the terminals' tops show
 round the lid (TI RTK); `topRound` must then be left out. The land pattern is unaffected.
+With `body.cornerChamfer` the lid is chamfered to clear the base's corners (ADI CP-24-2).
 `body.cornerChamfer` (mm) cuts all four corners of a `qfn` or `dfn` body at 45° in plan, this far
 along each side, as a punched package's corners are (TI RTK VQFN-20). Terminals, exposed pads and a
 lid must stay inside it, and the corner pin-1 mark moves in to keep clear. A pin-1 band needs a lid
@@ -993,6 +994,12 @@ faces at `E`, and curling in under the body. Three optional dimensions shape it:
   default is E − c − 1.6.
 - `b1`: the lead's width down to the body's underside, B on some drawings.
 - `c`: the lead's thickness (default 0.22).
+
+A TSOC's leads are formed in under the body for a low standoff, where a J curl will not fit (ADI/Maxim
+21-0382: 0.152 mm). Give `params.leads: "formed-under"`. Each lead leaves the side level, bends
+down with its outer face at `E`, runs down the outside and turns in under the body as a flat foot
+`T` long. `Ae` is the lead's centre line where it leaves the side (21-0382: 0.926) and `R` the
+bends' radius on the centre line; `Ej` and `b1` do not apply. The lands are the J-lead ones.
 
 A `plcc` has no 3D body yet: ask for `pcblib` without `step`.
 
@@ -1916,6 +1923,8 @@ is soldered with.
   JEDEC drawings: `D` and `E1` the body, `A2` its thickness on the standoff `A1`, `e` the pitch,
   `eA` the row spacing (7.62 or 15.24), `b` the lead below the shoulder, `b1` the shoulder (`b2`
   on some drawings), `c` the lead thickness and `L` the lead below the seating plane.
+  - `b3` gives the end leads (pins 1, N, N+1 and 2N) their own shoulder width where the drawing
+    draws them narrower (TI NFG0016E); it changes only the 3D body.
   - `params.pinsPerSide` is the number of lead places on each side. The rows run down Y with pin
     1 at the top of the left row, numbered down the left and up the right.
   - `omit` leaves out lead places. The other pins keep their place numbers, as DIP drawings

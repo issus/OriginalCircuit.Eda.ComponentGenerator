@@ -17,7 +17,13 @@ internal static class LeadedBodies
     /// span over their outer faces, Ej the spacing of the J's inner legs, b1 the shoulder above the
     /// underside.
     /// </summary>
-    public static PackageTemplate Soj(PackageDefinition p, string name, Palette palette) => Dual(new Soj { JSpan = Opt(p, "Ej") }, p, name, 0.22);
+    public static PackageTemplate Soj(PackageDefinition p, string name, Palette palette) =>
+        Str(p, "leads") == "formed-under"
+
+            // A TSOC's leads formed in under the body (request 20261222-0230 item 9, STEP e96ef09):
+            // the foot T long from the lead's outer face.
+            ? Dual(new Soj(), p, name, 0.22) with { Form = LeadForm.FormedUnder, L = D(p, "T"), ExitHeight = Opt(p, "Ae"), BendRadius = Opt(p, "R") }
+            : Dual(new Soj { JSpan = Opt(p, "Ej") }, p, name, 0.22);
 
     public static PackageTemplate Sop(PackageDefinition p, string name, Palette palette) => Dual(new Sop { Kind = Str(p, "kind") ?? "SOP" }, p, name, 0.15);
 
@@ -558,7 +564,7 @@ internal static class LeadedBodies
         D = D(p, "D"), E1 = D(p, "E1"), A = D(p, "A"), A1 = Opt(p, "A1"), A2 = D(p, "A2"),
         // A wide lead form leaves the body at eF and meets the board at eA, where the holes are.
         Pitch = D(p, "e"), RowSpacing = Opt(p, "eF") ?? D(p, "eA"), SplayedRowSpacing = p.Dims.ContainsKey("eF") ? D(p, "eA") : null,
-        LeadWidth = D(p, "b"), ShoulderWidth = D(p, "b1"), LeadThickness = D(p, "c"), L = BodyGenerator.CutTail(D(p, "L")),
+        LeadWidth = D(p, "b"), ShoulderWidth = D(p, "b1"), EndShoulderWidth = Opt(p, "b3"), LeadThickness = D(p, "c"), L = BodyGenerator.CutTail(D(p, "L")),
         PinsPerSide = Int(p, "pinsPerSide"),
         Omit = IntList(p, "omit") is { Count: > 0 } omit ? omit : null,
         NumberByPlace = true,

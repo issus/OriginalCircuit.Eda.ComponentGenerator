@@ -1190,6 +1190,7 @@ public sealed class DipFamily : PackageFamily
         new("eF", "Row spacing at the body, where the leads are formed out to a wider eA at the board (Toshiba 11-5B202S: eF 7.62, eA 10.16), for the 3D body; the holes stay at eA (default eA: straight leads)", Required: false),
         new("b", "Lead width below the shoulder, through the board"),
         new("b1", "Shoulder width, from the body down to the seating plane (b2 on some drawings)"),
+        new("b3", "The end leads' shoulder width (pins 1, N, N+1 and 2N), where it differs from b1: TI NFG0016E's narrower end leads; for the 3D body (default b1)", Required: false),
         new("c", "Lead thickness"),
         new("L", "Lead length below the seating plane"),
     ];

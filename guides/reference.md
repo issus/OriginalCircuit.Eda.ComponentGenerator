@@ -926,10 +926,13 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `T` | yes | Terminal length: the lead's contact with the board, from its outer face inwards (IPC-7351 T) |
 | `b1` | no | The lead's width from the body down to its underside (B or b1 on drawings), for the 3D model (default b) |
 | `c` | no | Lead thickness, for the 3D model (default 0.22) |
+| `Ae` | no | params.leads formed-under: the lead's centre line where it leaves the body's side, for the 3D model (ADI 21-0382: 0.926, its top 1.016 less c/2; default 40 % up the body) |
+| `R` | no | params.leads formed-under: the bends' radius on the lead's centre line, for the 3D model (default about c) |
 | `Ej` | no | The spacing of the J curls' inner legs, centre line to centre line, for the 3D model (E on drawings that call the span over the leads E2; default E − c − 1.6) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
+| `leads` | string | no | The lead form: j (J curls under the body, the default) or formed-under (TSOC: out of the side level, down the outside at E and in under the body as a flat foot T long, for a low standoff; ADI/Maxim 21-0382). The lands are the J-lead ones either way One of: `j`, `formed-under`. |
 | `pinsPerSide` | integer | yes | Lead places on each side, including empty places |
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right) |
 
@@ -1239,6 +1242,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `eF` | no | Row spacing at the body, where the leads are formed out to a wider eA at the board (Toshiba 11-5B202S: eF 7.62, eA 10.16), for the 3D body; the holes stay at eA (default eA: straight leads) |
 | `b` | yes | Lead width below the shoulder, through the board |
 | `b1` | yes | Shoulder width, from the body down to the seating plane (b2 on some drawings) |
+| `b3` | no | The end leads' shoulder width (pins 1, N, N+1 and 2N), where it differs from b1: TI NFG0016E's narrower end leads; for the 3D body (default b1) |
 | `c` | yes | Lead thickness |
 | `L` | yes | Lead length below the seating plane |
 

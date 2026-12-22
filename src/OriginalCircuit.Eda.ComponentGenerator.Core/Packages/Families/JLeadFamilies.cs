@@ -53,12 +53,15 @@ public sealed class SojFamily : PackageFamily
         JLeadReading.T,
         new("b1", "The lead's width from the body down to its underside (B or b1 on drawings), for the 3D model (default b)", Required: false),
         new("c", "Lead thickness, for the 3D model (default 0.22)", Required: false),
+        new("Ae", "params.leads formed-under: the lead's centre line where it leaves the body's side, for the 3D model (ADI 21-0382: 0.926, its top 1.016 less c/2; default 40 % up the body)", Required: false),
+        new("R", "params.leads formed-under: the bends' radius on the lead's centre line, for the 3D model (default about c)", Required: false),
         new("Ej", "The spacing of the J curls' inner legs, centre line to centre line, for the 3D model (E on drawings that call the span over the leads E2; default E − c − 1.6)", Required: false),
     ];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
     [
+        new("leads", ParameterType.String, "The lead form: j (J curls under the body, the default) or formed-under (TSOC: out of the side level, down the outside at E and in under the body as a flat foot T long, for a low standoff; ADI/Maxim 21-0382). The lands are the J-lead ones either way", Allowed: ["j", "formed-under"]),
         new("pinsPerSide", ParameterType.Integer, "Lead places on each side, including empty places", Required: true),
         new("omit", ParameterType.IntegerList, "Empty lead places, numbered as if every place were filled (1 at the top left, down the left, up the right)"),
     ];
@@ -84,6 +87,20 @@ public sealed class SojFamily : PackageFamily
         {
             reader.Issues.Error(reader.DimPath("E"), $"The span over the leads E ({e}) must exceed the body width E1 ({e1}).");
             return null;
+        }
+
+        // Formed-under leads (request 20261222-0230 item 9, STEP e96ef09) have no J curl or shoulder;
+        // the exit height and bend radius are theirs alone.
+        bool under = reader.String("leads") == "formed-under";
+        foreach (string name in under ? new[] { "Ej", "b1" } : ["Ae", "R"])
+        {
+            if (reader.OptionalDim(name) is not null)
+            {
+                reader.Issues.Error(reader.DimPath(name), under
+                    ? $"{name} sizes a J lead: formed-under leads have no J curl or shoulder."
+                    : $"{name} shapes formed-under leads: give params.leads formed-under with it.");
+                return null;
+            }
         }
 
         if (reader.OptionalDim("Ej") is { } ej && (ej.Min <= 0 || ej.Max >= e.Min))
