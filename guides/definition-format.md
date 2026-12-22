@@ -1824,6 +1824,14 @@ is soldered with.
   - `L1` is the shoulder height the body sits at, and `L` is the full lead length; the body cuts
     the leads 3.0 mm below the board.
   - `omit` leaves out lead places, for example `[2]` for TO-220AC.
+  - Staggered leads (TI's NDH0005D, KV): `R1` to `R4` give each row's hole line from the
+    tab's back, and the leads are jogged to their rows `Lj` below the body (default 3.5), dropping
+    `Hj` (default 2.0). With two rows the odd places go in row 1 and the even ones in row 2;
+    `params.placeRows` gives each place its row (1 to 4) otherwise, omitted places included.
+  - `params.mount: "horizontal"` lays the part on its tab (TI's NEB0005E). The leads leave the
+    body's end at `-D/2` and bend down through the board `B1` to `B4` from it (default 3.0),
+    one per row, `L` then being their length below the board and `L1` not used. The footprint
+    origin stays the body's plan centre.
   - Without `landPatterns.manufacturer` the through-hole rule sizes the holes from the lead
     section `b` × `c`.
   - The symbol's designator defaults to the profile's `IC`, as for every family; give

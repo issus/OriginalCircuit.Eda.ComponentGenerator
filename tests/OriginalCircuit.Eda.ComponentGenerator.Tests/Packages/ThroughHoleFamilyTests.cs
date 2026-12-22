@@ -387,6 +387,8 @@ public class ThroughHoleFamilyTests
         Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
         Assert.Equal(3, body.Terminals.Count);
         Assert.All(body.Terminals, t => Assert.Equal(-0.605, t.X, 6));
-        Assert.DoesNotContain(body.Notes, n => n.StartsWith("assumed", StringComparison.Ordinal));
+
+        // The STEP template (5a08af0) assumes only its cosmetic top chamfer and lead bend radius.
+        Assert.All(body.Notes.Where(n => n.StartsWith("assumed", StringComparison.Ordinal)), n => Assert.Matches("^assumed (top chamfer|bend radius)", n));
     }
 }

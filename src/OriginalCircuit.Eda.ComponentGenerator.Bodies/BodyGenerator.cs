@@ -306,6 +306,7 @@ public static class BodyGenerator
         "melf" => ChipBodies.Melf,
         "plcc-led" => LedBodies.PlccLed,
         "pin-header" => ThroughHoleBodies.PinHeader,
+        "to-220" => ThroughHoleBodies.To220,
         _ => null,
     };
 
@@ -315,7 +316,6 @@ public static class BodyGenerator
         "custom" => ThroughHoleBodies.Custom,
         "radial" => ThroughHoleBodies.Radial,
         "axial" => ThroughHoleBodies.Axial,
-        "to-220" => ThroughHoleBodies.To220,
         _ => null,
     };
 

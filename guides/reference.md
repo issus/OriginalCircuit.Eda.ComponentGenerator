@@ -1125,13 +1125,25 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Lead width (the part through the board) |
 | `b1` | no | Lead width at the shoulder, under the body |
 | `c` | yes | Lead thickness |
-| `L` | yes | Lead length from the body's underside to the lead end |
-| `L1` | yes | Shoulder length below the body: the body sits this high when the shoulders rest on the board |
+| `L` | yes | Lead length from the body's underside to the lead end; lying (params.mount horizontal), the leads' length below the board |
+| `L1` | no | Shoulder length below the body: the body sits this high when the shoulders rest on the board (jogged leads without shoulders: the jogs' end, Lj + Hj). Standing parts only |
+| `R1` | no | Vertical, staggered rows: row 1's hole line from the tab's back. A row off the leads' own line (J1 + c/2) has its leads jogged to it (TI NDH0005D: 8.24 to 8.70 and 4.24 to 4.70); default the leads' own line |
+| `R2` | no | Vertical: row 2's hole line from the tab's back |
+| `R3` | no | Vertical: row 3's hole line from the tab's back |
+| `R4` | no | Vertical: row 4's hole line from the tab's back |
+| `Lj` | no | Vertical, jogged rows: the straight run below the body before the jog, for the 3D body (default 3.5) |
+| `Hj` | no | Vertical, jogged rows: the jog's drop, for the 3D body (default 2.0) |
+| `B1` | no | Horizontal (params.mount horizontal): row 1's bend distance, from the body's lead end to the leads' run down through the board (TI NEB0005E: 2.36 and 6.48; default 3.0) |
+| `B2` | no | Horizontal: row 2's bend distance from the body's lead end |
+| `B3` | no | Horizontal: row 3's bend distance from the body's lead end |
+| `B4` | no | Horizontal: row 4's bend distance from the body's lead end |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `pins` | integer | no | Lead places, including empty ones (default 3) |
 | `omit` | integer list | no | Empty lead places, numbered from the top as if every place were filled (TO-220AC: [2]) |
+| `mount` | string | no | vertical (the default: standing on the board, tab upright) or horizontal (lying tab-down, the leads bent down through the board B1 to B4 from the body) One of: `vertical`, `horizontal`. |
+| `placeRows` | integer list | no | Each lead place's row (1 to 4), omitted places included, where the leads are staggered over several hole rows (default: one row; with two rows, odd places in row 1 and even ones in row 2) |
 
 ### to-92
 

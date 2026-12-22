@@ -966,8 +966,19 @@ public sealed class To220Family : PackageFamily
         new("b", "Lead width (the part through the board)"),
         new("b1", "Lead width at the shoulder, under the body", Required: false),
         new("c", "Lead thickness"),
-        new("L", "Lead length from the body's underside to the lead end"),
-        new("L1", "Shoulder length below the body: the body sits this high when the shoulders rest on the board"),
+        new("L", "Lead length from the body's underside to the lead end; lying (params.mount horizontal), the leads' length below the board"),
+        new("L1", "Shoulder length below the body: the body sits this high when the shoulders rest on the board (jogged leads without shoulders: the jogs' end, Lj + Hj). Standing parts only", Required: false),
+        // Staggered and formed leads (request 20261222-0230 item 1; STEP To220, 5a08af0).
+        new("R1", "Vertical, staggered rows: row 1's hole line from the tab's back. A row off the leads' own line (J1 + c/2) has its leads jogged to it (TI NDH0005D: 8.24 to 8.70 and 4.24 to 4.70); default the leads' own line", Required: false),
+        new("R2", "Vertical: row 2's hole line from the tab's back", Required: false),
+        new("R3", "Vertical: row 3's hole line from the tab's back", Required: false),
+        new("R4", "Vertical: row 4's hole line from the tab's back", Required: false),
+        new("Lj", "Vertical, jogged rows: the straight run below the body before the jog, for the 3D body (default 3.5)", Required: false),
+        new("Hj", "Vertical, jogged rows: the jog's drop, for the 3D body (default 2.0)", Required: false),
+        new("B1", "Horizontal (params.mount horizontal): row 1's bend distance, from the body's lead end to the leads' run down through the board (TI NEB0005E: 2.36 and 6.48; default 3.0)", Required: false),
+        new("B2", "Horizontal: row 2's bend distance from the body's lead end", Required: false),
+        new("B3", "Horizontal: row 3's bend distance from the body's lead end", Required: false),
+        new("B4", "Horizontal: row 4's bend distance from the body's lead end", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -975,13 +986,16 @@ public sealed class To220Family : PackageFamily
     [
         new("pins", ParameterType.Integer, "Lead places, including empty ones (default 3)"),
         new("omit", ParameterType.IntegerList, "Empty lead places, numbered from the top as if every place were filled (TO-220AC: [2])"),
+        new("mount", ParameterType.String, "vertical (the default: standing on the board, tab upright) or horizontal (lying tab-down, the leads bent down through the board B1 to B4 from the body)", Allowed: ["vertical", "horizontal"]),
+        new("placeRows", ParameterType.IntegerList, "Each lead place's row (1 to 4), omitted places included, where the leads are staggered over several hole rows (default: one row; with two rows, odd places in row 1 and even ones in row 2)"),
     ];
 
     /// <inheritdoc/>
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension a = reader.Positive("A"), d = reader.Positive("D"), e = reader.Positive("E"), f = reader.Positive("F"), h1 = reader.Positive("H1"), j1 = reader.Positive("J1");
-        Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), c = reader.Positive("c"), l = reader.Positive("L"), l1 = reader.Positive("L1");
+        Dimension pitch = reader.Positive("e"), b = reader.Positive("b"), c = reader.Positive("c"), l = reader.Positive("L");
+        Dimension l1 = Horizontal(reader.Package) ? reader.OptionalDim("L1") ?? Dimension.Exact(0) : reader.Positive("L1");
         Dimension? q = reader.OptionalDim("Q"), p = reader.OptionalDim("P"), b1 = reader.OptionalDim("b1");
         LeadedReading.Positive(reader, ("Q", q), ("P", p), ("b1", b1));
         int places = reader.Int("pins", 3);
@@ -1024,9 +1038,14 @@ public sealed class To220Family : PackageFamily
             return null;
         }
 
-        // The leads' centres: J1 (to their back faces, as ST draws it) plus half their thickness in
-        // from the tab's back at +A/2; pin 1 at the top.
-        double x = Math.Round((a.Nominal / 2) - j1.Nominal - (c.Nominal / 2), 6);
+        if (RowLines(reader, a, d, j1, c) is not { } rowX || PlaceRows(reader, places, rowX.Count) is not { } placeRows)
+        {
+            return null;
+        }
+
+        // Each place's hole: its row's line, pin 1 at the top. Standing up, a row's line is J1 (to the
+        // leads' back faces, as ST draws it) plus half their thickness in from the tab's back at +A/2,
+        // or the row's R; lying down, B in front of the body's lead end at −D/2.
         var points = new List<PointTerminal>();
         int pin = 0;
         for (int place = 0; place < places; place++)
@@ -1037,12 +1056,93 @@ public sealed class To220Family : PackageFamily
             }
 
             double y = (((places - 1) / 2.0) - place) * pitch.Nominal;
-            points.Add(new PointTerminal((++pin).ToString(CultureInfo.InvariantCulture), new Vec2(x, Math.Round(y, 6))));
+            points.Add(new PointTerminal((++pin).ToString(CultureInfo.InvariantCulture), new Vec2(rowX[placeRows[place]], Math.Round(y, 6))));
         }
 
         // Without the manufacturer's land pattern the house through-hole rule sizes the holes from the
         // lead section, as for DIP (request 20261211-0650: ST gives no hole pattern for its TO-220s).
-        return new PackageGeometry(Id, a, e, l1.Nominal + d.Max, []) { Points = points, Standoff = l1.Nominal, HoleLead = new LeadSection(b, c) };
+        return Horizontal(reader.Package)
+            ? new PackageGeometry(Id, d, e, a.Max, []) { Points = points, Standoff = 0, HoleLead = new LeadSection(b, c), Extent = HorizontalReach(points, d, e, b) }
+            : new PackageGeometry(Id, a, e, l1.Nominal + d.Max, []) { Points = points, Standoff = l1.Nominal, HoleLead = new LeadSection(b, c) };
+    }
+
+    /// <summary>Whether the part lies tab-down on the board (params.mount horizontal).</summary>
+    public static bool Horizontal(PackageDefinition package) =>
+        package.Params is not null && package.Params.TryGetValue("mount", out System.Text.Json.JsonElement m) && m.ValueKind == System.Text.Json.JsonValueKind.String && m.GetString() == "horizontal";
+
+    /// <summary>The default bend distance of a lying part's leads from the body (the STEP template's typical value).</summary>
+    public const double HorizontalBend = 3.0;
+
+    /// <summary>The rows of a part, standing (R1 to R4, from the tab's back) or lying (B1 to B4, from the body's lead end).</summary>
+    public static IReadOnlyList<Dimension> Rows(PackageDefinition package, string letter) =>
+        [.. Enumerable.Range(1, 4).Select(n => package.Dims.TryGetValue(letter + n.ToString(CultureInfo.InvariantCulture), out Dimension r) ? (Dimension?)r : null).TakeWhile(r => r is not null).Select(r => r!.Value)];
+
+    /// <summary>
+    /// Each row's hole line along X in the footprint frame, or null after an error: standing, A/2 − R
+    /// (one row on the leads' own line by default); lying, −D/2 − B (one row 3.0 out by default).
+    /// </summary>
+    private static List<double>? RowLines(PackageReader reader, Dimension a, Dimension d, Dimension j1, Dimension c)
+    {
+        bool lying = Horizontal(reader.Package);
+        string mine = lying ? "B" : "R", other = lying ? "R" : "B";
+        foreach (string name in Enumerable.Range(1, 4).Select(n => other + n.ToString(CultureInfo.InvariantCulture)).Append(lying ? "Lj" : "").Append(lying ? "Hj" : ""))
+        {
+            if (name.Length > 0 && reader.OptionalDim(name) is not null)
+            {
+                reader.Issues.Error(reader.DimPath(name), lying
+                    ? $"{name} places a standing part's rows or jogs: a horizontal part's rows are B1 to B4."
+                    : $"{name} is a horizontal part's bend distance (params.mount horizontal): a standing part's rows are R1 to R4.");
+                return null;
+            }
+        }
+
+        IReadOnlyList<Dimension> rows = Rows(reader.Package, mine);
+        if (Enumerable.Range(rows.Count + 1, 4 - rows.Count).FirstOrDefault(n => reader.OptionalDim(mine + n.ToString(CultureInfo.InvariantCulture)) is not null) is int gap and > 0)
+        {
+            reader.Issues.Error(reader.DimPath(mine + gap.ToString(CultureInfo.InvariantCulture)), $"Rows are numbered from 1 without gaps: {mine}{gap} needs {mine}{rows.Count + 1}.");
+            return null;
+        }
+
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (!(rows[i].Min > 0))
+            {
+                reader.Issues.Error(reader.DimPath(mine + (i + 1).ToString(CultureInfo.InvariantCulture)), lying
+                    ? "A bend distance must be greater than zero."
+                    : "A row's hole line must lie in front of the tab's back (over zero).");
+                return null;
+            }
+        }
+
+        double own = j1.Nominal + (c.Nominal / 2);
+        return lying
+            ? [.. (rows.Count > 0 ? rows.Select(r => r.Nominal) : [HorizontalBend]).Select(bend => Math.Round(-(d.Nominal / 2) - bend, 6))]
+            : [.. (rows.Count > 0 ? rows.Select(r => r.Nominal) : [own]).Select(line => Math.Round((a.Nominal / 2) - line, 6))];
+    }
+
+    /// <summary>Each place's row (0-based), from params.placeRows or the default, or null after an error.</summary>
+    private static int[]? PlaceRows(PackageReader reader, int places, int rows)
+    {
+        IReadOnlyList<int> given = reader.IntList("placeRows");
+        if (given.Count == 0)
+        {
+            return [.. Enumerable.Range(0, places).Select(p => rows == 2 ? p % 2 : 0)];
+        }
+
+        if (given.Count != places || given.Any(r => r < 1 || r > rows))
+        {
+            reader.Issues.Error(reader.ParamPath("placeRows"), $"placeRows gives each of the {places} lead places its row, 1 to {rows}, omitted places included.");
+            return null;
+        }
+
+        return [.. given.Select(r => r - 1)];
+    }
+
+    /// <summary>A lying part's reach over the board: the body and the leads out to their holes.</summary>
+    private static Rect2 HorizontalReach(IReadOnlyList<PointTerminal> points, Dimension d, Dimension e, Dimension b)
+    {
+        double left = Math.Min(-d.Nominal / 2, points.Min(p => p.Centre.X) - (b.Nominal / 2)), half = Math.Max(e.Nominal / 2, points.Max(p => Math.Abs(p.Centre.Y)) + (b.Nominal / 2));
+        return new Rect2(new Vec2(Math.Round(left, 6), -half), new Vec2(Math.Round(d.Nominal / 2, 6), half));
     }
 }
 

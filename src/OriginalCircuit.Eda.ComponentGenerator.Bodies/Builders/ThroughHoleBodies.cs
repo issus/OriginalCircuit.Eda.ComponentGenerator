@@ -332,59 +332,52 @@ public static class ThroughHoleBodies
     }
 
     /// <summary>
-    /// Builds a <c>to-220</c> body standing on its lead shoulders: the metal tab at the back (+X)
-    /// with its mounting hole, the moulding in front of it, and each lead a shoulder (b1) above the
-    /// board and the narrower lead (b) through it, cut 3.0 mm below the board (L − L1 when shorter).
+    /// A <c>to-220</c> body on the STEP library's template (request 20261222-0230 item 1, STEP
+    /// 5a08af0): standing, its leads straight or jogged to their rows (R1 to R4); lying tab-down, bent
+    /// down B1 to B4 from the body. The template's leads run along X with the tab's back toward +Y:
+    /// turned a quarter clockwise, the tab faces +X and pin 1 the top, as the family draws it, and
+    /// moved (STEP 89e8ded) so the body's plan centre is the origin.
     /// </summary>
-    public static ComponentModel To220(PackageDefinition package, string name, ComponentBuildOptions options, IReadOnlyList<Pad> pads)
+    public static PackageTemplate To220(PackageDefinition p, string name, Palette palette)
     {
-        ArgumentNullException.ThrowIfNull(package);
-        PackageGeometry g = Describe(new To220Family(), package);
-        Dimension Given(string key) => package.Dims[key];
-        double thick = Given("A").Nominal, width = Given("E").Nominal, z0 = g.Standoff, top = z0 + Given("D").Nominal;
-        double tail = Math.Min(Given("L").Nominal - Given("L1").Nominal, BodyGenerator.BoardTail);
-        double b = Given("b").Nominal, shoulder = package.Dims.TryGetValue("b1", out Dimension b1) ? Math.Max(b1.Nominal, b) : b;
-        double halfY = Math.Max(width / 2, g.Points.Max(p => Math.Abs(p.Centre.Y)) + (shoulder / 2));
-        var envelope = new Envelope(new Box3(new Vec3(-thick / 2, -halfY, -tail), new Vec3(thick / 2, halfY, top)));
-
-        return ComponentBuilder.Custom("to-220", envelope, ctx =>
+        ArgumentNullException.ThrowIfNull(p);
+        Dim? Given(string key) => p.Dims.TryGetValue(key, out Dimension d) ? BodyGenerator.ToDim(d) : null;
+        double Nominal(string key) => p.Dims[key].Nominal;
+        bool lying = To220Family.Horizontal(p);
+        int places = Param(p, "places") ?? Param(p, "pins") ?? 3;
+        IReadOnlyList<Dimension> rows = To220Family.Rows(p, lying ? "B" : "R");
+        int rowCount = Math.Max(1, rows.Count);
+        IReadOnlyList<int> given = Ints(p, "placeRows");
+        IReadOnlyList<int> placeRows = given.Count > 0 ? [.. given.Select(r => r - 1)] : [.. Enumerable.Range(0, places).Select(n => rowCount == 2 ? n % 2 : 0)];
+        double leadOffset = Nominal("J1") + (Nominal("c") / 2);
+        bool shoulders = p.Dims.ContainsKey("b1") && p.Dims.ContainsKey("L1");
+        return new OriginalCircuit.Mech.STEP.Components.To220
         {
-            double tab = ctx.Positive("F", BodyGenerator.ToDim(Given("F"))), bare = ctx.Positive("H1", BodyGenerator.ToDim(Given("H1")));
-            double c = ctx.Positive("c", BodyGenerator.ToDim(Given("c")));
-            double back = thick / 2;
-
-            Solid metal = Primitives.Box(new Vec3(back - tab, -width / 2, z0), new Vec3(back, width / 2, top), "tab");
-            if (package.Dims.TryGetValue("P", out Dimension p))
-            {
-                double q = package.Dims.TryGetValue("Q", out Dimension qd) ? qd.Nominal : bare / 2;
-                var axis = new Frame(new Vec3(back - tab - 0.1, 0, top - q), Vec3.UnitY, Vec3.UnitZ, Vec3.UnitX);
-                Solid hole = Primitives.Cylinder(p.Nominal / 2, tab + 0.2, axis, "mounting hole");
-                metal = ctx.Cosmetic("mounting hole", metal, s => s.Subtract(hole));
-            }
-
-            Solid mould = Primitives.Box(new Vec3(-back, -width / 2, z0), new Vec3(back - tab, width / 2, top - bare), "body");
-            var part = new Part(name).Add("tab", metal, ctx.Palette.Tin).Add("body", mould, ctx.Palette.Epoxy);
-
-            var terminals = new List<TerminalSpec>();
-            foreach (PointTerminal pt in g.Points)
-            {
-                // The lead's outline seen from the front (Y across, Z up), extruded through its thickness.
-                double y = pt.Centre.Y;
-                StepProfile outline = shoulder > b + 1e-6
-                    ? StepProfile.Begin(new Vec2(y - (b / 2), -tail)).LineTo(new Vec2(y + (b / 2), -tail)).LineTo(new Vec2(y + (b / 2), 0))
-                        .LineTo(new Vec2(y + (shoulder / 2), 0)).LineTo(new Vec2(y + (shoulder / 2), z0)).LineTo(new Vec2(y - (shoulder / 2), z0))
-                        .LineTo(new Vec2(y - (shoulder / 2), 0)).LineTo(new Vec2(y - (b / 2), 0)).Close()
-                    : StepProfile.Begin(new Vec2(y - (b / 2), -tail)).LineTo(new Vec2(y + (b / 2), -tail)).LineTo(new Vec2(y + (b / 2), z0))
-                        .LineTo(new Vec2(y - (b / 2), z0)).Close();
-                string body = "lead " + pt.Designator;
-                Solid lead = Feature.Extrude(outline, Workplane.YZ.Offset(pt.Centre.X - (c / 2)), c, new ExtrudeOptions(Name: body));
-                part = part.Add(body, lead, ctx.Palette.Tin);
-                terminals.Add(new TerminalSpec(pt.Designator, body, Seated: false));
-            }
-
-            return (part, terminals);
-        }, options);
+            Name = name,
+            Rotation = 270,
+            Offset = new OriginalCircuit.Mech.STEP.Geometry.Vec2(lying ? -Nominal("D") / 2 : (Nominal("A") / 2) - leadOffset, 0),
+            Mount = lying ? TabMount.Horizontal : TabMount.Vertical,
+            Places = places,
+            Omitted = Ints(p, "omit") is { Count: > 0 } omit ? omit : null,
+            E = Given("E"), D = Given("D"), H1 = Given("H1"), A = Given("A"), TabThickness = Given("F"),
+            HoleDiameter = Given("P") ?? new Dim(0), HoleOffset = Given("Q"),
+            Pitch = Given("e"), LeadWidth = Given("b"), LeadThickness = Given("c"),
+            ShoulderWidth = shoulders ? Given("b1") : null, ShoulderLength = shoulders ? Given("L1") : null,
+            LeadOffset = new Dim(Math.Round(leadOffset, 6)),
+            // The leads are cut BoardTail below the board, as on every through-hole body.
+            L = lying ? null : new Dim(Math.Round(Math.Min(Nominal("L"), (p.Dims.TryGetValue("L1", out Dimension l1) ? l1.Nominal : 0) + BodyGenerator.BoardTail), 6)),
+            TailLength = lying ? new Dim(Math.Min(Nominal("L"), BodyGenerator.BoardTail)) : null,
+            BodyStandoff = lying ? null : Given("L1"),
+            JogStart = Given("Lj"), JogLength = Given("Hj"),
+            Rows = rows.Count == 0 ? null : [.. rows.Select(r => lying ? new TabLeadRow { BendDistance = BodyGenerator.ToDim(r) } : new TabLeadRow { Offset = BodyGenerator.ToDim(r) })],
+            PlaceRows = placeRows,
+        };
     }
+
+    private static IReadOnlyList<int> Ints(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out System.Text.Json.JsonElement e) && e.ValueKind == System.Text.Json.JsonValueKind.Array
+            ? [.. e.EnumerateArray().Where(x => x.TryGetInt32(out _)).Select(x => x.GetInt32())]
+            : [];
 
     /// <summary>Half the X and Y size of the terminal built at a pad: a pin through a drilled pad, a thin plate under a surface-mount pad.</summary>
     private static (double X, double Y) TerminalHalfSize(Pad pad, Dim? givenPin)
