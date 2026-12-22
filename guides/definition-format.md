@@ -670,6 +670,19 @@ windowpane stencil covering half its area.
 
 The `soic` and `sop` 3D bodies show the pad flush with the underside of the moulding.
 
+### Creepage slots
+
+An isolated current sensor or isolator in a `soic` or `sop` body may need an unplated slot
+through the board between its rows (LEM GO-SME SOIC8: 7.54 x 1 mm). Give it as
+`package.boardHole`, as a reverse-mount `chip-led` gives its lens hole: `shape` (`rectangle`,
+`round` or `slot`), `width`, `height`, `x` and `y` from the body centre, in IPC zero orientation.
+Every footprint cuts it through the board and outlines it on the assembly layer. The IPC lands
+are trimmed clear of it; a manufacturer's land reaching into it is an error.
+
+```json
+"boardHole": { "shape": "slot", "width": 1.0, "height": 7.54 }
+```
+
 `moulded-capacitor` takes them too, for a centre terminal under the body (Panasonic SP-Cap
 GX-L's second cathode). A polarised capacitor's pads are named A and K, and its exposed pads K as
 well, so GX-L's are A, K, K. The anode bar stays on the silkscreen. The 3D model draws the

@@ -1,4 +1,5 @@
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Geometry;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
 
@@ -40,6 +41,13 @@ public sealed class DualRowFamily : PackageFamily
 
     /// <summary>The kind of package.</summary>
     public DualRowKind Kind { get; }
+
+    /// <summary>
+    /// soic and sop take an unplated slot through the board under the body: an isolated current
+    /// sensor's or isolator's creepage slot (LEM GO-SME SOIC8, 7.54 x 1 mm; requests 20261221-1830
+    /// item 2, 20261221-2030).
+    /// </summary>
+    public override bool TakesBoardHole => Kind is DualRowKind.Soic or DualRowKind.Sop;
 
     /// <inheritdoc/>
     public override string Id => Kind switch
@@ -247,6 +255,7 @@ public sealed class DualRowFamily : PackageFamily
             ? QuadReading.ExposedPads(reader, leadRows, e1.Nominal, d.Nominal)
             : [];
 
-        return new PackageGeometry(Id, e1, d, a.Max, leadRows) { Standoff = reader.OptionalDim("A1") is null && reader.OptionalDim("A2") is { } body ? Math.Max(0, a.Max - body.Max) : a1.Nominal, ExposedPads = pads };
+        List<IReadOnlyList<Vec2>> holes = reader.Package.BoardHole is BoardHoleDefinition hole && BoardHoleReading.Outline(reader, hole) is { } outline ? [outline] : [];
+        return new PackageGeometry(Id, e1, d, a.Max, leadRows) { Standoff = reader.OptionalDim("A1") is null && reader.OptionalDim("A2") is { } body ? Math.Max(0, a.Max - body.Max) : a1.Nominal, ExposedPads = pads, BoardHoles = holes };
     }
 }

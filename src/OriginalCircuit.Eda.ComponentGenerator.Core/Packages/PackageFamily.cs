@@ -167,7 +167,7 @@ public abstract class PackageFamily
 
         if (package.BoardHole is not null && !TakesBoardHole)
         {
-            issues.Error($"{path}.boardHole", $"The {Id} family takes no board hole: only a reverse-mount chip-led and custom do.");
+            issues.Error($"{path}.boardHole", $"The {Id} family takes no board hole: only a reverse-mount chip-led, custom, soic and sop do.");
         }
 
         if (package.Emitters is { } emitters)

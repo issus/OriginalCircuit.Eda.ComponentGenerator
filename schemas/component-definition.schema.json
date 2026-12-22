@@ -485,7 +485,7 @@
           }
         },
         "boardHole": {
-          "description": "The hole in the board a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.",
+          "description": "A hole through the board under the part: the hole a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), or the unplated creepage slot under an isolated current sensor or isolator (soic, sop; LEM GO-SME), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.",
           "type": [
             "object",
             "null"

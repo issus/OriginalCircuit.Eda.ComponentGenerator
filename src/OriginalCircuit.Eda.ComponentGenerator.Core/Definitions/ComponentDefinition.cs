@@ -160,8 +160,8 @@ public sealed class PackageDefinition
     [Description("A die family's terminals, placed one by one in IPC zero orientation from the die centre: round bumps (width alone) and stadium-shaped solder bars (width and length, turned by rotation), as EPC's eGaN dies stand on.")]
     public List<DieBumpDefinition>? Bumps { get; set; }
 
-    /// <summary>The hole in the board a reverse-mount LED's lens shines through, from its drawing: a reverse-mount chip-led's, or a custom part's (a reverse-mount PLCC).</summary>
-    [Description("The hole in the board a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.")]
+    /// <summary>A hole through the board under the part, from its drawing: a reverse-mount LED's lens hole (chip-led, custom) or an isolator's creepage slot (soic, sop).</summary>
+    [Description("A hole through the board under the part: the hole a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), or the unplated creepage slot under an isolated current sensor or isolator (soic, sop; LEM GO-SME), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.")]
     public BoardHoleDefinition? BoardHole { get; set; }
 
     /// <summary>Non-plated holes for the part's pegs and locating posts, in every land pattern (request 20261217-1400).</summary>
