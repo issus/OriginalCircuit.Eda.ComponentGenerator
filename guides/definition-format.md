@@ -2025,6 +2025,16 @@ pad, numbered with the lowest of them, carrying the land's paste (see one pad pe
 { "numbers": ["4", "1"], "x": 1.12, "y": 0, "width": 4.86, "height": 3.36, "exposedPad": true }
 ```
 
+Some makers open the solder mask as one strip over each row of pads, which leaves no mask web
+between them (gang relief: NXP's HVQFN reflow lands, ADI's HMC520ALC4). Give each strip in the
+manufacturer pattern's `maskOpenings` as `x`, `y`, `width`, `height` and optional `cornerRatio`.
+Each pad whose copper lies within a strip has its own opening closed. A strip over no whole pad,
+or over only part of one, is warned about.
+
+```json
+"maskOpenings": [ { "x": -1.4, "y": 0, "width": 0.7, "height": 2.35 } ]
+```
+
 Some thermal lands are solder-mask-defined: the copper is larger than the mask opening over it.
 TI's PowerPAD lands are drawn this way. Give the pad's copper as `width` and `height`, and the
 opening as `maskWidth` and `maskHeight`, centred on the pad. Altium gives a pad one mask

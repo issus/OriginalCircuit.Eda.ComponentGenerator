@@ -1352,6 +1352,31 @@ public static class LandPatterns
             paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, RoundedRect(new Vec2(a.X + offset.X, a.Y + offset.Y), a.Width, a.Height, (a.CornerRatio ?? 0) * Math.Min(a.Width, a.Height))));
         }
 
+        // Gang relief (requests 20261219-2130, 20261221-2030): one mask opening over a row of pads;
+        // the pads within it close their own openings, so no mask web is left between them.
+        for (int i = 0; i < (mfr.MaskOpenings?.Count ?? 0); i++)
+        {
+            MaskOpeningDefinition m = mfr.MaskOpenings![i];
+            Rect2 opening = Rect2.Centred(new Vec2(m.X + offset.X, m.Y + offset.Y), m.Width, m.Height);
+            List<int> within = [.. Enumerable.Range(0, pads.Count).Where(k => pads[k].Drill is null && opening.Inflate(1e-6).Contains(pads[k].Bounds.Min, 0) && opening.Inflate(1e-6).Contains(pads[k].Bounds.Max, 0))];
+            if (within.Count == 0)
+            {
+                issues.Warning($"{path}.maskOpenings[{i}]", "The mask opening covers no pad whole: check its place and size against the pads.");
+            }
+
+            foreach (int k in within)
+            {
+                pads[k] = pads[k] with { SolderMaskExpansion = -Math.Ceiling(Math.Max(pads[k].Width, pads[k].Height) * 50) / 100 };
+            }
+
+            if (pads.Where((p, k) => !within.Contains(k) && p.Bounds.Overlaps(opening)).Select(p => p.Designator).ToList() is { Count: > 0 } partly)
+            {
+                issues.Warning($"{path}.maskOpenings[{i}]", $"The mask opening covers only part of pad(s) {string.Join(", ", partly.Distinct(StringComparer.Ordinal))}: those keep their own openings as well.");
+            }
+
+            paste.Add(new FootprintPolygon(FootprintLayer.TopSolderMask, RoundedRect(opening.Centre, m.Width, m.Height, (m.CornerRatio ?? 0) * Math.Min(m.Width, m.Height))));
+        }
+
         pads.AddRange(Vias(mfr, pads, offset, issues, path));
 
         if (mfr.Rotation is double rot && rot != 0)

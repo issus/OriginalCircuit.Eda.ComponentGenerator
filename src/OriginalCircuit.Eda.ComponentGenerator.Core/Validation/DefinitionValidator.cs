@@ -306,6 +306,27 @@ public static class DefinitionValidator
                 issues.Error($"{path}.pasteApertures[{i}].cornerRatio", "The corner ratio must lie between 0 and 0.5 (a fraction of the shorter side).");
             }
         }
+
+        if (mfr.MaskOpenings is { Count: > MaxPins })
+        {
+            issues.Error($"{path}.maskOpenings", $"At most {MaxPins} mask openings are supported.");
+            return;
+        }
+
+        for (int i = 0; i < (mfr.MaskOpenings?.Count ?? 0); i++)
+        {
+            MaskOpeningDefinition m = mfr.MaskOpenings![i];
+            CheckNumbers(issues, $"{path}.maskOpenings[{i}]", ("x", m.X), ("y", m.Y), ("width", m.Width), ("height", m.Height));
+            foreach ((string name, double size) in new[] { ("width", m.Width), ("height", m.Height) }.Where(s => !(s.Item2 > 0)))
+            {
+                issues.Error($"{path}.maskOpenings[{i}].{name}", "A mask opening's size must be greater than zero.");
+            }
+
+            if (m.CornerRatio is double ratio && !(ratio >= 0 && ratio <= 0.5))
+            {
+                issues.Error($"{path}.maskOpenings[{i}].cornerRatio", "The corner ratio must lie between 0 and 0.5 (a fraction of the shorter side).");
+            }
+        }
     }
 
     /// <summary>

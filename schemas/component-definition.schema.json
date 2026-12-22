@@ -6253,6 +6253,42 @@
                 "additionalProperties": false
               }
             },
+            "maskOpenings": {
+              "description": "Solder mask openings of their own, each a rectangle (x, y, width, height, cornerRatio) over a row of pads, as NXP's and ADI's gang relief draws them: each pad whose copper lies within one has its own opening closed, so no mask web is left between them.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "description": "The centre X.",
+                    "type": "number"
+                  },
+                  "y": {
+                    "description": "The centre Y.",
+                    "type": "number"
+                  },
+                  "width": {
+                    "description": "The X size.",
+                    "type": "number"
+                  },
+                  "height": {
+                    "description": "The Y size.",
+                    "type": "number"
+                  },
+                  "cornerRatio": {
+                    "description": "Rounds the corners: the radius as a fraction of the shorter side (0 to 0.5; default 0, square corners).",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
             "ballStencil": {
               "description": "A bga's stencil: one opening a ball, of its own size and, where the drawing gives one, its own pitch, in place of each ball land's own paste (EPC flip-chip dies). In the drawing's frame, as the pads.",
               "type": [

@@ -862,6 +862,14 @@ public sealed class ManufacturerLandPattern
     [Description("Separate paste apertures (for exposed pads drawn with a windowpane stencil).")]
     public List<PasteApertureDefinition>? PasteApertures { get; set; }
 
+    /// <summary>
+    /// Solder mask openings of their own, each over a row of pads (NXP's HVQFN reflow lands, ADI's
+    /// HMC520ALC4: one opening a row, no mask web between the pads; requests 20261219-2130 and
+    /// 20261221-2030). Each pad whose copper lies within an opening has its own opening closed.
+    /// </summary>
+    [Description("Solder mask openings of their own, each a rectangle (x, y, width, height, cornerRatio) over a row of pads, as NXP's and ADI's gang relief draws them: each pad whose copper lies within one has its own opening closed, so no mask web is left between them.")]
+    public List<MaskOpeningDefinition>? MaskOpenings { get; set; }
+
     /// <summary>A bga's stencil openings, one a ball, of their own size and pitch.</summary>
     [Description("A bga's stencil: one opening a ball, of its own size and, where the drawing gives one, its own pitch, in place of each ball land's own paste (EPC flip-chip dies). In the drawing's frame, as the pads.")]
     public BallStencilDefinition? BallStencil { get; set; }
@@ -1141,6 +1149,30 @@ public sealed class BallStencilDefinition
     /// <summary>The openings' pitch along Y, when it differs from the balls'.</summary>
     [Description("The openings' centre-to-centre pitch along Y, when it differs from the lands' (default the lands' own).")]
     public double? PitchY { get; set; }
+}
+
+/// <summary>A solder mask opening of its own over several pads (gang relief).</summary>
+public sealed class MaskOpeningDefinition
+{
+    /// <summary>The centre X.</summary>
+    [Description("The centre X.")]
+    public double X { get; set; }
+
+    /// <summary>The centre Y.</summary>
+    [Description("The centre Y.")]
+    public double Y { get; set; }
+
+    /// <summary>The X size.</summary>
+    [Description("The X size.")]
+    public double Width { get; set; }
+
+    /// <summary>The Y size.</summary>
+    [Description("The Y size.")]
+    public double Height { get; set; }
+
+    /// <summary>Rounds the corners: the radius as a fraction of the shorter side (0 to 0.5; default 0, square corners).</summary>
+    [Description("Rounds the corners: the radius as a fraction of the shorter side (0 to 0.5; default 0, square corners).")]
+    public double? CornerRatio { get; set; }
 }
 
 /// <summary>A separate paste (stencil) aperture.</summary>
