@@ -892,6 +892,9 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `e` | yes | Lead pitch |
 | `b` | yes | Lead width |
 | `T` | yes | Terminal length: the lead's contact with the board, from its outer face inwards (IPC-7351 T) |
+| `b1` | no | The lead's width from the body down to its underside (B or b1 on drawings), for the 3D model (default b) |
+| `c` | no | Lead thickness, for the 3D model (default 0.22) |
+| `Ej` | no | The spacing of the J curls' inner legs, centre line to centre line, for the 3D model (E on drawings that call the span over the leads E2; default E − c − 1.6) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|

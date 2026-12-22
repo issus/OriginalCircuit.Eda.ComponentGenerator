@@ -51,6 +51,9 @@ public sealed class SojFamily : PackageFamily
         new("e", "Lead pitch"),
         new("b", "Lead width"),
         JLeadReading.T,
+        new("b1", "The lead's width from the body down to its underside (B or b1 on drawings), for the 3D model (default b)", Required: false),
+        new("c", "Lead thickness, for the 3D model (default 0.22)", Required: false),
+        new("Ej", "The spacing of the J curls' inner legs, centre line to centre line, for the 3D model (E on drawings that call the span over the leads E2; default E − c − 1.6)", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -80,6 +83,18 @@ public sealed class SojFamily : PackageFamily
         if (e.Nominal <= e1.Nominal)
         {
             reader.Issues.Error(reader.DimPath("E"), $"The span over the leads E ({e}) must exceed the body width E1 ({e1}).");
+            return null;
+        }
+
+        if (reader.OptionalDim("Ej") is { } ej && (ej.Min <= 0 || ej.Max >= e.Min))
+        {
+            reader.Issues.Error(reader.DimPath("Ej"), $"The J curls' inner legs (Ej) stand inside the span over the leads E ({e}): Ej must be greater than zero and below E.");
+            return null;
+        }
+
+        if (reader.OptionalDim("b1") is { } b1 && b1.Nominal < b.Nominal)
+        {
+            reader.Issues.Error(reader.DimPath("b1"), "The shoulder (b1) is at least as wide as the lead below it (b).");
             return null;
         }
 

@@ -956,8 +956,18 @@ its Modeling and Build projects), so it matches the template bodies' colours and
 `soj` and `plcc` use IPC-7351 Table 3-4 (J leads). Give the span over the leads (`E`, and `D`
 for a PLCC) and `T`, the length of each lead's contact with the board measured inwards from its
 outer face. A PLCC follows IPC-7351's zero orientation for chip carriers: pin 1 is at the centre
-of the top side, numbered counter-clockwise, so `ne` must be odd. These families have no 3D body
-yet: ask for `pcblib` without `step`.
+of the top side, numbered counter-clockwise, so `ne` must be odd.
+
+An `soj` has a 3D body: J leads coming out at the body's sides, bending down with their outer
+faces at `E`, and curling in under the body. Three optional dimensions shape it:
+
+- `Ej`: the spacing of the J curls' inner legs, centre line to centre line. Some drawings call
+  the span over the leads E2 and this spacing E; give their E2 as `E` and their E as `Ej`. The
+  default is E − c − 1.6.
+- `b1`: the lead's width down to the body's underside, B on some drawings.
+- `c`: the lead's thickness (default 0.22).
+
+A `plcc` has no 3D body yet: ask for `pcblib` without `step`.
 
 ### Flat-lead power packages
 

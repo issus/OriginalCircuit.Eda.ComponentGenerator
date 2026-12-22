@@ -12,6 +12,13 @@ internal static class LeadedBodies
 {
     public static PackageTemplate Soic(PackageDefinition p, string name, Palette palette) => Dual(new Soic(), p, name, 0.20);
 
+    /// <summary>
+    /// An SOJ (request 20261221-2330 item 1, STEP 2e25c97): J leads curled in under the body, E the
+    /// span over their outer faces, Ej the spacing of the J's inner legs, b1 the shoulder above the
+    /// underside.
+    /// </summary>
+    public static PackageTemplate Soj(PackageDefinition p, string name, Palette palette) => Dual(new Soj { JSpan = Opt(p, "Ej") }, p, name, 0.22);
+
     public static PackageTemplate Sop(PackageDefinition p, string name, Palette palette) => Dual(new Sop { Kind = Str(p, "kind") ?? "SOP" }, p, name, 0.15);
 
     public static PackageTemplate Sot23(PackageDefinition p, string name, Palette palette) => Dual(new Sot23 { Kind = Str(p, "kind") ?? "SOT-23" }, p, name, 0.15);
@@ -683,7 +690,8 @@ internal static class LeadedBodies
     {
         Name = name,
         D = D(p, "D"), E1 = D(p, "E1"), E = D(p, "E"), A = D(p, "A"), A1 = Opt(p, "A1"),
-        LeadWidth = D(p, "b"), L = D(p, "L"),
+        // J leads (soj) have no L: the template does not use it there.
+        LeadWidth = D(p, "b"), L = p.Dims.ContainsKey("L") ? D(p, "L") : t.L,
         LeadThickness = Opt(p, "c") ?? StepDim.Assumed(c, "typical lead frame thickness for the family"),
 
         // The moulding's side draft (Mini-Circuits CD542's vertical sides: 0; request 20261217-0400).

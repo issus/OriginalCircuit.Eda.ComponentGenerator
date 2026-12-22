@@ -271,6 +271,7 @@ public static class BodyGenerator
         "chip-coil-4" => ChipBodies.Coil4,
         "soic" => LeadedBodies.Soic,
         "sop" => LeadedBodies.Sop,
+        "soj" => LeadedBodies.Soj,
         "sot-23" => LeadedBodies.Sot23,
         "sot-flat-lead" => LeadedBodies.SotFlat,
         "flat-lead" => LeadedBodies.FlatLead,
