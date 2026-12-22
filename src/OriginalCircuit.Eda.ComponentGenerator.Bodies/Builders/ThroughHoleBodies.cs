@@ -47,7 +47,7 @@ public static class ThroughHoleBodies
         IReadOnlyList<bool>? rowMounts = PinHeaderFamily.RowMounts(p);
         bool anySmd = rowMounts?.Any(r => r) ?? smd, mixed = anySmd && !smd;
         int rows = Param(p, "rows") ?? 1;
-        double lift = p.Dims.TryGetValue("A1", out Dimension a1) ? a1.Nominal : anySmd && !angled ? Nominal("b") : 0;
+        double lift = p.Dims.TryGetValue("A1", out Dimension a1) ? a1.Nominal : anySmd && !angled ? Math.Max(Nominal("b"), p.Dims.TryGetValue("Rf", out Dimension rf) ? Math.Round((Nominal("b") / 2) + rf.Nominal, 6) : 0) : 0;
         double? foot = anySmd ? PinHeaderFamily.FootLength(p) : null;
         return new OriginalCircuit.Mech.STEP.Components.PinHeader
         {
@@ -85,10 +85,29 @@ public static class ThroughHoleBodies
             CapThickness = Given("Tc"),
             CapStemWidth = Given("bc"),
 
-            // The posts' plating, gold by default (request 20261222-0300 item 1).
+            // The posts' plating, gold by default (request 20261222-0300 item 1), and where it differs
+            // where they mate and on the tails (Harwin: gold above, tin below; STEP 4ee9bc9).
             PinColour = p.Body?.TerminalFinish is TerminalFinish finish ? RfTransformerBodies.Finish(finish, palette) : null,
+            MatingColour = p.Body?.MatingFinish is TerminalFinish mating ? RfTransformerBodies.Finish(mating, palette) : null,
+            TailColour = p.Body?.TailFinish is TerminalFinish tail ? RfTransformerBodies.Finish(tail, palette) : null,
+
+            // Each row's feet (STEP f740256): the template's rows run last row first, and its +Y is the
+            // footprint's +X once turned.
+            FootDirections = Strings(p, "footDirections") is { Count: > 0 } dirs
+                ? [.. dirs.AsEnumerable().Reverse().Select(d => d switch { "left" => HeaderFootDirection.NegativeY, "right" => HeaderFootDirection.PositiveY, _ => HeaderFootDirection.Alternating })]
+                : null,
+            FootBendRadius = Given("Rf"),
+
+            // The insulator's locating pegs, one in each hole that gives one (STEP c03a7d3): the
+            // footprint's (x, y) is the template's (y, −x) once turned 270°.
+            Pegs = p.Holes?.Where(h => h.Peg is not null).Select(h => new HeaderPeg(-h.Y, h.X, new Dim(h.Peg!.Diameter), new Dim(h.Peg.Length), h.Peg.TipChamfer is double c ? new Dim(c) : null)).ToList() is { Count: > 0 } pegs ? pegs : null,
         };
     }
+
+    private static List<string>? Strings(PackageDefinition p, string key) =>
+        p.Params is not null && p.Params.TryGetValue(key, out System.Text.Json.JsonElement v) && v.ValueKind == System.Text.Json.JsonValueKind.Array
+            ? [.. v.EnumerateArray().Where(x => x.ValueKind == System.Text.Json.JsonValueKind.String).Select(x => x.GetString()!)]
+            : null;
 
     private static int? Param(PackageDefinition p, string key) =>
         p.Params is not null && p.Params.TryGetValue(key, out System.Text.Json.JsonElement v) && v.ValueKind == System.Text.Json.JsonValueKind.Number && v.TryGetInt32(out int n) ? n : null;

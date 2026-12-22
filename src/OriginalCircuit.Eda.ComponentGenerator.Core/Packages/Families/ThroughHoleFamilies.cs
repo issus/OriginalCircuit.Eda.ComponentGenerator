@@ -38,6 +38,8 @@ public sealed class PinHeaderFamily : PackageFamily
     public const string ThroughHoleReason = "IPC-7351 covers surface-mount land patterns only, and has no rule for pin headers: the footprint is the manufacturer's hole pattern, or else the profile's through-hole rule";
 
     /// <summary>Why a mixed-mount header has no IPC density levels.</summary>
+    private const string InwardReason = "a header with feet turned in under it (params.footDirections) has no IPC-7351 gull-wing land pattern: its footprint is the manufacturer's (landPatterns.manufacturer)";
+
     private const string MixedReason = "a mixed-mount header's through-hole rows have no IPC-7351 land pattern: its footprint is the manufacturer's, given pad by pad (landPatterns.manufacturer.pads), a drill on each through-hole row's pad";
 
     private static readonly string[] s_mounts = ["through-hole", "smd"];
@@ -67,6 +69,10 @@ public sealed class PinHeaderFamily : PackageFamily
     public override bool HasHouseLandPattern => true;
 
     /// <inheritdoc/>
+    /// <remarks>Non-plated holes for the insulator's locating pegs (request 20261222-0230 item 2), each with its peg for the 3D model.</remarks>
+    public override bool TakesHoles => true;
+
+    /// <inheritdoc/>
     public override IReadOnlyList<DimensionSpec> Dimensions { get; } =
     [
         new("e", "Pitch along a row"),
@@ -82,6 +88,7 @@ public sealed class PinHeaderFamily : PackageFamily
         new("L3", "Surface-mount rows: each foot's length from its post's centre line, outward (right angle default 1.0; vertical default from E1)", Required: false),
         new("L1", "Right angle: the posts' length beyond the insulator's front (default 6.0)", Required: false),
         new("L2", "Right angle: from the centre of the row nearest the insulator to its rear face (default 1.5)", Required: false),
+        new("Rf", "Surface-mount rows: the radius where each post (or right-angle leg) turns into its foot, at the lead's centre line, for the 3D model (default a sharp corner; over half the post and under the foot's length)", Required: false),
         new("R", "Right angle: the radius of each pin's bend behind the insulator, at its centre line, for the 3D model (default the post's size, or tighter to land on a foot)", Required: false),
         new("Dc", "Pick-and-place cap: its length along the rows (vertical headers; with Ec and Ac)", Required: false),
         new("Ec", "Pick-and-place cap: its width across the rows", Required: false),
@@ -99,6 +106,7 @@ public sealed class PinHeaderFamily : PackageFamily
         new("mount", ParameterType.String, "through-hole (default) or smd: each post ends in a foot on the board. Vertical, one row's feet alternate, pin 1's to the right, and two rows' feet run outward; right angle, one row's feet run left, away from the insulator, and two rows' outward", Allowed: s_mounts),
         new("rowMounts", ParameterType.StringList, "Mixed mount (Samtec -MT, -TM): through-hole or smd for each row, row 1 (the left) first, in place of mount. Only the first and last rows may be smd, their feet running outward"),
         new("style", ParameterType.String, "vertical (default) or right-angle: the posts run along the board to the right, the tails or legs bent down behind the insulator", Allowed: s_styles),
+        new("footDirections", ParameterType.StringList, "Surface-mount rows: which way each row's feet run, row 1 (the left) first: left, right or alternating (one row only; pin 1's to the right). Default: one vertical row alternates, one right-angle row runs left (away from the insulator), and two rows run outward. Feet turned in under the header (Harwin M22-543's second row) make its footprint the manufacturer's pattern only. Through-hole rows' entries are ignored"),
     ];
 
     /// <summary>Whether every row of the header is surface mount: params.mount smd, or params.rowMounts all smd.</summary>
@@ -269,7 +277,8 @@ public sealed class PinHeaderFamily : PackageFamily
         }
 
         // A vertical header with feet stands on them; a right-angle one lies on the board.
-        double lift = a1?.Nominal ?? (anySmd && !angled ? b.Nominal : 0);
+        // A vertical surface-mount header stands on its feet, b up, or above their bends (b / 2 + Rf).
+        double lift = a1?.Nominal ?? (anySmd && !angled ? Math.Max(b.Nominal, reader.OptionalDim("Rf") is { } bendUp ? Math.Round((b.Nominal / 2) + bendUp.Nominal, 6) : 0) : 0);
         if (a2 is { } top && (top.Nominal >= a.Nominal || top.Nominal <= lift))
         {
             reader.Issues.Error(reader.DimPath("A2"), "The insulator (A2) must be lower than the post tops (A), and above its underside (A1).");
@@ -328,9 +337,32 @@ public sealed class PinHeaderFamily : PackageFamily
             }
         }
 
+        // The bend from post (or leg) into foot (request 20261222-0300 item 2, STEP 2a69b60).
+        if (reader.OptionalDim("Rf") is { } rf && (!anySmd || rf.Min <= b.Nominal / 2 || rf.Max >= foot))
+        {
+            reader.Issues.Error(reader.DimPath("Rf"), anySmd
+                ? FormattableString.Invariant($"The foot bend (Rf) must be over half the post ({b.Nominal / 2}) and under the foot's length from the post ({Math.Round(foot, 3)}).")
+                : "Rf is the bend into a surface-mount row's feet: this header has none.");
+            return null;
+        }
+
         // Each surface-mount row's feet: vertical, one row's alternate (pin 1's to the right) and the
         // outer rows' run outward; right angle, one row's run left, away from the insulator, and the
-        // outer rows' outward (the last row's toward the insulator).
+        // outer rows' outward (the last row's toward the insulator). params.footDirections turns a
+        // row's feet either way (request 20261222-0230 item 3, STEP f740256): Harwin M22-543 runs both
+        // rows away from the insulator, Sullins VWTD one row's all to one side.
+        IReadOnlyList<string> directions = reader.StringList("footDirections");
+        if (directions.Count > 0)
+        {
+            if (!anySmd || directions.Count != rows || directions.Any(x => x is not ("left" or "right" or "alternating")) || (rows > 1 && directions.Contains("alternating")))
+            {
+                reader.Issues.Error(reader.ParamPath("footDirections"), "footDirections gives each row's feet, row 1 first, one entry a row: left, right or (one row only) alternating, on a header with surface-mount rows.");
+                return null;
+            }
+        }
+
+        string Direction(int row) => directions.Count > 0 ? directions[row] : rows == 1 ? (angled ? "left" : "alternating") : row == 0 ? "left" : "right";
+        bool inward = Enumerable.Range(0, rows).Any(r => smdRows[r] && rows > 1 && Direction(r) != (r == 0 ? "left" : "right"));
         var leftFeet = new List<(string Pin, int Row, Vec2 Centre)>();
         var rightFeet = new List<(string Pin, int Row, Vec2 Centre)>();
         var holes = new List<(string Pin, int Row, Vec2 Centre)>();
@@ -340,36 +372,34 @@ public sealed class PinHeaderFamily : PackageFamily
             {
                 holes.Add(p);
             }
-            else if (rows == 1)
-            {
-                (angled || places.IndexOf(p) % 2 == 1 ? leftFeet : rightFeet).Add(p);
-            }
             else
             {
-                (p.Row == 0 ? leftFeet : rightFeet).Add(p);
+                string dir = Direction(p.Row);
+                (dir == "left" || (dir == "alternating" && places.IndexOf(p) % 2 == 1) ? leftFeet : rightFeet).Add(p);
             }
         }
 
         double reach = near + foot;
         // A foot's flat runs from the bend at its post's outer face to its tip, foot - b/2 long: the IPC
-        // heel lies at the bend, and the heel goal takes the land in under the post.
+        // heel lies at the bend, and the heel goal takes the land in under the post. A foot turned in
+        // under the header reaches foot − near from the centre, its row its own.
         Dimension contact = Math.Round(foot - (b.Nominal / 2), 6);
-        LeadRow Row(PackageSide side, IEnumerable<(string Pin, int Row, Vec2 Centre)> leads) =>
-            new(side, LeadType.GullWing, Math.Round(reach, 6), contact, b, [.. leads.Select(p => new Lead(p.Pin, p.Centre.Y))]) { FeetUnderBody = true };
+        LeadRow Row(PackageSide side, IEnumerable<(string Pin, int Row, Vec2 Centre)> leads, double tip) =>
+            new(side, LeadType.GullWing, Math.Round(tip, 6), contact, b, [.. leads.Select(p => new Lead(p.Pin, p.Centre.Y))]) { FeetUnderBody = true };
         List<LeadRow> leadRows = [];
-        if (leftFeet.Count > 0)
+        foreach (var group in leftFeet.GroupBy(p => p.Centre.X < 0 || rows == 1).OrderByDescending(g => g.Key))
         {
-            leadRows.Add(Row(PackageSide.Left, leftFeet.OrderByDescending(p => p.Centre.Y)));
+            leadRows.Add(Row(PackageSide.Left, group.OrderByDescending(p => p.Centre.Y), group.Key ? reach : foot - near));
         }
 
-        if (rightFeet.Count > 0)
+        foreach (var group in rightFeet.GroupBy(p => p.Centre.X > 0 || rows == 1).OrderByDescending(g => g.Key))
         {
-            leadRows.Add(Row(PackageSide.Right, rightFeet.OrderBy(p => p.Centre.Y)));
+            leadRows.Add(Row(PackageSide.Right, group.OrderBy(p => p.Centre.Y), group.Key ? reach : foot - near));
         }
 
         IReadOnlyList<PointTerminal> points = [.. holes.Select(p => new PointTerminal(p.Pin, p.Centre))];
         LeadSection? holeLead = allSmd || mixed ? null : new LeadSection(b, b);
-        string? reason = allSmd ? null : mixed ? MixedReason : ThroughHoleReason;
+        string? reason = mixed ? MixedReason : inward ? InwardReason : allSmd ? null : ThroughHoleReason;
         if (angled)
         {
             return RightAngleGeometry(reader, points, leadRows, holeLead, reason, length, a, lift, w, mating, offset, b, rowPitch, rows, gridX, gridY, foot, smdRows[^1]);

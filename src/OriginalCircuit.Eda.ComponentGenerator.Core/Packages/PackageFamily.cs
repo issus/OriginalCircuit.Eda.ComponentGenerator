@@ -263,7 +263,7 @@ public abstract class PackageFamily
 
         if (!TakesHoles)
         {
-            issues.Error($"{path}.holes", $"The {Id} family takes no non-plated holes: only custom does.");
+            issues.Error($"{path}.holes", $"The {Id} family takes no non-plated holes: only custom and pin-header do.");
             return [];
         }
 
@@ -291,8 +291,19 @@ public abstract class PackageFamily
             {
                 issues.Error($"{at}.slotLength", FormattableString.Invariant($"A slot must be longer than its width ({h.Diameter}), and at most 100 mm."));
             }
+            else if (h.Peg is { } peg && (h.SlotLength is not null || !(peg.Diameter > 0) || peg.Diameter > h.Diameter + 1e-9 || !(peg.Length > 0) || peg.Length > 20
+                || peg.TipChamfer is double ch && (!(ch >= 0) || ch >= peg.Diameter / 2 || ch >= peg.Length)))
+            {
+                // A pin header's locating peg (request 20261222-0230 item 2, STEP c03a7d3).
+                issues.Error($"{at}.peg", "A peg goes in a round hole: its diameter over zero and at most the hole's, its length over zero and at most 20 mm, and any tip chamfer under its radius and its length.");
+            }
             else
             {
+                if (h.Peg is not null && Id != "pin-header")
+                {
+                    issues.Warning($"{at}.peg", $"The {Id} 3D body draws no pegs (pin-header only): the peg is ignored.");
+                }
+
                 holes.Add(new NonPlatedHole(new Geometry.Vec2(h.X, h.Y), h.Diameter, h.SlotLength, rotation));
             }
         }

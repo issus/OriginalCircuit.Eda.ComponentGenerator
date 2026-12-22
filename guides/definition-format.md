@@ -1700,11 +1700,27 @@ is soldered with.
       edge, because the feet start under it. The manufacturer's pads may be given as well:
       `padWidth` along the row, `padLength` out along the foot, and `rowSpacing` between the
       two columns of pads' centres.
+    - `params.footDirections` turns each surface-mount row's feet, row 1 first: `left`, `right`
+      or (one row only) `alternating`. A single row run to one side, as Sullins VWTD, keeps IPC
+      lands on that side. Feet turned in under the header, such as Harwin M22-543's two
+      right-angle rows both running away from the insulator, make the footprint the
+      manufacturer's pattern only.
+    - `Rf` bends each post (or right-angle leg) round into its foot, at the lead's centre line
+      (default a sharp corner). It must be over half the post and under the foot's length. A
+      vertical header then stands its insulator above the bends: `A1` defaults to b / 2 + `Rf`.
   - `params.rowMounts` gives a mixed header (Samtec -MT, TSM -TM) its mount row by row, row 1
     first, for example `["smd", "through-hole"]`. Give it in place of `params.mount`. Only the
     first and last rows may be `smd`, with their feet running outward. A mixed header's
     footprint is the manufacturer's, given pad by pad in `landPatterns.manufacturer.pads`, with
     a `drill` on each through-hole row's pad.
+  - `package.body.matingFinish` and `package.body.tailFinish` plate the posts differently where
+    they mate (above the insulator, or in front of a right-angle one) and on the tails, bends and
+    feet. Harwin plates gold where its contacts mate and tin on the tails. Each defaults to
+    `terminalFinish`, or gold.
+  - `package.holes` gives the non-plated holes for the insulator's locating pegs (Harwin M20-875,
+    M22-530; Sullins guide posts), and each hole's `peg` (`diameter` at most the hole's, `length`
+    below the insulator, optional `tipChamfer`) moulds the peg into the 3D body. The holes appear
+    in every land pattern.
   - A vertical header may carry a pick-and-place cap (Harwin M20-877…P). `Dc` is its length
     along the rows, `Ec` its width across them, and `Ac` its top above the insulator's top.
     These three are given together. `Tc` is the plate's thickness (default: down to the post

@@ -543,6 +543,31 @@
                   "number",
                   "null"
                 ]
+              },
+              "peg": {
+                "description": "pin-header only: the insulator's moulded locating peg in this round hole, for the 3D model (Harwin M20-875, Sullins guide posts).",
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "diameter": {
+                    "description": "The peg's diameter, at most the hole's.",
+                    "type": "number"
+                  },
+                  "length": {
+                    "description": "The peg's length below the insulator's underside.",
+                    "type": "number"
+                  },
+                  "tipChamfer": {
+                    "description": "The chamfer on the peg's tip (default none), under its radius and its length.",
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
@@ -710,6 +735,24 @@
             },
             "terminalFinish": {
               "description": "The terminals' plating, which colours them, as the datasheet gives it: tin, gold or silver, on every body: its leads, terminals, balls, exposed pads and tabs. Default tin (matte tin), except an rf-transformer's castellations, a qfn LCC's terminals and a pin-header's posts (gold). NiPdAu and other finishes: pick the nearest colour.",
+              "enum": [
+                "tin",
+                "gold",
+                "silver",
+                null
+              ]
+            },
+            "matingFinish": {
+              "description": "pin-header only: the posts' plating where they mate, above the insulator (in front of it on a right-angle header): tin, gold or silver. Default terminalFinish, or gold. Harwin plates gold where the contacts mate and tin on the tails.",
+              "enum": [
+                "tin",
+                "gold",
+                "silver",
+                null
+              ]
+            },
+            "tailFinish": {
+              "description": "pin-header only: the posts' plating on the tails, bends and surface-mount feet, below the insulator (behind it on a right-angle header): tin, gold or silver. Default terminalFinish, or gold.",
               "enum": [
                 "tin",
                 "gold",
@@ -4949,6 +4992,10 @@
                     "$ref": "#/$defs/dimension",
                     "description": "Right angle: from the centre of the row nearest the insulator to its rear face (default 1.5)"
                   },
+                  "Rf": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Surface-mount rows: the radius where each post (or right-angle leg) turns into its foot, at the lead's centre line, for the 3D model (default a sharp corner; over half the post and under the foot's length)"
+                  },
                   "R": {
                     "$ref": "#/$defs/dimension",
                     "description": "Right angle: the radius of each pin's bend behind the insulator, at its centre line, for the 3D model (default the post's size, or tighter to land on a foot)"
@@ -5022,6 +5069,13 @@
                       "vertical",
                       "right-angle"
                     ]
+                  },
+                  "footDirections": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Surface-mount rows: which way each row's feet run, row 1 (the left) first: left, right or alternating (one row only; pin 1's to the right). Default: one vertical row alternates, one right-angle row runs left (away from the insulator), and two rows run outward. Feet turned in under the header (Harwin M22-543's second row) make its footprint the manufacturer's pattern only. Through-hole rows' entries are ignored"
                   }
                 },
                 "additionalProperties": false,

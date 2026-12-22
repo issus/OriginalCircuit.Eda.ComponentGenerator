@@ -415,6 +415,10 @@ public sealed class NonPlatedHoleDefinition
     /// <summary>The slot's rotation, degrees counter-clockwise.</summary>
     [Description("The slot's rotation in degrees, counter-clockwise (default 0).")]
     public double? Rotation { get; set; }
+
+    /// <summary>pin-header: the moulded peg that locates in this hole, for the 3D model.</summary>
+    [Description("pin-header only: the insulator's moulded locating peg in this round hole, for the 3D model (Harwin M20-875, Sullins guide posts).")]
+    public PegDefinition? Peg { get; set; }
 }
 
 /// <summary>A hole cut through the board, as the land pattern drawing shows it from the top of the board. The part's rotation turns it with the part.</summary>
@@ -652,6 +656,14 @@ public sealed class BodyOptions
     /// <summary>The terminals' plating, which colours them.</summary>
     [Description("The terminals' plating, which colours them, as the datasheet gives it: tin, gold or silver, on every body: its leads, terminals, balls, exposed pads and tabs. Default tin (matte tin), except an rf-transformer's castellations, a qfn LCC's terminals and a pin-header's posts (gold). NiPdAu and other finishes: pick the nearest colour.")]
     public TerminalFinish? TerminalFinish { get; set; }
+
+    /// <summary>pin-header: the posts' plating where they mate, above (or in front of) the insulator.</summary>
+    [Description("pin-header only: the posts' plating where they mate, above the insulator (in front of it on a right-angle header): tin, gold or silver. Default terminalFinish, or gold. Harwin plates gold where the contacts mate and tin on the tails.")]
+    public TerminalFinish? MatingFinish { get; set; }
+
+    /// <summary>pin-header: the posts' plating on the tails and feet, below (or behind) the insulator.</summary>
+    [Description("pin-header only: the posts' plating on the tails, bends and surface-mount feet, below the insulator (behind it on a right-angle header): tin, gold or silver. Default terminalFinish, or gold.")]
+    public TerminalFinish? TailFinish { get; set; }
 
     /// <summary>Which surface carries the pin-1 mark on an rf-transformer.</summary>
     [Description("rf-transformer only: the surface the pin-1 mark is on: top (the default: the top hat, or else the core), base-top (the base's top beside pin 1) or base-underside (the base's underside, as MACOM's bottom views draw it). Gives the part a mark; pin1MarkAt places it, seen from above, also underneath.")]
@@ -1298,4 +1310,20 @@ public enum Pin1MarkShape
     /// <summary>A square.</summary>
     [JsonStringEnumMemberName("square")]
     Square,
+}
+
+/// <summary>A moulded locating peg under a pin header's insulator, in its hole.</summary>
+public sealed class PegDefinition
+{
+    /// <summary>The peg's diameter.</summary>
+    [Description("The peg's diameter, at most the hole's.")]
+    public double Diameter { get; set; }
+
+    /// <summary>The peg's length below the insulator's underside.</summary>
+    [Description("The peg's length below the insulator's underside.")]
+    public double Length { get; set; }
+
+    /// <summary>The chamfer on the peg's tip.</summary>
+    [Description("The chamfer on the peg's tip (default none), under its radius and its length.")]
+    public double? TipChamfer { get; set; }
 }

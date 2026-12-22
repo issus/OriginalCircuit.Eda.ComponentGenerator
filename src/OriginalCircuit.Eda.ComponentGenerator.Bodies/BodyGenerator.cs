@@ -227,7 +227,9 @@ public static class BodyGenerator
             foreach (var t in model.Terminals)
             {
                 var at = new OriginalCircuit.Eda.ComponentGenerator.Geometry.Vec2(t.Position.X, t.Position.Y);
-                if (places.Where(p => (p.Centre - at).Length < 0.01).Select(p => p.Designator).FirstOrDefault() is string pin)
+                // The nearest place: a foot's contact moves with its bend (FootBendRadius runs it from
+                // the end of the bend), while every other pin is at least a pitch away.
+                if (places.OrderBy(p => (p.Centre - at).Length).FirstOrDefault() is { Designator: string pin } nearest && (nearest.Centre - at).Length < 1.5)
                 {
                     names[t.Name] = pin;
                 }
@@ -351,6 +353,11 @@ public static class BodyGenerator
         // The terminals' plating as the datasheet gives it (requests 20261219-2200: gold TSON4 and
         // VSON4 photorelays; 20261221-2300 item 2). Tin is every template's terminal metal; an
         // rf-transformer colours its terminals itself, with its own default.
+        if ((package.Body?.MatingFinish is not null || package.Body?.TailFinish is not null) && package.Family != "pin-header")
+        {
+            issues.Warning(package.Body!.MatingFinish is not null ? "package.body.matingFinish" : "package.body.tailFinish", $"Only a pin-header's posts take separate mating and tail finishes: the {package.Family} body uses terminalFinish.");
+        }
+
         if (package.Body?.TerminalFinish is TerminalFinish finish && package.Family != "rf-transformer")
         {
             palette = palette with { Tin = RfTransformerBodies.Finish(finish, palette) };

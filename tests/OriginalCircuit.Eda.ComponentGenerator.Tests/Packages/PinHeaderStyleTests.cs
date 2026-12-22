@@ -290,4 +290,97 @@ public class PinHeaderStyleTests
         Assert.Null(PackageFamilies.Find("pin-header")!.Describe(vertical, issues));
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.R");
     }
+
+    /// <summary>Gold where the posts mate and tin on the tails (request 20261222-0230 item 1, STEP 4ee9bc9).</summary>
+    [Fact]
+    public void The_posts_take_mating_and_tail_finishes()
+    {
+        PackageDefinition p = ThroughHoleFamilyTests.Header();
+        string gold = Body(p).StepText;
+        p.Body = new BodyOptions { MatingFinish = TerminalFinish.Gold, TailFinish = TerminalFinish.Tin };
+        string split = Body(p).StepText;
+        Assert.NotEqual(gold, split);
+        Assert.Contains("matte tin", split, StringComparison.Ordinal);
+    }
+
+    /// <summary>One row's feet all to one side (Sullins VWTD; request 20261222-0230 item 3): IPC lands on that side.</summary>
+    [Theory]
+    [InlineData("right")]
+    [InlineData("left")]
+    public void One_row_s_feet_run_to_one_side(string side)
+    {
+        PackageDefinition p = Header(
+            new() { ["e"] = 2.54, ["b"] = 0.64, ["A"] = 8.54, ["A2"] = 3.18, ["E1"] = 5.0 },
+            $$"""{ "pins": 6, "mount": "smd", "footDirections": ["{{side}}"] }""");
+        Footprint f = Generate(p);
+        Assert.All(f.Pads, pad => Assert.True(side == "right" ? pad.Centre.X > 0 : pad.Centre.X < 0, $"pad {pad.Designator} at {pad.Centre.X}"));
+        TerminalsOnPads(Body(p), f);
+    }
+
+    /// <summary>
+    /// Two right-angle SMD rows both running away from the insulator (Harwin M22-543): the second
+    /// row's feet turn in under the header, so the footprint is the maker's.
+    /// </summary>
+    [Fact]
+    public void Feet_turned_in_under_the_header_take_the_maker_s_pattern()
+    {
+        PackageDefinition p = Header(
+            new() { ["e"] = 2.0, ["eR"] = 2.0, ["b"] = 0.5, ["A"] = 4.5, ["L1"] = 4.0, ["L2"] = 1.5, ["E"] = 3.0, ["L3"] = 1.0 },
+            """{ "pins": 4, "rows": 2, "mount": "smd", "style": "right-angle", "footDirections": ["left", "left"] }""");
+        var issues = new IssueList();
+        FootprintGenerator.Generate(Describe(p), "HDR", null, Rotation.None, new StyleProfile(), issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Message.Contains("turned in", StringComparison.Ordinal));
+        Assert.Equal(8, Body(p).Terminals.Count);
+    }
+
+    [Theory]
+    [InlineData("""{ "pins": 6, "mount": "smd", "footDirections": ["left", "right"] }""")]
+    [InlineData("""{ "pins": 6, "rows": 2, "mount": "smd", "footDirections": ["alternating", "right"] }""")]
+    [InlineData("""{ "pins": 6, "footDirections": ["left"] }""")]
+    [InlineData("""{ "pins": 6, "mount": "smd", "footDirections": ["up"] }""")]
+    public void Bad_foot_directions_are_refused(string parameters)
+    {
+        Dictionary<string, Dimension> dims = new() { ["e"] = 2.54, ["b"] = 0.64, ["A"] = 8.54, ["A2"] = 3.18 };
+        dims[parameters.Contains("smd", StringComparison.Ordinal) ? "E1" : "L"] = parameters.Contains("smd", StringComparison.Ordinal) ? 7.5 : 3.0;
+        PackageDefinition p = Header(dims, parameters);
+        var issues = new IssueList();
+        PackageFamilies.Find("pin-header")!.Describe(p, issues);
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path.StartsWith("package.params.footDirections", StringComparison.Ordinal));
+    }
+
+    /// <summary>Locating pegs in the header's non-plated holes (request 20261222-0230 item 2, STEP c03a7d3).</summary>
+    [Fact]
+    public void Pegs_go_in_their_holes()
+    {
+        PackageDefinition plain = SurfaceMount(2, 7.5);
+        PackageDefinition p = SurfaceMount(2, 7.5);
+        p.Holes = [new NonPlatedHoleDefinition { X = 0, Y = 4.5, Diameter = 1.1, Peg = new PegDefinition { Diameter = 1.0, Length = 1.5, TipChamfer = 0.2 } }];
+        Footprint f = Generate(p);
+        Pad hole = Assert.Single(f.Pads, pad => pad.Drill is { Plated: false });
+        Assert.Equal(new Vec2(0, 4.5), hole.Centre);
+        Assert.NotEqual(Body(plain).StepText, Body(p).StepText);
+
+        // A peg wider than its hole is refused.
+        var issues = new IssueList();
+        p.Holes[0].Peg!.Diameter = 1.2;
+        Assert.Null(PackageFamilies.Find("pin-header")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.holes[0].peg");
+    }
+
+    /// <summary>Feet bent round from their posts (request 20261222-0300 item 2, STEP 2a69b60): the insulator stands above the bends.</summary>
+    [Fact]
+    public void Feet_bend_round_from_their_posts()
+    {
+        PackageDefinition p = SurfaceMount(1, 5.0);
+        p.Dims["Rf"] = 0.6;
+        Assert.Equal(0.92, Describe(p).Standoff, 6);
+        BodyResult body = Body(p);
+        Assert.NotEqual(Body(SurfaceMount(1, 5.0)).StepText, body.StepText);
+        TerminalsOnPads(body, Generate(p));
+
+        var issues = new IssueList();
+        p.Dims["Rf"] = 0.3;
+        Assert.Null(PackageFamilies.Find("pin-header")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.dims.Rf");
+    }
 }

@@ -1099,6 +1099,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `L3` | no | Surface-mount rows: each foot's length from its post's centre line, outward (right angle default 1.0; vertical default from E1) |
 | `L1` | no | Right angle: the posts' length beyond the insulator's front (default 6.0) |
 | `L2` | no | Right angle: from the centre of the row nearest the insulator to its rear face (default 1.5) |
+| `Rf` | no | Surface-mount rows: the radius where each post (or right-angle leg) turns into its foot, at the lead's centre line, for the 3D model (default a sharp corner; over half the post and under the foot's length) |
 | `R` | no | Right angle: the radius of each pin's bend behind the insulator, at its centre line, for the 3D model (default the post's size, or tighter to land on a foot) |
 | `Dc` | no | Pick-and-place cap: its length along the rows (vertical headers; with Ec and Ac) |
 | `Ec` | no | Pick-and-place cap: its width across the rows |
@@ -1114,6 +1115,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `mount` | string | no | through-hole (default) or smd: each post ends in a foot on the board. Vertical, one row's feet alternate, pin 1's to the right, and two rows' feet run outward; right angle, one row's feet run left, away from the insulator, and two rows' outward One of: `through-hole`, `smd`. |
 | `rowMounts` | string list | no | Mixed mount (Samtec -MT, -TM): through-hole or smd for each row, row 1 (the left) first, in place of mount. Only the first and last rows may be smd, their feet running outward |
 | `style` | string | no | vertical (default) or right-angle: the posts run along the board to the right, the tails or legs bent down behind the insulator One of: `vertical`, `right-angle`. |
+| `footDirections` | string list | no | Surface-mount rows: which way each row's feet run, row 1 (the left) first: left, right or alternating (one row only; pin 1's to the right). Default: one vertical row alternates, one right-angle row runs left (away from the insulator), and two rows run outward. Feet turned in under the header (Harwin M22-543's second row) make its footprint the manufacturer's pattern only. Through-hole rows' entries are ignored |
 
 ### dip
 
