@@ -188,6 +188,9 @@ public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width,
     /// <summary>Rectangles one piece with the pad (tie-bar tabs), at their nominal size: they carry its designator.</summary>
     public IReadOnlyList<Rect2> Tabs { get; init; } = [];
 
+    /// <summary>The tabs (by index into <see cref="Tabs"/>) that are terminals at the body edge: their IPC lands take the peripheral leads' toe.</summary>
+    public IReadOnlyList<int> TerminalTabs { get; init; } = [];
+
     /// <summary>
     /// Whether the pad is a lead's wider part under the moulding (a flat-lead terminal's
     /// bodyWidth; request 20261216-0100): it carries the lead's number and is no pad of its own.

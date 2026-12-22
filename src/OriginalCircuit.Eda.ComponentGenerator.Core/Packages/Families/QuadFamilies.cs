@@ -274,6 +274,7 @@ internal static class QuadReading
                 pads.Add(new ExposedPad(number, new Vec2(p.X, p.Y), sizeX, sizeY)
                 {
                     Tabs = tabs,
+                    TerminalTabs = [.. (p.Tabs ?? []).Select((t, i) => t.Terminal == true ? i : -1).Where(i => i >= 0)],
                     Joins = [.. joins.Distinct(StringComparer.Ordinal)],
                     Chamfer = p.Chamfer ?? 0,
                     ChamferCorner = p.ChamferCorner ?? PadCorner.TopLeft,
@@ -349,6 +350,13 @@ internal static class QuadReading
             }
 
             Rect2 r = Rect2.Centred(new Vec2(t.X, t.Y), t.Width.Nominal, t.Height.Nominal);
+            if (t.Terminal == true && !(Math.Abs(r.Max.X - (bodyX / 2)) < 1e-6 || Math.Abs(r.Min.X + (bodyX / 2)) < 1e-6 || Math.Abs(r.Max.Y - (bodyY / 2)) < 1e-6 || Math.Abs(r.Min.Y + (bodyY / 2)) < 1e-6))
+            {
+                reader.Issues.Error($"{at}.terminal", FormattableString.Invariant($"A terminal tab must reach the body edge (the {bodyX} x {bodyY} body's, at its nominal size)."));
+                ok = false;
+                continue;
+            }
+
             if (!pieces.Any(q => Meets(q, r)) && !(turned && Polygon2.Overlaps(outline, r.Corners)))
             {
                 reader.Issues.Error(at, turned

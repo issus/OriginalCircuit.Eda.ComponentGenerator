@@ -293,6 +293,14 @@ public sealed class PadTabDefinition
     /// <summary>Its size along Y, with tolerances.</summary>
     [Description("Its size along Y, with tolerances.")]
     public Dimension Height { get; set; }
+
+    /// <summary>
+    /// Whether the tab is a terminal soldered at the body edge (TI hot-rod QFN's IN and OUT bars and
+    /// L-shaped corner leads; request 20261221-1930): its IPC lands run out past the edge by the toe
+    /// the peripheral leads' lands take. It must reach the body edge.
+    /// </summary>
+    [Description("Whether the tab is a terminal soldered at the body edge (hot-rod QFN bars and fingers): its IPC lands run out past the edge by the peripheral leads' toe. It must reach the body edge.")]
+    public bool? Terminal { get; set; }
 }
 
 /// <summary>One terminal of a no-lead package, placed by hand: it runs in from the body edge of its side.</summary>

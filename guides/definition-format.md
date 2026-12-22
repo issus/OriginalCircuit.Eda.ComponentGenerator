@@ -800,6 +800,11 @@ pad. A tab that no longer meets the pad after that is warned about. The tab land
 body edge. The `qfn` and `dfn` bodies draw the tabs as one piece with the pad, flush with the edge
 where they reach it; the other bodies leave them off, and the report says so.
 
+A tab that is a terminal soldered at the edge takes `"terminal": true`: TI's hot-rod QFN bars and
+VIN's L-shaped fingers are examples. Its IPC lands then run out past each body edge it reaches,
+by the toe the peripheral leads' lands take beyond the body (0.375 at the nominal level on TI's
+3 mm RPA0010A). A terminal tab must reach the body edge at its nominal size.
+
 Some flip-chip QFNs run their VIN, SW and PGND strips under the body from one edge to the other:
 a wide strip, with a narrow neck out to the body edge at each end (Rohm VQFN11X3535A). A
 terminal can't reach the opposite edge, so give the strip as an exposed pad and each neck as a

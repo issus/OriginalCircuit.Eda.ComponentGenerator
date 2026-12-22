@@ -308,6 +308,11 @@ public static class LandPatterns
 
         CutHeelsForExposedPads(package, pattern, pads, style, issues);
 
+        // Terminal tabs (a hot-rod QFN's bars and fingers; request 20261221-1930) run out past the
+        // body edge by the toe the lead lands take beyond it.
+        Rect2 bodyRect = package.BodyRect;
+        double toe = pads.Select(p => Math.Max(Math.Max(p.Bounds.Max.X - bodyRect.Max.X, bodyRect.Min.X - p.Bounds.Min.X), Math.Max(p.Bounds.Max.Y - bodyRect.Max.Y, bodyRect.Min.Y - p.Bounds.Min.Y))).DefaultIfEmpty(0).Max();
+
         var paste = new List<FootprintGraphic>();
         var exposed = new List<Pad>();
         var pasteOwner = new List<string>();
@@ -325,7 +330,7 @@ public static class LandPatterns
                 // A turned pad's tabs (Toshiba DFN5B's stem; request 20261212-0030) keep clear of the
                 // lead lands as they are cut back beside the pad.
                 Pad turned = TurnedPadLand(ep, pads, style, pattern.Variant.Id(), issues);
-                exposed.AddRange(WithTabs(ep, turned, [.. pads, .. exposed], paste, style, pattern.Variant.Id(), issues));
+                exposed.AddRange(WithTabs(ep, turned, [.. pads, .. exposed], paste, style, pattern.Variant.Id(), issues, bodyRect, toe));
                 continue;
             }
 
@@ -405,7 +410,7 @@ public static class LandPatterns
             }
 
             paste.AddRange(apertures);
-            exposed.AddRange(WithTabs(ep, pad, others, paste, style, pattern.Variant.Id(), issues));
+            exposed.AddRange(WithTabs(ep, pad, others, paste, style, pattern.Variant.Id(), issues, bodyRect, toe));
         }
 
         while (pasteOwner.Count < paste.Count)
@@ -465,11 +470,20 @@ public static class LandPatterns
     /// with the pad, so they carry its designator and keep clear of the lead lands and the other
     /// exposed pads (<paramref name="others"/>), but not of their own pad.
     /// </summary>
-    private static List<Pad> WithTabs(ExposedPad ep, Pad pad, List<Pad> others, List<FootprintGraphic> paste, FootprintStyle style, string variant, IssueList? issues)
+    private static List<Pad> WithTabs(ExposedPad ep, Pad pad, List<Pad> others, List<FootprintGraphic> paste, FootprintStyle style, string variant, IssueList? issues, Rect2 body = default, double toe = 0)
     {
         var pieces = new List<Pad> { pad };
-        foreach (Rect2 tab in ep.Tabs)
+        for (int index = 0; index < ep.Tabs.Count; index++)
         {
+            Rect2 tab = ep.Tabs[index];
+            if (toe > 1e-9 && ep.TerminalTabs.Contains(index))
+            {
+                // Out past each body edge the tab reaches.
+                tab = new Rect2(
+                    new Vec2(tab.Min.X - (Math.Abs(tab.Min.X - body.Min.X) < 1e-6 ? toe : 0), tab.Min.Y - (Math.Abs(tab.Min.Y - body.Min.Y) < 1e-6 ? toe : 0)),
+                    new Vec2(tab.Max.X + (Math.Abs(tab.Max.X - body.Max.X) < 1e-6 ? toe : 0), tab.Max.Y + (Math.Abs(tab.Max.Y - body.Max.Y) < 1e-6 ? toe : 0)));
+            }
+
             var piece = new ExposedPad(ep.Designator, tab.Centre, Dimension.Exact(tab.Width), Dimension.Exact(tab.Height));
             (Pad land, IReadOnlyList<FootprintGraphic> tabPaste) = ExposedPadLand(piece, others, style, snap: false);
             if (land.Width <= 1e-6 || land.Height <= 1e-6)
