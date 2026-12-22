@@ -406,7 +406,7 @@ public sealed class PinHeaderFamily : PackageFamily
         string? reason = mixed ? MixedReason : inward ? InwardReason : allSmd ? null : ThroughHoleReason;
         if (angled)
         {
-            return RightAngleGeometry(reader, points, leadRows, holeLead, reason, length, a, lift, w, mating, offset, b, rowPitch, rows, gridX, gridY, foot, smdRows[^1]);
+            return RightAngleGeometry(reader, [.. places.Select(p => p.Centre)], points, leadRows, holeLead, reason, length, a, lift, w, mating, offset, b, rowPitch, rows, gridX, gridY, foot, smdRows[^1]);
         }
 
         PackageGeometry geometry = new(Id, width, length, a.Max, leadRows)
@@ -463,7 +463,7 @@ public sealed class PinHeaderFamily : PackageFamily
     /// last row of several), and must stop short of it unless it stands clear of them. The courtyard
     /// takes them all in.
     /// </summary>
-    private PackageGeometry? RightAngleGeometry(PackageReader reader, IReadOnlyList<PointTerminal> points, List<LeadRow> leadRows, LeadSection? holeLead, string? reason, Dimension length, Dimension a, double lift, Dimension? depth, Dimension? mating, Dimension? offset, Dimension b, double rowPitch, int rows, double gridX, double gridY, double foot, bool lastRowSmd)
+    private PackageGeometry? RightAngleGeometry(PackageReader reader, IReadOnlyList<Vec2> posts, IReadOnlyList<PointTerminal> points, List<LeadRow> leadRows, LeadSection? holeLead, string? reason, Dimension length, Dimension a, double lift, Dimension? depth, Dimension? mating, Dimension? offset, Dimension b, double rowPitch, int rows, double gridX, double gridY, double foot, bool lastRowSmd)
     {
         double near = (rows - 1) / 2.0 * rowPitch;
         double rear = near + (offset?.Nominal ?? RightAngleTailOffset), front = rear + (depth?.Nominal ?? RightAngleDepth);
@@ -493,8 +493,30 @@ public sealed class PinHeaderFamily : PackageFamily
         double half = length.Nominal / 2, halfPins = gridY / 2;
         double left = leadRows.Any(r => r.Side == PackageSide.Left) ? Math.Max(gridX / 2, near + foot) : gridX / 2;
         IReadOnlyList<Vec2> outline = [new(rear, -half), new(front, -half), new(front, half), new(rear, half)];
+
+        // Each place's posts seen from above (request 20261222-0225): the tail from the farthest
+        // row's post back to the insulator's rear, and the mating post from its front out to the
+        // tip, chamfered as the 3D body's (0.15, under half the post). A two-row header's posts at
+        // one place lie over each other: drawn once, as their union.
+        double hb = b.Nominal / 2, chamfer = 0.15 < hb ? 0.15 : 0;
+        var leadOutlines = new List<IReadOnlyList<Vec2>>();
+        foreach (IGrouping<double, Vec2> place in posts.GroupBy(p => Math.Round(p.Y, 6)).OrderByDescending(g => g.Key))
+        {
+            double y = place.Key, start = place.Min(p => p.X) - hb;
+            if (rear > start + 1e-9)
+            {
+                leadOutlines.Add([R(rear, y + hb), R(start, y + hb), R(start, y - hb), R(rear, y - hb)]);
+            }
+
+            leadOutlines.Add(chamfer > 0
+                ? [R(front, y + hb), R(tips - chamfer, y + hb), R(tips, y + hb - chamfer), R(tips, y - hb + chamfer), R(tips - chamfer, y - hb), R(front, y - hb)]
+                : [R(front, y + hb), R(tips, y + hb), R(tips, y - hb), R(front, y - hb)]);
+        }
+
+        static Vec2 R(double x, double y) => new(Math.Round(x, 6), Math.Round(y, 6));
         return new PackageGeometry(Id, Math.Round(gridX, 6), Math.Round(gridY, 6), a.Max, leadRows)
         {
+            LeadOutlines = leadOutlines,
             Points = points,
             Standoff = lift,
             HoleLead = holeLead,

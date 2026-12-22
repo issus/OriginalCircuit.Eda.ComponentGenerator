@@ -223,6 +223,14 @@ public static class FootprintGraphics
             }
         }
 
+        foreach (IReadOnlyList<Vec2> lead in package.LeadOutlines)
+        {
+            for (int i = 0; i + 1 < lead.Count; i++)
+            {
+                yield return new FootprintLine(FootprintLayer.TopAssembly, Clean(lead[i]), Clean(lead[i + 1]), style.AssemblyLineWidth);
+            }
+        }
+
         // The reference designator goes on the designator layer pair, sized to the body: up to four
         // characters along its longer side.
         bool vertical = body.Height > body.Width * 1.2;
@@ -315,6 +323,18 @@ public static class FootprintGraphics
                 }
 
                 foreach ((Vec2 a, Vec2 b) in segments)
+                {
+                    yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(a), Clean(b), w);
+                }
+            }
+        }
+
+        // The leads over the board outside the body (a right-angle header's posts), clear of the pads.
+        foreach (IReadOnlyList<Vec2> lead in package.LeadOutlines)
+        {
+            for (int i = 0; i + 1 < lead.Count; i++)
+            {
+                foreach ((Vec2 a, Vec2 b) in Clip(lead[i], lead[i + 1], keepouts, style.SilkscreenMinSegment))
                 {
                     yield return new FootprintLine(FootprintLayer.TopSilkscreen, Clean(a), Clean(b), w);
                 }

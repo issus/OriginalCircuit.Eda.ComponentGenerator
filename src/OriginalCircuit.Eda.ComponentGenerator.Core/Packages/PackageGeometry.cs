@@ -306,6 +306,14 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// </summary>
     public Rect2? Extent { get; init; }
 
+    /// <summary>
+    /// The plan outlines of leads that run over the board outside the body (a right-angle header's
+    /// posts: each tail from its hole or foot back to the insulator, and its mating post out to the
+    /// chamfered tip; request 20261222-0225): open polylines, ending on the body's edge, drawn on the
+    /// silkscreen clear of the pads and on the assembly drawing. Empty for most parts.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<Vec2>> LeadOutlines { get; init; } = [];
+
     /// <summary>Whether the body is a cylinder standing on the board, seen from above as a circle of diameter <see cref="BodyLength"/> (radial parts).</summary>
     public bool Round { get; init; }
 

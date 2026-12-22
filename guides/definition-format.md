@@ -1713,8 +1713,12 @@ is soldered with.
       the insulator's top above the board and `E` its depth along the posts (default 2.54).
       `L2` runs from the nearest holes to the insulator's rear (default 1.5), and `L1` is the
       posts' length beyond its front (default 6.0). The holes nearest the insulator are the last
-      row, so with two rows pin 1 is in the outer row. The silkscreen and assembly outlines are
-      the insulator, and the courtyard takes in the posts' tips as well.
+      row, so with two rows pin 1 is in the outer row. The silkscreen and assembly drawings show the
+      insulator and each place's posts as seen from above. That is the tail from the farthest row back
+      to the insulator's rear, and the mating post from its front to the tip, `b` wide and chamfered
+      like the 3D body's. Two rows' posts at one place are drawn once. The silkscreen keeps clear of
+      the pads; the assembly drawing is whole. The courtyard takes in the posts' tips as well. A
+      vertical header's posts lie within their pads, so it shows only the insulator.
       `R` sets the pins' bend behind the insulator, at their centre line, for the 3D model (default
       the post size, or tighter to land on a foot). It must be over half the post; a vertical header
       refuses it.

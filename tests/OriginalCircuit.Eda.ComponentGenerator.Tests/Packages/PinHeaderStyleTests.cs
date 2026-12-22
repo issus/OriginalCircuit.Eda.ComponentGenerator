@@ -401,4 +401,52 @@ public class PinHeaderStyleTests
         Assert.DoesNotContain(n.Notes, x => x.Contains("G raised", StringComparison.Ordinal));
         Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
     }
+
+    [Fact]
+    public void A_right_angle_header_draws_each_post_seen_from_above()
+    {
+        // Request 20261222-0225 (Sullins GRPB, Harwin M20): the tails from the far row back to the
+        // insulator's rear (2.77) and the mating posts from its front (5.31) to the tips (11.31),
+        // 0.64 wide, chamfered 0.15 at the tip; one outline a place for the two rows.
+        PackageGeometry g = Describe(RightAngle());
+        Assert.Equal(10, g.LeadOutlines.Count);
+        Assert.Contains(g.LeadOutlines, o => o.SequenceEqual([new Vec2(2.77, 0.32), new Vec2(-1.59, 0.32), new Vec2(-1.59, -0.32), new Vec2(2.77, -0.32)]));
+        Assert.Contains(g.LeadOutlines, o => o.SequenceEqual([new Vec2(5.31, 0.32), new Vec2(11.16, 0.32), new Vec2(11.31, 0.17), new Vec2(11.31, -0.17), new Vec2(11.16, -0.32), new Vec2(5.31, -0.32)]));
+
+        Footprint f = Generate(RightAngle());
+        var style = new StyleProfile().Footprint;
+        List<FootprintLine> silk = [.. f.On(FootprintLayer.TopSilkscreen).OfType<FootprintLine>()];
+        Assert.Contains(silk, l => l.Start == new Vec2(5.31, 0.32) && l.End == new Vec2(11.16, 0.32));
+        Assert.Contains(silk, l => l.Start.Y == 0.32 && l.Start.X == 2.77 && l.End.X < 2.77 && l.End.X > 1.27);
+
+        // Nothing on the silkscreen comes within the pad clearance.
+        Assert.All(silk, l => Assert.All(f.Pads, p =>
+        {
+            Rect2 keep = p.Bounds.Inflate(style.SilkscreenToPadClearance + (l.Width / 2) - 1e-6);
+            Assert.False(keep.Contains((l.Start + l.End) * 0.5, 0) || keep.Contains(l.Start, 0) || keep.Contains(l.End, 0), $"silk {l.Start}-{l.End} on pad {p.Designator}");
+        }));
+
+        // The assembly drawing carries the posts whole: the tail runs under the far row's pad.
+        List<FootprintLine> assembly = [.. f.On(FootprintLayer.TopAssembly).OfType<FootprintLine>()];
+        Assert.Contains(assembly, l => l.Start == new Vec2(2.77, 0.32) && l.End == new Vec2(-1.59, 0.32));
+    }
+
+    [Fact]
+    public void A_vertical_header_shows_no_posts_beyond_its_pads()
+    {
+        Assert.Empty(Describe(SurfaceMount(2, 7.0)).LeadOutlines);
+        Assert.Empty(Describe(Header(new() { ["e"] = 2.54, ["b"] = 0.64, ["A"] = 8.54, ["A2"] = 3.18, ["L"] = 3.0 }, """{ "pins": 4, "rows": 1 }""")).LeadOutlines);
+    }
+
+    [Fact]
+    public void A_surface_mount_right_angle_header_draws_its_posts_clear_of_the_lands()
+    {
+        PackageDefinition p = Header(new() { ["e"] = 2.54, ["b"] = 0.64, ["A"] = 5.08, ["L1"] = 6.0, ["L2"] = 1.5, ["E"] = 2.54 }, """{ "pins": 4, "rows": 1, "style": "right-angle", "mount": "smd" }""");
+        Assert.Equal(8, Describe(p).LeadOutlines.Count);
+        Footprint f = Generate(p);
+        double clear = new StyleProfile().Footprint.SilkscreenToPadClearance;
+        List<FootprintLine> silk = [.. f.On(FootprintLayer.TopSilkscreen).OfType<FootprintLine>()];
+        Assert.Contains(silk, l => l.Start.X > 5 && l.Start.Y == 0.32 + 1.27);
+        Assert.All(silk, l => Assert.All(f.Pads, pad => Assert.False(pad.Bounds.Inflate(clear + (l.Width / 2) - 1e-6).Contains((l.Start + l.End) * 0.5, 0), $"silk {l.Start}-{l.End} on pad {pad.Designator}")));
+    }
 }
