@@ -216,6 +216,35 @@ public static class LandPatterns
         }
     }
 
+    /// <summary>
+    /// An exposed pad's land that keeping the profile's spacing from the lead lands would leave
+    /// nothing (Nexperia SOT1255-2, whose triangular pads come 0.075 mm from the corner
+    /// terminals; request 20261222-0000): where its full-size land would still touch no other
+    /// land, it is kept at its nominal size, with the drawing's own gap and a warning, rather than
+    /// failing. A land that would overlap another is left to fail as before.
+    /// </summary>
+    private static (Pad Pad, bool Kept) KeptAtNominal(ExposedPad ep, Pad pad, ref IReadOnlyList<FootprintGraphic> apertures, IReadOnlyList<Pad> others, FootprintStyle style, string variant, IssueList? issues)
+    {
+        if ((pad.Width > 1e-6 && pad.Height > 1e-6) || ep.Widening || ep.Turned || ep.Tabs.Count > 0)
+        {
+            return (pad, false);
+        }
+
+        (Pad whole, IReadOnlyList<FootprintGraphic> paste) = ExposedPadLand(ep, [], style);
+        Pad shaped = ShapedLand(whole, ep.LandCorners);
+        IReadOnlyList<Vec2> outline = shaped.PlacedOutline ?? shaped.Bounds.Corners;
+        var gaps = others.Select(o => (Pad: o, Gap: Polygon2.Distance(outline, o.PlacedOutline ?? o.Bounds.Corners))).ToList();
+        if (!(whole.Width > 1e-6 && whole.Height > 1e-6) || gaps.Any(g => g.Gap <= 1e-6 || Polygon2.Overlaps(outline, g.Pad.PlacedOutline ?? g.Pad.Bounds.Corners)))
+        {
+            return (pad, false);
+        }
+
+        (Pad nearest, double gap) = gaps.MinBy(g => g.Gap);
+        issues?.Warning("package", FormattableString.Invariant($"{variant}: exposed pad {ep.Designator}'s land is kept at its nominal {whole.Width} x {whole.Height}: keeping {style.MinExposedPadSpacing} mm from the lead lands would leave it nothing, the drawing's terminals being closer than that. It comes {Snap.Clean(Math.Round(gap, 3))} mm from pad {nearest.Designator}'s land: check the board house can make that, or give the manufacturer's land pattern."));
+        apertures = paste;
+        return (whole, true);
+    }
+
     /// <summary>The pads of an IPC density level's land pattern, including exposed pads.</summary>
     public static LandPattern FromIpc(PackageGeometry package, IpcLandPattern pattern, FootprintStyle style, IssueList? issues = null)
     {
@@ -308,6 +337,16 @@ public static class LandPatterns
 
         CutHeelsForExposedPads(package, pattern, pads, style, issues);
 
+        // Lands shaped by their terminals' corners (corners[].land; request 20261222-0000): the
+        // exposed pads keep clear of them by their shapes, and they are drawn so at the end.
+        var leadCorners = new Dictionary<string, IReadOnlyList<CornerDefinition>>(StringComparer.Ordinal);
+        foreach (Lead lead in pattern.Rows.SelectMany(r => r.Row.Leads).Where(l => l.LandCorners.Count > 0))
+        {
+            leadCorners.TryAdd(lead.Designator, lead.LandCorners);
+        }
+
+        Pad Shaped(Pad p) => p.Role != PadRole.ExposedPad && leadCorners.TryGetValue(p.Designator, out IReadOnlyList<CornerDefinition>? c) ? ShapedLand(p, c) : p;
+
         // Terminal tabs (a hot-rod QFN's bars and fingers; request 20261221-1930) run out past the
         // body edge by the toe the lead lands take beyond it.
         Rect2 bodyRect = package.BodyRect;
@@ -340,8 +379,10 @@ public static class LandPatterns
             var joined = ep.Joins.ToHashSet(StringComparer.Ordinal);
             bool piece = ep.Designator != PackageGeometry.MechanicalDesignator;
             var pinJoins = piece ? package.ExposedPads.Where(x => x.Designator == ep.Designator).SelectMany(x => x.Joins).ToHashSet(StringComparer.Ordinal) : joined;
-            List<Pad> others = [.. pads.Where(p => !pinJoins.Contains(p.Designator)), .. exposed.Where(p => !piece || p.Designator != ep.Designator)];
-            (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, others, style);
+            List<Pad> others = [.. pads.Where(p => !pinJoins.Contains(p.Designator)).Select(Shaped), .. exposed.Where(p => !piece || p.Designator != ep.Designator)];
+            (Pad pad, IReadOnlyList<FootprintGraphic> apertures) = ExposedPadLand(ep, others, style, byShape: leadCorners.Count > 0);
+            (pad, bool kept) = KeptAtNominal(ep, pad, ref apertures, others, style, pattern.Variant.Id(), issues);
+            pad = ShapedLand(pad, ep.LandCorners);
             string what = ep.Widening ? $"lead {ep.Designator}'s wider part" : $"exposed pad {ep.Designator}";
             if (ep.Widening && pads.FirstOrDefault(p => p.Designator == ep.Designator) is Pad own)
             {
@@ -351,7 +392,7 @@ public static class LandPatterns
                 apertures = [];
             }
             bool room = pad.Width > 1e-6 && pad.Height > 1e-6;
-            if (issues is not null && room && (Math.Abs(pad.Width - ep.Width.Nominal) > 1e-6 || Math.Abs(pad.Height - ep.Height.Nominal) > 1e-6))
+            if (issues is not null && room && !kept && (Math.Abs(pad.Width - ep.Width.Nominal) > 1e-6 || Math.Abs(pad.Height - ep.Height.Nominal) > 1e-6))
             {
                 issues.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: {what} land reduced from {ep.Width.Nominal} x {ep.Height.Nominal} to {pad.Width} x {pad.Height} to keep {style.MinExposedPadSpacing} mm from the other lands."));
                 if (pad.Width < ep.Width.Nominal / 2 || pad.Height < ep.Height.Nominal / 2)
@@ -425,6 +466,11 @@ public static class LandPatterns
         if (dropped > 0)
         {
             issues?.Info("package", FormattableString.Invariant($"{pattern.Variant.Id()}: {dropped} paste opening(s) dropped where pieces of one exposed pad overlap another piece's openings."));
+        }
+
+        for (int i = 0; i < pads.Count; i++)
+        {
+            pads[i] = Shaped(pads[i]);
         }
 
         pads.AddRange(exposed);
@@ -912,7 +958,7 @@ public static class LandPatterns
     /// down to 0.01 mm about its centre, unless <paramref name="snap"/> is false (a tab, whose edges
     /// must stay where they meet its pad).
     /// </summary>
-    public static (Pad Pad, IReadOnlyList<FootprintGraphic> Paste) ExposedPadLand(ExposedPad ep, IReadOnlyList<Pad> leadPads, FootprintStyle style, bool snap = true)
+    public static (Pad Pad, IReadOnlyList<FootprintGraphic> Paste) ExposedPadLand(ExposedPad ep, IReadOnlyList<Pad> leadPads, FootprintStyle style, bool snap = true, bool byShape = false)
     {
         ArgumentNullException.ThrowIfNull(ep);
         ArgumentNullException.ThrowIfNull(leadPads);
@@ -926,8 +972,20 @@ public static class LandPatterns
 
         // The lands beside the pad first, then those off its corners: by then a corner land of a
         // row beside the pad is usually clear, the row having pulled its edge back.
+        // A land shaped by its corners (corners[].land) keeps clear of the others by its shape: a
+        // lead land its full shaped outline is far enough from needs no cut.
+        IReadOnlyList<Vec2>? shape = ep.LandCorners.Count > 0 && !ep.Turned
+            ? ShapedLand(StyledPad(ep.Designator, nominal.Centre, nominal.Width, nominal.Height, style, PadShape.Rectangle), ep.LandCorners).PlacedOutline
+            : null;
         foreach (Pad p in leadPads.Where(p => !Corner(p)).Concat(leadPads.Where(Corner)))
         {
+            if ((shape is not null || (byShape && p.Outline is not null))
+                && Polygon2.Distance(shape ?? nominal.Corners, p.PlacedOutline ?? p.Bounds.Corners) >= style.MinExposedPadSpacing - 1e-9
+                && !Polygon2.Overlaps(shape ?? nominal.Corners, p.PlacedOutline ?? p.Bounds.Corners))
+            {
+                continue;
+            }
+
             Rect2 keep = p.Bounds.Inflate(style.MinExposedPadSpacing);
 
             // Touching is clear: a corner land of a row whose edge is pulled back meets it.
@@ -1604,6 +1662,56 @@ public static class LandPatterns
     /// Null, with errors at <paramref name="path"/>, where the corners don't fit the pad.
     /// </summary>
     internal static List<double[]>? CornerOutline(ManufacturerPad mp, IReadOnlyList<CornerDefinition> corners, string path, IssueList issues)
+    {
+        return CornerOutlineCore(mp, corners, path, issues);
+    }
+
+    /// <summary>
+    /// An IPC land shaped by its terminal's or exposed pad's corners (corners[].land; Nexperia
+    /// SOT1255-2's triangular pads, request 20261222-0000): the same legs at the land's corners,
+    /// all scaled down together where the land is too small to take them. A pad with no such
+    /// corners, or not a plain unturned rectangle, is returned as it is.
+    /// </summary>
+    internal static Pad ShapedLand(Pad pad, IReadOnlyList<CornerDefinition> corners)
+    {
+        if (corners.Count == 0 || pad.Outline is not null || pad.Drill is not null || Math.Abs(pad.Rotation) > 1e-9 || !(pad.Width > 1e-6) || !(pad.Height > 1e-6))
+        {
+            return pad;
+        }
+
+        double w = pad.Width, h = pad.Height, small = Math.Min(w, h), scale = 1;
+        double Leg(PadCorner corner, bool alongX) => corners.FirstOrDefault(c => c.Corner == corner) is { } c ? (alongX ? c.Size : c.SizeY ?? c.Size) : 0;
+        void Fit(double room, double need)
+        {
+            if (need > 1e-9)
+            {
+                scale = Math.Min(scale, room / need);
+            }
+        }
+
+        foreach (CornerDefinition c in corners)
+        {
+            Fit(c.Shape == CornerShape.Round ? small / 2 : c.SizeY is null ? small : w, c.Size);
+            Fit(h, c.SizeY ?? 0);
+        }
+
+        Fit(w, Leg(PadCorner.TopLeft, true) + Leg(PadCorner.TopRight, true));
+        Fit(w, Leg(PadCorner.BottomLeft, true) + Leg(PadCorner.BottomRight, true));
+        Fit(h, Leg(PadCorner.TopLeft, false) + Leg(PadCorner.BottomLeft, false));
+        Fit(h, Leg(PadCorner.TopRight, false) + Leg(PadCorner.BottomRight, false));
+
+        // Just short of a corner meeting its neighbour, which would leave a side of no length.
+        scale = scale < 1 - 1e-9 ? scale * 0.999 : 1;
+        List<CornerDefinition> fitted = [.. corners.Select(c => new CornerDefinition { Corner = c.Corner, Shape = c.Shape, Size = Math.Round(c.Size * scale, 6), SizeY = c.SizeY is double y ? Math.Round(y * scale, 6) : null })];
+        if (CornerOutlineCore(new ManufacturerPad { Width = w, Height = h }, fitted, "", new IssueList()) is not { } outline)
+        {
+            return pad;
+        }
+
+        return pad with { Shape = PadShape.Polygon, Outline = [.. outline.Select(p => new Vec2(p[0], p[1]))] };
+    }
+
+    private static List<double[]>? CornerOutlineCore(ManufacturerPad mp, IReadOnlyList<CornerDefinition> corners, string path, IssueList issues)
     {
         bool ok = true;
         if (mp.Shape is not (null or PadShapeName.Rect) || mp.Outline is not null || mp.Drill is not null || !(mp.Width > 0) || !(mp.Height > 0))

@@ -250,8 +250,8 @@ public sealed class ExposedPadDefinition
     [Description("The lead positions the pad is one piece with (a drain paddle that runs out to leads 5-8): their lands run in to meet the pad's land instead of keeping clear of it. A lead runs in to the nearest piece of the pad (its land or a tab). The pad and its joined leads are one pad, numbered with the lowest (unless the profile keeps a pad per number, when each must be one net with the pad: the same designator through package.pinout, or pins of the same name).")]
     public List<string>? Joins { get; set; }
 
-    /// <summary>Shaped corners (a pin-1 notch, rounded corners), for the 3D body: the lands stay rectangular.</summary>
-    [Description("Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.")]
+    /// <summary>Shaped corners (a pin-1 notch, rounded corners), for the 3D body: the lands stay rectangular unless a corner says land: true.</summary>
+    [Description("Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the IPC lands stay rectangular unless a corner says land: true.")]
     public List<CornerDefinition>? Corners { get; set; }
 
     /// <summary>Turns the pad counter-clockwise about its centre by this many degrees (45 for a diamond). Its land keeps the pad's size; the lead lands are cut back to keep clear of it.</summary>
@@ -334,8 +334,8 @@ public sealed class TerminalDefinition
     [Description("Its length in from the edge (L), with tolerances. A chip-led's terminations all run T along the underside: leave it out.")]
     public Dimension Length { get; set; }
 
-    /// <summary>Shaped corners (a pin-1 notch, rounded corners), for the 3D body: the lands stay rectangular.</summary>
-    [Description("Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.")]
+    /// <summary>Shaped corners (a pin-1 notch, rounded corners), for the 3D body: the lands stay rectangular unless a corner says land: true.</summary>
+    [Description("Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the IPC lands stay rectangular unless a corner says land: true.")]
     public List<CornerDefinition>? Corners { get; set; }
 
     /// <summary>Whether its inner end is a full half round, for the 3D body.</summary>
@@ -550,6 +550,10 @@ public sealed class CornerDefinition
     /// <summary>A chamfer's leg along Y, where it differs from the one along X (Size).</summary>
     [Description("A chamfer's leg along Y, where it differs from the one along X (size): Toshiba DFN4D's terminals are cut 0.14 along X by 0.08 along Y. Chamfers only.")]
     public double? SizeY { get; set; }
+
+    /// <summary>Whether a package terminal's or exposed pad's corner also shapes its IPC lands.</summary>
+    [Description("For a package terminal or exposed pad: whether the corner also shapes its IPC lands, which are otherwise rectangles (Nexperia SOT1255-2's triangular pads 2 and 5 and the chamfered corner terminals beside them). A land larger or smaller than the terminal takes the same legs, cut down to fit; the exposed pad's land then keeps its spacing from the lead lands by their shapes. A manufacturer pad's corners always shape it.")]
+    public bool? Land { get; set; }
 }
 
 /// <summary>How a corner of a terminal or exposed pad is shaped.</summary>

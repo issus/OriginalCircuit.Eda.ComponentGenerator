@@ -90,7 +90,11 @@ public static class PackageSides
 /// <param name="Designator">The pin number.</param>
 /// <param name="Offset">Its centre's position along the row (Y for left/right rows, X for top/bottom rows).</param>
 /// <param name="Width">Its width, if it differs from the row's.</param>
-public sealed record Lead(string Designator, double Offset, Dimension? Width = null);
+public sealed record Lead(string Designator, double Offset, Dimension? Width = null)
+{
+    /// <summary>The terminal's corners that shape its IPC land too (corners[].land), as seen from above.</summary>
+    public IReadOnlyList<CornerDefinition> LandCorners { get; init; } = [];
+}
 
 /// <summary>
 /// A row of leads on one side of the package, with the dimensions IPC-7351's tolerance analysis
@@ -181,6 +185,9 @@ public sealed record ExposedPad(string Designator, Vec2 Centre, Dimension Width,
 
     /// <summary>The chamfered corner.</summary>
     public PadCorner ChamferCorner { get; init; }
+
+    /// <summary>The pad's corners that shape its IPC land too (corners[].land), as seen from above.</summary>
+    public IReadOnlyList<CornerDefinition> LandCorners { get; init; } = [];
 
     /// <summary>Degrees the pad is turned counter-clockwise about its centre (0 for a pad square to the body).</summary>
     public double Rotation { get; init; }

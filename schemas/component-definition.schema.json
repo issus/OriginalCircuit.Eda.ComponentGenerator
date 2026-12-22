@@ -252,7 +252,7 @@
                 }
               },
               "corners": {
-                "description": "Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.",
+                "description": "Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the IPC lands stay rectangular unless a corner says land: true.",
                 "type": [
                   "array",
                   "null"
@@ -285,6 +285,13 @@
                       "description": "A chamfer's leg along Y, where it differs from the one along X (size): Toshiba DFN4D's terminals are cut 0.14 along X by 0.08 along Y. Chamfers only.",
                       "type": [
                         "number",
+                        "null"
+                      ]
+                    },
+                    "land": {
+                      "description": "For a package terminal or exposed pad: whether the corner also shapes its IPC lands, which are otherwise rectangles (Nexperia SOT1255-2's triangular pads 2 and 5 and the chamfered corner terminals beside them). A land larger or smaller than the terminal takes the same legs, cut down to fit; the exposed pad's land then keeps its spacing from the lead lands by their shapes. A manufacturer pad's corners always shape it.",
+                      "type": [
+                        "boolean",
                         "null"
                       ]
                     }
@@ -396,7 +403,7 @@
                 "$ref": "#/$defs/dimension"
               },
               "corners": {
-                "description": "Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the lands stay rectangular.",
+                "description": "Shaped corners as seen from above (a pin-1 notch, rounded corners), for the 3D body; the IPC lands stay rectangular unless a corner says land: true.",
                 "type": [
                   "array",
                   "null"

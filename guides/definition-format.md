@@ -790,8 +790,8 @@ why. The `soic`, `sop`, `qfp` and `lga` bodies draw one centred pad from the lis
 and `E2`) without its chamfer or corners. Off-centre or several pads are left off those bodies,
 and the report says so.
 
-Each `corners` entry shapes one corner of a pad or terminal as seen from above, for the 3D body
-only (the lands stay rectangular):
+Each `corners` entry shapes one corner of a pad or terminal as seen from above, for the 3D body.
+The IPC lands stay rectangular unless the corner says `"land": true`:
 
 | Field | Meaning |
 |---|---|
@@ -799,9 +799,19 @@ only (the lands stay rectangular):
 | `shape` | `chamfer` (cut straight across), `round` (rounded to a radius) or `notch` (a quarter circle centred on the corner, cut out). |
 | `size` | The chamfer along each side, or the radius, measured on the nominal size: a `round` radius less than half the shorter side, a `chamfer` or `notch` less than the shorter side (TI's X2SON terminals are bevelled 0.18 on 0.215). |
 | `sizeY` | A `chamfer`'s leg along Y where it differs: `size` is then the leg along X. Each leg is less than the side it runs along (Toshiba DFN4D: 0.14 along X by 0.08 along Y). |
+| `land` | `true`: the corner shapes the IPC lands too, with the same legs, all scaled down together where a land is too small for them. An exposed pad then keeps its spacing from the lead lands by their shapes. For a pad square to the body with no tabs. |
 
 A corner may be shaped once: a pad's `chamfer` already shapes its `chamferCorner`. Two shaped
 corners on one edge must leave some of it straight.
+
+Nexperia's X2SON6 (SOT1255-2) has triangular pads 2 and 5 between chamfered corner terminals. Give
+the triangles as exposed pads with two chamfers meeting at the apex, and mark every corner
+`"land": true`, so the lands follow the drawing (0.16 mm apart, not the rectangles' 0.075).
+
+Where keeping `MinExposedPadSpacing` from the lead lands would leave an exposed pad's land no size
+at all, and its full-size land would touch no other land, it keeps its nominal size and the
+drawing's own gap, with a warning naming that gap. A full-size land that would overlap a lead land
+is still an error.
 
 Some power QFNs run tie-bar tabs from the exposed pad out to the body edge, sometimes notched
 where they meet it (3PEAK QFN3.5X3.5-14-A: 0.75 wide out to E3/2, then two 0.2 mm prongs with a

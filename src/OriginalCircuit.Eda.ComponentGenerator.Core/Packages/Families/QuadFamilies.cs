@@ -239,6 +239,14 @@ internal static class QuadReading
 
             ok &= Corners(reader, path, p.Corners, p.SquareSize().X.Nominal, p.SquareSize().Y.Nominal, p.Chamfer is null ? null : p.ChamferCorner ?? PadCorner.TopLeft);
 
+            // A shaped land is a plain pad's (request 20261222-0000): a turned pad's or one with
+            // tabs is already a polygon of its own.
+            if (p.Corners?.Any(c => c.Land == true) == true && (p.IsTurned() || p.Tabs is { Count: > 0 }))
+            {
+                reader.Issues.Error($"{path}.corners", "Corners shape the land (land: true) only of a pad square to the body with no tabs.");
+                ok = false;
+            }
+
             if (p.IsTurned() && p.Joins is { Count: > 0 })
             {
                 reader.Issues.Error($"{path}.joins", "A turned pad can't join leads: their lands keep clear of it.");
@@ -279,6 +287,7 @@ internal static class QuadReading
                     Chamfer = p.Chamfer ?? 0,
                     ChamferCorner = p.ChamferCorner ?? PadCorner.TopLeft,
                     Rotation = p.IsTurned() ? p.Rotation!.Value : 0,
+                    LandCorners = [.. (p.Corners ?? []).Where(c => c.Land == true)],
                 });
             }
         }
@@ -1081,7 +1090,7 @@ public sealed class NoLeadFamily : PackageFamily
 
         var rows = good.GroupBy(g => (g.Side, g.T.Length))
             .Select(g => new LeadRow(g.Key.Side, Kind == NoLeadKind.Qfn ? LeadType.FlatNoLead : LeadType.SmallOutlineNoLead, Tip((g.Key.Side is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), pullBack), g.Key.Length,
-                g.First().T.Width, [.. g.Select(x => new Lead(x.Number, x.T.Offset, x.T.Width))]) { Placed = true })
+                g.First().T.Width, [.. g.Select(x => new Lead(x.Number, x.T.Offset, x.T.Width) { LandCorners = [.. (x.T.Corners ?? []).Where(c => c.Land == true)] })]) { Placed = true })
             .ToList();
         return new PackageGeometry(Id, e, d, a.Max, rows)
         {
