@@ -1687,8 +1687,9 @@ A `custom` part takes the levels too when its drilled pads have a lead size: `pa
 largest size, a round pin's diameter or a flat one's diagonal) for every plated round hole, or a
 manufacturer pad's own `lead`, which wins over `b`. Each level keeps the maker's pad places and shapes:
 a levelled hole is the lead plus the level's allowance, its copper the hole plus the ring each side,
-an obround keeping its elongation. Surface pads, slots, offset holes and pads without a lead stay as
-the maker gives them. A mixed-mount `pin-header` (surface-mount and through-hole rows together) keeps
+an obround keeping its elongation. An offset hole (`drillOffset`, a pin-in-paste pad) keeps its
+offset, and its pad grows where needed to keep the ring round the hole. Surface pads, slots and
+pads without a lead stay as the maker gives them. A mixed-mount `pin-header` (surface-mount and through-hole rows together) keeps
 the maker's pattern only.
 
 In the 3D body, a through-hole part's leads end 3.0 mm below the board, as they are cut on a

@@ -269,11 +269,12 @@ public static class FootprintGenerator
 
     /// <summary>
     /// The lead size a custom pad's hole is levelled from: its own lead, or the package's b (its
-    /// largest), for a plated round hole. Null for a pad the levels leave as the maker gives it: a
-    /// surface pad, a slot, an offset hole or a polygon.
+    /// largest), for a plated round hole, offset in its pad or not (C&K PTS840's pin-in-paste holes;
+    /// request 20261222-0230 item 7). Null for a pad the levels leave as the maker gives it: a surface
+    /// pad, a slot or a polygon.
     /// </summary>
     private static double? LeveledLead(PackageGeometry package, ManufacturerPad pad) =>
-        pad.Drill is null || pad.SlotLength is not null || pad.DrillOffset is not null || pad.Outline is not null ? null
+        pad.Drill is null || pad.SlotLength is not null || pad.Outline is not null ? null
         : pad.Lead ?? package.PinSize?.Max;
 
     /// <summary>
@@ -311,7 +312,11 @@ public static class FootprintGenerator
     {
         double drill = Snap.Up(lead + allowance, grid);
         double side = Snap.Up(drill + (2 * ring), grid), shortest = Math.Min(pad.Width, pad.Height);
-        return pad.With(drill, side + (pad.Width - shortest), side + (pad.Height - shortest));
+        // An offset hole keeps its offset, the ring round it at least the level's on every side.
+        double dx = Math.Abs(pad.DrillOffset?.X ?? 0), dy = Math.Abs(pad.DrillOffset?.Y ?? 0);
+        double width = Math.Max(side + (pad.Width - shortest), Snap.Up((2 * dx) + drill + (2 * ring), grid));
+        double height = Math.Max(side + (pad.Height - shortest), Snap.Up((2 * dy) + drill + (2 * ring), grid));
+        return pad.With(drill, width, height);
     }
 
     /// <summary>

@@ -93,4 +93,28 @@ public class CustomThroughHoleLevelTests
         Assert.Equal(1.0, PadOf(results[1], "1").Drill!.Diameter, 3);
         Assert.Equal(0.75, PadOf(results[1], "2").Drill!.Diameter, 3);
     }
+
+    [Fact]
+    public void An_offset_hole_takes_the_levels_and_keeps_its_offset()
+    {
+        // C&K PTS840's pin-in-paste pads (request 20261222-0230 item 7): a 1.0 hole 0.4 off centre in
+        // a 2.2 x 1.4 pad, for a 0.6 lead.
+        var pattern = new ManufacturerLandPattern
+        {
+            Source = "test",
+            Pads = [new ManufacturerPad { Number = "1", X = 0, Y = 0, Width = 2.2, Height = 1.4, Drill = 1.0, Lead = 0.6, DrillOffset = new PadOffsetDefinition { X = 0.4, Y = 0 }, Shape = PadShapeName.Obround }],
+        };
+        List<FootprintResult> results = Generate(givePinSize: false, pattern);
+        double[] drills = [0.75, 0.8, 0.85], rings = [0.25, 0.3, 0.35];
+        for (int i = 0; i < 3; i++)
+        {
+            Pad one = PadOf(results[i + 1], "1");
+            Assert.Equal(drills[i], one.Drill!.Diameter, 3);
+            Assert.Equal(new Vec2(0.4, 0), one.Drill.Offset);
+
+            // The ring round the offset hole is at least the level's on the near end.
+            Assert.True((one.Width / 2) - 0.4 - (drills[i] / 2) >= rings[i] - 1e-9, $"{one.Width} pad leaves too little ring");
+            Assert.Equal(Snap.Up(drills[i] + (2 * rings[i]), 0.05), one.Height, 3);
+        }
+    }
 }
