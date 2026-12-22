@@ -1243,7 +1243,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `b` | yes | Lead width below the shoulder, through the board |
 | `b1` | yes | Shoulder width, from the body down to the seating plane (b2 on some drawings) |
 | `b3` | no | The end leads' shoulder width (pins 1, N, N+1 and 2N), where it differs from b1: TI NFG0016E's narrower end leads; for the 3D body (default b1) |
-| `c` | yes | Lead thickness |
+| `c` | no | Lead thickness (default JEDEC MS-001's 0.20-0.36, 0.25 nominal, with a warning, where the drawing gives none: Winbond PDIP-8 DA) |
 | `L` | yes | Lead length below the seating plane |
 
 | Parameter | Type | Required | Meaning |

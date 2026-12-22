@@ -1931,6 +1931,8 @@ is soldered with.
   JEDEC drawings: `D` and `E1` the body, `A2` its thickness on the standoff `A1`, `e` the pitch,
   `eA` the row spacing (7.62 or 15.24), `b` the lead below the shoulder, `b1` the shoulder (`b2`
   on some drawings), `c` the lead thickness and `L` the lead below the seating plane.
+  - Where the drawing gives no `c` (Winbond PDIP-8 "DA"), JEDEC MS-001's 0.20-0.36 mm (0.25
+    nominal, as drawings that comply with it give C) is taken with a warning; it sizes the holes.
   - `b3` gives the end leads (pins 1, N, N+1 and 2N) their own shoulder width where the drawing
     draws them narrower (TI NFG0016E); it changes only the 3D body.
   - `params.pinsPerSide` is the number of lead places on each side. The rows run down Y with pin

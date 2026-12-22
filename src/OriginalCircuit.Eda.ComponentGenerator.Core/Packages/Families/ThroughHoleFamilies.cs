@@ -1191,7 +1191,7 @@ public sealed class DipFamily : PackageFamily
         new("b", "Lead width below the shoulder, through the board"),
         new("b1", "Shoulder width, from the body down to the seating plane (b2 on some drawings)"),
         new("b3", "The end leads' shoulder width (pins 1, N, N+1 and 2N), where it differs from b1: TI NFG0016E's narrower end leads; for the 3D body (default b1)", Required: false),
-        new("c", "Lead thickness"),
+        new("c", "Lead thickness (default JEDEC MS-001's 0.20-0.36, 0.25 nominal, with a warning, where the drawing gives none: Winbond PDIP-8 DA)", Required: false),
         new("L", "Lead length below the seating plane"),
     ];
 
@@ -1207,7 +1207,7 @@ public sealed class DipFamily : PackageFamily
     protected override PackageGeometry? Build(PackageReader reader)
     {
         Dimension d = reader.Positive("D"), e1 = reader.Positive("E1"), a = reader.Positive("A"), a2 = reader.Positive("A2");
-        Dimension pitch = reader.Positive("e"), ea = reader.Positive("eA"), b = reader.Positive("b"), b1 = reader.Positive("b1"), c = reader.Positive("c"), l = reader.Positive("L");
+        Dimension pitch = reader.Positive("e"), ea = reader.Positive("eA"), b = reader.Positive("b"), b1 = reader.Positive("b1"), c = DipLeadThickness(reader), l = reader.Positive("L");
         Dimension? a1 = reader.OptionalDim("A1"), formed = reader.OptionalDim("eF");
         LeadedReading.Positive(reader, ("A1", a1), ("eF", formed));
         int perSide = reader.Int("pinsPerSide", -1);
@@ -1269,5 +1269,23 @@ public sealed class DipFamily : PackageFamily
             Standoff = a1?.Nominal ?? 0,
             HoleLead = new LeadSection(b, c),
         };
+    }
+
+    /// <summary>
+    /// JEDEC MS-001's lead thickness C, 0.008-0.014 in (0.20-0.36 mm), 0.010 nominal, as drawings
+    /// that comply with it give it (Renesas E8.3, MS-001-BA; ADI N-8): taken with a warning where
+    /// a drawing omits it (Winbond PDIP-8 "DA"; request 20261221-2359 item 1). It sizes the holes.
+    /// </summary>
+    public static readonly Dimension Ms001LeadThickness = new(0.20, 0.254, 0.36);
+
+    private static Dimension DipLeadThickness(PackageReader reader)
+    {
+        if (reader.OptionalDim("c") is not null)
+        {
+            return reader.Positive("c");
+        }
+
+        reader.Issues.Warning(reader.DimPath("c"), "No lead thickness c: JEDEC MS-001's 0.20-0.36 (0.25 nominal) is taken, and it sizes the holes. Check it against the drawing.");
+        return Ms001LeadThickness;
     }
 }

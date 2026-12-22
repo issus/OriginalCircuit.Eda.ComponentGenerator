@@ -5580,7 +5580,7 @@
                   },
                   "c": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Lead thickness"
+                    "description": "Lead thickness (default JEDEC MS-001's 0.20-0.36, 0.25 nominal, with a warning, where the drawing gives none: Winbond PDIP-8 DA)"
                   },
                   "L": {
                     "$ref": "#/$defs/dimension",
@@ -5596,7 +5596,6 @@
                   "eA",
                   "b",
                   "b1",
-                  "c",
                   "L"
                 ],
                 "additionalProperties": false

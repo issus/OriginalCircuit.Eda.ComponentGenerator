@@ -576,7 +576,7 @@ internal static class LeadedBodies
         D = D(p, "D"), E1 = D(p, "E1"), A = D(p, "A"), A1 = Opt(p, "A1"), A2 = D(p, "A2"),
         // A wide lead form leaves the body at eF and meets the board at eA, where the holes are.
         Pitch = D(p, "e"), RowSpacing = Opt(p, "eF") ?? D(p, "eA"), SplayedRowSpacing = p.Dims.ContainsKey("eF") ? D(p, "eA") : null,
-        LeadWidth = D(p, "b"), ShoulderWidth = D(p, "b1"), EndShoulderWidth = Opt(p, "b3"), LeadThickness = D(p, "c"), L = BodyGenerator.CutTail(D(p, "L")),
+        LeadWidth = D(p, "b"), ShoulderWidth = D(p, "b1"), EndShoulderWidth = Opt(p, "b3"), LeadThickness = p.Dims.ContainsKey("c") ? D(p, "c") : BodyGenerator.ToDim(Packages.Families.DipFamily.Ms001LeadThickness), L = BodyGenerator.CutTail(D(p, "L")),
         PinsPerSide = Int(p, "pinsPerSide"),
         Omit = IntList(p, "omit") is { Count: > 0 } omit ? omit : null,
         NumberByPlace = true,

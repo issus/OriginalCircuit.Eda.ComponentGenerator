@@ -163,4 +163,22 @@ public class DipFamilyTests
             Assert.Equal(hole.Y, t.Y, 3);
         }
     }
+
+    [Fact]
+    public void Without_c_the_MS_001_lead_thickness_is_taken_with_a_warning()
+    {
+        // Winbond PDIP-8 "DA" gives no c (request 20261221-2359 item 1): MS-001's 0.20-0.36.
+        PackageDefinition p = Pdip8();
+        p.Dims.Remove("c");
+        var issues = new IssueList();
+        PackageGeometry? g = PackageFamilies.Find("dip")!.Describe(p, issues);
+        Assert.NotNull(g);
+        Assert.False(issues.HasErrors, string.Join("; ", issues.All));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Path == "package.dims.c");
+        Assert.Equal(0.36, g!.HoleLead!.Thickness.Max, 6);
+
+        var bodyIssues = new IssueList();
+        Assert.NotNull(BodyGenerator.Generate(p, "DIP", bodyIssues));
+        Assert.False(bodyIssues.HasErrors, string.Join("; ", bodyIssues.All));
+    }
 }
