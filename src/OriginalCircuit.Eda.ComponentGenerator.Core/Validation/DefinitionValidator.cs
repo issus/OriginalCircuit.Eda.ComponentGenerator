@@ -111,6 +111,12 @@ public static class DefinitionValidator
         CheckText(package.Name, "package.name", issues);
         CheckText(package.Code, "package.code", issues);
         CheckText(package.FootprintName, "package.footprintName", issues);
+        CheckText(package.Description, "package.description", issues);
+        if (package.Description is { } words && (words.Length > 64 || string.IsNullOrWhiteSpace(words)))
+        {
+            issues.Error("package.description", "The description's words are 1 to 64 characters, not blank.");
+        }
+
         CheckPinout(package.Pinout, issues);
         if (package.Body?.Model is string model)
         {

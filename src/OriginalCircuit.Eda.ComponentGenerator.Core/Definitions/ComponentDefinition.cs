@@ -114,6 +114,10 @@ public sealed class PackageDefinition
     [Description("Whether names write the code exactly as given (true), rather than in its short form: by default leading zeros are dropped from a number of four or more digits after a separator, so POD-00000098 is written POD-98 (JEDEC MS-001 keeps its zeros). The full code stays in the description, report and manifest. Give true for a code whose zeros matter.")]
     public bool? CodeVerbatim { get; set; }
 
+    /// <summary>The words the footprint descriptions start with, in place of the family's title.</summary>
+    [Description("The words each footprint description starts with, in place of the family's title (\"Chip resistor\"), for a part built on another kind's family: \"Chip fuse\", \"Chip jumper\". At most 64 printable characters; the size and density follow it.")]
+    public string? Description { get; set; }
+
     /// <summary>An explicit footprint base name, overriding the profile's naming template.</summary>
     [Description("An explicit footprint base name, overriding the profile's naming template.")]
     public string? FootprintName { get; set; }

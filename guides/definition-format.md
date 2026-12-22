@@ -364,6 +364,10 @@ gives `TI SOT-23-5 DBV0005A`. The three IPC density levels add the IPC-7351 dens
 suffix. A code the name already says, as the whole name or its last part (Toshiba `WCSP4F` coded
 `WCSP4F`), is left out rather than repeated. `footprintName` overrides the template.
 
+Each footprint's description starts with the family's title ("Chip resistor, 3.2 x 1.6 x 0.55 mm,
+IPC-7351 nominal density"). For a part built on another kind's family, `package.description` gives
+other words for that start, such as `"Chip jumper"` (1 to 64 characters).
+
 Names write the code in its short form: a number of four or more digits after a separator (`-`,
 `_`, `.` or a space) drops its leading zeros, so MaxLinear's `POD-00000098` is written `POD-98`
 and AOS's `PO-00009` `PO-9`. An all-zero number keeps one `0`. Shorter numbers, the code's first
@@ -1210,6 +1214,25 @@ on the left flange, pin 1 at the top. Pins 3 and 4 are on the right flange, pin 
 The lands come from IPC-7351's chip goals (or Table 3-8 with `params.terminations:
 "bottom-only"`), two to a side. Each land is cut back where needed so the two on a flange keep
 the profile's minimum pad spacing. The default name is `INDWW4 0805_2012 - 1.3MM`.
+
+### Chip fuses
+
+A ceramic chip fuse, or a square end-block fuse such as Bel Fuse 0680L (2410) or 0678L (3912), is a
+`chip-resistor` with `"params": { "kind": "fuse" }`. It is described as a chip fuse and named `FUSE`
+(`FUSE 6125-N`). Its 3D body is a white ceramic block, rounded on every edge, with flush silver ends
+wrapping back `T` along every side. Give `H` as the block's height (W on a square one). The lands are
+the chip calculation's.
+
+```json
+"package": {
+  "family": "chip-resistor",
+  "params": { "kind": "fuse" },
+  "dims": {
+    "L": { "nom": 6.10, "tol": 0.25 }, "W": { "nom": 2.54, "tol": 0.25 },
+    "H": { "nom": 2.54, "tol": 0.25 }, "T": { "nom": 1.50, "tol": 0.15 }
+  }
+}
+```
 
 ### Chip arrays
 

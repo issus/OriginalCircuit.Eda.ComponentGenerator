@@ -151,6 +151,13 @@
             "null"
           ]
         },
+        "description": {
+          "description": "The words each footprint description starts with, in place of the family's title (\"Chip resistor\"), for a part built on another kind's family: \"Chip fuse\", \"Chip jumper\". At most 64 printable characters; the size and density follow it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "footprintName": {
           "description": "An explicit footprint base name, overriding the profile's naming template.",
           "type": [
@@ -955,7 +962,16 @@
                 "additionalProperties": false
               },
               "params": {
-                "properties": {},
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "description": "What the chip is: resistor (the default) or fuse, a ceramic chip fuse or square end-block fuse (Bel 0680L 2410, 0678L 3912), described as a chip fuse, named FUSE and drawn as a white ceramic block with flush silver ends",
+                    "enum": [
+                      "resistor",
+                      "fuse"
+                    ]
+                  }
+                },
                 "additionalProperties": false
               }
             }

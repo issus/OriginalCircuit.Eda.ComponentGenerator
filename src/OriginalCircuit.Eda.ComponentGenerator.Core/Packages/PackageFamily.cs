@@ -54,6 +54,9 @@ public abstract class PackageFamily
     /// <summary>A short title ("Chip resistor").</summary>
     public abstract string Title { get; }
 
+    /// <summary>The title for one package: <see cref="Title"/>, unless its parameters make it another kind of part (a chip-resistor kind fuse is a chip fuse).</summary>
+    public virtual string TitleFor(PackageDefinition package) => Title;
+
     /// <summary>What the family covers and how to read its drawing, for agents and people.</summary>
     public abstract string Description { get; }
 

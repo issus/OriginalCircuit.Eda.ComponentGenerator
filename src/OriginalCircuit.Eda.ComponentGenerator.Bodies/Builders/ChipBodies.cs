@@ -13,7 +13,7 @@ internal static class ChipBodies
         Name = name,
         Kind = package.Family switch
         {
-            "chip-resistor" => ChipKind.Resistor,
+            "chip-resistor" => OriginalCircuit.Eda.ComponentGenerator.Packages.Families.ChipFamily.IsFuse(package) ? ChipKind.Fuse : ChipKind.Resistor,
             "chip-inductor" => ChipKind.Inductor,
             _ => ChipKind.Capacitor,
         },

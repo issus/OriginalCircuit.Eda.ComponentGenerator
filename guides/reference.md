@@ -71,6 +71,10 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `G` | no | The space between the two terminations under the body, when the drawing states it (REF or TYP taken as exact): it replaces the L − 2 × T tolerance stack in the IPC calculation where larger |
 | `T1` | no | The top electrode's length from each end, when it differs from the underside's T (c on KOA drawings, where T is d): for the 3D body |
 
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `kind` | string | no | What the chip is: resistor (the default) or fuse, a ceramic chip fuse or square end-block fuse (Bel 0680L 2410, 0678L 3912), described as a chip fuse, named FUSE and drawn as a white ceramic block with flush silver ends One of: `resistor`, `fuse`. |
+
 ### chip-capacitor
 
 Chip capacitor (MLCC). Rectangular two-terminal chip (EIA 01005 to 2512). Drawn with the terminals at the left and right ends, pin 1 on the left. Take L, W, H and the termination length T from the manufacturer's dimension table, with their tolerances.

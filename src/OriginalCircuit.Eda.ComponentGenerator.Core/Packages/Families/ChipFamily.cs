@@ -52,6 +52,24 @@ public sealed class ChipFamily : PackageFamily
     };
 
     /// <inheritdoc/>
+    public override string TitleFor(PackageDefinition package) => IsFuse(package) ? "Chip fuse" : Title;
+
+    /// <summary>
+    /// Whether a chip-resistor is a fuse (params.kind fuse; request 20261221-1800: Bel Fuse C1T to C1H
+    /// and the 2410 and 3912 square end-block fuses): it is described as a chip fuse, named FUSE, and
+    /// its body is the STEP library's ceramic fuse, a white block rounded on every edge with flush
+    /// silver ends (STEP 58f9c26).
+    /// </summary>
+    public static bool IsFuse(PackageDefinition package) =>
+        package.Family == "chip-resistor" && package.Params is not null && package.Params.TryGetValue("kind", out System.Text.Json.JsonElement kind)
+        && kind.ValueKind == System.Text.Json.JsonValueKind.String && kind.GetString() == "fuse";
+
+    /// <inheritdoc/>
+    public override IReadOnlyList<ParameterSpec> Parameters => Kind == ChipComponentKind.Resistor
+        ? [new("kind", ParameterType.String, "What the chip is: resistor (the default) or fuse, a ceramic chip fuse or square end-block fuse (Bel 0680L 2410, 0678L 3912), described as a chip fuse, named FUSE and drawn as a white ceramic block with flush silver ends", Allowed: ["resistor", "fuse"])]
+        : [];
+
+    /// <inheritdoc/>
     public override string Description =>
         "Rectangular two-terminal chip (EIA 01005 to 2512). Drawn with the terminals at the left and right ends, pin 1 on the left. " +
         "Take L, W, H and the termination length T from the manufacturer's dimension table, with their tolerances.";
@@ -103,7 +121,7 @@ public sealed class ChipFamily : PackageFamily
 
         string metric = MetricCode(l.Nominal, w.Nominal);
         string size = ImperialCode(metric) is string imperial ? $"{imperial}_{metric}" : metric;
-        string prefix = Kind switch { ChipComponentKind.Resistor => "RES", ChipComponentKind.Capacitor => "CAP", _ => "IND" };
+        string prefix = IsFuse(package) ? "FUSE" : Kind switch { ChipComponentKind.Resistor => "RES", ChipComponentKind.Capacitor => "CAP", _ => "IND" };
         string name = $"{prefix} {size}";
         if (Kind != ChipComponentKind.Resistor && package.Dims.TryGetValue("H", out Dimension h))
         {
@@ -133,6 +151,12 @@ public sealed class ChipFamily : PackageFamily
             // the longest terminations on the shortest body would meet. The IPC calculation still runs
             // (Smin is then below zero, and the lands keep the minimum pad spacing).
             reader.Issues.Warning(reader.DimPath("T"), $"The worst case stated is self-inconsistent: 2 × T max ({PackageReader.F(2 * t.Max)}) is not shorter than L min ({PackageReader.F(l.Min)}). The lands are calculated from it as given; check them against the manufacturer's pattern.");
+        }
+
+        if (Kind == ChipComponentKind.Resistor)
+        {
+            // Read so an unknown kind is refused (IsFuse reads it after validation).
+            _ = reader.String("kind");
         }
 
         if (Kind == ChipComponentKind.Resistor && reader.OptionalDim("T1") is { } top && (top.Min <= 0 || top.Nominal * 2 >= l.Nominal))
