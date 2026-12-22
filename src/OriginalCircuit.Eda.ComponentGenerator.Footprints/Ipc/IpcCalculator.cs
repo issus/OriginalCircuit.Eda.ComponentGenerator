@@ -360,14 +360,15 @@ public static class IpcCalculator
     private static bool ClosesAtAnyLevel(PackageGeometry package, LeadRow row, IpcLeadTypeData goals, double f, double p) =>
         Enumerable.Range(0, 3).Any(level => Gap(package, row, goals, level, f, p).Gr < ClosedGapLimit - 1e-9);
     /// <summary>
-    /// Whether the package is two opposite terminals of unequal length (a MicroSMP's long cathode
-    /// pad against its short anode, as placed dfn or flat-lead terminals): each land's heel already
+    /// Whether the package is two opposite rows of unequal terminals (a MicroSMP's long cathode
+    /// pad against its short anode, as placed dfn or flat-lead terminals; TI RLT0007A's four short
+    /// terminals against three long ones, request 20261222-0230 item 4): each land's heel already
     /// comes from its own terminal, but the minimum gap and the closed-gap warning must look at the
     /// pair, E − T1 − T2, not one terminal's E − 2 × T (request 20261214-1910).
     /// </summary>
     private static bool UnequalPair(PackageGeometry package)
     {
-        if (package.Rows.Count != 2 || package.Rows.Any(r => r.IsTab || r.Leads.Count != 1 || r.Origin != default))
+        if (package.Rows.Count != 2 || package.Rows.Any(r => r.IsTab || r.Leads.Count == 0 || r.Origin != default))
         {
             return false;
         }

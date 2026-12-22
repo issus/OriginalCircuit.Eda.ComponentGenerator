@@ -412,9 +412,9 @@ level, so they stay in order): micro packages whose leads lie almost wholly unde
 drawing gives no contact length. A SOD-123F keeps its IPC heels. `sod` and `do-214` take the
 drawing's lead gap as `G`.
 
-Two terminals of unequal length (placed `dfn` or `flat-lead` terminals, a MicroSMP's long
-cathode against its short anode) each take their heel from their own terminal. Where the two
-lands would come closer than the minimum pad spacing, they are set that far apart, centred in the
+Two opposite rows of unequal terminals each take their heel from their own terminals. Examples are
+placed `dfn` or `flat-lead` terminals, a MicroSMP's long cathode against its short anode, and TI
+RLT0007A's four short terminals against three long ones. Where the two rows' lands would come closer than the minimum pad spacing, they are set that far apart, centred in the
 terminals' nominal gap (E − T1 − T2). The closed-gap warning measures against that gap too.
 
 On a small quad no-lead or LGA package, the IPC lands of two perpendicular rows can meet at
