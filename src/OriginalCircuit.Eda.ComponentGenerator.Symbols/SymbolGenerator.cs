@@ -1708,6 +1708,22 @@ public static class SymbolGenerator
     /// </summary>
     internal static Dictionary<SymbolSide, (List<PlacedPin?> Top, List<PlacedPin?> Bottom)> ChannelColumns(List<PlacedPin> pins, int gap)
     {
+        // A gate's inputs read by name, A above B, whatever their pin numbers (TI RSE0008A's
+        // SN74AUP2G08 has 1B before 1A; request 20261221-2100): the digital inputs without a
+        // placement order take their own places in name order. placement.order still wins.
+        static List<PlacedPin> ByName(List<PlacedPin> side)
+        {
+            static bool Input(PlacedPin p) => p.Role.Id == "signal.in" && p.Order is null;
+            List<int> at = [.. Enumerable.Range(0, side.Count).Where(i => Input(side[i]))];
+            List<PlacedPin> named = [.. at.Select(i => side[i]).OrderBy(p => PinNames.Plain(p.Pin.Name), NaturalComparer.Instance)];
+            for (int k = 0; k < at.Count; k++)
+            {
+                side[at[k]] = named[k];
+            }
+
+            return side;
+        }
+
         var left = new List<PlacedPin?>();
         var right = new List<PlacedPin?>();
         void Level()
@@ -1803,7 +1819,7 @@ public static class SymbolGenerator
             // CANH, RXD with CANL; request 0230). The side's other pins follow a gap: VREF and SPLIT
             // below CANH and CANL, WAKE below TXD and RXD (request 20261213-2000). Whole-chip enables
             // moved under the supplies follow them after a gap (request 20261213-2300).
-            var leftPins = Order(b.Where(p => p.Side == SymbolSide.Left)).OrderBy(p => Own(p) ? 0 : p.JoinKey == ChipEnableKey ? 2 : 1).ToList();
+            var leftPins = ByName(Order(b.Where(p => p.Side == SymbolSide.Left)).OrderBy(p => Own(p) ? 0 : p.JoinKey == ChipEnableKey ? 2 : 1).ToList());
             int own = leftPins.Count(Own), chips = leftPins.Count(p => p.JoinKey == ChipEnableKey);
             left.AddRange(leftPins.Take(own));
             bool before = data || own > 0;

@@ -288,4 +288,15 @@ public class LayoutTests
         Assert.Null(r);
         Assert.Contains(issues.All, i => i.Path == "symbol.layout");
     }
+
+    [Fact]
+    public void A_gates_inputs_read_by_name_whatever_their_numbers()
+    {
+        // TI SN74AUP2G08 (RSE0008A; request 20261221-2100): 1B and 2B have the lower numbers.
+        var (r, issues) = Generate([Pin("1", "1B"), Pin("2", "1A"), Pin("3", "2Y"), Pin("4", "GND"), Pin("5", "2B"), Pin("6", "2A"), Pin("7", "1Y"), Pin("8", "VCC")], "logic");
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        Assert.True(P(r, "2").Location.Y > P(r, "1").Location.Y, "1A above 1B");
+        Assert.True(P(r, "6").Location.Y > P(r, "5").Location.Y, "2A above 2B");
+        Assert.True(P(r, "1").Location.Y > P(r, "6").Location.Y, "gate 1 above gate 2");
+    }
 }
