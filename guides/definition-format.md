@@ -1572,6 +1572,16 @@ one in the same form.
 | `shape` | `rectangle` (default), `round` or `slot`. |
 | `width`, `height` | Its size along X and Y. |
 | `x`, `y` | Its centre's offset from the body centre (default 0). |
+| `outline` | A shaped hole's corners in order, each `[x, y]` measured from `x`, `y`, in place of `shape`, `width` and `height`. One simple polygon, convex or not (3 to 256 corners, no crossing edges). |
+
+A cut-out that isn't a rectangle, circle or slot is given by its `outline`. JST's PA bottom-entry
+headers need a T: a 12.4 × 5.5 rectangle with a 5.5 × 1.5 notch in the middle of the side away
+from the pins (BE05B-PASK). It is cut as one region, and pads are checked against its real shape,
+so a pad beside the notch is not taken to be in the hole:
+
+```json
+"boardHole": { "outline": [[-6.2, -2.75], [6.2, -2.75], [6.2, 2.75], [2.75, 2.75], [2.75, 4.25], [-2.75, 4.25], [-2.75, 2.75], [-6.2, 2.75]] }
+```
 
 The hole is cut through the board as an Altium board cutout region, and outlined on the assembly
 layer. The courtyard takes it in. The IPC lands are trimmed at the heel so the copper stops at

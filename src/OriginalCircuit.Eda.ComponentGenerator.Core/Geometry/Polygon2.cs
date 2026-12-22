@@ -89,6 +89,107 @@ public static class Polygon2
         return true;
     }
 
+
+    /// <summary>
+    /// Whether the outline is convex: every turn the same way (collinear corners allowed).
+    /// </summary>
+    /// <param name="points">The vertices of a simple polygon.</param>
+    public static bool IsConvex(IReadOnlyList<Vec2> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        int n = points.Count, sign = 0;
+        for (int i = 0; i < n; i++)
+        {
+            Vec2 a = points[i], b = points[(i + 1) % n], c = points[(i + 2) % n];
+            double cross = ((b.X - a.X) * (c.Y - b.Y)) - ((b.Y - a.Y) * (c.X - b.X));
+            if (Math.Abs(cross) < 1e-12)
+            {
+                continue;
+            }
+
+            int s = Math.Sign(cross);
+            if (sign != 0 && s != sign)
+            {
+                return false;
+            }
+
+            sign = s;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// A simple polygon cut into convex pieces: itself when it is convex, otherwise its triangles by
+    /// ear clipping (a board cut-out shaped like a T; request 20261222-0846), so the tests that need
+    /// convex outlines (<see cref="Overlaps"/>) can take each piece.
+    /// </summary>
+    /// <param name="points">The vertices of a simple polygon, either way round.</param>
+    public static IReadOnlyList<IReadOnlyList<Vec2>> ConvexPieces(IReadOnlyList<Vec2> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        if (IsConvex(points))
+        {
+            return [points];
+        }
+
+        List<Vec2> ring = [.. points];
+        if (SignedArea(ring) < 0)
+        {
+            ring.Reverse();
+        }
+
+        static double Cross(Vec2 a, Vec2 b, Vec2 c) => ((b.X - a.X) * (c.Y - a.Y)) - ((b.Y - a.Y) * (c.X - a.X));
+        var triangles = new List<IReadOnlyList<Vec2>>();
+        int guard = ring.Count * ring.Count;
+        while (ring.Count > 3 && guard-- > 0)
+        {
+            int n = ring.Count;
+            for (int i = 0; i < n; i++)
+            {
+                Vec2 a = ring[(i + n - 1) % n], b = ring[i], c = ring[(i + 1) % n];
+                double turn = Cross(a, b, c);
+                if (turn < -1e-12)
+                {
+                    continue;
+                }
+
+                if (Math.Abs(turn) <= 1e-12)
+                {
+                    // A straight corner adds nothing: drop it.
+                    ring.RemoveAt(i);
+                    break;
+                }
+
+                // An ear: no other corner inside or on the triangle.
+                bool ear = true;
+                for (int k = 0; k < n && ear; k++)
+                {
+                    Vec2 p = ring[k];
+                    if (k == i || k == (i + n - 1) % n || k == (i + 1) % n)
+                    {
+                        continue;
+                    }
+
+                    ear = !(Cross(a, b, p) >= -1e-12 && Cross(b, c, p) >= -1e-12 && Cross(c, a, p) >= -1e-12);
+                }
+
+                if (ear)
+                {
+                    triangles.Add([a, b, c]);
+                    ring.RemoveAt(i);
+                    break;
+                }
+            }
+        }
+
+        if (ring.Count == 3)
+        {
+            triangles.Add([.. ring]);
+        }
+
+        return triangles;
+    }
     /// <summary>
     /// Whether two convex outlines share some area (the separating-axis test): outlines that only
     /// touch, along an edge or at a point, do not.

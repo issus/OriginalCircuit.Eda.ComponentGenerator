@@ -451,6 +451,10 @@ public sealed class BoardHoleDefinition
     /// <summary>Its centre's Y offset from the body centre.</summary>
     [Description("Its centre's Y offset from the body centre.")]
     public double Y { get; set; }
+
+    /// <summary>A shaped hole's corners, [x, y] from (x, y), in place of shape, width and height.</summary>
+    [Description("A shaped hole's corners in order, each [x, y] measured from x and y (default the body centre), in place of shape, width and height: a T-shaped cut-out for JST's PA bottom-entry headers. One simple polygon, convex or not, 3 to 256 corners, its edges not crossing.")]
+    public List<double[]>? Outline { get; set; }
 }
 
 /// <summary>The axis an LED lens's colour bands run along.</summary>

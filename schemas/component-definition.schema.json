@@ -522,6 +522,19 @@
             "y": {
               "description": "Its centre's Y offset from the body centre.",
               "type": "number"
+            },
+            "outline": {
+              "description": "A shaped hole's corners in order, each [x, y] measured from x and y (default the body centre), in place of shape, width and height: a T-shaped cut-out for JST's PA bottom-entry headers. One simple polygon, convex or not, 3 to 256 corners, its edges not crossing.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
             }
           },
           "additionalProperties": false
@@ -597,10 +610,7 @@
             "null"
           ],
           "items": {
-            "type": "array",
-            "items": {
-              "type": "number"
-            }
+            "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
           }
         },
         "emitters": {
@@ -6238,7 +6248,7 @@
                       "null"
                     ],
                     "items": {
-                      "$ref": "#/properties/package/properties/outline/items"
+                      "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
                     }
                   },
                   "corners": {
@@ -6350,7 +6360,7 @@
                       "null"
                     ],
                     "items": {
-                      "$ref": "#/properties/package/properties/outline/items"
+                      "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
                     }
                   }
                 },

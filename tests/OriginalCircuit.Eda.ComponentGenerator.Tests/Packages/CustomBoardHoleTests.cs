@@ -82,4 +82,60 @@ public class CustomBoardHoleTests
         Assert.False(result.Success);
         Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.boardHole");
     }
+
+    /// <summary>
+    /// A T: a bar across the top, x ±1.7 from y 0.5 to 1.4, on a 1.0 wide stem down to y −1.5 (JST's
+    /// PA bottom-entry headers; request 20261222-0846).
+    /// </summary>
+    private static JsonObject THole() => new()
+    {
+        ["outline"] = new JsonArray(
+            new JsonArray(-1.7, 1.4), new JsonArray(-1.7, 0.5), new JsonArray(-0.5, 0.5), new JsonArray(-0.5, -1.5),
+            new JsonArray(0.5, -1.5), new JsonArray(0.5, 0.5), new JsonArray(1.7, 0.5), new JsonArray(1.7, 1.4)),
+    };
+
+    private static string WithPad(JsonObject hole, double x, double y)
+    {
+        JsonObject d = Definition(hole);
+        d["landPatterns"]!["manufacturer"]!["pads"]!.AsArray().Add(new JsonObject { ["number"] = "5", ["x"] = x, ["y"] = y, ["width"] = 0.4, ["height"] = 0.4 });
+        return d.ToJsonString();
+    }
+
+    [Fact]
+    public async Task A_shaped_hole_is_cut_as_one_outline()
+    {
+        // Pad 5 sits in the T's inside corner, under the bar beside the stem: clear of the hole,
+        // though inside its convex hull.
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(WithPad(THole(), -1.2, -0.8));
+        Assert.True(result.Success, string.Join("\n", result.Issues));
+        Assert.DoesNotContain(result.Issues, i => i.Severity == IssueSeverity.Warning);
+        using var stream = new MemoryStream(result.File(GeneratedFileKind.PcbLib)!.Content);
+        var library = (PcbLibrary)await AltiumLibrary.OpenPcbLibAsync(stream);
+        Assert.Empty(library.Diagnostics);
+        var cutout = library.Components.Cast<PcbComponent>().Single().Regions.Cast<PcbRegion>().Single(r => r.IsBoardCutout == true);
+        Assert.Equal(8, cutout.Outline.Count);
+        Assert.Equal(-1.5, cutout.Outline.Min(v => Mm(v.Y)), 3);
+        Assert.Equal(1.7, cutout.Outline.Max(v => Mm(v.X)), 3);
+    }
+
+    [Fact]
+    public async Task A_pad_over_the_shaped_hole_is_refused()
+    {
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(WithPad(THole(), 0, -1.0));
+        Assert.False(result.Success);
+        Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.boardHole" && i.Message.Contains("pad 5", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_shaped_hole_takes_no_size_and_no_crossing_edges()
+    {
+        JsonObject sized = THole();
+        sized["width"] = 2.0;
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition(sized).ToJsonString());
+        Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.boardHole");
+
+        var bow = new JsonObject { ["outline"] = new JsonArray(new JsonArray(-1, -1), new JsonArray(1, 1), new JsonArray(1, -1), new JsonArray(-1, 1)) };
+        result = await new ComponentGenerator().GenerateAsync(Definition(bow).ToJsonString());
+        Assert.Contains(result.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.boardHole.outline");
+    }
 }

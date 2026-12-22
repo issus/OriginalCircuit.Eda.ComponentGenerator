@@ -480,7 +480,9 @@ public static class FootprintGenerator
     /// </summary>
     private static void CheckHoles(PackageGeometry package, IReadOnlyList<FootprintResult> results, Rotation rotation, IssueList issues)
     {
-        var holes = package.BoardHoles.Select(h => (IReadOnlyList<Vec2>)[.. h.Select(rotation.Apply)]).ToList();
+        // A hole that isn't convex (a T-shaped cut-out; request 20261222-0846) is tested piece by
+        // piece: the overlap test is for convex outlines.
+        var holes = package.BoardHoles.SelectMany(h => Polygon2.ConvexPieces([.. h.Select(rotation.Apply)])).ToList();
         foreach (Footprint fp in results.Select(r => r.Footprint))
         {
             foreach (Pad pad in fp.Pads.Where(p => holes.Any(h => Overlap(p.Bounds.Corners, h) > 1e-6)))
