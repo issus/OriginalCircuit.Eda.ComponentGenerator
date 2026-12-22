@@ -1383,6 +1383,9 @@ with ball A1 at the top left:
 - `kind: "wafer-level"` models a bare die (WLCSP, DSBGA) instead of a moulded package on a
   substrate. On a die with balls, `A3` is its backside coating over the die (`A2`), as Renesas
   draws it (A3 REF): give it so A1 + A2 + A3 reaches `A`.
+- A moulded part's `A2` is its whole body, substrate and mould cap together. Where the drawing
+  gives them apart, as ST does (substrate `A2`, mould `A4`), give both: with `A4`, `A2` is the
+  substrate alone, and the 3D body stands an `A4` cap on an `A2` substrate.
 - `terminals: "pillar"` stands the part on copper pillars instead of solder balls, as TI's
   PowerWCSP does. `b` is then the pillar's side, `A1` its height (required), and `R` its corner
   radius (default 0.15 × `b`, 0 for square). IPC-7351's ball lands (Tables 14-3 and 14-5) are

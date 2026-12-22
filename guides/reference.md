@@ -1017,7 +1017,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `E` | yes | Body width along X (the columns' direction) |
 | `A` | yes | Seated height (maximum) |
 | `A1` | no | Ball height: from the seating plane to the package underside (a pillar's or flat bump's height; required for them) |
-| `A2` | no | Body thickness (substrate and mould), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1) |
+| `A2` | no | Body thickness (substrate and mould; the substrate alone when A4 is given), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1) |
 | `b` | yes | Ball diameter, or a pillar's side (terminals: pillar) |
 | `e` | yes | Ball pitch |
 | `eD` | no | Row pitch along Y, when it differs from e |
@@ -1026,6 +1026,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `R` | no | A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners) |
 | `A3` | no | A pillar's solder cap height, for the 3D model: the cap between the pillar and the board, within A1 (TI PowerWCSP; default none). On a wafer-level part with balls, the die's backside coating over A2 (Renesas CS16-11A's A3 REF; default none) |
 | `b1` | no | The pillars' solder cap diameter, with A3 (default the pillar's side, b) |
+| `A4` | no | The mould cap's thickness over the substrate, as ST draws it (request 20261222-0230 item 11): with A4, A2 is the substrate alone, and the body A2 + A4. Not on wafer-level parts |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|

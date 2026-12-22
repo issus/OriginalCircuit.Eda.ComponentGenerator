@@ -4670,7 +4670,7 @@
                   },
                   "A2": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Body thickness (substrate and mould), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1)"
+                    "description": "Body thickness (substrate and mould; the substrate alone when A4 is given), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1)"
                   },
                   "b": {
                     "$ref": "#/$defs/dimension",
@@ -4703,6 +4703,10 @@
                   "b1": {
                     "$ref": "#/$defs/dimension",
                     "description": "The pillars' solder cap diameter, with A3 (default the pillar's side, b)"
+                  },
+                  "A4": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The mould cap's thickness over the substrate, as ST draws it (request 20261222-0230 item 11): with A4, A2 is the substrate alone, and the body A2 + A4. Not on wafer-level parts"
                   }
                 },
                 "required": [

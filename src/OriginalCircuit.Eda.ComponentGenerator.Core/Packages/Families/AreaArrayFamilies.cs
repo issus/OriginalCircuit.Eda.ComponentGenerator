@@ -37,7 +37,7 @@ public sealed class BgaFamily : PackageFamily
         new("E", "Body width along X (the columns' direction)"),
         new("A", "Seated height (maximum)"),
         new("A1", "Ball height: from the seating plane to the package underside (a pillar's or flat bump's height; required for them)", Required: false),
-        new("A2", "Body thickness (substrate and mould), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1)", Required: false),
+        new("A2", "Body thickness (substrate and mould; the substrate alone when A4 is given), for the 3D body (ST VFBGA: 0.51-0.62; default A - A1)", Required: false),
         new("b", "Ball diameter, or a pillar's side (terminals: pillar)"),
         new("e", "Ball pitch"),
         new("eD", "Row pitch along Y, when it differs from e", Required: false),
@@ -46,6 +46,7 @@ public sealed class BgaFamily : PackageFamily
         new("R", "A pillar's corner radius, for the 3D model (default 0.15 × b; 0 for square corners)", Required: false),
         new("A3", "A pillar's solder cap height, for the 3D model: the cap between the pillar and the board, within A1 (TI PowerWCSP; default none). On a wafer-level part with balls, the die's backside coating over A2 (Renesas CS16-11A's A3 REF; default none)", Required: false),
         new("b1", "The pillars' solder cap diameter, with A3 (default the pillar's side, b)", Required: false),
+        new("A4", "The mould cap's thickness over the substrate, as ST draws it (request 20261222-0230 item 11): with A4, A2 is the substrate alone, and the body A2 + A4. Not on wafer-level parts", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -168,6 +169,18 @@ public sealed class BgaFamily : PackageFamily
         if (reader.OptionalDim("A2") is { } body && (body.Min <= 0 || body.Nominal + (a1?.Nominal ?? 0) > a.Max + 1e-9))
         {
             reader.Issues.Error(reader.DimPath("A2"), "The body's thickness A2 must be above zero, and A1 + A2 no more than the seated height A.");
+        }
+
+        if (reader.OptionalDim("A4") is { } mould)
+        {
+            if (reader.String("kind") == "wafer-level" || reader.OptionalDim("A2") is null)
+            {
+                reader.Issues.Error(reader.DimPath("A4"), "A4 is a moulded part's cap over its substrate A2: give A2, the substrate, with it (not on a wafer-level part).");
+            }
+            else if (mould.Min <= 0 || reader.OptionalDim("A2")!.Value.Nominal + mould.Nominal + (a1?.Nominal ?? 0) > a.Max + 1e-9)
+            {
+                reader.Issues.Error(reader.DimPath("A4"), "The mould cap A4 must be above zero, and A1 + A2 + A4 no more than the seated height A.");
+            }
         }
 
         reader.WantTolerance("b");

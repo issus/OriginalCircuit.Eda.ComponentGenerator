@@ -36,6 +36,15 @@ internal static class AreaArrayBodies
             ? coat is { } over ? new StepDim(Math.Round(a2.Nominal + over.Nominal, 6), Math.Round(a2.Min + over.Nominal, 6), Math.Round(a2.Max + over.Nominal, 6)) : BodyGenerator.ToDim(a2)
             : null;
 
+        // ST draws the substrate (A2) and the mould cap over it (A4) apart (request 20261222-0230
+        // item 11): the template's A2 is the two together, its substrate A2 alone.
+        Dimension? substrate = null;
+        if (!wafer && p.Dims.TryGetValue("A4", out Dimension mould) && p.Dims.TryGetValue("A2", out Dimension laminate))
+        {
+            substrate = laminate;
+            body = new StepDim(Math.Round(laminate.Nominal + mould.Nominal, 6), Math.Round(laminate.Min + mould.Min, 6), Math.Round(laminate.Max + mould.Max, 6));
+        }
+
         return new Bga
         {
             Name = name,
@@ -46,6 +55,7 @@ internal static class AreaArrayBodies
             A1 = a1,
             A2 = body,
             CoatingThickness = coat is { } backside ? BodyGenerator.ToDim(backside) : null,
+            SubstrateThickness = substrate is { } s ? BodyGenerator.ToDim(s) : null,
             BallDiameter = BodyGenerator.ToDim(p.Dims["b"]),
             Pitch = BodyGenerator.ToDim(p.Dims["e"]),
             RowPitch = p.Dims.TryGetValue("eD", out Dimension rowPitch) ? BodyGenerator.ToDim(rowPitch) : null,
