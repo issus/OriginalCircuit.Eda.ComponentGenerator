@@ -101,7 +101,7 @@ public sealed class PinPlacement
     /// Blank rows above this pin, in place of the gap the layout rules give (0 closes it); the pin
     /// keeps the place its role gives unless side, zone or order say otherwise (request 20261214-1100).
     /// </summary>
-    [Description("Blank rows above this pin, in place of the gap the layout rules give: 0 closes a gap, 2 opens two rows (0 to 8). On its own it moves nothing else: the pin keeps the place its role gives.")]
+    [Description("Blank rows above this pin, in place of the gap the layout rules give: 0 closes a gap, 2 opens two rows (0 to 8). On a side's top pin, the rows above it. The channel-row layouts only open rows (at least this many above the pin); opamp and comparator don't use it. On its own it moves nothing else: the pin keeps the place its role gives.")]
     public int? GapBefore { get; set; }
 
     /// <summary>Whether it places the pin (a side, zone, order or part), not only its gap.</summary>

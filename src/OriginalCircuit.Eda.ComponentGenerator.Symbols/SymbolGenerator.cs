@@ -119,7 +119,7 @@ public static class SymbolGenerator
         if (layout is "opamp" or "comparator")
         {
             IReadOnlyList<SymbolPart>? amplifier = AmplifierLayout.Generate(pins, style, issues, notes);
-            WarnDroppedGaps(pins, null, $"the {layout} layout places each pin by its role", issues);
+            WarnDroppedGaps(pins, layout, issues);
             return amplifier is null ? null : new SymbolResult(Make(amplifier), notes);
         }
 
@@ -269,8 +269,6 @@ public static class SymbolGenerator
             }
         }
 
-        WarnDroppedGaps(pins, symbolParts, channelRows ? "the channel rows line each gate's or channel's pins up with each other" : null, issues);
-
         foreach (SymbolPart part in symbolParts.Where(p => p.Body.Height > maxHeight + 1e-6))
         {
             issues.Warning("symbol", FormattableString.Invariant(
@@ -353,35 +351,16 @@ public static class SymbolGenerator
 
 
     /// <summary>
-    /// Warns of each placement.gapBefore the layout drops (request 20261222-0030: ACS716's gapBefore
-    /// on VZCR, the top pin of its side, did nothing and said nothing): the op amp, comparator and
-    /// channel-row layouts space pins by their own rules, and a pin with no pin above it on its
-    /// side has no gap to set.
+    /// Warns of each placement.gapBefore the op amp and comparator layouts drop: they place each pin
+    /// by its role (request 20261222-0030: a placement field the layout doesn't use says so).
     /// </summary>
-    private static void WarnDroppedGaps(List<PinDefinition> pins, IReadOnlyList<SymbolPart>? parts, string? layoutRule, IssueList issues)
+    private static void WarnDroppedGaps(List<PinDefinition> pins, string layout, IssueList issues)
     {
         for (int i = 0; i < pins.Count; i++)
         {
-            if (pins[i].Placement?.GapBefore is not int rows)
+            if (pins[i].Placement?.GapBefore is not null)
             {
-                continue;
-            }
-
-            string path = $"pins[{i}].placement.gapBefore";
-            if (layoutRule is not null)
-            {
-                issues.Warning(path, $"{pins[i].Name}'s gapBefore is not used: {layoutRule}.");
-                continue;
-            }
-
-            foreach (SymbolPart part in parts ?? [])
-            {
-                SymbolPin? pin = part.Pins.FirstOrDefault(p => p.Number == pins[i].Number);
-                if (pin is not null && rows > 0 && !part.Pins.Any(p => p.Side == pin.Side && p.Location.Y > pin.Location.Y + 1e-6))
-                {
-                    issues.Warning(path, $"{pins[i].Name}'s gapBefore is not used: it is the top pin on its side, with no pin above it to keep the rows from. Give gapBefore to the pin below the gap.");
-                    break;
-                }
+                issues.Warning($"pins[{i}].placement.gapBefore", $"{pins[i].Name}'s gapBefore is not used: the {layout} layout places each pin by its role.");
             }
         }
     }
@@ -1726,6 +1705,12 @@ public static class SymbolGenerator
                 {
                     slots.AddRange(Enumerable.Repeat<PlacedPin?>(null, p.Pin.Placement?.GapBefore ?? Gap(previous, p)));
                 }
+                else if (p.Pin.Placement?.GapBefore is int top)
+                {
+                    // The first pin starts that many rows lower: a system-side pin level with its
+                    // connector-side partner (request 20261222-0100 item 4).
+                    slots.AddRange(Enumerable.Repeat<PlacedPin?>(null, top));
+                }
 
                 slots.Add(p);
                 previous = p;
@@ -1895,9 +1880,41 @@ public static class SymbolGenerator
 
         return new()
         {
-            [SymbolSide.Left] = (left, Column(sides.Where(p => p.Side == SymbolSide.Left && p.Zone == SymbolZone.Lower), gap).Bottom),
-            [SymbolSide.Right] = (right, Column(sides.Where(p => p.Side == SymbolSide.Right && p.Zone == SymbolZone.Lower), gap).Bottom),
+            [SymbolSide.Left] = (OpenGaps(left), Column(sides.Where(p => p.Side == SymbolSide.Left && p.Zone == SymbolZone.Lower), gap).Bottom),
+            [SymbolSide.Right] = (OpenGaps(right), Column(sides.Where(p => p.Side == SymbolSide.Right && p.Zone == SymbolZone.Lower), gap).Bottom),
         };
+    }
+
+    /// <summary>
+    /// A channel-row column with each placement.gapBefore opened: at least that many blank rows above
+    /// the pin, more where the rows already give more (request 20261222-0100 item 4: a system-side
+    /// pin started lower, level with its connector-side partner). The channel rows' own gaps can't be
+    /// closed: lining a channel up is what the layout is for.
+    /// </summary>
+    private static List<PlacedPin?> OpenGaps(List<PlacedPin?> column)
+    {
+        var result = new List<PlacedPin?>(column.Count);
+        int blanks = 0;
+        foreach (PlacedPin? slot in column)
+        {
+            if (slot is null)
+            {
+                blanks++;
+            }
+            else
+            {
+                if (slot.Pin.Placement?.GapBefore is int rows && rows > blanks)
+                {
+                    result.AddRange(Enumerable.Repeat<PlacedPin?>(null, rows - blanks));
+                }
+
+                blanks = 0;
+            }
+
+            result.Add(slot);
+        }
+
+        return result;
     }
 
     /// <summary>

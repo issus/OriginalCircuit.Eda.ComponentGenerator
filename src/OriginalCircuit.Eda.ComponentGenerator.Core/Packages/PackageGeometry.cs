@@ -286,6 +286,12 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     public IReadOnlyList<ExposedPad> ExposedPads { get; init; } = [];
 
     /// <summary>
+    /// Whether the IPC lands are the terminals at their nominal size at every density level
+    /// (pullBackLands: pad, for pulled-back terminals; request 20261222-0100 item 2).
+    /// </summary>
+    public bool LandsAtTerminals { get; init; }
+
+    /// <summary>
     /// Rows of mechanical terminals: soldered but connected to nothing (an anti-vibration V-chip's
     /// dummy terminals). The IPC calculation lands them as it does the lead rows, their pads renamed
     /// <see cref="MechanicalDesignator"/>; they are no pins, so they are not in <see cref="Rows"/>.

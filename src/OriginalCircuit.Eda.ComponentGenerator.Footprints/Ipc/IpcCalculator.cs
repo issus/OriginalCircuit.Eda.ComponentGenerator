@@ -94,16 +94,29 @@ public static class IpcCalculator
         foreach (LeadRow row in package.Rows)
         {
             IpcLeadTypeData goals = data.For(row.LeadType, row.Pitch);
-            rows.Add(CalculateRow(package, row, goals, level, f, p, style, issues, unequal));
+            rows.Add(package.LandsAtTerminals ? AtTerminals(row, goals) : CalculateRow(package, row, goals, level, f, p, style, issues, unequal));
             courtyard = Math.Max(courtyard, goals.Courtyard[level]);
         }
 
-        if (unequal)
+        if (unequal && !package.LandsAtTerminals)
         {
             rows = Balance(package, rows, level, style, issues);
         }
 
         return new IpcLandPattern(variant, rows, courtyard);
+    }
+
+    /// <summary>
+    /// A row's lands as its terminals at their nominal size (pullBackLands: pad; request
+    /// 20261222-0100 item 2: Bourns' TBU packages, "land no larger than the pad"): IPC-7351 (2005)
+    /// gives no goals for pulled-back terminals. The levels keep their own courtyards.
+    /// </summary>
+    private static RowLand AtTerminals(LeadRow row, IpcLeadTypeData goals)
+    {
+        double outer = row.TipDistance.Nominal, inner = outer - row.TerminalLength.Nominal;
+        var widths = row.Leads.ToDictionary(l => l.Designator, l => (l.Width ?? row.TerminalWidth).Nominal, StringComparer.Ordinal);
+        string explanation = FormattableString.Invariant($"Lands at the pulled-back terminals' nominal size (pullBackLands: pad; IPC-7351 gives no goals for pulled-back terminals): {Fmt(row.TerminalLength.Nominal)} long, from {Fmt(inner)} to {Fmt(outer)} from the centre");
+        return new RowLand(row, inner, outer, widths, goals, explanation);
     }
 
     private static RowLand CalculateRow(PackageGeometry package, LeadRow row, IpcLeadTypeData goals, int level, double f, double p, FootprintStyle style, IssueList issues, bool unequal = false)

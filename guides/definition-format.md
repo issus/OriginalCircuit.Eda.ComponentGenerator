@@ -164,9 +164,12 @@ The positive reference (VREF+, VREFH) stays `power.ref`, with the supplies.
 A reference output (REFOUT, VREFOUT, VZCR) takes `analog.ref.out`: on the right below the analog
 outputs, one blank row between (VIOUT, a row, VZCR).
 
-`placement.gapBefore` sets the blank rows between a pin and the pin above it on its side, so it
-is not used on a side's top pin, nor by the `opamp`, `comparator` and channel-row layouts, which
-space pins by their own rules. Where it is not used, a warning says so.
+`placement.gapBefore` sets the blank rows between a pin and the pin above it on its side. On a
+side's top pin it is the rows above the pin, which starts that much lower (a system-side pin level
+with its connector-side partner). The channel-row layouts (logic gates, line transceivers) can
+only open rows there: the pin gets at least that many blank rows above it, counting the rows its
+channel already leaves. The `opamp` and `comparator` layouts place each pin by its role and don't
+use it; a warning says so.
 
 A current sensor's current path (IP+, IP−: Allegro ACS, LEM) takes `analog.current`, at the top of the
 left side's middle. Where the halves of a pair repeat (IP+, IP−, IP+, IP− on a SOIC-8 or QSOP-24),
@@ -652,6 +655,10 @@ as the terminal's own length from that end. The lands' toe is measured from the 
 outer ends, and the body draws them set in. IPC-7351 (2005) has no goals for pulled-back
 terminals, so the no-lead goals are used from those ends, and an info says so. A wettable flank
 can't be cut on pulled-back terminals.
+Where the maker says the land should be no larger than the pad (Bourns' TBU packages), set
+`params.pullBackLands` to `pad`: each IPC land is then the terminal at its nominal size at every
+density level, the levels differing only in their courtyards, and an info says so. The default,
+`ipc`, applies the no-lead goals as above.
 
 Terminals that climb the end faces (Comchip CDBU0240's L-shaped plating) take `L3`: how far each
 terminal's plating rises up the end face it exits by, from the underside. Give `A3` as the

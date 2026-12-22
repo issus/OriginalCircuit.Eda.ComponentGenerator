@@ -2745,6 +2745,14 @@
                     "type": "number",
                     "description": "How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize"
                   },
+                  "pullBackLands": {
+                    "type": "string",
+                    "description": "With L1, how the IPC lands of the pulled-back terminals are sized: ipc (the default: the no-lead goals from the terminals' outer ends) or pad (each land the terminal at its nominal size at every density level, as Bourns advises for its TBU packages: no larger than the pad). IPC-7351 (2005) gives no goals for pulled-back terminals.",
+                    "enum": [
+                      "ipc",
+                      "pad"
+                    ]
+                  },
                   "kind": {
                     "type": "string",
                     "description": "The package family name, for the 3D model",
@@ -2900,6 +2908,14 @@
                   "cornerPadInset": {
                     "type": "number",
                     "description": "How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize"
+                  },
+                  "pullBackLands": {
+                    "type": "string",
+                    "description": "With L1, how the IPC lands of the pulled-back terminals are sized: ipc (the default: the no-lead goals from the terminals' outer ends) or pad (each land the terminal at its nominal size at every density level, as Bourns advises for its TBU packages: no larger than the pad). IPC-7351 (2005) gives no goals for pulled-back terminals.",
+                    "enum": [
+                      "ipc",
+                      "pad"
+                    ]
                   },
                   "kind": {
                     "type": "string",
@@ -6719,7 +6735,7 @@
                 ]
               },
               "gapBefore": {
-                "description": "Blank rows above this pin, in place of the gap the layout rules give: 0 closes a gap, 2 opens two rows (0 to 8). On its own it moves nothing else: the pin keeps the place its role gives.",
+                "description": "Blank rows above this pin, in place of the gap the layout rules give: 0 closes a gap, 2 opens two rows (0 to 8). On a side's top pin, the rows above it. The channel-row layouts only open rows (at least this many above the pin); opamp and comparator don't use it. On its own it moves nothing else: the pin keeps the place its role gives.",
                 "type": [
                   "integer",
                   "null"

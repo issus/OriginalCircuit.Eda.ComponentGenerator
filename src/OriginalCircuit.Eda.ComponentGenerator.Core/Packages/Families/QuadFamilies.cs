@@ -19,6 +19,27 @@ internal static class QuadReading
     public static ParameterSpec ExposedPadChamfer { get; } = new("exposedPadChamfer", ParameterType.Number, "A 45\u00B0 chamfer on the D2 \u00D7 E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular");
 
     /// <summary>Which corner of the D2 × E2 pad exposedPadChamfer cuts.</summary>
+    /// <summary>How a pulled-back terminal's IPC lands are sized (request 20261222-0100 item 2).</summary>
+    public static ParameterSpec PullBackLands { get; } = new("pullBackLands", ParameterType.String, "With L1, how the IPC lands of the pulled-back terminals are sized: ipc (the default: the no-lead goals from the terminals' outer ends) or pad (each land the terminal at its nominal size at every density level, as Bourns advises for its TBU packages: no larger than the pad). IPC-7351 (2005) gives no goals for pulled-back terminals.", Allowed: ["ipc", "pad"]);
+
+    /// <summary>Whether pullBackLands asks for lands at the terminals' size; an error where there is no pull-back.</summary>
+    public static bool PadLands(PackageReader reader, Dimension? pullBack)
+    {
+        if (reader.String(PullBackLands.Name) != "pad")
+        {
+            return false;
+        }
+
+        if (pullBack is null)
+        {
+            reader.Issues.Error(reader.ParamPath(PullBackLands.Name), "pullBackLands is for pulled-back terminals: give the pull-back L1 too.");
+            return false;
+        }
+
+        reader.Issues.Info(reader.ParamPath(PullBackLands.Name), "The IPC lands are the pulled-back terminals at their nominal size, no larger than the pads, at every density level (pullBackLands: pad); the levels differ only in their courtyards.");
+        return true;
+    }
+
     public static ParameterSpec ExposedPadChamferCorner { get; } = new("exposedPadChamferCorner", ParameterType.String, "The corner of the D2 \u00D7 E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right, or all four (all: NXP QFN48 98ASA00616D)", Allowed: ["top-left", "top-right", "bottom-left", "bottom-right", "all"]);
 
     public static ParameterSpec CornerPadSize { get; } = new("cornerPadSize", ParameterType.Number, "Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it");
@@ -630,8 +651,8 @@ public sealed class NoLeadFamily : PackageFamily
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind == NoLeadKind.Qfn
-        ? [Unless(QuadReading.Nd), Unless(QuadReading.Ne), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds), s_lidDraft]
-        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset,
+        ? [Unless(QuadReading.Nd), Unless(QuadReading.Ne), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset, QuadReading.PullBackLands, new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_qfnKinds), s_lidDraft]
+        : [new("pinsPerSide", ParameterType.Integer, "Terminal places on each side, including empty places (required unless package.terminals is given)"), QuadReading.Omit, QuadReading.ExposedPadNumber, QuadReading.ExposedPadChamfer, QuadReading.ExposedPadChamferCorner, QuadReading.CornerPadSize, QuadReading.CornerPadInset, QuadReading.PullBackLands,
            new("kind", ParameterType.String, "The package family name, for the 3D model", Allowed: s_dfnKinds), s_polarised, s_lidDraft];
 
     private static readonly ParameterSpec s_lidDraft = new("lidDraft", ParameterType.Number, "A lidded body's lid side draft, in degrees, from its top outward down to the base (default 10; with Ab, Dl and El)");
@@ -749,6 +770,7 @@ public sealed class NoLeadFamily : PackageFamily
         return new PackageGeometry(Id, e, d, a.Max, leadRows)
         {
             ExposedPads = QuadReading.WithCornerPads(reader, QuadReading.ExposedPads(reader, leadRows, e.Nominal, d.Nominal), e.Nominal, d.Nominal),
+            LandsAtTerminals = QuadReading.PadLands(reader, pullBack),
         };
     }
 
@@ -910,7 +932,11 @@ public sealed class NoLeadFamily : PackageFamily
             return null;
         }
 
-        reader.Issues.Info(reader.DimPath("L1"), FormattableString.Invariant($"The terminals are pulled back {l1.Nominal} mm from the body edge: IPC-7351 (2005) has no goals for pulled-back terminals, so the no-lead goals are applied from the terminals' outer ends."));
+        if (reader.String(QuadReading.PullBackLands.Name) != "pad")
+        {
+            reader.Issues.Info(reader.DimPath("L1"), FormattableString.Invariant($"The terminals are pulled back {l1.Nominal} mm from the body edge: IPC-7351 (2005) has no goals for pulled-back terminals, so the no-lead goals are applied from the terminals' outer ends."));
+        }
+
         return l1;
     }
 
@@ -1096,6 +1122,7 @@ public sealed class NoLeadFamily : PackageFamily
         {
             ExposedPads = QuadReading.WithCornerPads(reader, QuadReading.ExposedPads(reader, rows, e.Nominal, d.Nominal), e.Nominal, d.Nominal),
             SharedNumbers = shared,
+            LandsAtTerminals = QuadReading.PadLands(reader, pullBack),
         };
     }
 }
