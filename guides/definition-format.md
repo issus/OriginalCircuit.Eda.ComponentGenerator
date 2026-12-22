@@ -695,6 +695,24 @@ windowpane stencil covering half its area.
 
 The `soic` and `sop` 3D bodies show the pad flush with the underside of the moulding.
 
+### Keep-out areas and the board edge
+
+Any package takes `package.keepouts`, the keep-out areas the maker marks under the part (Molex
+1054500101: 7.00 × 5.65 under the connector). Each is a rectangle (`width`, `height`, centred at
+`x`, `y`) or an `outline` of 3 to 256 `[x, y]` corners measured from `x`, `y`, in IPC zero
+orientation, at most 32. Every footprint carries each as an Altium keep-out region on the Keep-Out
+layer, which keeps tracks, vias, copper and pads of every layer out of it. Altium has no keep-out
+for components alone, and there is none here for vias alone.
+
+```json
+"keepouts": [ { "width": 7.0, "height": 5.65 } ]
+```
+
+A connector that overhangs the board (USB, HDMI, RJ45) gives `package.boardEdge`: `{ "x": … }` for
+a vertical edge or `{ "y": … }` for a horizontal one, from the body centre. The edge is drawn across
+the part on the assembly layer, and on silkscreen where it is clear of the pads. The body outline
+keeps its real shape past it.
+
 ### Creepage slots
 
 An isolated current sensor or isolator in a `soic` or `sop` body may need an unplated slot

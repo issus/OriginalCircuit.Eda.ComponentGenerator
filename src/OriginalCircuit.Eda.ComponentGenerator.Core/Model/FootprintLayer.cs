@@ -38,4 +38,7 @@ public enum FootprintLayer
 
     /// <summary>A hole cut through the board (a board cutout region), such as a reverse-mount LED's lens hole.</summary>
     BoardCutout,
+
+    /// <summary>A keep-out area: no tracks, vias, copper or pads on any layer (an Altium keep-out region).</summary>
+    KeepOut,
 }

@@ -189,6 +189,8 @@ public abstract class PackageFamily
 
         IReadOnlyList<NonPlatedHole> holes = ReadHoles(package, path, issues);
         IReadOnlyList<Geometry.Vec2>? outline = ReadOutline(package, path, issues);
+        IReadOnlyList<IReadOnlyList<Geometry.Vec2>> keepouts = ReadKeepouts(package, path, issues);
+        BoardEdge? boardEdge = ReadBoardEdge(package, path, issues);
         PackageGeometry? geometry = Build(reader);
         if (geometry is not null && holes.Count > 0)
         {
@@ -201,6 +203,11 @@ public abstract class PackageFamily
             geometry = geometry with { Outline = given, Extent = geometry.Extent is Geometry.Rect2 extent ? extent.Union(reach) : reach };
         }
 
+        if (geometry is not null && (keepouts.Count > 0 || boardEdge is not null))
+        {
+            geometry = geometry with { Keepouts = keepouts, BoardEdge = boardEdge };
+        }
+
         if (geometry is not null && ManufacturerOnly is string reason)
         {
             geometry = geometry with { ManufacturerOnly = reason };
@@ -210,6 +217,102 @@ public abstract class PackageFamily
         return after > before ? null : geometry;
     }
 
+
+    /// <summary>
+    /// package.keepouts (request 20261222-0846): each a rectangle (width × height about x, y) or an
+    /// outline of 3 to 256 corners from x, y, a simple polygon with area, turned anticlockwise; at
+    /// most 32, within 1000 mm of the body centre.
+    /// </summary>
+    private static IReadOnlyList<IReadOnlyList<Geometry.Vec2>> ReadKeepouts(PackageDefinition package, string path, IssueList issues)
+    {
+        if (package.Keepouts is not { Count: > 0 } list)
+        {
+            return [];
+        }
+
+        if (list.Count > 32)
+        {
+            issues.Error($"{path}.keepouts", "At most 32 keep-out areas are supported.");
+            return [];
+        }
+
+        var areas = new List<IReadOnlyList<Geometry.Vec2>>();
+        for (int i = 0; i < list.Count; i++)
+        {
+            KeepoutDefinition k = list[i];
+            string at = $"{path}.keepouts[{i}]";
+            if (!double.IsFinite(k.X) || !double.IsFinite(k.Y) || Math.Abs(k.X) > 1000 || Math.Abs(k.Y) > 1000)
+            {
+                issues.Error(at, "The area's x and y must be finite, within 1000 mm of the body centre.");
+                continue;
+            }
+
+            List<Geometry.Vec2> points;
+            if (k.Outline is { } corners)
+            {
+                if (k.Width != 0 || k.Height != 0)
+                {
+                    issues.Error(at, "An area's outline replaces its width and height: give the corners only.");
+                    continue;
+                }
+
+                if (corners.Count is < 3 or > 256 || corners.Any(p => p is not { Length: 2 } || !double.IsFinite(p[0]) || !double.IsFinite(p[1]) || Math.Abs(p[0] + k.X) > 1000 || Math.Abs(p[1] + k.Y) > 1000))
+                {
+                    issues.Error($"{at}.outline", "The outline is 3 to 256 corners, each [x, y] in mm within 1000 mm of the body centre.");
+                    continue;
+                }
+
+                points = [.. corners.Select(p => new Geometry.Vec2(Geometry.Snap.Clean(p[0] + k.X), Geometry.Snap.Clean(p[1] + k.Y)))];
+                if (!Geometry.Polygon2.IsSimple(points) || Math.Abs(Geometry.Polygon2.SignedArea(points)) < 1e-6)
+                {
+                    issues.Error($"{at}.outline", "The outline must be a simple polygon with area: its edges may not cross or double back.");
+                    continue;
+                }
+
+                if (Geometry.Polygon2.SignedArea(points) < 0)
+                {
+                    points.Reverse();
+                }
+            }
+            else if (!(k.Width > 0) || !(k.Height > 0) || k.Width > 1000 || k.Height > 1000)
+            {
+                issues.Error(at, "The area needs a width and height greater than zero (at most 1000), or an outline.");
+                continue;
+            }
+            else
+            {
+                points = [.. Geometry.Rect2.Centred(new Geometry.Vec2(k.X, k.Y), k.Width, k.Height).Corners.Select(v => new Geometry.Vec2(Geometry.Snap.Clean(v.X), Geometry.Snap.Clean(v.Y)))];
+            }
+
+            areas.Add(points);
+        }
+
+        return areas;
+    }
+
+    /// <summary>package.boardEdge (request 20261222-0846): one of x or y, finite, within 1000 mm of the body centre.</summary>
+    private static BoardEdge? ReadBoardEdge(PackageDefinition package, string path, IssueList issues)
+    {
+        if (package.BoardEdge is not { } edge)
+        {
+            return null;
+        }
+
+        if ((edge.X is null) == (edge.Y is null))
+        {
+            issues.Error($"{path}.boardEdge", "Give the board edge one of x (a vertical edge) or y (a horizontal edge).");
+            return null;
+        }
+
+        double at = edge.X ?? edge.Y!.Value;
+        if (!double.IsFinite(at) || Math.Abs(at) > 1000)
+        {
+            issues.Error($"{path}.boardEdge", "The board edge must be finite, within 1000 mm of the body centre.");
+            return null;
+        }
+
+        return new BoardEdge(edge.X is not null, at);
+    }
     /// <summary>
     /// package.outline (request 20261217-1520): 3 to 1024 finite corners within 1000 mm of the body
     /// centre, a simple polygon with area, turned anticlockwise. Refused for a family that takes none.

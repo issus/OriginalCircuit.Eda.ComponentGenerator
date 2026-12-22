@@ -88,6 +88,25 @@ public static class FootprintGraphics
             graphics.AddRange(Closed(FootprintLayer.TopAssembly, hole, style.AssemblyLineWidth));
         }
 
+        // The maker's keep-out areas (request 20261222-0846): keep-out regions, nothing else.
+        graphics.AddRange(package.Keepouts.Select(k => new FootprintPolygon(FootprintLayer.KeepOut, k)));
+
+        if (package.BoardEdge is BoardEdge edge)
+        {
+            // The board edge across the part, as far as the courtyard reaches: on the assembly layer
+            // whole, and on silkscreen where it is clear of the pads.
+            (Vec2 a, Vec2 b) = edge.Vertical
+                ? (new Vec2(edge.At, courtyard.Min.Y), new Vec2(edge.At, courtyard.Max.Y))
+                : (new Vec2(courtyard.Min.X, edge.At), new Vec2(courtyard.Max.X, edge.At));
+            graphics.Add(new FootprintLine(FootprintLayer.TopAssembly, Clean(a), Clean(b), style.AssemblyLineWidth));
+            double clear = style.SilkscreenToPadClearance + (style.SilkscreenLineWidth / 2);
+            List<Rect2> padsOut = [.. pads.Select(p => p.Bounds.Inflate(clear)), .. package.BoardHoles.Select(h => Rect2.Bounding(h).Inflate(clear))];
+            foreach ((Vec2 from, Vec2 to) in Clip(a, b, padsOut, style.SilkscreenMinSegment))
+            {
+                graphics.Add(new FootprintLine(FootprintLayer.TopSilkscreen, Clean(from), Clean(to), style.SilkscreenLineWidth));
+            }
+        }
+
         return graphics;
     }
 

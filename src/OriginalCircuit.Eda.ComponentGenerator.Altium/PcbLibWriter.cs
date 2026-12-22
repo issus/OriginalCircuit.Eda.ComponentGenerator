@@ -87,6 +87,7 @@ public static class PcbLibWriter
             FootprintLayer.TopComponentCenter => PcbMechanicalLayer.LayerIdOf(style.ComponentCenter[0]),
             FootprintLayer.TopComponentOutline => PcbMechanicalLayer.LayerIdOf(style.ComponentOutline[0]),
             FootprintLayer.BoardCutout => KeepOutLayer,
+            FootprintLayer.KeepOut => KeepOutLayer,
             _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, null),
         };
     }
@@ -159,6 +160,12 @@ public static class PcbLibWriter
                         break;
                     }
 
+                    if (polygon.Layer == FootprintLayer.KeepOut)
+                    {
+                        component.AddRegion(Keepout(polygon));
+                        break;
+                    }
+
                     var region = new PcbRegion { Layer = layer };
                     region.SetOutline(polygon.Points.Select(P));
                     component.AddRegion(region);
@@ -187,6 +194,28 @@ public static class PcbLibWriter
     /// KIND 0, as read from LiteOn reverse-mount LED footprints (LTST-C230KFKT, LTST-C21KRKT) and a
     /// Soberton speaker footprint in the v2 library.
     /// </summary>
+    /// <summary>
+    /// A keep-out region over every layer (package.keepouts; request 20261222-0846). Altium writes one
+    /// as a region on the keep-out layer (byte 56), flagged keep-out, with V7_LAYER KEEPOUT, NAME " ",
+    /// KIND 0 and KEEPOUTRESTRICTIONS 31 (its default: vias, tracks, copper, SMD and through-hole pads
+    /// all kept out), as read back from AltiumSharp's KEEPOUT_REGION.PcbLib test data. The bits are
+    /// not split here: no file at hand shows which is which.
+    /// </summary>
+    private static PcbRegion Keepout(FootprintPolygon polygon)
+    {
+        var region = new PcbRegion
+        {
+            Layer = KeepOutLayer,
+            IsKeepout = true,
+            V7LayerName = "KEEPOUT",
+            Name = " ",
+            Kind = 0,
+            KeepoutRestrictions = 31,
+        };
+        region.SetOutline(polygon.Points.Select(P));
+        return region;
+    }
+
     private static PcbRegion BoardCutout(FootprintPolygon polygon)
     {
         var region = new PcbRegion

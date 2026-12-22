@@ -539,6 +539,69 @@
           },
           "additionalProperties": false
         },
+        "keepouts": {
+          "description": "Keep-out areas the maker marks under the part (Molex 1054500101's 7.00 × 5.65 under the connector), x and y from the body centre in IPC zero orientation: each written as an Altium keep-out region on the Keep-Out layer, which keeps tracks, vias, copper and pads of every layer out of it. Altium has no keep-out for components alone, nor one here for vias alone. At most 32.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "description": "A rectangle's size along X.",
+                "type": "number"
+              },
+              "height": {
+                "description": "A rectangle's size along Y.",
+                "type": "number"
+              },
+              "x": {
+                "description": "The rectangle's centre's X offset from the body centre, or where an outline is measured from (default 0).",
+                "type": "number"
+              },
+              "y": {
+                "description": "The rectangle's centre's Y offset from the body centre, or where an outline is measured from (default 0).",
+                "type": "number"
+              },
+              "outline": {
+                "description": "An area's corners in order, each [x, y] measured from x and y, in place of width and height: one simple polygon, 3 to 256 corners.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "boardEdge": {
+          "description": "Where the maker puts the board edge, for a connector that overhangs it (USB, HDMI, RJ45): a straight line across the footprint at x (a vertical edge) or y (a horizontal edge), from the body centre in IPC zero orientation. Drawn on the assembly layer across the part, and on silkscreen where it is clear of the pads.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "x": {
+              "description": "A vertical board edge: its X from the body centre.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "y": {
+              "description": "A horizontal board edge: its Y from the body centre.",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
         "holes": {
           "description": "Non-plated holes for the part's pegs and locating posts (a tactile switch's pegs), round or slotted, x and y from the body centre in IPC zero orientation: in every land pattern, with no copper and no number. For custom packages.",
           "type": [

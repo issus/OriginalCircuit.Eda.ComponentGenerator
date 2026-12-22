@@ -343,6 +343,12 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>Holes cut through the board under the part (a reverse-mount LED's lens hole), each a closed outline.</summary>
     public IReadOnlyList<IReadOnlyList<Vec2>> BoardHoles { get; init; } = [];
 
+    /// <summary>Keep-out areas under the part (package.keepouts), as outlines: no tracks, vias, copper or pads on any layer.</summary>
+    public IReadOnlyList<IReadOnlyList<Vec2>> Keepouts { get; init; } = [];
+
+    /// <summary>Where the maker puts the board edge (package.boardEdge), or null.</summary>
+    public BoardEdge? BoardEdge { get; init; }
+
     /// <summary>Non-plated holes for the part's pegs (package.holes), in every land pattern.</summary>
     public IReadOnlyList<NonPlatedHole> Holes { get; init; } = [];
 
@@ -420,3 +426,8 @@ public enum HeelStop
     /// </summary>
     WhenClosed,
 }
+
+/// <summary>A straight board edge across the footprint (package.boardEdge).</summary>
+/// <param name="Vertical">Whether the edge runs along Y, at X = <paramref name="At"/>; otherwise along X at Y = <paramref name="At"/>.</param>
+/// <param name="At">Its X (vertical) or Y (horizontal) from the body centre.</param>
+public sealed record BoardEdge(bool Vertical, double At);

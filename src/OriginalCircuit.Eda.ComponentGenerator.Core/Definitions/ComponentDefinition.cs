@@ -164,6 +164,14 @@ public sealed class PackageDefinition
     [Description("A hole through the board under the part: the hole a reverse-mount LED's lens shines through (a reverse-mount chip-led, or a custom part such as a reverse-mount PLCC LED), or the unplated creepage slot under an isolated current sensor or isolator (soic, sop; LEM GO-SME), as the land pattern drawing shows it from the top of the board, x and y from the body centre (a chip-led's params.rotation turns it with the part): drawn as a board cutout with its keep-out.")]
     public BoardHoleDefinition? BoardHole { get; set; }
 
+    /// <summary>Keep-out areas under the part, from its drawing (request 20261222-0846).</summary>
+    [Description("Keep-out areas the maker marks under the part (Molex 1054500101's 7.00 × 5.65 under the connector), x and y from the body centre in IPC zero orientation: each written as an Altium keep-out region on the Keep-Out layer, which keeps tracks, vias, copper and pads of every layer out of it. Altium has no keep-out for components alone, nor one here for vias alone. At most 32.")]
+    public List<KeepoutDefinition>? Keepouts { get; set; }
+
+    /// <summary>Where the maker puts the board edge, for an edge-mounted connector (request 20261222-0846).</summary>
+    [Description("Where the maker puts the board edge, for a connector that overhangs it (USB, HDMI, RJ45): a straight line across the footprint at x (a vertical edge) or y (a horizontal edge), from the body centre in IPC zero orientation. Drawn on the assembly layer across the part, and on silkscreen where it is clear of the pads.")]
+    public BoardEdgeDefinition? BoardEdge { get; set; }
+
     /// <summary>Non-plated holes for the part's pegs and locating posts, in every land pattern (request 20261217-1400).</summary>
     [Description("Non-plated holes for the part's pegs and locating posts (a tactile switch's pegs), round or slotted, x and y from the body centre in IPC zero orientation: in every land pattern, with no copper and no number. For custom packages.")]
     public List<NonPlatedHoleDefinition>? Holes { get; set; }
@@ -455,6 +463,42 @@ public sealed class BoardHoleDefinition
     /// <summary>A shaped hole's corners, [x, y] from (x, y), in place of shape, width and height.</summary>
     [Description("A shaped hole's corners in order, each [x, y] measured from x and y (default the body centre), in place of shape, width and height: a T-shaped cut-out for JST's PA bottom-entry headers. One simple polygon, convex or not, 3 to 256 corners, its edges not crossing.")]
     public List<double[]>? Outline { get; set; }
+}
+
+/// <summary>A keep-out area under the part: a rectangle, or an outline.</summary>
+public sealed class KeepoutDefinition
+{
+    /// <summary>Its size along X.</summary>
+    [Description("A rectangle's size along X.")]
+    public double Width { get; set; }
+
+    /// <summary>Its size along Y.</summary>
+    [Description("A rectangle's size along Y.")]
+    public double Height { get; set; }
+
+    /// <summary>Its centre's X offset from the body centre.</summary>
+    [Description("The rectangle's centre's X offset from the body centre, or where an outline is measured from (default 0).")]
+    public double X { get; set; }
+
+    /// <summary>Its centre's Y offset from the body centre.</summary>
+    [Description("The rectangle's centre's Y offset from the body centre, or where an outline is measured from (default 0).")]
+    public double Y { get; set; }
+
+    /// <summary>An outline's corners, [x, y] from (x, y), in place of width and height.</summary>
+    [Description("An area's corners in order, each [x, y] measured from x and y, in place of width and height: one simple polygon, 3 to 256 corners.")]
+    public List<double[]>? Outline { get; set; }
+}
+
+/// <summary>Where the board edge runs across a footprint: one of x or y.</summary>
+public sealed class BoardEdgeDefinition
+{
+    /// <summary>A vertical edge's X.</summary>
+    [Description("A vertical board edge: its X from the body centre.")]
+    public double? X { get; set; }
+
+    /// <summary>A horizontal edge's Y.</summary>
+    [Description("A horizontal board edge: its Y from the body centre.")]
+    public double? Y { get; set; }
 }
 
 /// <summary>The axis an LED lens's colour bands run along.</summary>
