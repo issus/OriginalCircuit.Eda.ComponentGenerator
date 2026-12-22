@@ -509,7 +509,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `exposedPadChamfer` | number | no | A 45° chamfer on the D2 × E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular |
-| `exposedPadChamferCorner` | string | no | The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right One of: `top-left`, `top-right`, `bottom-left`, `bottom-right`. |
+| `exposedPadChamferCorner` | string | no | The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right, or all four (all: NXP QFN48 98ASA00616D) One of: `top-left`, `top-right`, `bottom-left`, `bottom-right`, `all`. |
 | `cornerPadSize` | number | no | Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it |
 | `cornerPadInset` | number | no | How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize |
 | `kind` | string | no | The package family name, for the 3D model One of: `QFN`, `VQFN`, `WQFN`, `UQFN`, `TQFN`, `XQFN`, `VFQFPN`, `MLF`, `LFCSP`, `PQFN`, `PowerFLAT`, `LCC`. |
@@ -546,7 +546,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `omit` | integer list | no | Empty lead places, numbered as if every place were filled (1 at the top of the left side, down the left, along the bottom, up the right, along the top) |
 | `exposedPadNumber` | string | no | The exposed pad's pin number (default: one more than the last lead) |
 | `exposedPadChamfer` | number | no | A 45° chamfer on the D2 × E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular |
-| `exposedPadChamferCorner` | string | no | The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right One of: `top-left`, `top-right`, `bottom-left`, `bottom-right`. |
+| `exposedPadChamferCorner` | string | no | The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right, or all four (all: NXP QFN48 98ASA00616D) One of: `top-left`, `top-right`, `bottom-left`, `bottom-right`, `all`. |
 | `cornerPadSize` | number | no | Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it |
 | `cornerPadInset` | number | no | How far each corner pad's centre is in from the body's sides, both ways, in mm (TI RGE0024P: 0.25), with cornerPadSize |
 | `kind` | string | no | The package family name, for the 3D model One of: `DFN`, `SON`, `VSON`, `WSON`, `USON`, `TDFN`, `UDFN`, `WDFN`, `XDFN`, `VDFN`, `WQFN`, `TQFN`, `XSON`, `X2SON`, `TDSON`, `TSDSON`, `QFN`, `LFCSP`, `PQFN`, `PowerFLAT`, `MicroSMP`. |

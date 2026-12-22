@@ -19,7 +19,7 @@ internal static class QuadReading
     public static ParameterSpec ExposedPadChamfer { get; } = new("exposedPadChamfer", ParameterType.Number, "A 45\u00B0 chamfer on the D2 \u00D7 E2 exposed pad's pin-1 corner, in mm, for the 3D body (a pad in exposedPads gives its own chamfer); the land stays rectangular");
 
     /// <summary>Which corner of the D2 × E2 pad exposedPadChamfer cuts.</summary>
-    public static ParameterSpec ExposedPadChamferCorner { get; } = new("exposedPadChamferCorner", ParameterType.String, "The corner of the D2 \u00D7 E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right", Allowed: ["top-left", "top-right", "bottom-left", "bottom-right"]);
+    public static ParameterSpec ExposedPadChamferCorner { get; } = new("exposedPadChamferCorner", ParameterType.String, "The corner of the D2 \u00D7 E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right, or all four (all: NXP QFN48 98ASA00616D)", Allowed: ["top-left", "top-right", "bottom-left", "bottom-right", "all"]);
 
     public static ParameterSpec CornerPadSize { get; } = new("cornerPadSize", ParameterType.Number, "Square mechanical pads in the body's four corners (TI RGE0024P A1-A4): each pad's side, in mm. They are soldered and connected to nothing: pads MP in every land pattern, and terminals on the 3D body. Give cornerPadInset with it");
 

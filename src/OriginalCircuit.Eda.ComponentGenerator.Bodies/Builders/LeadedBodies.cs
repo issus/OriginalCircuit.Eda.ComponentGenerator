@@ -355,6 +355,18 @@ internal static class LeadedBodies
         // A chamfer at a corner other than pin 1's (ST SPT02-236DDB's notch at the A2 end; request
         // 20261214-2120): the template's D2 × E2 pad cuts pin 1's corner, so the pad joins the list
         // with the corner it names.
+        // Every corner chamfered (NXP QFN48 98ASA00616D; request 20261219-2345 item 1).
+        if (Str(p, "exposedPadChamferCorner") == "all" && withPads && PadChamfer(p) is StepDim all
+            && p.Dims.TryGetValue("D2", out Dimension ad2) && p.Dims.TryGetValue("E2", out Dimension ae2))
+        {
+            var pad = new ExposedPadDefinition
+            {
+                Width = ae2, Height = ad2,
+                Corners = [.. new[] { PadCorner.TopLeft, PadCorner.TopRight, PadCorner.BottomLeft, PadCorner.BottomRight }.Select(c => new CornerDefinition { Corner = c, Shape = CornerShape.Chamfer, Size = all.Nominal })],
+            };
+            return t with { Pads = [.. new[] { pad }.Concat(corners).Select(x => Pad(x, p))] };
+        }
+
         if (PadChamferCorner(p) is PadCorner corner && corner != PadCorner.TopLeft && withPads
             && p.Dims.TryGetValue("D2", out Dimension cd2) && p.Dims.TryGetValue("E2", out Dimension ce2))
         {

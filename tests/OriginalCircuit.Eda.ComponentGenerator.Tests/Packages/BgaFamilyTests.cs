@@ -138,6 +138,19 @@ public class BgaFamilyTests
     }
 
     [Fact]
+    public void Lands_keep_the_minimum_spacing_at_fine_pitch()
+    {
+        // NXP 98ASA00676D (request 20261219-2345 item 2): a 0.26 mm ball at 0.4 pitch takes 0.21
+        // lands at N and M, 0.19 apart; they are cut to 0.20, L's 0.18 left as it is.
+        PackageGeometry g = Describe(Ufbga64(ball: 0.26, pitch: 0.4, size: 4.2)).Geometry!;
+        var issues = new IssueList();
+        IReadOnlyList<FootprintResult> results = FootprintGenerator.Generate(g, "BGA", null, Rotation.None, new StyleProfile(), issues);
+        Assert.DoesNotContain(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Equal([0.18, 0.2, 0.2], results.Select(r => r.Footprint.Pads[0].Width));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Info && i.Path == "package.dims.b" && i.Message.Contains("cut to 0.2", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Footprint_has_courtyard_a_pin_1_dot_and_a_chamfer_beside_A1()
     {
         PackageGeometry g = Describe(Ufbga64()).Geometry!;

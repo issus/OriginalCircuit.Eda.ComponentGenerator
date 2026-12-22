@@ -35,6 +35,17 @@ public class PadChamferCornerTests
     }
 
     [Fact]
+    public void All_cuts_every_corner()
+    {
+        // NXP QFN48 98ASA00616D chamfers all four (request 20261219-2345 item 1).
+        string all = Step(Dfn6("""{ "pinsPerSide": 3, "exposedPadChamfer": 0.2, "exposedPadChamferCorner": "all" }"""));
+        foreach (string one in new[] { "top-left", "top-right", "bottom-left", "bottom-right" })
+        {
+            Assert.NotEqual(Step(Dfn6($$"""{ "pinsPerSide": 3, "exposedPadChamfer": 0.2, "exposedPadChamferCorner": "{{one}}" }""")), all);
+        }
+    }
+
+    [Fact]
     public void A_corner_without_a_chamfer_is_refused()
     {
         var issues = new IssueList();

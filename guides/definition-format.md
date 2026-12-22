@@ -667,7 +667,7 @@ HTSSOP, EPAD SO-8, PSOP-8) are `soic` or `sop` with `D2` and `E2`.
 In `qfn` and `dfn`, `params.exposedPadChamfer` (mm) chamfers the `D2` × `E2` pad's pin-1 corner at
 45° on the 3D body. The land stays rectangular. A pad listed in `exposedPads` gives its own
 `chamfer`. `params.exposedPadChamferCorner` moves the chamfer to another corner, in top view:
-`top-right`, `bottom-left` or `bottom-right` (default `top-left`, pin 1's).
+`top-right`, `bottom-left` or `bottom-right` (default `top-left`, pin 1's), or `all` to chamfer every corner (NXP QFN48 98ASA00616D).
 
 Every land pattern gets the pad at its nominal size, cut back where needed to stay 0.2 mm from
 the lead lands. Only the edges that face a row of lands move: a pad between two rows gets
@@ -1437,7 +1437,10 @@ with ball A1 at the top left:
 The IPC lands are round, sized from the nominal ball diameter by IPC-7351 (2005) Tables 14-3
 and 14-5. The nominal level uses the nominal land. The least and most levels use the land at
 least and maximum material condition. A ball the tables don't list takes the nearest listed
-ball's reduction, and that ball's spread from its least to its most material land. IPC-7351
+ball's reduction, and that ball's spread from its least to its most material land. A land
+that would come nearer its neighbour than the profile's minimum pad spacing (0.2 mm) is cut down
+to keep it, and the report says so: a 0.26 mm ball at 0.4 mm pitch (NXP 98ASA00676D) takes 0.20
+lands at the nominal and most levels rather than 0.21. IPC-7351
 gives no courtyard for area arrays, so the profile supplies one (0.25 mm at the nominal level).
 
 ### Bumped dies

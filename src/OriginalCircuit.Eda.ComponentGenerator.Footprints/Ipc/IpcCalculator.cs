@@ -84,7 +84,7 @@ public static class IpcCalculator
         if (package.Grid is BallGrid grid)
         {
             double excess = style.AreaArrayCourtyard[level];
-            return new IpcLandPattern(variant, [], excess) { Grid = BallLand(grid, level, data, issues) };
+            return new IpcLandPattern(variant, [], excess) { Grid = Spaced(BallLand(grid, level, data, issues), package, style, variant, issues) };
         }
 
         double f = style.FabricationTolerance, p = style.PlacementTolerance;
@@ -246,6 +246,34 @@ public static class IpcCalculator
             $"L={Fmt(l.Min)}..{Fmt(l.Max)} T={Fmt(t.Min)}..{Fmt(t.Max)} Smin={Fmt(sMin)} Stol(RMS)={Fmt(sTolRms)}{stated}; " +
             $"Z={Fmt(z)}→{Fmt(zr)} G={Fmt(g)}→{Fmt(ipcGap)}{raised}{clipped}";
         return new RowLand(row, Snap.Clean(gr / 2), Snap.Clean(zr / 2), widths, goals, explanation) { Shifts = shifts };
+    }
+
+    /// <summary>
+    /// Keeps a ball land the profile's minimum pad spacing from its nearest neighbour: Table 14-3's
+    /// lands leave too little copper gap for a 0.26 mm ball at 0.4 mm pitch (NXP 98ASA00676D: 0.21
+    /// lands 0.19 apart; request 20261219-2345 item 2), so the land is cut down to fit, and the
+    /// report says so, as the lead lands are.
+    /// </summary>
+    private static GridLand Spaced(GridLand land, PackageGeometry package, FootprintStyle style, FootprintVariant variant, IssueList issues)
+    {
+        IReadOnlyList<PointTerminal> balls = package.Points;
+        double nearest = double.PositiveInfinity;
+        for (int i = 0; i < balls.Count; i++)
+        {
+            for (int j = i + 1; j < balls.Count; j++)
+            {
+                nearest = Math.Min(nearest, (balls[i].Centre - balls[j].Centre).Length);
+            }
+        }
+
+        double limit = Snap.Down(nearest - style.MinPadSpacing + 1e-9, 0.01);
+        if (!double.IsFinite(nearest) || land.Diameter <= limit + 1e-9 || !(limit > 0))
+        {
+            return land;
+        }
+
+        issues.Info("package.dims.b", FormattableString.Invariant($"{variant}: the {Fmt(land.Diameter)} mm ball land is cut to {Fmt(limit)} to keep {Fmt(style.MinPadSpacing)} mm between lands at {Fmt(nearest)} mm."));
+        return new GridLand(limit, $"{land.Explanation}; cut to {Fmt(limit)} to keep {Fmt(style.MinPadSpacing)} mm from the next land at {Fmt(nearest)} mm");
     }
 
     /// <summary>
