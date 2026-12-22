@@ -540,8 +540,8 @@ give `pin1Dot: true` or `pin1MarkDiameter` with it. On a `sod`, `do-214` or `chi
 draws the cathode band even when `params.polarised` is false, for a bidirectional part printed with
 a band (onsemi ESD5B5.0S): the footprint stays unmarked. A `sod` or `do-214` band sits at the end and
 takes no `pin1BandOffset`. Other bodies warn and ignore it. A pads-only `qfn` or `dfn`
-(`terminals: []`) has no edge terminals to place the band by and refuses it: mark its pin 1 with
-`pin1MarkAt`.
+(`terminals: []`) takes the band at the end nearest its first exposed pad, along the axis that pad
+lies farther out on (the left end for a centred pad).
 
 For `qfn` and `dfn` bodies, `body.wettableFlank` draws wettable-flank (step-cut) terminals: `depth`
 is how far in from the body edge the step reaches, and `height` its height up from the
