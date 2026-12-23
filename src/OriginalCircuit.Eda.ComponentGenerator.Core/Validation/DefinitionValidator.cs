@@ -163,6 +163,7 @@ public static class DefinitionValidator
         if (footprint && definition.LandPatterns?.Manufacturer is ManufacturerLandPattern mfr)
         {
             ValidateManufacturerPattern(mfr, issues);
+            ValidateFeet(family, mfr, issues);
         }
 
         if (footprint && family.ManufacturerOnly is string reason && !family.HasHouseLandPattern && definition.LandPatterns?.Manufacturer is null)
@@ -326,6 +327,100 @@ public static class DefinitionValidator
             {
                 issues.Error($"{path}.maskOpenings[{i}].cornerRatio", "The corner ratio must lie between 0 and 0.5 (a fraction of the shorter side).");
             }
+        }
+    }
+
+    /// <summary>
+    /// The feet given for a custom part's pads (request 20261223-0405): each whole and in
+    /// millimetres, on a plain surface pad, and the maker's pad sizes given for all of them or none.
+    /// </summary>
+    private static void ValidateFeet(PackageFamily family, ManufacturerLandPattern mfr, IssueList issues)
+    {
+        const string path = "landPatterns.manufacturer";
+        List<ManufacturerPad> pads = mfr.Pads ?? [];
+        if (pads.All(p => p.Foot is null))
+        {
+            return;
+        }
+
+        if (mfr.Rotation is double turned && turned != 0)
+        {
+            issues.Error($"{path}.rotation", "Feet are given in IPC zero orientation: turn the drawing's positions yourself and leave rotation out.");
+        }
+
+        for (int i = 0; i < pads.Count; i++)
+        {
+            if (pads[i].Foot is not { } foot)
+            {
+                continue;
+            }
+
+            ManufacturerPad p = pads[i];
+            string pp = $"{path}.pads[{i}]", fp = $"{pp}.foot";
+            if (family.Id != "custom")
+            {
+                issues.Error(fp, $"The {family.Id} family works its lands out from its own dimensions: only custom takes a pad's foot.");
+                return;
+            }
+
+            if (foot.LeadType is null)
+            {
+                issues.Error($"{fp}.leadType", "Give how the terminal is formed (gull-wing, butt, ...): it picks the table of solder fillet goals.");
+            }
+
+            if (foot.Toe is not (0 or 90 or 180 or 270))
+            {
+                issues.Error($"{fp}.toe", "Give the direction the foot's toe points: 0 (+X), 90 (+Y), 180 (-X) or 270 (-Y) degrees.");
+            }
+
+            foreach ((string name, Dimension? given) in new[] { ("x", foot.X), ("y", foot.Y), ("width", foot.Width), ("length", foot.Length) })
+            {
+                bool size = name is "width" or "length";
+                if (given is not { HasValue: true } d)
+                {
+                    issues.Error($"{fp}.{name}", size ? $"A foot needs its {name} on the board." : $"A foot needs its place: {name} of its centre, or of its toe end with at \"toe\".");
+                    continue;
+                }
+
+                CheckNumbers(issues, fp, (name, d.GivenMin), (name, d.GivenNom), (name, d.GivenMax));
+                if (size && !(d.Min > 0))
+                {
+                    issues.Error($"{fp}.{name}", $"A foot's {name} must be greater than zero.");
+                }
+                else if (d.Min > d.Nominal || d.Nominal > d.Max)
+                {
+                    issues.Error($"{fp}.{name}", "The limits must be in order: min, nom, max.");
+                }
+            }
+
+            if (foot.Toe is double toe && (toe is 0 or 180 ? foot.Y : foot.X) is { Spread: > 1e-9 })
+            {
+                issues.Error($"{fp}.{(toe is 0 or 180 ? "y" : "x")}", "A foot's place takes a tolerance along its toe's direction only: IPC-7351 has none for its place along the row.");
+            }
+
+            foreach ((string name, bool given) in new[]
+            {
+                ("drill", p.Drill is not null), ("slotLength", p.SlotLength is not null), ("lead", p.Lead is not null), ("drillOffset", p.DrillOffset is not null),
+                ("rotation", p.Rotation is not (null or 0)), ("corners", p.Corners is { Count: > 0 }), ("outline", p.Outline is not null), ("exposedPad", p.ExposedPad), ("paste", p.Paste == false),
+                ("maskWidth", p.MaskWidth is not null || p.MaskHeight is not null), ("maskOutline", p.MaskOutline is not null),
+            })
+            {
+                if (given)
+                {
+                    issues.Error($"{pp}.{name}", $"A pad with a foot is a plain surface pad, sized from the foot at each IPC level: it takes no {name}.");
+                }
+            }
+
+            if (p.Width <= 0 != p.Height <= 0)
+            {
+                issues.Error($"{pp}.{(p.Width <= 0 ? "width" : "height")}", "Give both the maker's pad width and height, or neither with a foot.");
+            }
+        }
+
+        var feet = pads.Select((p, i) => (Pad: p, Index: i)).Where(p => p.Pad.Foot is not null).ToList();
+        if (feet.Any(p => p.Pad.Width > 0) && feet.FirstOrDefault(p => !(p.Pad.Width > 0)) is { Pad: not null } bare)
+        {
+            issues.Error($"{path}.pads[{bare.Index}].width", "Some feet have the maker's pad size and this one doesn't: give it for every foot (the maker's pattern is then made too), or for none.");
         }
     }
 

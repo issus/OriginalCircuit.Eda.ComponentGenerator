@@ -4,6 +4,7 @@ using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
 using OriginalCircuit.Eda.ComponentGenerator.Altium;
 using OriginalCircuit.Eda.ComponentGenerator.Bodies;
+using OriginalCircuit.Eda.ComponentGenerator.Bodies.Builders;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
 using OriginalCircuit.Eda.ComponentGenerator.Geometry;
@@ -285,6 +286,30 @@ public sealed class ComponentGenerator
     }
 
     /// <summary>
+    /// The pattern a custom body is built around: each pad that gives its foot stands for the foot
+    /// itself (its pad size may not be given, and is copper anyway), sized so the terminal drawn on
+    /// it is the foot's nominal size.
+    /// </summary>
+    private static ManufacturerLandPattern WithFeetForBody(ManufacturerLandPattern pattern)
+    {
+        if (pattern.Pads is not { } pads || pads.All(p => p.Foot is null))
+        {
+            return pattern;
+        }
+
+        return pattern.WithPads([.. pads.Select(p =>
+        {
+            if (p.Foot is not { } foot)
+            {
+                return p;
+            }
+
+            Rect2 on = FootprintGenerator.NominalFoot(foot);
+            return p.AsLand(Rect2.Centred(on.Centre, on.Width / ThroughHoleBodies.SmdShareOfPad, on.Height / ThroughHoleBodies.SmdShareOfPad));
+        })]);
+    }
+
+    /// <summary>
     /// Warns of each pair of pads of different numbers whose copper overlaps or touches, outline
     /// against outline: a custom pad's shape, not its bounds, which an L-shaped pad's neighbours lie
     /// within (request 20261214-2210).
@@ -493,7 +518,7 @@ public sealed class ComponentGenerator
         {
             // Bodies built around the pads (custom outlines) take the manufacturer's, in IPC zero orientation.
             IReadOnlyList<Pad>? pads = definition.LandPatterns?.Manufacturer is ManufacturerLandPattern mfr
-                ? LandPatterns.FromManufacturer(geometry, mfr, _profile.Footprint, new IssueList()).Pads
+                ? LandPatterns.FromManufacturer(geometry, WithFeetForBody(mfr), _profile.Footprint, new IssueList()).Pads
                 : null;
             body = BodyGenerator.Generate(package, modelName, issues, pads);
             report.AddRange(body?.Notes.Select(n => $"body: {n}") ?? []);

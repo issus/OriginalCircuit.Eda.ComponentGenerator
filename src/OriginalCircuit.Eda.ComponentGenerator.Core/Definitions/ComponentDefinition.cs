@@ -1145,6 +1145,18 @@ public sealed class ManufacturerPad
     [Description("custom only: the lead through this pad's plated round hole, its largest across (a round lead's diameter, a flat one's diagonal), in mm. The profile's through-hole levels size this pad's hole and copper from it in the least, nominal and most land patterns, at the maker's place and shape; package b gives it for every hole. It needs drill, and is ignored on a slot or an offset hole.")]
     public double? Lead { get; set; }
 
+    /// <summary>custom: the terminal's foot on the board, for the IPC-7351 levels.</summary>
+    [Description("custom only: the terminal's foot on the board as the drawing dimensions it, from which this pad gets its lands in the IPC-7351 least, nominal and most land patterns. Give it beside the maker's x, y, width and height, or in place of them where the maker publishes no land pattern: with no pad size on any foot, only the three levels are made. The pad is a plain surface pad: it takes no drill, rotation, corners, outline or mask opening.")]
+    public FootDefinition? Foot { get; set; }
+
+    /// <summary>A copy that is a plain land at a place and size, for an IPC level.</summary>
+    public ManufacturerPad AsLand(Geometry.Rect2 land)
+    {
+        var copy = (ManufacturerPad)MemberwiseClone();
+        (copy.X, copy.Y, copy.Width, copy.Height, copy.Foot) = (land.Centre.X, land.Centre.Y, land.Width, land.Height, null);
+        return copy;
+    }
+
     /// <summary>The hole's centre from the pad's, for a hole off the pad's centre.</summary>
     [Description("The hole's centre from the pad's centre, in the pad's own frame before its rotation, for a hole off the pad's centre: a pin-in-paste pin through its SMD pad (C&K PTS840's pins 3 and 4). It needs drill, and the hole must lie inside the pad.")]
     public PadOffsetDefinition? DrillOffset { get; set; }

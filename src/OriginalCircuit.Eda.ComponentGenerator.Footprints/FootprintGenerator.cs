@@ -53,11 +53,16 @@ public static class FootprintGenerator
 
         // A custom part's drilled pads with a lead size (pad lead, or package b for all) take the
         // levels too, at the maker's places and shapes (request 20261222-0330 item 1: switches,
-        // trimmers and connectors made as custom).
-        if (package.Family == "custom" && manufacturer?.Pads is { } given && given.Any(p => LeveledLead(package, p) is not null)
-            && Levels(style, issues) is { } customLevels)
+        // trimmers and connectors made as custom), and its pads with a foot the IPC-7351 levels
+        // (request 20261223-0405).
+        if (package.Family == "custom" && manufacturer?.Pads is { } given)
         {
-            return CustomLevels(package, baseName, manufacturer, customLevels, rotation, profile, body, pinout, issues);
+            bool feet = given.Any(p => p.Foot is not null);
+            IReadOnlyList<ThroughHoleLevel>? customLevels = given.Any(p => LeveledLead(package, p) is not null) ? Levels(style, issues) : null;
+            if (feet || customLevels is not null)
+            {
+                return CustomLevels(package, baseName, manufacturer, customLevels, feet, rotation, profile, data, body, pinout, issues);
+            }
         }
 
         string? house = null;
@@ -282,24 +287,45 @@ public static class FootprintGenerator
     /// the maker's pattern under the bare name, and for each level the same pads with every levelled
     /// hole the lead plus the level's allowance and its copper the hole plus the level's ring each
     /// side, the pad's elongation (an obround's) kept, both rounded up to the level's grid. Pads
-    /// without a lead size stay as the maker gives them.
+    /// without a lead size stay as the maker gives them. A pad that gives its foot takes the foot's
+    /// IPC-7351 land at each level (request 20261223-0405); where the feet have no pad sizes there is
+    /// no maker's pattern, and the levels are all there is.
     /// </summary>
-    private static IReadOnlyList<FootprintResult> CustomLevels(PackageGeometry package, string baseName, ManufacturerLandPattern manufacturer, IReadOnlyList<ThroughHoleLevel> levels, Rotation rotation, StyleProfile profile, FootprintBody? body, IReadOnlyDictionary<string, string>? pinout, IssueList issues)
+    private static IReadOnlyList<FootprintResult> CustomLevels(PackageGeometry package, string baseName, ManufacturerLandPattern manufacturer, IReadOnlyList<ThroughHoleLevel>? levels, bool feet, Rotation rotation, StyleProfile profile, IpcDataSet data, FootprintBody? body, IReadOnlyDictionary<string, string>? pinout, IssueList issues)
     {
         FootprintStyle style = profile.Footprint;
         var results = new List<FootprintResult>();
-        string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).";
-        results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer, style, issues)), style.ManufacturerCourtyard, rotation, profile, body, [note]));
+        if (manufacturer.Pads!.All(p => p.Foot is null || p.Width > 0))
+        {
+            string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).";
+            results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer, style, issues)), style.ManufacturerCourtyard, rotation, profile, body, [note]));
+        }
 
+        var offset = new Vec2(manufacturer.OffsetX ?? 0, manufacturer.OffsetY ?? 0);
         FootprintVariant[] variants = [FootprintVariant.IpcLeast, FootprintVariant.IpcNominal, FootprintVariant.IpcMost];
         for (int i = 0; i < variants.Length; i++)
         {
-            ThroughHoleLevel level = levels[i];
-            double grid = level.Grid ?? style.ThroughHoleGrid;
-            List<ManufacturerPad> pads = [.. manufacturer.Pads!.Select(p => LeveledLead(package, p) is double lead ? Leveled(p, lead, level.HoleAllowance, level.AnnularRing, grid) : p)];
-            ManufacturerLandPattern pattern = manufacturer.WithPads(pads);
-            string levelNote = $"{variants[i].Id()} Through-hole {level.Level} level ({level.Source}) at the manufacturer's pad places: each levelled hole its lead plus {level.HoleAllowance} mm, its pad the hole plus a {level.AnnularRing} mm ring each side; courtyard {level.Courtyard} mm from the pads and body (profile value).";
-            results.Add(Assemble(package, baseName, variants[i], SharedLands.Apply(package, LandPatterns.FromManufacturer(package, pattern, style, issues)), level.Courtyard, rotation, profile, body, [levelNote]));
+            List<ManufacturerPad> pads = manufacturer.Pads!;
+            var notes = new List<string>();
+            double courtyard = 0;
+            if (levels?[i] is ThroughHoleLevel level)
+            {
+                double grid = level.Grid ?? style.ThroughHoleGrid;
+                pads = [.. pads.Select(p => LeveledLead(package, p) is double lead ? Leveled(p, lead, level.HoleAllowance, level.AnnularRing, grid) : p)];
+                notes.Add($"{variants[i].Id()} Through-hole {level.Level} level ({level.Source}) at the manufacturer's pad places: each levelled hole its lead plus {level.HoleAllowance} mm, its pad the hole plus a {level.AnnularRing} mm ring each side; courtyard {level.Courtyard} mm from the pads and body (profile value).");
+                courtyard = level.Courtyard;
+            }
+
+            if (feet)
+            {
+                FootLands lands = FootCalculator.Calculate(package, pads, offset, variants[i], style, data, issues);
+                pads = [.. pads.Select((p, n) => lands.Lands.TryGetValue(n, out Rect2 land) ? p.AsLand(new Rect2(land.Min - offset, land.Max - offset)) : p)];
+                courtyard = Math.Max(courtyard, lands.Courtyard);
+                notes.AddRange(lands.Notes);
+                notes.Add(FormattableString.Invariant($"{variants[i].Id()} pads without a foot{(levels is null ? "" : " or a lead size")} are as given; courtyard {courtyard} mm, the largest the lands call for."));
+            }
+
+            results.Add(Assemble(package, baseName, variants[i], SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer.WithPads(pads), style, issues)), courtyard, rotation, profile, body, notes));
         }
 
         CheckSizes(results, issues);
@@ -307,6 +333,9 @@ public static class FootprintGenerator
         CheckHoles(package, results, rotation, issues);
         return results;
     }
+
+    /// <summary>A foot's nominal rectangle on the board, in the drawing's frame.</summary>
+    public static Rect2 NominalFoot(FootDefinition foot) => FootCalculator.Nominal(foot);
 
     private static ManufacturerPad Leveled(ManufacturerPad pad, double lead, double allowance, double ring, double grid)
     {

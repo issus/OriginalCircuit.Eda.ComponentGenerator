@@ -29,7 +29,7 @@ public static class ThroughHoleBodies
     private const double SmdTerminal = 0.1;
 
     /// <summary>A surface-mount terminal's size as a share of its pad.</summary>
-    private const double SmdShareOfPad = 0.8;
+    public const double SmdShareOfPad = 0.8;
 
     /// <summary>
     /// A <c>pin-header</c> body: the STEP library's breakaway header template. The template lays the

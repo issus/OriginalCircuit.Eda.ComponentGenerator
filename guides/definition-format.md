@@ -2083,6 +2083,45 @@ is soldered with.
     to `false` for a part with no polarity, such as a bidirectional TVS, to leave both off. For a
     diode, `params.polarityMark: "bar"` draws a cathode bar across the body's end at pad 1 in
     place of the dot: on the body's edge where it is clear of the pads, else just beyond pad 1.
+  - A surface pad may give its `foot`, the terminal's foot on the board, for IPC-7351 least, nominal
+    and most lands: see [Feet of a custom part](#feet-of-a-custom-part).
+
+#### Feet of a custom part
+
+Many connectors have dimensioned feet and no published land pattern. Give such a pad's foot in
+`landPatterns.manufacturer.pads[].foot`, and each IPC level sizes its land from the foot:
+
+```json
+{ "number": "1", "foot": { "leadType": "gull-wing", "toe": 90, "at": "toe",
+  "x": 4.75, "y": { "nom": 5.10, "tol": 0.13 }, "width": 0.20, "length": { "nom": 1.12, "tol": 0.13 } } }
+```
+
+| Field | Meaning |
+|---|---|
+| `leadType` | The table of solder fillet goals and courtyard excess: `gull-wing` (Tables 3-2 and 3-3, by the pitch to the next foot), `j-lead` (3-4), `chip` (3-5), `chip-small` (3-6), `melf` (3-7), `bottom-only` (3-8), `castellated` (3-9), `butt` (3-10), `inward-l` (3-11), `flat-lug` (3-12), `flat-no-lead` (3-13), `small-outline-no-lead` (3-14) |
+| `toe` | The direction the foot's outer end points: 0 (+X), 90 (+Y), 180 (-X) or 270 (-Y) degrees |
+| `x`, `y` | The foot's centre, or the middle of its toe end with `"at": "toe"`. `offsetX` and `offsetY` apply. The one along the toe's direction may have a tolerance |
+| `width`, `length` | The foot's size across and along the toe's direction, with tolerances |
+
+- **Which patterns are made.** With the maker's `x`, `y`, `width` and `height` beside each foot, the
+  maker's pattern is made as well as the three levels. With no pad size on any foot there is no
+  maker's pattern: only `-L`, `-N` and `-M`, and N is the symbol's current footprint. Give the sizes
+  for every foot or for none.
+- **Other pads** in the list stay as given at every level, except that a drilled pad with a lead
+  size takes the through-hole levels. The courtyard excess is the largest any of the lands calls for.
+- **The calculation** is the one the families use. Each foot is measured from the body centre along
+  its toe's direction, so feet at a SOIC's places get a SOIC's lands. Rows whose toes point the same
+  way work too (Samtec LSHM-DH).
+- **Gull-wing feet and the body.** As in the families, a foot whose heel reaches the body (`D`, `E`)
+  takes the tables' smaller heel goals, and one wholly outside the body gets no copper under it.
+- **Close feet.** Lands are narrowed to keep the profile's 0.2 mm between neighbours, and cut back,
+  no further than their feet, where two in line would come closer than that. If even the least
+  level's side fillet doesn't fit, a warning says that the lead type may not suit the feet. Table 3-10
+  (butt joints) adds 0.6 to 1.0 mm at each end, so it soon outgrows small faces at a fine pitch.
+- A land that comes too near another pad, a plated hole or one of `package.holes` is warned about.
+  One that reaches into `package.boardHole` is an error.
+- The pad is a plain surface pad: it takes no `drill`, `rotation`, `corners`, `outline`,
+  `exposedPad` or mask opening. The 3D body box has a terminal of the foot's own size.
 
 ## landPatterns.manufacturer
 

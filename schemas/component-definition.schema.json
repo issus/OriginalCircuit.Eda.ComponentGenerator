@@ -6433,6 +6433,65 @@
                       "null"
                     ]
                   },
+                  "foot": {
+                    "description": "custom only: the terminal's foot on the board as the drawing dimensions it, from which this pad gets its lands in the IPC-7351 least, nominal and most land patterns. Give it beside the maker's x, y, width and height, or in place of them where the maker publishes no land pattern: with no pad size on any foot, only the three levels are made. The pad is a plain surface pad: it takes no drill, rotation, corners, outline or mask opening.",
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "leadType": {
+                        "description": "How the terminal is formed, which picks IPC-7351's table of solder fillet goals and its courtyard excess: gull-wing (Tables 3-2 and 3-3, by the pitch to the next foot), j-lead (3-4), chip (3-5), chip-small (3-6), melf (3-7), bottom-only (3-8), castellated (3-9), butt (3-10), inward-l (3-11), flat-lug (3-12), flat-no-lead (3-13) or small-outline-no-lead (3-14).",
+                        "enum": [
+                          "gull-wing",
+                          "j-lead",
+                          "chip",
+                          "chip-small",
+                          "melf",
+                          "bottom-only",
+                          "castellated",
+                          "butt",
+                          "inward-l",
+                          "flat-lug",
+                          "flat-no-lead",
+                          "small-outline-no-lead",
+                          null
+                        ]
+                      },
+                      "toe": {
+                        "description": "The direction the foot's outer end (its toe) points, degrees counter-clockwise: 0 to +X, 90 to +Y, 180 to -X, 270 to -Y.",
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "x": {
+                        "description": "The foot's centre along X, or its toe end's with at \"toe\", from the drawing's origin (offsetX and offsetY apply). A tolerance is taken along the toe's direction only.",
+                        "$ref": "#/$defs/dimension"
+                      },
+                      "y": {
+                        "description": "The foot's centre along Y, or its toe end's with at \"toe\". A tolerance is taken along the toe's direction only.",
+                        "$ref": "#/$defs/dimension"
+                      },
+                      "at": {
+                        "description": "What x and y locate: \"centre\", the foot's centre (default), or \"toe\", the middle of its toe end.",
+                        "enum": [
+                          "centre",
+                          "toe",
+                          null
+                        ]
+                      },
+                      "width": {
+                        "description": "The foot's width, across the toe's direction, with its tolerance.",
+                        "$ref": "#/$defs/dimension"
+                      },
+                      "length": {
+                        "description": "The foot's length on the board, from heel to toe, with its tolerance.",
+                        "$ref": "#/$defs/dimension"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
                   "drillOffset": {
                     "description": "The hole's centre from the pad's centre, in the pad's own frame before its rotation, for a hole off the pad's centre: a pin-in-paste pin through its SMD pad (C&K PTS840's pins 3 and 4). It needs drill, and the hole must lie inside the pad.",
                     "type": [
