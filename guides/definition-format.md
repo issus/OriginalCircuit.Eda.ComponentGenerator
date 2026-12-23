@@ -713,6 +713,38 @@ a vertical edge or `{ "y": … }` for a horizontal one, from the body centre. Th
 the part on the assembly layer, and on silkscreen where it is clear of the pads. The body outline
 keeps its real shape past it.
 
+### Levers, buttons and other inner shapes
+
+Any package takes `package.innerOutlines`: up to 32 closed shapes of the part seen from above,
+besides its outline. Use it for a switch's actuator, so the board shows where the lever or button is.
+Each shape is one of:
+
+- a rectangle: `width` and `height`, centred at `x`, `y`, with an optional `cornerRadius` (half the
+  shorter side gives round ends);
+- a circle: `diameter`, centred at `x`, `y`, drawn as a true arc;
+- a polygon: `points`, 3 to 256 `[x, y]` corners measured from `x`, `y`.
+
+`x` and `y` are from the body centre in IPC zero orientation (default 0).
+
+```json
+"innerOutlines": [
+  { "y": 2.285, "width": 5.59, "height": 7.11 },
+  { "x": 3.25, "y": 1, "width": 2.5, "height": 1.5, "silkscreen": false }
+]
+```
+
+- **Every land pattern has the shapes**, each clipped to its own pads.
+- **Assembly layer:** each shape is drawn whole.
+- **Silkscreen:** each shape is kept clear of the pads, holes, mask openings and the pin-1 mark, by
+  their true shapes and with the usual clearance. A piece shorter than 0.5 mm is left off (an eighth
+  of the way round, on a shape under 4 mm round). Where less than a quarter of a shape is left, none
+  of it is drawn, and the report says so. `"silkscreen": false` keeps a shape off silkscreen
+  altogether.
+- **A shape that stands out past the body** (a side lever) is one silhouette with it. The body's
+  outline is opened where the shape leaves it, and the courtyard takes the shape in. Start the shape
+  at the body's edge to draw only the part outside; a shape that starts inside is drawn whole.
+- **The 3D body** doesn't change.
+
 ### Creepage slots
 
 An isolated current sensor or isolator in a `soic` or `sop` body may need an unplated slot
@@ -2043,6 +2075,10 @@ is soldered with.
     is still the `D` x `E` box, so keep the box on the housing and let the outline reach the
     actuator. A `pin-header` takes `package.outline` the same way, in place of its insulator
     outline. An outline takes 3 to 1024 corners, enough to follow every pin of a long header.
+  - With `package.silkscreenClipping: "shape"` the silkscreen outline is kept clear of each pad's
+    and hole's true shape, not its bounding rectangle. Use it where round pads or peg holes sit just
+    inside the outline and take most of it away (C&K PTS820J 15P). It also applies to `pin-header`.
+    Left out, or `"box"`, the outline is clipped as before.
   - Pad 1 is marked with a silkscreen dot and an assembly-layer chamfer. Set `params.polarised`
     to `false` for a part with no polarity, such as a bidirectional TVS, to leave both off. For a
     diode, `params.polarityMark: "bar"` draws a cathode bar across the body's end at pad 1 in

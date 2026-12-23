@@ -19,13 +19,19 @@ public static class FootprintGraphics
     /// <param name="courtyardExcess">The courtyard excess around the body and pads.</param>
     /// <param name="style">The footprint style.</param>
     /// <param name="snapCourtyard">Whether the courtyard's edges move out to the courtyard grid (the IPC levels); the manufacturer pattern's courtyard sits exactly at the excess.</param>
-    public static IReadOnlyList<FootprintGraphic> Draw(PackageGeometry package, IReadOnlyList<Pad> pads, double courtyardExcess, FootprintStyle style, bool snapCourtyard = true)
+    /// <param name="openings">The land pattern's separate mask and paste openings; true-shape clipping keeps silkscreen out of the mask's.</param>
+    /// <param name="notes">Collects notes for the report: how much of each inner outline silkscreen shows.</param>
+    public static IReadOnlyList<FootprintGraphic> Draw(PackageGeometry package, IReadOnlyList<Pad> pads, double courtyardExcess, FootprintStyle style, bool snapCourtyard = true, IReadOnlyList<FootprintGraphic>? openings = null, ICollection<string>? notes = null)
     {
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(pads);
         ArgumentNullException.ThrowIfNull(style);
         var graphics = new List<FootprintGraphic>();
-        List<FootprintGraphic> silkscreen = [.. Silkscreen(package, pads, SilkscreenStyle(package, style))];
+        FootprintStyle silkscreenStyle = SilkscreenStyle(package, style);
+        IReadOnlyList<RoundedShape> shapes = package.InnerOutlines.Count > 0 || package.ClipToShapes
+            ? ShapeDrawing.KeepClear(package, pads, openings ?? [], silkscreenStyle.SilkscreenToPadClearance, silkscreenStyle.SilkscreenLineWidth)
+            : [];
+        List<FootprintGraphic> silkscreen = [.. Silkscreen(package, pads, silkscreenStyle, shapes)];
         graphics.AddRange(silkscreen);
         graphics.AddRange(Assembly(package, pads, style));
         Rect2 courtyard = CourtyardRect(package, pads, courtyardExcess, style, snapCourtyard);
@@ -75,6 +81,9 @@ public static class FootprintGraphics
             }
         }
 
+        // A switch's actuator and other shapes inside the outline (request 20261223-0305).
+        ShapeDrawing.AddInnerOutlines(package, graphics, shapes, silkscreenStyle, notes);
+
         graphics.AddRange(Closed(FootprintLayer.TopCourtyard, courtyard.Corners, style.CourtyardLineWidth));
         graphics.AddRange(package.Round
             ? [Circle(FootprintLayer.TopComponentOutline, package.BodyRect.Width / 2, style.ComponentOutlineLineWidth)]
@@ -99,6 +108,13 @@ public static class FootprintGraphics
                 ? (new Vec2(edge.At, courtyard.Min.Y), new Vec2(edge.At, courtyard.Max.Y))
                 : (new Vec2(courtyard.Min.X, edge.At), new Vec2(courtyard.Max.X, edge.At));
             graphics.Add(new FootprintLine(FootprintLayer.TopAssembly, Clean(a), Clean(b), style.AssemblyLineWidth));
+            if (package.ClipToShapes)
+            {
+                graphics.AddRange(ShapeDrawing.Runs([new LineStroke(a, b)], closed: false, shapes, style.SilkscreenMinSegment, 0)
+                    .SelectMany(r => ShapeDrawing.Graphics(FootprintLayer.TopSilkscreen, r, style.SilkscreenLineWidth)));
+                return graphics;
+            }
+
             double clear = style.SilkscreenToPadClearance + (style.SilkscreenLineWidth / 2);
             List<Rect2> padsOut = [.. pads.Select(p => p.Bounds.Inflate(clear)), .. package.BoardHoles.Select(h => Rect2.Bounding(h).Inflate(clear))];
             foreach ((Vec2 from, Vec2 to) in Clip(a, b, padsOut, style.SilkscreenMinSegment))
@@ -281,7 +297,7 @@ public static class FootprintGraphics
         return small;
     }
 
-    private static IEnumerable<FootprintGraphic> Silkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style)
+    private static IEnumerable<FootprintGraphic> Silkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style, IReadOnlyList<RoundedShape> shapes)
     {
         double w = style.SilkscreenLineWidth;
         double clear = style.SilkscreenToPadClearance + (w / 2);
@@ -325,6 +341,17 @@ public static class FootprintGraphics
                 yield return sweep >= 360 ? Circle(FootprintLayer.TopSilkscreen, r, w) : new FootprintArc(FootprintLayer.TopSilkscreen, Vec2.Zero, Snap.Clean(r), Snap.Clean(start), Snap.Clean(sweep), w);
             }
         }
+        else if (package.ClipToShapes)
+        {
+            // Clipped to the pads' and holes' true shapes (request 20261223-0335 item 2: the round peg
+            // holes just inside C&K PTS820J's outline).
+            IReadOnlyList<Vec2> corners = BodyOutline(package);
+            List<Stroke> path = [.. corners.Select((c, i) => new LineStroke(c, corners[(i + 1) % corners.Count]))];
+            foreach (FootprintGraphic g in ShapeDrawing.Runs(path, closed: true, shapes, style.SilkscreenMinSegment, 0).SelectMany(r => ShapeDrawing.Graphics(FootprintLayer.TopSilkscreen, r, w)))
+            {
+                yield return g;
+            }
+        }
         else
         {
             IReadOnlyList<Vec2> outline = BodyOutline(package);
@@ -351,6 +378,17 @@ public static class FootprintGraphics
         // The leads over the board outside the body (a right-angle header's posts), clear of the pads.
         foreach (IReadOnlyList<Vec2> lead in package.LeadOutlines)
         {
+            if (package.ClipToShapes)
+            {
+                List<Stroke> path = [.. lead.Zip(lead.Skip(1), (a, b) => new LineStroke(a, b))];
+                foreach (FootprintGraphic g in ShapeDrawing.Runs(path, closed: false, shapes, style.SilkscreenMinSegment, 0).SelectMany(r => ShapeDrawing.Graphics(FootprintLayer.TopSilkscreen, r, w)))
+                {
+                    yield return g;
+                }
+
+                continue;
+            }
+
             for (int i = 0; i + 1 < lead.Count; i++)
             {
                 foreach ((Vec2 a, Vec2 b) in Clip(lead[i], lead[i + 1], keepouts, style.SilkscreenMinSegment))

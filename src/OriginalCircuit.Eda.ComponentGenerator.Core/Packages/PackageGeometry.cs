@@ -323,6 +323,18 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     public Rect2? Extent { get; init; }
 
     /// <summary>
+    /// Further shapes of the part's plan view inside or beside its outline (package.innerOutlines: a
+    /// switch's lever, slot or button), for the silkscreen and assembly layers.
+    /// </summary>
+    public IReadOnlyList<InnerOutline> InnerOutlines { get; init; } = [];
+
+    /// <summary>
+    /// Whether the silkscreen's outline, leads and board edge are clipped to the pads' and holes' true
+    /// shapes (package.silkscreenClipping: shape) rather than their bounding boxes.
+    /// </summary>
+    public bool ClipToShapes { get; init; }
+
+    /// <summary>
     /// The plan outlines of leads that run over the board outside the body (a right-angle header's
     /// posts: each tail from its hole or foot back to the insulator, and its mating post out to the
     /// chamfered tip; request 20261222-0225): open polylines, ending on the body's edge, drawn on the
@@ -426,6 +438,11 @@ public enum HeelStop
     /// </summary>
     WhenClosed,
 }
+
+/// <summary>A closed shape of the part's plan view besides its outline (package.innerOutlines).</summary>
+/// <param name="Shape">The shape, in IPC zero orientation.</param>
+/// <param name="Silkscreen">Whether it is drawn on silkscreen as well as on the assembly layer.</param>
+public sealed record InnerOutline(RoundedShape Shape, bool Silkscreen);
 
 /// <summary>A straight board edge across the footprint (package.boardEdge).</summary>
 /// <param name="Vertical">Whether the edge runs along Y, at X = <paramref name="At"/>; otherwise along X at Y = <paramref name="At"/>.</param>

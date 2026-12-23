@@ -191,6 +191,12 @@ public abstract class PackageFamily
         IReadOnlyList<Geometry.Vec2>? outline = ReadOutline(package, path, issues);
         IReadOnlyList<IReadOnlyList<Geometry.Vec2>> keepouts = ReadKeepouts(package, path, issues);
         BoardEdge? boardEdge = ReadBoardEdge(package, path, issues);
+        IReadOnlyList<InnerOutline> inner = ReadInnerOutlines(package, path, issues);
+        if (package.SilkscreenClipping is not null && !TakesOutline)
+        {
+            issues.Error($"{path}.silkscreenClipping", $"The {Id} family clips its own silkscreen: only custom and pin-header take silkscreenClipping.");
+        }
+
         PackageGeometry? geometry = Build(reader);
         if (geometry is not null && holes.Count > 0)
         {
@@ -208,6 +214,19 @@ public abstract class PackageFamily
             geometry = geometry with { Keepouts = keepouts, BoardEdge = boardEdge };
         }
 
+        if (geometry is not null && package.SilkscreenClipping == SilkscreenClipping.Shape)
+        {
+            geometry = geometry with { ClipToShapes = true };
+        }
+
+        if (geometry is not null && inner.Count > 0)
+        {
+            // A shape standing out past the part takes its reach, and the courtyard, with it.
+            Geometry.Rect2 reach = inner.Select(o => o.Shape.Bounds).Aggregate((a, b) => a.Union(b));
+            Geometry.Rect2 part = geometry.Extent ?? geometry.BodyMaxRect;
+            geometry = geometry with { InnerOutlines = inner, Extent = part.Union(reach) == part ? geometry.Extent : part.Union(reach) };
+        }
+
         if (geometry is not null && ManufacturerOnly is string reason)
         {
             geometry = geometry with { ManufacturerOnly = reason };
@@ -217,6 +236,99 @@ public abstract class PackageFamily
         return after > before ? null : geometry;
     }
 
+    /// <summary>
+    /// package.innerOutlines (request 20261223-0305): each one of a rectangle (rounded or not), a
+    /// circle or a simple polygon of 3 to 256 corners; at most 32, within 1000 mm of the body centre.
+    /// </summary>
+    private static IReadOnlyList<InnerOutline> ReadInnerOutlines(PackageDefinition package, string path, IssueList issues)
+    {
+        if (package.InnerOutlines is not { Count: > 0 } list)
+        {
+            return [];
+        }
+
+        if (list.Count > 32)
+        {
+            issues.Error($"{path}.innerOutlines", "At most 32 inner outlines are supported.");
+            return [];
+        }
+
+        static bool Size(double? v) => v is > 0 and <= 1000;
+        var shapes = new List<InnerOutline>();
+        for (int i = 0; i < list.Count; i++)
+        {
+            InnerOutlineDefinition o = list[i];
+            string at = $"{path}.innerOutlines[{i}]";
+            if (!double.IsFinite(o.X) || !double.IsFinite(o.Y) || Math.Abs(o.X) > 1000 || Math.Abs(o.Y) > 1000)
+            {
+                issues.Error(at, "The shape's x and y must be finite, within 1000 mm of the body centre.");
+                continue;
+            }
+
+            bool rectangle = o.Width is not null || o.Height is not null;
+            if ((rectangle ? 1 : 0) + (o.Diameter is null ? 0 : 1) + (o.Points is null ? 0 : 1) != 1)
+            {
+                issues.Error(at, "Give each shape one of width and height (a rectangle), diameter (a circle) or points (a polygon).");
+                continue;
+            }
+
+            if (o.CornerRadius is double r && (!rectangle || !(r >= 0) || !(r <= Math.Min(o.Width ?? 0, o.Height ?? 0) / 2 + 1e-9)))
+            {
+                issues.Error($"{at}.cornerRadius", "cornerRadius rounds a rectangle's corners: from 0 to half its shorter side.");
+                continue;
+            }
+
+            var centre = new Geometry.Vec2(o.X, o.Y);
+            Geometry.RoundedShape shape;
+            if (rectangle)
+            {
+                if (!Size(o.Width) || !Size(o.Height))
+                {
+                    issues.Error(at, "A rectangle needs a width and a height greater than zero (at most 1000).");
+                    continue;
+                }
+
+                shape = Geometry.RoundedShape.Rectangle(Geometry.Rect2.Centred(centre, o.Width!.Value, o.Height!.Value), o.CornerRadius ?? 0);
+            }
+            else if (o.Diameter is double diameter)
+            {
+                if (!Size(diameter))
+                {
+                    issues.Error($"{at}.diameter", "The diameter must be greater than zero (at most 1000).");
+                    continue;
+                }
+
+                shape = Geometry.RoundedShape.Circle(centre, diameter / 2);
+            }
+            else
+            {
+                List<double[]> corners = o.Points!;
+                if (corners.Count is < 3 or > 256 || corners.Any(p => p is not { Length: 2 } || !double.IsFinite(p[0]) || !double.IsFinite(p[1]) || Math.Abs(p[0] + o.X) > 1000 || Math.Abs(p[1] + o.Y) > 1000))
+                {
+                    issues.Error($"{at}.points", "A polygon has 3 to 256 corners, each [x, y] in mm within 1000 mm of the body centre.");
+                    continue;
+                }
+
+                List<Geometry.Vec2> points = [.. corners.Select(p => new Geometry.Vec2(Geometry.Snap.Clean(p[0] + o.X), Geometry.Snap.Clean(p[1] + o.Y)))];
+                if (!Geometry.Polygon2.IsSimple(points) || Math.Abs(Geometry.Polygon2.SignedArea(points)) < 1e-6)
+                {
+                    issues.Error($"{at}.points", "The points must make a simple polygon with area: its edges may not cross or double back.");
+                    continue;
+                }
+
+                if (Geometry.Polygon2.SignedArea(points) < 0)
+                {
+                    points.Reverse();
+                }
+
+                shape = new Geometry.RoundedShape(points, 0);
+            }
+
+            shapes.Add(new InnerOutline(shape, o.Silkscreen ?? true));
+        }
+
+        return shapes;
+    }
 
     /// <summary>
     /// package.keepouts (request 20261222-0846): each a rectangle (width × height about x, y) or an

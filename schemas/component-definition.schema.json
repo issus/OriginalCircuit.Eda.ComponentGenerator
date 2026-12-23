@@ -676,6 +676,80 @@
             "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
           }
         },
+        "innerOutlines": {
+          "description": "Further closed shapes of the part seen from above, besides its outline: a switch's lever, its slot, a round button. Each is drawn on silkscreen, clear of the pads, holes and mask openings by their true shapes, and whole on the assembly layer, in every land pattern. A shape may stand out past the body (a side lever): the courtyard takes it in and the body's outline is opened where it leaves the body. At most 32.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "description": "The rectangle's or circle's centre's X from the body centre in IPC zero orientation, or where points are measured from (default 0).",
+                "type": "number"
+              },
+              "y": {
+                "description": "The rectangle's or circle's centre's Y from the body centre in IPC zero orientation, or where points are measured from (default 0).",
+                "type": "number"
+              },
+              "width": {
+                "description": "A rectangle's size along X. Give one of width and height, diameter, or points.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "height": {
+                "description": "A rectangle's size along Y.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cornerRadius": {
+                "description": "The radius of a rectangle's corners, at most half its shorter side, which makes round ends (default 0, sharp).",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "diameter": {
+                "description": "A circle's diameter (a round button).",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "points": {
+                "description": "A polygon's corners in order, each [x, y] measured from x and y: one simple polygon, 3 to 256 corners.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
+                }
+              },
+              "silkscreen": {
+                "description": "Whether the shape is drawn on silkscreen (default true). False draws it on the assembly layer only, for a lever over the pads of which only fragments would show.",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "silkscreenClipping": {
+          "description": "What the silkscreen's body outline is kept clear of: box (default), each pad's and hole's bounding rectangle; or shape, its true shape, which leaves more of the outline beside round pads and peg holes. Inner outlines always take the true shapes. For custom and pin-header packages.",
+          "enum": [
+            "box",
+            "shape",
+            null
+          ]
+        },
         "emitters": {
           "description": "The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.",
           "type": [

@@ -180,6 +180,14 @@ public sealed class PackageDefinition
     [Description("The part's outline seen from above, as the board sees it: the body's plan view with the terminals that stand out past it (a tactile switch's gull wings, a ground tab, an actuator), its corners in order as [x, y] from the body centre in IPC zero orientation. The assembly outline and the silkscreen follow it (the silkscreen kept clear of the pads), and the courtyard takes it in. The 3D body stays the D x E box. For custom and pin-header packages.")]
     public List<double[]>? Outline { get; set; }
 
+    /// <summary>Further shapes of the plan view, such as a switch's actuator (request 20261223-0305).</summary>
+    [Description("Further closed shapes of the part seen from above, besides its outline: a switch's lever, its slot, a round button. Each is drawn on silkscreen, clear of the pads, holes and mask openings by their true shapes, and whole on the assembly layer, in every land pattern. A shape may stand out past the body (a side lever): the courtyard takes it in and the body's outline is opened where it leaves the body. At most 32.")]
+    public List<InnerOutlineDefinition>? InnerOutlines { get; set; }
+
+    /// <summary>What the silkscreen outline is clipped to (request 20261223-0335 item 2).</summary>
+    [Description("What the silkscreen's body outline is kept clear of: box (default), each pad's and hole's bounding rectangle; or shape, its true shape, which leaves more of the outline beside round pads and peg holes. Inner outlines always take the true shapes. For custom and pin-header packages.")]
+    public SilkscreenClipping? SilkscreenClipping { get; set; }
+
     /// <summary>The colour of each emitter, for the 3D lens (request 20261214-0500).</summary>
     [Description("The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.")]
     public List<EmitterColour>? Emitters { get; set; }
@@ -463,6 +471,55 @@ public sealed class BoardHoleDefinition
     /// <summary>A shaped hole's corners, [x, y] from (x, y), in place of shape, width and height.</summary>
     [Description("A shaped hole's corners in order, each [x, y] measured from x and y (default the body centre), in place of shape, width and height: a T-shaped cut-out for JST's PA bottom-entry headers. One simple polygon, convex or not, 3 to 256 corners, its edges not crossing.")]
     public List<double[]>? Outline { get; set; }
+}
+
+/// <summary>What silkscreen lines are clipped to round pads and holes.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SilkscreenClipping>))]
+public enum SilkscreenClipping
+{
+    /// <summary>Their bounding rectangles.</summary>
+    [JsonStringEnumMemberName("box")]
+    Box,
+
+    /// <summary>Their true shapes.</summary>
+    [JsonStringEnumMemberName("shape")]
+    Shape,
+}
+
+/// <summary>A closed shape of the plan view besides the outline: a polygon, a rectangle or a circle.</summary>
+public sealed class InnerOutlineDefinition
+{
+    /// <summary>The shape's centre's X, or where a polygon is measured from.</summary>
+    [Description("The rectangle's or circle's centre's X from the body centre in IPC zero orientation, or where points are measured from (default 0).")]
+    public double X { get; set; }
+
+    /// <summary>The shape's centre's Y, or where a polygon is measured from.</summary>
+    [Description("The rectangle's or circle's centre's Y from the body centre in IPC zero orientation, or where points are measured from (default 0).")]
+    public double Y { get; set; }
+
+    /// <summary>A rectangle's size along X.</summary>
+    [Description("A rectangle's size along X. Give one of width and height, diameter, or points.")]
+    public double? Width { get; set; }
+
+    /// <summary>A rectangle's size along Y.</summary>
+    [Description("A rectangle's size along Y.")]
+    public double? Height { get; set; }
+
+    /// <summary>A rectangle's corner radius.</summary>
+    [Description("The radius of a rectangle's corners, at most half its shorter side, which makes round ends (default 0, sharp).")]
+    public double? CornerRadius { get; set; }
+
+    /// <summary>A circle's diameter.</summary>
+    [Description("A circle's diameter (a round button).")]
+    public double? Diameter { get; set; }
+
+    /// <summary>A polygon's corners, [x, y] from (x, y).</summary>
+    [Description("A polygon's corners in order, each [x, y] measured from x and y: one simple polygon, 3 to 256 corners.")]
+    public List<double[]>? Points { get; set; }
+
+    /// <summary>Whether it is drawn on silkscreen (default true).</summary>
+    [Description("Whether the shape is drawn on silkscreen (default true). False draws it on the assembly layer only, for a lever over the pads of which only fragments would show.")]
+    public bool? Silkscreen { get; set; }
 }
 
 /// <summary>A keep-out area under the part: a rectangle, or an outline.</summary>
