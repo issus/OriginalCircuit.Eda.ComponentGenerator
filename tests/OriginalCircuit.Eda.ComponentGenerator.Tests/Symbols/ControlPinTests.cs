@@ -64,15 +64,15 @@ public class ControlPinTests
     }
 
     [Fact]
-    public void A_single_flip_flop_has_set_reset_clock_and_data_with_q_above_its_inverse()
+    public void A_single_flip_flop_has_q_and_its_inverse_at_the_top_right_as_the_approved_symbols()
     {
-        Assert.Equal(["VCC", "", "~PRE", "", "~CLR", "", "CLK", "D=Q", "=~Q", "GND"], Rows("CLK D ~Q GND Q ~CLR VCC ~PRE", s_order, out _));
+        Assert.Equal(["VCC", "", "~PRE=Q", "=~Q", "~CLR", "", "CLK", "D", "", "GND"], Rows("CLK D ~Q GND Q ~CLR VCC ~PRE", s_order, out _));
     }
 
     [Theory]
-    [InlineData("~PRE CLK D Q VCC GND", "VCC,,~PRE,,CLK,D=Q,,GND")]
-    [InlineData("~CLR CLK D Q VCC GND", "VCC,,~CLR,,CLK,D=Q,,GND")]
-    [InlineData("CLK D Q VCC GND", "VCC,,CLK,D=Q,,GND")]
+    [InlineData("~PRE CLK D Q VCC GND", "VCC,,~PRE=Q,,CLK,D,,GND")]
+    [InlineData("~CLR CLK D Q VCC GND", "VCC,,~CLR=Q,,CLK,D,,GND")]
+    [InlineData("CLK D Q VCC GND", "VCC,,CLK=Q,D,,GND")]
     public void Pins_the_device_lacks_leave_no_extra_blank_row(string pins, string expected)
     {
         Assert.Equal(expected.Split(','), Rows(pins, s_order, out _));
@@ -82,11 +82,31 @@ public class ControlPinTests
     public void Each_channel_of_a_dual_flip_flop_has_its_own_controls()
     {
         const string Pins = "~1CLR 1D 1CLK ~1PRE 1Q ~1Q GND ~2Q 2Q ~2PRE 2CLK 2D ~2CLR VCC";
-        string[] second = ["~2PRE", "", "~2CLR", "", "2CLK", "2D=2Q", "=~2Q"];
-        Assert.Equal(["VCC", "", "~1PRE", "", "~1CLR", "", "1CLK", "1D=1Q", "=~1Q", "", .. second, "GND"], Rows(Pins, s_order, out _));
+        string[] second = ["~2PRE=2Q", "=~2Q", "~2CLR", "", "2CLK", "2D"];
+        Assert.Equal(["VCC", "", "~1PRE=1Q", "=~1Q", "~1CLR", "", "1CLK", "1D", "", .. second, "", "GND"], Rows(Pins, s_order, out _));
 
         // The same on a part each.
-        Assert.Equal(["VCC", "", "~1PRE", "", "~1CLR", "", "1CLK", "1D=1Q", "=~1Q", "GND", .. second], Rows(Pins, s_order, out _, channels: true));
+        Assert.Equal(["VCC", "", "~1PRE=1Q", "=~1Q", "~1CLR", "", "1CLK", "1D", "", "GND", .. second], Rows(Pins, s_order, out _, channels: true));
+    }
+
+    [Fact]
+    public void A_quad_register_on_one_clock_keeps_each_q_level_with_its_data()
+    {
+        // SN74HC175: each bit has Q and Q-bar, and the controls above belong to all four.
+        Assert.Equal(["VCC", "", "~CLR", "", "CLK", "1D=1Q", "=~1Q", "", "2D=2Q", "=~2Q"], Rows("~CLR 1Q ~1Q 1D 2D ~2Q 2Q GND CLK VCC", s_order, out _).Take(10));
+    }
+
+    [Fact]
+    public void Flip_flops_sharing_a_clock_keep_their_own_set_and_q_level()
+    {
+        Assert.Equal(["VCC", "", "CLK", "~1PRE=1Q", "1D=~1Q", "", "~2PRE=2Q", "2D=~2Q", "", "GND"], Rows("CLK ~1PRE 1D 1Q ~1Q ~2PRE 2D 2Q ~2Q VCC GND", ["CLK", "PRE"], out _).Take(10));
+    }
+
+    [Fact]
+    public void A_jk_flip_flops_outputs_stand_at_the_top_and_a_shift_registers_do_not()
+    {
+        Assert.Equal(["VCC", "", "~CLR=Q", "=~Q", "CLK", "J", "K"], Rows("~CLR J K CLK Q ~Q VCC GND", s_order, out _).Take(7));
+        Assert.Equal(["VCC", "", "CLK", "A=QH", "B=~QH", "C"], Rows("CLK A B C QH ~QH VCC GND", s_order, out _).Take(6));
     }
 
     [Fact]
@@ -98,7 +118,7 @@ public class ControlPinTests
     [Fact]
     public void The_list_takes_roles_and_a_blank_row_at_its_end()
     {
-        Assert.Equal(["VCC", "", "CLK", "", "", "D=Q", "", "GND"], Rows("D CLK Q VCC GND", ["clock.in", "|", "|"], out _));
+        Assert.Equal(["VCC", "", "CLK=Q", "", "", "D", "", "GND"], Rows("D CLK Q VCC GND", ["clock.in", "|", "|"], out _));
     }
 
     [Fact]

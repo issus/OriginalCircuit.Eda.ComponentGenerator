@@ -288,6 +288,10 @@ above those rows:
   OE2) stand above all the channels.
 - Channels of one row each stand together with no blank row between. Outputs are in name order, as
   inputs are, with Q above its inverted output; `placement.order` still wins.
+- A flip-flop's Q (and Q-bar under it) starts at the top right, level with its own first control
+  pin: PRE, or CLR, OE or CLK where that is the first it has. That is a channel with one output and
+  at most two data inputs (D, or J and K) under controls of its own. The bits of a register, whose
+  controls are common, have each output level with its input.
 
 Large parts are split into a multi-part symbol. Power, ground, configuration, control, clock and
 bus pins stay on part 1 where they fit; I/O ports fill part 1's right side and then further

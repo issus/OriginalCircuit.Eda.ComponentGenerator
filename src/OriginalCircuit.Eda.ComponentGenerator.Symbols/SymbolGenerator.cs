@@ -1845,6 +1845,21 @@ public static class SymbolGenerator
             return side;
         }
 
+        // A flip-flop's data (D, or J and K) and its one output, true and inverted (Q and Q-bar, QN or
+        // nQ). Its outputs start at the top, level with its first control pin, as the approved symbols
+        // draw them (SN74HC74); a register's stand level with their inputs.
+        static bool OneBit(List<PlacedPin> block)
+        {
+            List<PlacedPin> outputs = [.. block.Where(p => p.Side == SymbolSide.Right)];
+            if (outputs.Any(p => p.Role.Id != "signal.out") || block.Count(p => p.Role.Id == "signal.in") > 2)
+            {
+                return false;
+            }
+
+            string[] names = [.. outputs.Select(p => PinNames.Plain(p.Pin.Name).ToUpperInvariant()).OrderBy(n => n.Length)];
+            return names is [_] || (names is [string q, string inverted] && (inverted == q || inverted == q + "N" || inverted == q + "B" || inverted == "N" + q));
+        }
+
         var left = new List<PlacedPin?>();
         var right = new List<PlacedPin?>();
 
@@ -1852,6 +1867,7 @@ public static class SymbolGenerator
         // rows above the next block, which that list can close.
         List<PlacedPin> controls = [.. pins.Where(p => p.Control is not null && p.Side == SymbolSide.Left)];
         int above = gap;
+        int? head = null; // the row of the first control pin above the next block
         void Level()
         {
             while (left.Count < right.Count)
@@ -1865,7 +1881,8 @@ public static class SymbolGenerator
             }
         }
 
-        void Block(IEnumerable<PlacedPin> block)
+        // top: the row of the control pins heading this block alone, where a flip-flop's Q stands.
+        void Block(IEnumerable<PlacedPin> block, int? top = null)
         {
             var b = block.ToList();
             if (b.Count == 0)
@@ -1881,6 +1898,11 @@ public static class SymbolGenerator
             }
 
             above = gap;
+            if (top is int first && OneBit(b))
+            {
+                right.RemoveRange(first, right.Count - first);
+            }
+
             static string Signal(PlacedPin p) => TransceiverPin(p) && p.RoleId.Split('.') is [_, _, string s] ? s : "";
 
             // A transceiver's own pins, its pair: not a LIN transceiver's INH and WAKE, which follow
@@ -1996,6 +2018,7 @@ public static class SymbolGenerator
                 left.AddRange(Enumerable.Repeat<PlacedPin?>(null, above));
             }
 
+            head = left.Count;
             for (int i = 0; i < b.Count; i++)
             {
                 left.AddRange(Enumerable.Repeat<PlacedPin?>(null, i == 0 ? 0 : b[i - 1].Control!.RowsTo(b[i].Control)));
@@ -2014,7 +2037,7 @@ public static class SymbolGenerator
         // channel's rows; any other (an octal register's CLK, or its OE1 and OE2) heads them all.
         var numbered = channels.Select(c => c.Key).Where(k => k.Length > 0).ToHashSet(StringComparer.Ordinal);
         var own = controls.GroupBy(p => p.Control!.At).Where(e => numbered.Count > 0 && numbered.IsSubsetOf(e.Select(Channel))).SelectMany(e => e).ToHashSet();
-        bool shared = false, single = false;
+        bool shared = false, single = false, alone = numbered.Count == 1 || (numbered.Count == 0 && channels.Count == 1);
         foreach (IGrouping<string, PlacedPin> channel in channels)
         {
             if (!shared && (channel.Key.Length > 0 || numbered.Count == 0))
@@ -2028,8 +2051,11 @@ public static class SymbolGenerator
             bool row = controls.Count > 0 && heads.Count == 0 && channel.Count(p => p.Side == SymbolSide.Left) <= 1 && channel.Count(p => p.Side == SymbolSide.Right) <= 1;
             above = row && single ? 0 : above;
             single = row;
+            int? start = alone && (channel.Key.Length > 0 || numbered.Count == 0) ? head : null;
+            head = null;
             Controls(heads);
-            Block(channel);
+            Block(channel, start ?? head);
+            head = null;
         }
 
         if (!shared)
