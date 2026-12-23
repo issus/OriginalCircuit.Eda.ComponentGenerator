@@ -66,8 +66,8 @@ public sealed class ChipFamily : PackageFamily
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters => Kind == ChipComponentKind.Resistor
-        ? [new("kind", ParameterType.String, "What the chip is: resistor (the default) or fuse, a ceramic chip fuse or square end-block fuse (Bel 0680L 2410, 0678L 3912), described as a chip fuse, named FUSE and drawn as a white ceramic block with flush silver ends", Allowed: ["resistor", "fuse"])]
-        : [];
+        ? [new("kind", ParameterType.String, "What the chip is: resistor (the default) or fuse, a ceramic chip fuse or square end-block fuse (Bel 0680L 2410, 0678L 3912), described as a chip fuse, named FUSE and drawn as a white ceramic block with flush silver ends", Allowed: ["resistor", "fuse"]), ChipSize.Parameter]
+        : [ChipSize.Parameter];
 
     /// <inheritdoc/>
     public override string Description =>
@@ -171,7 +171,7 @@ public sealed class ChipFamily : PackageFamily
             return null;
         }
 
-        LeadType type = l.Nominal >= 1.6 - 1e-9 ? LeadType.Chip : LeadType.ChipSmall;
+        LeadType type = ChipSize.Type(reader, l);
         Dimension tip = l.Scale(0.5);
         LeadRow left = new(PackageSide.Left, type, tip, t, w, [new Lead("1", 0)]);
         LeadRow right = new(PackageSide.Right, type, tip, t, w, [new Lead("2", 0)]);

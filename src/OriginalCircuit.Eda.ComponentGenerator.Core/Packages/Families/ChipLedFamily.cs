@@ -84,6 +84,7 @@ public class ChipLedFamily : PackageFamily
         new("anodeFirst", ParameterType.Boolean, "Whether pin 1 is the anode (on the left), as some makers number them; default false (pin 1 the cathode). For the default two terminations only"),
         new("pinFunctions", ParameterType.StringList, "What each pin is, in pin order (default K, A; A, K with anodeFirst), such as [\"A\", \"R\", \"G\", \"B\"]: the pads take them as designators when they are distinct, 1 to 6 letters or digits"),
         new("wrapRound", ParameterType.Boolean, "Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only"),
+        ChipSize.Parameter,
         new("lens", ParameterType.String, "The lens's shape, for the 3D body: block (the default) or dome", Allowed: ["block", "dome"]),
         new("fill", ParameterType.String, "What the lens is, for the 3D body: clear (the default), diffused or phosphor", Allowed: ["clear", "diffused", "phosphor"]),
         new("bottomMark", ParameterType.String, "The polarity mark on the underside, for the 3D body: bar (the default), triangle, tab or none", Allowed: ["none", "bar", "triangle", "tab"]),
@@ -287,7 +288,7 @@ public class ChipLedFamily : PackageFamily
         }
 
         // The rows, in the board's top view, before params.rotation.
-        LeadType type = !wrap ? LeadType.BottomOnly : l.Nominal >= 1.6 - 1e-9 ? LeadType.Chip : LeadType.ChipSmall;
+        LeadType type = !wrap ? LeadType.BottomOnly : ChipSize.Type(reader, l);
         PackageGeometry geometry;
         if (mounting == ChipLedMounting.RightAngle)
         {

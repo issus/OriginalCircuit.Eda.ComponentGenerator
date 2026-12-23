@@ -46,6 +46,7 @@ public sealed class ChipDiodeFamily : ChipLedFamily
         new("anodeFirst", ParameterType.Boolean, "Whether pin 1 is the anode (on the left), as some makers number them; default false (pin 1 the cathode)"),
         new("pinFunctions", ParameterType.StringList, "What each pin is, in pin order (default K, A; A, K with anodeFirst): the pads take them as designators when they are distinct, 1 to 6 letters or digits"),
         new("wrapRound", ParameterType.Boolean, "Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only"),
+        ChipSize.Parameter,
         new("bottomMark", ParameterType.String, "The polarity mark on the underside, for the 3D body: bar, triangle, tab or none (the default)", Allowed: ["none", "bar", "triangle", "tab"]),
         new("polarised", ParameterType.Boolean, "Whether the cathode is marked (default true). false for a part with no polarity, such as a bidirectional ESD diode: no bar on the silkscreen, no chamfer on the assembly outline, and no band on the body unless package.body.pin1Band asks for one (the bottom mark is as bottomMark gives it)"),
     ];

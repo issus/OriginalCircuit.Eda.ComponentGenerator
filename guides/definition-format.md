@@ -1360,6 +1360,23 @@ pin-1 dot on the lid.
 [`examples/abracon-abs07-32768khz.json`](../examples/abracon-abs07-32768khz.json) and
 [`examples/abracon-abm8g-25mhz.json`](../examples/abracon-abm8g-25mhz.json) show both.
 
+### Chip size and the IPC lands
+
+IPC-7351 (2005) has two tables of fillet goals for chips, split by size code: Table 3-5 for 1608
+(0603) and larger, Table 3-6 for smaller ones. `params.sizeCode` gives the maker's EIA inch code and
+so picks the table:
+
+```json
+"params": { "sizeCode": "0603" }
+```
+
+- Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603 and Vishay RCS0603,
+  1.55 mm). Left out, `L` of 1.6 mm nominal or more takes Table 3-5, and anything shorter Table 3-6.
+- `chip-resistor` (fuses too), `chip-capacitor`, `chip-inductor`, `chip-coil`, `chip-coil-4`,
+  `chip-led` and `chip-diode` take it. It changes nothing on terminals under the part only
+  (Table 3-8). `chip-array` always takes Table 3-5.
+- It is the inch code, not the metric one. A code whose length is far from `L` is an error.
+
 ### Wire-wound chip inductors
 
 `chip-coil` covers wire-wound chip inductors (RF chip coils such as Murata LQW and JELF and
@@ -1597,7 +1614,7 @@ underside, or the lens face on a reverse-mount part); it sets the IPC lands, as 
 
 | Mounting | Lands | Notes |
 |---|---|---|
-| `top` (default) | IPC-7351 chip lands (Table 3-5, or Table 3-6 under 1.6 mm long), or Table 3-8 for pads underneath only (`wrapRound: false`). | The lens faces up. |
+| `top` (default) | IPC-7351 chip lands (Table 3-5 or 3-6, [by size](#chip-size-and-the-ipc-lands)), or Table 3-8 for pads underneath only (`wrapRound: false`). | The lens faces up. |
 | `reverse` | IPC-7351 has no rule for these. The chip rule is applied to `T2`, the terminations on the lens face, which solder like a chip's do when it is turned over. The report says so. | The lens hangs through a hole in the board: `boardHole` is required and `wrapRound` must be true. |
 | `right-angle` | Only the manufacturer's land (`landPatterns.manufacturer`), with a note in the report. IPC-7351 has no rule for parts that solder by the edges of their terminations. | The part stands on its edge, with the lens facing −Y. Only the terminations that reach the board edge get pads. The courtyard covers L × A. |
 

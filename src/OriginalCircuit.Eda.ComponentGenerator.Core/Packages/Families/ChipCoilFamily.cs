@@ -47,6 +47,7 @@ public sealed class ChipCoilFamily : PackageFamily
             "Which IPC-7351 lands: wraparound (the default: Tables 3-5 and 3-6, chip lands, for terminations that run up the flange ends) or bottom-only (Table 3-8, for terminations under the flanges only)",
             Allowed: s_terminations),
         new("turns", ParameterType.Integer, "The number of turns drawn on the 3D body (default as many as fit)"),
+        ChipSize.Parameter,
     ];
 
     /// <inheritdoc/>
@@ -149,7 +150,7 @@ public sealed class ChipCoilFamily : PackageFamily
         // IPC-7351 (2005): chip inductors (INDC) take the chip lands, Tables 3-5 and 3-6 split at
         // 1608 (0603); terminations kept under the flanges take Table 3-8's bottom-only lands.
         LeadType type = reader.String("terminations", "wraparound") == "bottom-only" ? LeadType.BottomOnly
-            : l.Nominal >= 1.6 - 1e-9 ? LeadType.Chip : LeadType.ChipSmall;
+            : ChipSize.Type(reader, l);
         Dimension tip = l.Scale(0.5);
         LeadRow left = new(PackageSide.Left, type, tip, t, w, [new Lead("1", 0)]);
         LeadRow right = new(PackageSide.Right, type, tip, t, w, [new Lead("2", 0)]);
