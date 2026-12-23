@@ -257,6 +257,7 @@ space or after another backslash is an error.
 | `name` | The symbol name; by default `{manufacturer} {partNumber} {package name}`. |
 | `designatorPrefix` | Default `IC`, written as `IC?`. |
 | `layout` | `rectangle` (the default), `logic`, `opamp` or `comparator`. See [reference.md](reference.md#symbol-layouts). |
+| `controlPins` | The `logic` layout's control pins in order from the top, with `"\|"` for a blank row (see below). |
 | `footprint` | For a symbol-only request: the existing footprint the symbol links to. When footprints are generated in the same request, the symbol links to all of them instead (the manufacturer pattern current, else IPC nominal). |
 | `footprintLibrary` | A PcbLib holding that footprint, so the pins can be checked against its pads. A path relative to the definition, read by the command line only. The web service takes the library as an upload. |
 | `maxPinsPerSide` | Above this many pins on a side, the symbol is split into parts. The default is 30. |
@@ -266,6 +267,27 @@ space or after another backslash is an error.
 When footprints are generated with the symbol, or a footprint library is supplied, every pin
 must have a pad of its number (an error otherwise), and a numbered pad without a pin is
 reported as a warning.
+
+### Control pins of a flip-flop or register
+
+The `logic` layout lines each input up with its output. `controlPins` gives the order of the pins
+above those rows:
+
+```json
+"symbol": { "layout": "logic", "controlPins": ["PRE", "|", "CLR", "|", "OE", "|", "CLK"] }
+```
+
+- A `"|"` is a blank row. The first data row follows the last control pin directly (the clock above
+  the data), unless the list ends with `"|"`.
+- A pin the device lacks is left out with its blank row, so one list does for a whole family: an
+  octal register draws VCC, a row, OE, a row, CLK, 1D to 8D, a row, GND.
+- An entry is a pin's name, whole or without the channel's number (`CLK` is also 1CLK and 2CLK), or
+  a role (`clock.in`). Overbars and capitals don't matter.
+- Where every channel has its own pin of an entry (1CLK and 2CLK), each heads its own channel's
+  rows, on one part or on a part a channel (`channel`). Otherwise the entry's pins (CLK, or OE1 and
+  OE2) stand above all the channels.
+- Channels of one row each stand together with no blank row between. Outputs are in name order, as
+  inputs are, with Q above its inverted output; `placement.order` still wins.
 
 Large parts are split into a multi-part symbol. Power, ground, configuration, control, clock and
 bus pins stay on part 1 where they fit; I/O ports fill part 1's right side and then further

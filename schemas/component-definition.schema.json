@@ -6992,6 +6992,16 @@
             "null"
           ]
         },
+        "controlPins": {
+          "description": "The logic layout's control pins on the left, in order from the top, directly above the channel rows, with \"|\" for each blank row: [\"PRE\", \"|\", \"CLR\", \"|\", \"OE\", \"|\", \"CLK\"] draws a flip-flop's preset, clear, output enable and clock, the clock directly above the first data row. An entry is a pin's name, with or without its channel's number (CLK is also 1CLK and 2CLK) and whatever its overbar, or a role (clock.in). Pins the device lacks are left out with their blank row, so one list does for a whole family.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
         "footprint": {
           "description": "The existing footprint the symbol is used with, for a symbol-only request.",
           "type": [

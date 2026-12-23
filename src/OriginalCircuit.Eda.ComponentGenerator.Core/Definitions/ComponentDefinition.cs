@@ -1388,6 +1388,13 @@ public sealed class SymbolOptions
     [Description("The layout (\"auto\", \"rectangle\", \"opamp\", \"comparator\", …; default \"auto\").")]
     public string? Layout { get; set; }
 
+    /// <summary>
+    /// The logic layout's control pins on the left, top to bottom, with "|" for a blank row between
+    /// two (request 20261223-0905: the owner's order for a flip-flop).
+    /// </summary>
+    [Description("The logic layout's control pins on the left, in order from the top, directly above the channel rows, with \"|\" for each blank row: [\"PRE\", \"|\", \"CLR\", \"|\", \"OE\", \"|\", \"CLK\"] draws a flip-flop's preset, clear, output enable and clock, the clock directly above the first data row. An entry is a pin's name, with or without its channel's number (CLK is also 1CLK and 2CLK) and whatever its overbar, or a role (clock.in). Pins the device lacks are left out with their blank row, so one list does for a whole family.")]
+    public List<string>? ControlPins { get; set; }
+
     /// <summary>The existing footprint the symbol is used with, for a symbol-only request.</summary>
     [Description("The existing footprint the symbol is used with, for a symbol-only request.")]
     public string? Footprint { get; set; }

@@ -35,6 +35,9 @@ public static class SymbolGenerator
         /// <summary>A group key given by a move: the whole-chip enables' under the supplies, a bank's supplies' above it.</summary>
         public string? JoinKey { get; init; }
 
+        /// <summary>The pin's entry in symbol.controlPins, for a control pin the logic layout draws in that order.</summary>
+        public ControlEntry? Control { get; init; }
+
         /// <summary>The supply (its pin index) whose bank holds the pin, so a split keeps the bank on one part.</summary>
         public int? BankOf { get; init; }
 
@@ -77,6 +80,81 @@ public static class SymbolGenerator
         public bool SameBlock(PlacedPin other) => BlockRole is not null && other.BlockRole is not null && string.Equals(Pin.Group, other.Pin.Group, StringComparison.Ordinal);
 
         private static PinRole PortRole => Roles.Find("io.port")!;
+    }
+
+    /// <summary>A place in symbol.controlPins: the whole list, and which entry.</summary>
+    internal sealed record ControlEntry(IReadOnlyList<string> List, int At)
+    {
+        /// <summary>The blank rows the list gives between this entry and a later one (null: the end of the list): its longest run of "|" between them, so a pin the device lacks adds none.</summary>
+        public int RowsTo(ControlEntry? next)
+        {
+            int most = 0, run = 0;
+            for (int i = At + 1; i < (next?.At ?? List.Count); i++)
+            {
+                run = List[i] == BlankRow ? run + 1 : 0;
+                most = Math.Max(most, run);
+            }
+
+            return most;
+        }
+    }
+
+    /// <summary>The entry of symbol.controlPins that is a blank row.</summary>
+    internal const string BlankRow = "|";
+
+    /// <summary>The most entries symbol.controlPins takes.</summary>
+    private const int MaxControlPins = 64;
+
+    /// <summary>
+    /// Marks each pin symbol.controlPins names with its place in the list: by name first, whole or
+    /// without its channel's number at either end, then by role. Null, with errors, for a list that
+    /// can't be read.
+    /// </summary>
+    private static List<PlacedPin>? WithControls(List<PlacedPin> placed, List<string>? given, string layout, IssueList issues)
+    {
+        if (given is null)
+        {
+            return placed;
+        }
+
+        const string Path = "symbol.controlPins";
+        List<string> list = [.. given.Select(e => PinNames.Plain(e ?? "").Trim())];
+        var names = list.Where(e => e != BlankRow).ToList();
+        if (layout != "logic")
+        {
+            issues.Error(Path, "controlPins orders the control pins above the logic layout's channel rows: set symbol.layout to \"logic\", or place the pins with placement.");
+            return null;
+        }
+
+        if (names.Count == 0 || list.Count > MaxControlPins || names.Any(string.IsNullOrEmpty) || names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Count)
+        {
+            issues.Error(Path, $"Give the control pins' names or roles in order, each once, with \"{BlankRow}\" for a blank row (at most {MaxControlPins} entries).");
+            return null;
+        }
+
+        int Find(Func<string, bool> match) => list.FindIndex(e => e != BlankRow && match(e));
+        int At(PlacedPin p)
+        {
+            string name = PinNames.Plain(p.Pin.Name).Trim();
+            bool Is(string e, string n) => n.Length > 0 && string.Equals(e, n, StringComparison.OrdinalIgnoreCase);
+            foreach (string n in new[] { name, name.TrimStart("0123456789".ToCharArray()), name.TrimEnd("0123456789".ToCharArray()) })
+            {
+                if (Find(e => Is(e, n)) is int at and >= 0)
+                {
+                    return at;
+                }
+            }
+
+            return Find(e => Is(e, p.RoleId));
+        }
+
+        List<PlacedPin> marked = [.. placed.Select(p => !p.Pin.Hidden && p.Side == SymbolSide.Left && At(p) is int at and >= 0 ? p with { Control = new ControlEntry(list, at) } : p)];
+        if (marked.All(p => p.Control is null))
+        {
+            issues.Warning(Path, "No pin on the left has any of these names or roles, so the list changes nothing: check the names.");
+        }
+
+        return marked;
     }
 
     /// <summary>Generates the symbol, or returns null with errors in <paramref name="issues"/>.</summary>
@@ -130,6 +208,12 @@ public static class SymbolGenerator
         }
 
         List<PlacedPin>? placed = Resolve(pins, Enumerable.Range(0, pins.Count), style, issues, notes, logic: layout == "logic", spiPeripheral: definition.Symbol?.Spi == SpiBusRole.Peripheral, channelParts: channelParts);
+        if (placed is null)
+        {
+            return null;
+        }
+
+        placed = WithControls(placed, definition.Symbol?.ControlPins, layout, issues);
         if (placed is null)
         {
             return null;
@@ -1345,7 +1429,7 @@ public static class SymbolGenerator
         }
 
         PlacedPin last = Order(supplies).Last();
-        var moving = placed.Where(p => ChipEnable(p) && p.Pin.Placement?.Places != true && !p.Pin.Hidden && (p.Part is null || p.Part == last.Part)).Select(p => p.Index).ToHashSet();
+        var moving = placed.Where(p => ChipEnable(p) && p.Control is null && p.Pin.Placement?.Places != true && !p.Pin.Hidden && (p.Part is null || p.Part == last.Part)).Select(p => p.Index).ToHashSet();
         foreach (PlacedPin p in placed.Where(p => moving.Contains(p.Index)))
         {
             notes.Add(string.Create(CultureInfo.InvariantCulture, $"symbol: pin {p.Pin.Number} {p.Pin.Name} enables the whole chip, so it goes first below the supplies"));
@@ -1746,8 +1830,28 @@ public static class SymbolGenerator
             return side;
         }
 
+        // A block's outputs in name order too, each true output above its inverted one (Q, Q-bar), so
+        // that each stands level with its input (under symbol.controlPins only: request 20261223-0905).
+        static List<PlacedPin> OutputsByName(List<PlacedPin> side)
+        {
+            static bool Output(PlacedPin p) => p.Role.Id == "signal.out" && p.Order is null;
+            List<int> at = [.. Enumerable.Range(0, side.Count).Where(i => Output(side[i]))];
+            List<PlacedPin> named = [.. at.Select(i => side[i]).OrderBy(p => PinNames.Plain(p.Pin.Name), NaturalComparer.Instance).ThenBy(p => p.DrawnName.Contains('\\', StringComparison.Ordinal) ? 1 : 0)];
+            for (int k = 0; k < at.Count; k++)
+            {
+                side[at[k]] = named[k];
+            }
+
+            return side;
+        }
+
         var left = new List<PlacedPin?>();
         var right = new List<PlacedPin?>();
+
+        // The control pins symbol.controlPins puts in order (request 20261223-0905), and the blank
+        // rows above the next block, which that list can close.
+        List<PlacedPin> controls = [.. pins.Where(p => p.Control is not null && p.Side == SymbolSide.Left)];
+        int above = gap;
         void Level()
         {
             while (left.Count < right.Count)
@@ -1772,10 +1876,11 @@ public static class SymbolGenerator
             Level();
             if (left.Count > 0)
             {
-                left.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
-                right.AddRange(Enumerable.Repeat<PlacedPin?>(null, gap));
+                left.AddRange(Enumerable.Repeat<PlacedPin?>(null, above));
+                right.AddRange(Enumerable.Repeat<PlacedPin?>(null, above));
             }
 
+            above = gap;
             static string Signal(PlacedPin p) => TransceiverPin(p) && p.RoleId.Split('.') is [_, _, string s] ? s : "";
 
             // A transceiver's own pins, its pair: not a LIN transceiver's INH and WAKE, which follow
@@ -1857,6 +1962,11 @@ public static class SymbolGenerator
             }
 
             var rightPins = Order(b.Where(p => p.Side == SymbolSide.Right)).OrderBy(p => Own(p) ? 0 : 1).ToList();
+            if (controls.Count > 0)
+            {
+                rightPins = OutputsByName(rightPins);
+            }
+
             int ownRight = rightPins.Count(Own);
             right.AddRange(rightPins.Take(ownRight));
             if (rightPins.Count > ownRight)
@@ -1870,12 +1980,61 @@ public static class SymbolGenerator
             }
         }
 
-        var sides = pins.Where(p => p.Side is SymbolSide.Left or SymbolSide.Right).ToList();
+        // Control pins in their list's order, with its blank rows; the next block follows them at once,
+        // or after the blank rows that end the list.
+        void Controls(IEnumerable<PlacedPin> block)
+        {
+            var b = block.OrderBy(p => p.Control!.At).ThenBy(p => PinNames.Plain(p.Pin.Name), NaturalComparer.Instance).ThenBy(p => p.Pin.Number, NaturalComparer.Instance).ToList();
+            if (b.Count == 0)
+            {
+                return;
+            }
+
+            Level();
+            if (left.Count > 0)
+            {
+                left.AddRange(Enumerable.Repeat<PlacedPin?>(null, above));
+            }
+
+            for (int i = 0; i < b.Count; i++)
+            {
+                left.AddRange(Enumerable.Repeat<PlacedPin?>(null, i == 0 ? 0 : b[i - 1].Control!.RowsTo(b[i].Control)));
+                left.Add(b[i]);
+            }
+
+            above = b[^1].Control!.RowsTo(null);
+        }
+
+        var sides = pins.Where(p => p.Side is SymbolSide.Left or SymbolSide.Right && !controls.Contains(p)).ToList();
         Block(sides.Where(p => p.Zone == SymbolZone.Upper));
         var middle = sides.Where(p => p.Zone == SymbolZone.Middle).ToList();
-        foreach (var channel in middle.GroupBy(Channel).OrderBy(g => g.Key, NaturalComparer.Instance))
+        List<IGrouping<string, PlacedPin>> channels = [.. middle.GroupBy(Channel).OrderBy(g => g.Key, NaturalComparer.Instance)];
+
+        // An entry that every channel has a pin of (1CLK and 2CLK on a dual flip-flop) heads each
+        // channel's rows; any other (an octal register's CLK, or its OE1 and OE2) heads them all.
+        var numbered = channels.Select(c => c.Key).Where(k => k.Length > 0).ToHashSet(StringComparer.Ordinal);
+        var own = controls.GroupBy(p => p.Control!.At).Where(e => numbered.Count > 0 && numbered.IsSubsetOf(e.Select(Channel))).SelectMany(e => e).ToHashSet();
+        bool shared = false, single = false;
+        foreach (IGrouping<string, PlacedPin> channel in channels)
         {
+            if (!shared && (channel.Key.Length > 0 || numbered.Count == 0))
+            {
+                Controls(controls.Where(p => !own.Contains(p)));
+                shared = true;
+            }
+
+            // Channels of one row each (an octal register's bits) stand together under the controls.
+            var heads = own.Where(p => Channel(p) == channel.Key).ToList();
+            bool row = controls.Count > 0 && heads.Count == 0 && channel.Count(p => p.Side == SymbolSide.Left) <= 1 && channel.Count(p => p.Side == SymbolSide.Right) <= 1;
+            above = row && single ? 0 : above;
+            single = row;
+            Controls(heads);
             Block(channel);
+        }
+
+        if (!shared)
+        {
+            Controls(controls);
         }
 
         return new()
