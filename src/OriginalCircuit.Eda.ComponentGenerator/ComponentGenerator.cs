@@ -697,6 +697,7 @@ public sealed class ComponentGenerator
         }
 
         report.AddRange(BottomPads(footprints));
+        report.AddRange(geometry.Keepouts.Select((k, i) => $"keep-out package.keepouts[{i}]: keeps out {k.BarsText}"));
 
         report.Add(string.Create(CultureInfo.InvariantCulture, $"orientation: pin 1 rotated {rotation.Value.Degrees:0.#}° from IPC zero orientation"));
         return new PackageOutputs(baseName, body, footprints) { Folded = folded };

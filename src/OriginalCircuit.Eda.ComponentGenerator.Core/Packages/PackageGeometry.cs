@@ -1,5 +1,6 @@
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Geometry;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Packages;
 
@@ -355,8 +356,8 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>Holes cut through the board under the part (a reverse-mount LED's lens hole), each a closed outline.</summary>
     public IReadOnlyList<IReadOnlyList<Vec2>> BoardHoles { get; init; } = [];
 
-    /// <summary>Keep-out areas under the part (package.keepouts), as outlines: no tracks, vias, copper or pads on any layer.</summary>
-    public IReadOnlyList<IReadOnlyList<Vec2>> Keepouts { get; init; } = [];
+    /// <summary>Keep-out areas under the part (package.keepouts), and what each keeps out on every layer.</summary>
+    public IReadOnlyList<Keepout> Keepouts { get; init; } = [];
 
     /// <summary>Where the maker puts the board edge (package.boardEdge), or null.</summary>
     public BoardEdge? BoardEdge { get; init; }

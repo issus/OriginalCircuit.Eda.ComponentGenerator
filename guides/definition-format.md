@@ -728,11 +728,22 @@ Any package takes `package.keepouts`, the keep-out areas the maker marks under t
 `x`, `y`) or an `outline` of 3 to 256 `[x, y]` corners measured from `x`, `y`, in IPC zero
 orientation, at most 32. Every footprint carries each as an Altium keep-out region on the Keep-Out
 layer, which keeps tracks, vias, copper and pads of every layer out of it. Altium has no keep-out
-for components alone, and there is none here for vias alone.
+for components.
 
 ```json
 "keepouts": [ { "width": 7.0, "height": 5.65 } ]
 ```
+
+An area that bars only some of these names them in `bars`: any of `vias`, `tracks`, `copper` (polygon
+pours, fills and regions), `smd-pads` and `through-hole-pads`. Under Samtec's low SS4 sockets, vias are
+not recommended but tracks may run:
+
+```json
+"keepouts": [ { "width": 6.0, "height": 1.2, "bars": ["vias"] } ]
+```
+
+The report says what each area keeps out, and the footprint picture shows an area that bars only some
+of them hatched instead of solid.
 
 A connector that overhangs the board (USB, HDMI, RJ45) gives `package.boardEdge`: `{ "x": … }` for
 a vertical edge or `{ "y": … }` for a horizontal one, from the body centre. The edge is drawn across

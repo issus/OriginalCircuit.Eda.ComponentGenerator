@@ -213,8 +213,10 @@ public static class PcbLibWriter
     /// A keep-out region over every layer (package.keepouts; request 20261222-0846). Altium writes one
     /// as a region on the keep-out layer (byte 56), flagged keep-out, with V7_LAYER KEEPOUT, NAME " ",
     /// KIND 0 and KEEPOUTRESTRICTIONS 31 (its default: vias, tracks, copper, SMD and through-hole pads
-    /// all kept out), as read back from AltiumSharp's KEEPOUT_REGION.PcbLib test data. The bits are
-    /// not split here: no file at hand shows which is which.
+    /// all kept out), as read back from AltiumSharp's KEEPOUT_REGION.PcbLib test data. The bits (via 1,
+    /// track 2, copper 4, SMD pad 8, through-hole pad 16) are as two readers of Altium's files have
+    /// them: KiCad's importer (altium_parser_pcb.h, ALTIUM_KEEPOUT_VIA to _TH_PAD) and altium_monkey
+    /// (altium_record_pcb__arc.py). No file at hand has another value than 31 to check them against.
     /// </summary>
     private static PcbRegion Keepout(FootprintPolygon polygon)
     {
@@ -225,11 +227,15 @@ public static class PcbLibWriter
             V7LayerName = "KEEPOUT",
             Name = " ",
             Kind = 0,
-            KeepoutRestrictions = 31,
+            KeepoutRestrictions = Restrictions(polygon.Bars),
         };
         region.SetOutline(polygon.Points.Select(P));
         return region;
     }
+
+    private static int Restrictions(KeepoutBars bars) =>
+        (bars.HasFlag(KeepoutBars.Vias) ? 1 : 0) | (bars.HasFlag(KeepoutBars.Tracks) ? 2 : 0) | (bars.HasFlag(KeepoutBars.Copper) ? 4 : 0)
+        | (bars.HasFlag(KeepoutBars.SmdPads) ? 8 : 0) | (bars.HasFlag(KeepoutBars.ThroughHolePads) ? 16 : 0);
 
     private static PcbRegion BoardCutout(FootprintPolygon polygon)
     {

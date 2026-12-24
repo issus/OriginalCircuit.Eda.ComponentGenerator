@@ -165,7 +165,7 @@ public sealed class PackageDefinition
     public BoardHoleDefinition? BoardHole { get; set; }
 
     /// <summary>Keep-out areas under the part, from its drawing (request 20261222-0846).</summary>
-    [Description("Keep-out areas the maker marks under the part (Molex 1054500101's 7.00 × 5.65 under the connector), x and y from the body centre in IPC zero orientation: each written as an Altium keep-out region on the Keep-Out layer, which keeps tracks, vias, copper and pads of every layer out of it. Altium has no keep-out for components alone, nor one here for vias alone. At most 32.")]
+    [Description("Keep-out areas the maker marks under the part (Molex 1054500101's 7.00 × 5.65 under the connector), x and y from the body centre in IPC zero orientation: each written as an Altium keep-out region on the Keep-Out layer, which keeps tracks, vias, copper and pads of every layer out of it, or only what its bars names. Altium has no keep-out for components. At most 32.")]
     public List<KeepoutDefinition>? Keepouts { get; set; }
 
     /// <summary>Where the maker puts the board edge, for an edge-mounted connector (request 20261222-0846).</summary>
@@ -544,6 +544,35 @@ public sealed class KeepoutDefinition
     /// <summary>An outline's corners, [x, y] from (x, y), in place of width and height.</summary>
     [Description("An area's corners in order, each [x, y] measured from x and y, in place of width and height: one simple polygon, 3 to 256 corners.")]
     public List<double[]>? Outline { get; set; }
+
+    /// <summary>What the area keeps out (default everything).</summary>
+    [Description("What the area keeps out, any of vias, tracks, copper (polygon pours, fills and regions), smd-pads and through-hole-pads (default all of them). [\"vias\"] is for a low part under which vias are not recommended but tracks may run (Samtec SS4).")]
+    public List<KeepoutObject>? Bars { get; set; }
+}
+
+/// <summary>What a keep-out area can keep out.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<KeepoutObject>))]
+public enum KeepoutObject
+{
+    /// <summary>Vias.</summary>
+    [JsonStringEnumMemberName("vias")]
+    Vias,
+
+    /// <summary>Tracks and arcs.</summary>
+    [JsonStringEnumMemberName("tracks")]
+    Tracks,
+
+    /// <summary>Copper areas: polygon pours, fills and regions.</summary>
+    [JsonStringEnumMemberName("copper")]
+    Copper,
+
+    /// <summary>Surface-mount pads.</summary>
+    [JsonStringEnumMemberName("smd-pads")]
+    SmdPads,
+
+    /// <summary>Through-hole pads.</summary>
+    [JsonStringEnumMemberName("through-hole-pads")]
+    ThroughHolePads,
 }
 
 /// <summary>Where the board edge runs across a footprint: one of x or y.</summary>

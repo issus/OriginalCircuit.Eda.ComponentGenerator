@@ -72,6 +72,67 @@ public class KeepoutBoardEdgeTests
         Assert.Equal(1.4, regions[1].Outline.Max(v => Mm(v.Y)), 3);
     }
 
+    /// <summary>
+    /// What an area bars (request 20261224-0558: Samtec SS4, vias only): the bits KiCad's importer
+    /// (altium_parser_pcb.h) and altium_monkey both read them by.
+    /// </summary>
+    [Theory]
+    [InlineData("""["vias"]""", 1, "vias only")]
+    [InlineData("""["tracks"]""", 2, "tracks only")]
+    [InlineData("""["copper"]""", 4, "copper only")]
+    [InlineData("""["smd-pads"]""", 8, "surface-mount pads only")]
+    [InlineData("""["through-hole-pads"]""", 16, "through-hole pads only")]
+    [InlineData("""["copper", "vias", "vias"]""", 5, "vias and copper")]
+    [InlineData("""["vias", "tracks", "copper", "smd-pads", "through-hole-pads"]""", 31, "vias, tracks, copper, surface-mount pads and through-hole pads")]
+    [InlineData("null", 31, "vias, tracks, copper, surface-mount pads and through-hole pads")]
+    public async Task A_keepout_bars_what_it_names(string bars, int restrictions, string text)
+    {
+        // It reaches the pads' inner edges (x 1.9), as SS4's area reaches its lands: no matter.
+        JsonObject definition = Definition(new JsonArray(new JsonObject { ["width"] = 3.8, ["height"] = 2.4, ["bars"] = JsonNode.Parse(bars) }), null);
+        PcbRegion area = Assert.Single((await Generate(definition)).Regions.Cast<PcbRegion>(), r => r.IsKeepout);
+        Assert.Equal((56, restrictions), (area.Layer, area.KeepoutRestrictions));
+
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
+        Assert.DoesNotContain(result.Issues, i => i.Severity != IssueSeverity.Info);
+        Assert.Contains($"keep-out package.keepouts[0]: keeps out {text}\n", System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_keepout_that_bars_nothing_or_something_unknown_is_refused()
+    {
+        async Task<IReadOnlyList<Issue>> IssuesAsync(string bars)
+        {
+            GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition(new JsonArray(new JsonObject { ["width"] = 1, ["height"] = 1, ["bars"] = JsonNode.Parse(bars) }), null).ToJsonString());
+            Assert.False(result.Success);
+            return result.Issues;
+        }
+
+        Assert.Contains(await IssuesAsync("[]"), i => i.Path == "package.keepouts[0].bars");
+        Assert.Contains(await IssuesAsync("""["components"]"""), i => i.Path.StartsWith("package.keepouts[0].bars", StringComparison.Ordinal));
+        Assert.Contains(await IssuesAsync("[null]"), i => i.Path.StartsWith("package.keepouts[0].bars", StringComparison.Ordinal));
+    }
+
+    /// <summary>A full keep-out is filled in the picture; one that bars only some objects is hatched, not filled.</summary>
+    [Fact]
+    public async Task The_picture_hatches_a_partial_keepout()
+    {
+        static async Task<(int Filled, int Hatch)> PictureAsync(string bars)
+        {
+            var area = new JsonObject { ["width"] = 3.4, ["height"] = 2.4, ["bars"] = JsonNode.Parse(bars) };
+            GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition(new JsonArray(area), null).ToJsonString());
+            var image = Assert.Single(await Preview.PreviewRenderer.RenderAsync(result.Files, new Preview.PreviewOptions { Model = false }));
+            Assert.False(image.Bottom);
+            using var stream = new MemoryStream(image.Content);
+            List<System.Xml.Linq.XElement> drawn = [.. System.Xml.Linq.XDocument.Load(stream).Descendants()];
+            return (drawn.Count(e => e.Name.LocalName == "polygon" && (string?)e.Attribute("fill") == "rgb(255,0,255)"), drawn.Count(e => e.Name.LocalName == "line" && (string?)e.Attribute("stroke-width") == "1"));
+        }
+
+        Assert.Equal((1, 0), await PictureAsync("null"));
+        (int filled, int hatch) = await PictureAsync("""["vias"]""");
+        Assert.Equal(0, filled);
+        Assert.True(hatch > 5, $"{hatch} hatch lines");
+    }
+
     [Fact]
     public async Task The_board_edge_is_drawn_whole_on_assembly_and_clear_of_the_pads_on_silkscreen()
     {

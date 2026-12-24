@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
+using OriginalCircuit.Eda.ComponentGenerator.Model;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Packages;
@@ -189,7 +190,7 @@ public abstract class PackageFamily
 
         IReadOnlyList<NonPlatedHole> holes = ReadHoles(package, path, issues);
         IReadOnlyList<Geometry.Vec2>? outline = ReadOutline(package, path, issues);
-        IReadOnlyList<IReadOnlyList<Geometry.Vec2>> keepouts = ReadKeepouts(package, path, issues);
+        IReadOnlyList<Keepout> keepouts = ReadKeepouts(package, path, issues);
         BoardEdge? boardEdge = ReadBoardEdge(package, path, issues);
         IReadOnlyList<InnerOutline> inner = ReadInnerOutlines(package, path, issues);
         if (package.SilkscreenClipping is not null && !TakesOutline)
@@ -333,9 +334,10 @@ public abstract class PackageFamily
     /// <summary>
     /// package.keepouts (request 20261222-0846): each a rectangle (width × height about x, y) or an
     /// outline of 3 to 256 corners from x, y, a simple polygon with area, turned anticlockwise; at
-    /// most 32, within 1000 mm of the body centre.
+    /// most 32, within 1000 mm of the body centre. Each keeps out everything, or what its bars names
+    /// (request 20261224-0558).
     /// </summary>
-    private static IReadOnlyList<IReadOnlyList<Geometry.Vec2>> ReadKeepouts(PackageDefinition package, string path, IssueList issues)
+    private static IReadOnlyList<Keepout> ReadKeepouts(PackageDefinition package, string path, IssueList issues)
     {
         if (package.Keepouts is not { Count: > 0 } list)
         {
@@ -348,11 +350,25 @@ public abstract class PackageFamily
             return [];
         }
 
-        var areas = new List<IReadOnlyList<Geometry.Vec2>>();
+        var areas = new List<Keepout>();
         for (int i = 0; i < list.Count; i++)
         {
             KeepoutDefinition k = list[i];
             string at = $"{path}.keepouts[{i}]";
+            KeepoutBars bars = k.Bars is null ? KeepoutBars.All : k.Bars.Aggregate(KeepoutBars.None, (sum, b) => sum | b switch
+            {
+                KeepoutObject.Vias => KeepoutBars.Vias,
+                KeepoutObject.Tracks => KeepoutBars.Tracks,
+                KeepoutObject.Copper => KeepoutBars.Copper,
+                KeepoutObject.SmdPads => KeepoutBars.SmdPads,
+                _ => KeepoutBars.ThroughHolePads,
+            });
+            if (bars == KeepoutBars.None)
+            {
+                issues.Error($"{at}.bars", "The area keeps nothing out: name at least one of vias, tracks, copper, smd-pads and through-hole-pads, or leave bars out for all of them.");
+                continue;
+            }
+
             if (!double.IsFinite(k.X) || !double.IsFinite(k.Y) || Math.Abs(k.X) > 1000 || Math.Abs(k.Y) > 1000)
             {
                 issues.Error(at, "The area's x and y must be finite, within 1000 mm of the body centre.");
@@ -396,7 +412,7 @@ public abstract class PackageFamily
                 points = [.. Geometry.Rect2.Centred(new Geometry.Vec2(k.X, k.Y), k.Width, k.Height).Corners.Select(v => new Geometry.Vec2(Geometry.Snap.Clean(v.X), Geometry.Snap.Clean(v.Y)))];
             }
 
-            areas.Add(points);
+            areas.Add(new Keepout(points, bars));
         }
 
         return areas;

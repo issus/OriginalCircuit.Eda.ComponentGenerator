@@ -102,8 +102,8 @@ public static class FootprintGraphics
             graphics.AddRange(Closed(FootprintLayer.TopAssembly, hole, style.AssemblyLineWidth));
         }
 
-        // The maker's keep-out areas (request 20261222-0846): keep-out regions, nothing else.
-        graphics.AddRange(package.Keepouts.Select(k => new FootprintPolygon(FootprintLayer.KeepOut, k)));
+        // The maker's keep-out areas (requests 20261222-0846, 20261224-0558): keep-out regions, nothing else.
+        graphics.AddRange(package.Keepouts.Select(k => new FootprintPolygon(FootprintLayer.KeepOut, k.Outline) { Bars = k.Bars }));
 
         if (package.BoardEdge is BoardEdge edge)
         {

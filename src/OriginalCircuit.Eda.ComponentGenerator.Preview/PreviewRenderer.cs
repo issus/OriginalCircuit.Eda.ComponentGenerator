@@ -121,10 +121,21 @@ public static class PreviewRenderer
                             text.Text = designator;
                         }
 
-                        if (component.Pads.Cast<PcbPad>().Any(p => p.Layer == PcbLibWriter.BottomLayer))
+                        List<PcbRegion> partial = [.. component.Regions.Cast<PcbRegion>().Where(r => r.IsKeepout && r.KeepoutRestrictions is int bars && bars != EveryRestriction)];
+                        bool bottom = component.Pads.Cast<PcbPad>().Any(p => p.Layer == PcbLibWriter.BottomLayer);
+                        if (bottom || partial.Count > 0)
                         {
-                            images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", BothSides(component, render, bottomOnly: false)));
-                            images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", BothSides(component, render, bottomOnly: true)) { Bottom = true });
+                            foreach (PcbRegion area in partial)
+                            {
+                                area.Layer = Hidden;
+                            }
+
+                            images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", Draw(component, render, partial, bottom ? PcbViewSide.Both : PcbViewSide.Top, _ => true)));
+                            if (bottom)
+                            {
+                                images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", Draw(component, render, partial, PcbViewSide.Both, NotOnTop)) { Bottom = true });
+                            }
+
                             continue;
                         }
 
@@ -153,21 +164,46 @@ public static class PreviewRenderer
         return images;
     }
 
-    // A footprint with pads on the bottom of the board, seen from the top: both sides together, or the
-    // bottom without what is only on the top (copper, overlay, paste and mask), which may hide it. The
-    // SvgRenderer's own component view, used for every other footprint, leaves the bottom layers out;
-    // this one frames the footprint as it does.
-    private static byte[] BothSides(PcbComponent component, AltiumRenderOptions options, bool bottomOnly)
+    /// <summary>Altium's restrictions of a keep-out that bars everything.</summary>
+    private const int EveryRestriction = 31;
+
+    /// <summary>A layer id no layer has, for what the renderer is to leave out.</summary>
+    private const int Hidden = 0;
+
+    /// <summary>Every layer but those only on the top of the board: copper, overlay, paste and mask.</summary>
+    private static bool NotOnTop(int layer) => layer is not (PcbLibWriter.TopLayer or PcbLibWriter.TopOverlay or PcbLibWriter.TopPaste or PcbLibWriter.TopSolder);
+
+    // A footprint the SvgRenderer's own component view, used for the others, does not show as wanted: it
+    // leaves the bottom layers out, and fills every keep-out solid over the pads. This one frames the
+    // footprint as it does, seen from the top: both sides together, or the bottom without what is only on
+    // the top and may hide it; and it hatches the keep-outs that bar only some objects, hidden from the
+    // renderer beforehand, so they look different from full ones and what may lie under them shows.
+    private static byte[] Draw(PcbComponent component, AltiumRenderOptions options, IReadOnlyList<PcbRegion> partial, PcbViewSide side, Func<int, bool> shown)
     {
         var context = new SvgRenderContext(options.Width, options.Height);
         context.Clear(ColorHelper.EdaColorToArgb(options.BackgroundColor));
         var transform = new CoordTransform { ScreenWidth = options.Width, ScreenHeight = options.Height, Scale = options.Scale };
         transform.AutoZoom(component.Bounds, 0.9);
-        new PcbComponentRenderer(transform)
+        new PcbComponentRenderer(transform) { ViewSide = side, LayerFilter = layer => layer != Hidden && shown(layer) }.Render(component, context);
+
+        const double pitch = 8;
+        uint colour = LayerColors.GetColor(PcbLibWriter.KeepOutLayer);
+        foreach (PcbRegion area in partial)
         {
-            ViewSide = PcbViewSide.Both,
-            LayerFilter = bottomOnly ? layer => layer is not (PcbLibWriter.TopLayer or PcbLibWriter.TopOverlay or PcbLibWriter.TopPaste or PcbLibWriter.TopSolder) : null,
-        }.Render(component, context);
+            (double X, double Y)[] corners = [.. area.Outline.Select(transform.WorldToScreen)];
+            double[] xs = [.. corners.Select(c => c.X)], ys = [.. corners.Select(c => c.Y)];
+            double left = xs.Min(), right = xs.Max(), top = ys.Min(), bottom = ys.Max(), height = bottom - top;
+            context.SaveState();
+            context.SetClipPath([(xs, ys)]);
+            for (double x = left - height + (pitch / 2); x < right; x += pitch)
+            {
+                context.DrawLine(x, bottom, x + height, top, colour, 1);
+            }
+
+            context.RestoreState();
+            context.DrawPolygon(xs, ys, colour, 1.5);
+        }
+
         using var output = new MemoryStream();
         context.WriteTo(output);
         return output.ToArray();

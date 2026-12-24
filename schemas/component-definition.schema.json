@@ -540,7 +540,7 @@
           "additionalProperties": false
         },
         "keepouts": {
-          "description": "Keep-out areas the maker marks under the part (Molex 1054500101's 7.00 × 5.65 under the connector), x and y from the body centre in IPC zero orientation: each written as an Altium keep-out region on the Keep-Out layer, which keeps tracks, vias, copper and pads of every layer out of it. Altium has no keep-out for components alone, nor one here for vias alone. At most 32.",
+          "description": "Keep-out areas the maker marks under the part (Molex 1054500101's 7.00 × 5.65 under the connector), x and y from the body centre in IPC zero orientation: each written as an Altium keep-out region on the Keep-Out layer, which keeps tracks, vias, copper and pads of every layer out of it, or only what its bars names. Altium has no keep-out for components. At most 32.",
           "type": [
             "array",
             "null"
@@ -572,6 +572,22 @@
                 ],
                 "items": {
                   "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
+                }
+              },
+              "bars": {
+                "description": "What the area keeps out, any of vias, tracks, copper (polygon pours, fills and regions), smd-pads and through-hole-pads (default all of them). [\"vias\"] is for a low part under which vias are not recommended but tracks may run (Samtec SS4).",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "enum": [
+                    "vias",
+                    "tracks",
+                    "copper",
+                    "smd-pads",
+                    "through-hole-pads"
+                  ]
                 }
               }
             },
