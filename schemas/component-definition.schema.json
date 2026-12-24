@@ -3126,6 +3126,10 @@
                     "description": "The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right, or all four (all: NXP QFN48 98ASA00616D)",
                     "enum": [
                       "top-left",
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The gap between the two rows' terminals under the body, when the drawing states it: the IPC lands' inner ends stop at the terminals', this far apart, rather than run in by the tolerances of E and the lengths. For two opposite rows with no exposed pad (TTM C6N50Z4)"
                       "top-right",
                       "bottom-left",
                       "bottom-right",

@@ -465,6 +465,13 @@ placed `dfn` or `flat-lead` terminals, a MicroSMP's long cathode against its sho
 RLT0007A's four short terminals against three long ones. Where the two rows' lands would come closer than the minimum pad spacing, they are set that far apart, centred in the
 terminals' nominal gap (E − T1 − T2). The closed-gap warning measures against that gap too.
 
+A two-sided `dfn` takes the drawing's gap between its terminals as `G` in `package.dims`, with
+`terminals` or `pinsPerSide`. The heel goal for these terminals is zero, so the lands' inner ends then
+stop at the terminals' own, `G` apart at every density level, instead of running in by the tolerances of
+`E` and the lengths (TTM C6N50Z4, terminals 0.43 and 1.02 long: lands 0.58 apart, not 0.25). `G` is for
+two opposite rows, those of a row all one length, with no exposed pad between them. A warning asks you
+to check it where the body and the lengths can't leave that gap.
+
 On a small quad no-lead or LGA package, the IPC lands of two perpendicular rows can meet at
 the corners. The generator trims only the heels of the lands that come within 0.2 mm of each
 other. Every other land keeps its full IPC length. For each pair that is too close:

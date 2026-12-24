@@ -205,6 +205,16 @@ public static class IpcCalculator
             }
         }
 
+        // A dfn whose drawing gives the gap between its terminals: the heels stop at the terminals' own
+        // inner ends (request 20261224-0710), unrounded, so the lands are that gap apart. A departure
+        // from the plain IPC-7351 calculation, so the explanation says so.
+        if (row.HeelStop == HeelStop.AtStatedGap && row.InnerGap is { } between && gr < between.Nominal - 1e-9)
+        {
+            clipped += $"; heel stopped at the terminal's inner end, from the drawing's gap (dims.G): G {Fmt(gr)}→{Fmt(between.Nominal)}";
+            gr = Snap.Clean(between.Nominal);
+            floored = false;
+        }
+
         if (!unequal)
         {
             WarnClosedGap(package, row, level, l, t, sMin, g, gr, floored, style, issues);

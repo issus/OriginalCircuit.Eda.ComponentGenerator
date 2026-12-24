@@ -617,7 +617,7 @@ public sealed class NoLeadFamily : PackageFamily
         : "Terminals on the left and right of a no-lead body. Draw it with the rows vertical, pin 1 at the top of the left row, numbered down the left and up the right. E is the body across the rows (X), D along them (Y); D2 and E2 the exposed pad.";
 
     /// <inheritdoc/>
-    public override IReadOnlyList<DimensionSpec> Dimensions => s_dimensions;
+    public override IReadOnlyList<DimensionSpec> Dimensions => Kind == NoLeadKind.Dfn ? s_dfnDimensions : s_dimensions;
 
     private static readonly DimensionSpec[] s_qfnDimensions =
     [
@@ -647,6 +647,12 @@ public sealed class NoLeadFamily : PackageFamily
     private static readonly DimensionSpec[] s_dimensions =
     [
         .. s_qfnDimensions.Select(d => d.Name is "e" or "b" or "L" ? d with { Description = d.Description + " (required unless package.terminals is given)", Required = false } : d),
+    ];
+
+    private static readonly DimensionSpec[] s_dfnDimensions =
+    [
+        .. s_dimensions,
+        new("G", "The gap between the two rows' terminals under the body, when the drawing states it: the IPC lands' inner ends stop at the terminals', this far apart, rather than run in by the tolerances of E and the lengths. For two opposite rows with no exposed pad (TTM C6N50Z4)", Required: false),
     ];
 
     /// <inheritdoc/>
@@ -679,6 +685,69 @@ public sealed class NoLeadFamily : PackageFamily
         }
 
         return geometry is null ? null : geometry with { Polarised = false };
+    }
+
+    /// <summary>How far the stated gap may lie outside what E and the terminals' lengths can leave before it is questioned: a drawing's rounding.</summary>
+    private const double GapRounding = 0.05;
+
+    /// <summary>
+    /// The two rows with the drawing's gap between them, G (request 20261224-0710; TTM C6N50Z4, whose
+    /// 0.43 and 1.02 long terminals are dimensioned 0.58 apart), or null with an error. IPC-7351 takes
+    /// the inner ends from E and the lengths with all their tolerances, though Table 3-14's heel goal is
+    /// zero: with G the lands' heels stop at the terminals' own inner ends, G apart, centred in the
+    /// terminals' nominal gap (the same place, where the drawing's sizes add up).
+    /// </summary>
+    private static List<LeadRow>? StatedGap(PackageReader reader, List<LeadRow> rows, Dimension? pullBack)
+    {
+        if (!reader.Package.Dims.ContainsKey("G") || reader.OptionalDim("G") is not Dimension g)
+        {
+            return rows;
+        }
+
+        string path = reader.DimPath("G");
+        if (rows.Count != 2 || rows[0].Side.Opposite() != rows[1].Side)
+        {
+            reader.Issues.Error(path, "G is the gap between two opposite rows of terminals, those of a row all one length: leave it out for this part.");
+            return null;
+        }
+
+        if (reader.Package.ExposedPads is { Count: > 0 } || reader.Package.Dims.ContainsKey("D2") || reader.Package.Dims.ContainsKey("E2"))
+        {
+            reader.Issues.Error(path, "G is the gap between two rows of terminals with nothing between them: leave it out for a part with an exposed pad.");
+            return null;
+        }
+
+        LeadRow a = rows[0], b = rows[1];
+        Dimension ta = a.TerminalLength, tb = b.TerminalLength;
+        double nominal = a.TipDistance.Nominal + b.TipDistance.Nominal - ta.Nominal - tb.Nominal;
+        double least = a.TipDistance.Min + b.TipDistance.Min - ta.Max - tb.Max, most = a.TipDistance.Max + b.TipDistance.Max - ta.Min - tb.Min;
+        if (!(g.Min > 0) || g.Nominal >= a.TipDistance.Nominal + b.TipDistance.Nominal)
+        {
+            reader.Issues.Error(path, "The gap between the terminals G must be greater than zero and shorter than the body.");
+            return null;
+        }
+
+        if (g.Nominal < least - GapRounding || g.Nominal > most + GapRounding)
+        {
+            reader.Issues.Warning(path, FormattableString.Invariant($"G {g.Nominal} doesn't fit the other sizes: the body and the terminals' lengths leave {Math.Round(nominal, 3)} between the terminals ({Math.Round(least, 3)} to {Math.Round(most, 3)} with their tolerances). Check the drawing."));
+        }
+
+        if (pullBack is not null && reader.String(QuadReading.PullBackLands.Name) == "pad")
+        {
+            reader.Issues.Info(path, "G changes nothing here: with pullBackLands: pad the lands are the terminals at their nominal size.");
+            return rows;
+        }
+
+        reader.Issues.Info(path, FormattableString.Invariant($"The IPC lands' inner ends stop at the terminals', {g.Nominal} mm apart as the drawing gives them (G), rather than run in by the tolerances of the body and the terminals' lengths."));
+
+        // Each row's own S is twice its inner end's distance from the centre (negative past it).
+        LeadRow Placed(LeadRow row)
+        {
+            double s = (2 * (row.TipDistance.Nominal - row.TerminalLength.Nominal)) + (g.Nominal - nominal);
+            return row with { HeelStop = HeelStop.AtStatedGap, InnerGap = new Dimension(Math.Round(s - (g.Nominal - g.Min), 6), Math.Round(s, 6), Math.Round(s + (g.Max - g.Nominal), 6)) };
+        }
+
+        return [Placed(a), Placed(b)];
     }
 
     private PackageGeometry? BuildMarked(PackageReader reader)
@@ -767,6 +836,12 @@ public sealed class NoLeadFamily : PackageFamily
         LeadType type = Kind == NoLeadKind.Qfn ? LeadType.FlatNoLead : LeadType.SmallOutlineNoLead;
         var leadRows = rows.OrderBy(r => r.Key).Select(r => new LeadRow(r.Key, type,
             Tip((r.Key is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), pullBack), l, b, r.Value)).ToList();
+        if (StatedGap(reader, leadRows, pullBack) is not { } spaced)
+        {
+            return null;
+        }
+
+        leadRows = spaced;
         return new PackageGeometry(Id, e, d, a.Max, leadRows)
         {
             ExposedPads = QuadReading.WithCornerPads(reader, QuadReading.ExposedPads(reader, leadRows, e.Nominal, d.Nominal), e.Nominal, d.Nominal),
@@ -1118,6 +1193,12 @@ public sealed class NoLeadFamily : PackageFamily
             .Select(g => new LeadRow(g.Key.Side, Kind == NoLeadKind.Qfn ? LeadType.FlatNoLead : LeadType.SmallOutlineNoLead, Tip((g.Key.Side is PackageSide.Left or PackageSide.Right ? e : d).Scale(0.5), pullBack), g.Key.Length,
                 g.First().T.Width, [.. g.Select(x => new Lead(x.Number, x.T.Offset, x.T.Width) { LandCorners = [.. (x.T.Corners ?? []).Where(c => c.Land == true)] })]) { Placed = true })
             .ToList();
+        if (StatedGap(reader, rows, pullBack) is not { } spaced)
+        {
+            return null;
+        }
+
+        rows = spaced;
         return new PackageGeometry(Id, e, d, a.Max, rows)
         {
             ExposedPads = QuadReading.WithCornerPads(reader, QuadReading.ExposedPads(reader, rows, e.Nominal, d.Nominal), e.Nominal, d.Nominal),

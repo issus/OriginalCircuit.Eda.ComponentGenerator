@@ -551,6 +551,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `Ab` | no | Lidded body: the base's top above the seating plane. The base is the full D × E; a lid drafted by params.lidDraft stands on it up to A, Dl × El at its top (MACOM AQFN). For the 3D body; give Ab, Dl and El together |
 | `Dl` | no | Lidded body: the lid's top length along Y |
 | `El` | no | Lidded body: the lid's top width along X |
+| `G` | no | The gap between the two rows' terminals under the body, when the drawing states it: the IPC lands' inner ends stop at the terminals', this far apart, rather than run in by the tolerances of E and the lengths. For two opposite rows with no exposed pad (TTM C6N50Z4) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|

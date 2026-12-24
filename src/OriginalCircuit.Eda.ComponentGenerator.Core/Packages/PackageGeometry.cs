@@ -451,6 +451,13 @@ public enum HeelStop
 /// <param name="Silkscreen">Whether it is drawn on silkscreen as well as on the assembly layer.</param>
 public sealed record InnerOutline(RoundedShape Shape, bool Silkscreen);
 
+    /// <summary>
+    /// At the terminals' inner ends as the drawing places them (<see cref="LeadRow.InnerGap"/> at its
+    /// nominal size): a two-sided dfn whose drawing gives the gap between its terminals (request
+    /// 20261224-0710).
+    /// </summary>
+    AtStatedGap,
+
 /// <summary>A straight board edge across the footprint (package.boardEdge).</summary>
 /// <param name="Vertical">Whether the edge runs along Y, at X = <paramref name="At"/>; otherwise along X at Y = <paramref name="At"/>.</param>
 /// <param name="At">Its X (vertical) or Y (horizontal) from the body centre.</param>
