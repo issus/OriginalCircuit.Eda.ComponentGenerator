@@ -2246,6 +2246,18 @@ the copper are kept. A pad with
 its own `paste`, `pasteExpansion` or mask-defined opening keeps those. [`examples/ti-vson-10-drc0010k.json`](../examples/ti-vson-10-drc0010k.json) and
 [`examples/diodes-sot-89.json`](../examples/diodes-sot-89.json) show both.
 
+An aperture that is not a rectangle takes an `outline` in place of `width`, `height` and
+`cornerRatio`: its corners in order, each `[x, y]`, relative to the aperture's `x` and `y`. Give a
+curved edge as short straight segments, up to 256 corners. The outline may reach past the copper and
+over a hole, as a paste-in-hole overprint does. Samtec's QSH -RT1 stencil has four of these round
+each retention post, each a quarter of a ring. This one is drawn coarsely, with two segments an arc:
+
+```json
+"pasteApertures": [
+  { "x": 14.34, "y": 0, "outline": [[3.159, 0.32], [2.245, 2.245], [0.32, 3.159], [0.32, 1.557], [1.124, 1.124], [1.557, 0.32]] }
+]
+```
+
 One land may carry several pad numbers, as when a datasheet draws one cathode land over a tab and
 the exposed pad it is joined to. Give `numbers` (two or more) in place of `number`. The land is one
 pad, numbered with the lowest of them, carrying the land's paste (see one pad per land):

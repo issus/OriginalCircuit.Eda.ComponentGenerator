@@ -302,6 +302,12 @@ public static class DefinitionValidator
         {
             PasteApertureDefinition a = mfr.PasteApertures![i];
             CheckNumbers(issues, $"{path}.pasteApertures[{i}]", ("x", a.X), ("y", a.Y), ("width", a.Width), ("height", a.Height));
+            if (a.Outline is not null)
+            {
+                ValidateApertureOutline(a, $"{path}.pasteApertures[{i}]", issues);
+                continue;
+            }
+
             foreach ((string name, double size) in new[] { ("width", a.Width), ("height", a.Height) }.Where(s => !(s.Item2 > 0)))
             {
                 issues.Error($"{path}.pasteApertures[{i}].{name}", "A paste aperture's size must be greater than zero.");
@@ -311,6 +317,11 @@ public static class DefinitionValidator
             {
                 issues.Error($"{path}.pasteApertures[{i}].cornerRatio", "The corner ratio must lie between 0 and 0.5 (a fraction of the shorter side).");
             }
+        }
+
+        if (mfr.PasteApertures?.Sum(a => a.Outline?.Count ?? 0) > MaxOutlinePoints * 16)
+        {
+            issues.Error($"{path}.pasteApertures", $"At most {MaxOutlinePoints * 16} outline corners are supported across all paste apertures.");
         }
 
         if (mfr.MaskOpenings is { Count: > MaxPins })
@@ -447,21 +458,7 @@ public static class DefinitionValidator
             return;
         }
 
-        bool ok = true;
-        for (int k = 0; k < outline.Count; k++)
-        {
-            if (outline[k] is not { Length: 2 } xy)
-            {
-                issues.Error($"{pp}.maskOutline[{k}]", "Each corner is a pair of numbers, [x, y].");
-                ok = false;
-                continue;
-            }
-
-            int before = issues.All.Count;
-            CheckNumbers(issues, $"{pp}.maskOutline[{k}]", ("x", xy[0]), ("y", xy[1]));
-            ok &= issues.All.Count == before;
-        }
-
+        List<Vec2>? points = Corners(outline, $"{pp}.maskOutline", issues);
         foreach ((string name, bool given) in new[] { ("maskWidth", p.MaskWidth is not null || p.MaskHeight is not null), ("maskExpansion", p.MaskExpansion is not null), ("drill", p.Drill is not null), ("pasteExpansion", p.PasteExpansion is not null) })
         {
             if (given)
@@ -472,12 +469,11 @@ public static class DefinitionValidator
             }
         }
 
-        if (!ok)
+        if (points is null)
         {
             return;
         }
 
-        var points = outline.Select(xy => new Vec2(xy[0], xy[1])).ToList();
         if (Math.Abs(Polygon2.SignedArea(points)) < 1e-9 || !Polygon2.IsSimple(points))
         {
             issues.Error($"{pp}.maskOutline", "The mask outline must be a simple polygon with area: its edges may not cross.");
@@ -487,6 +483,51 @@ public static class DefinitionValidator
         {
             issues.Error($"{pp}.maskOutline", $"The mask outline must lie within the pad's copper ({p.Width} x {p.Height}, centred on its x and y): a solder-mask-defined land's opening is smaller than its copper.");
         }
+    }
+
+    /// <summary>
+    /// A paste aperture's own shape (request 20261224-0544): a simple polygon in place of its size. Its
+    /// x and y are only where it is measured from, so they need not lie inside it, and it may reach
+    /// past the copper: a paste-in-hole overprint is larger than its pad on purpose.
+    /// </summary>
+    private static void ValidateApertureOutline(PasteApertureDefinition a, string path, IssueList issues)
+    {
+        List<double[]> outline = a.Outline!;
+        foreach ((string name, bool given) in new[] { ("width", a.Width != 0), ("height", a.Height != 0), ("cornerRatio", a.CornerRatio is not null) })
+        {
+            if (given)
+            {
+                issues.Error($"{path}.{name}", $"A paste aperture's size and shape come from its outline: leave out {name}.");
+            }
+        }
+
+        if (outline.Count is < 3 or > MaxOutlinePoints)
+        {
+            issues.Error($"{path}.outline", $"An aperture's outline needs three to {MaxOutlinePoints} corners, each [x, y], relative to its x and y.");
+        }
+        else if (Corners(outline, $"{path}.outline", issues) is { } points && (!Polygon2.IsSimple(points) || Math.Abs(Polygon2.SignedArea(points)) < 1e-6))
+        {
+            issues.Error($"{path}.outline", "The outline must be a simple polygon with area: its edges may not cross, touch or double back.");
+        }
+    }
+
+    /// <summary>An outline's corners as points; null, with an error at each bad one, where any is not a pair of usable numbers.</summary>
+    private static List<Vec2>? Corners(List<double[]> outline, string path, IssueList issues)
+    {
+        int before = issues.All.Count;
+        for (int k = 0; k < outline.Count; k++)
+        {
+            if (outline[k] is { Length: 2 } xy)
+            {
+                CheckNumbers(issues, $"{path}[{k}]", ("x", xy[0]), ("y", xy[1]));
+            }
+            else
+            {
+                issues.Error($"{path}[{k}]", "Each corner is a pair of numbers, [x, y].");
+            }
+        }
+
+        return issues.All.Count == before ? [.. outline.Select(xy => new Vec2(xy[0], xy[1]))] : null;
     }
 
     private static void ValidatePolygonPad(ManufacturerPad p, string pp, IssueList issues)
@@ -513,21 +554,7 @@ public static class DefinitionValidator
             return;
         }
 
-        bool ok = true;
-        for (int k = 0; k < outline.Count; k++)
-        {
-            if (outline[k] is not { Length: 2 } xy)
-            {
-                issues.Error($"{pp}.outline[{k}]", "Each corner is a pair of numbers, [x, y].");
-                ok = false;
-                continue;
-            }
-
-            int before = issues.All.Count;
-            CheckNumbers(issues, $"{pp}.outline[{k}]", ("x", xy[0]), ("y", xy[1]));
-            ok &= issues.All.Count == before;
-        }
-
+        List<Vec2>? points = Corners(outline, $"{pp}.outline", issues);
         if (p.Width != 0 || p.Height != 0)
         {
             issues.Error($"{pp}.width", "A polygon pad's size comes from its outline: leave out width and height.");
@@ -541,12 +568,11 @@ public static class DefinitionValidator
             }
         }
 
-        if (!ok)
+        if (points is null)
         {
             return;
         }
 
-        Vec2[] points = [.. outline.Select(xy => new Vec2(xy[0], xy[1]))];
         if (!Polygon2.IsSimple(points) || Math.Abs(Polygon2.SignedArea(points)) < 1e-6)
         {
             issues.Error($"{pp}.outline", "The outline must be a simple polygon with area: its edges may not cross, touch or double back.");

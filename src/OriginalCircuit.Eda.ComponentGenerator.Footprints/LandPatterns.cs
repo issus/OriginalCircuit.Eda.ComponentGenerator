@@ -1417,7 +1417,10 @@ public static class LandPatterns
 
         foreach (PasteApertureDefinition a in mfr.PasteApertures ?? [])
         {
-            paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, RoundedRect(new Vec2(a.X + offset.X, a.Y + offset.Y), a.Width, a.Height, (a.CornerRatio ?? 0) * Math.Min(a.Width, a.Height))));
+            var at = new Vec2(a.X + offset.X, a.Y + offset.Y);
+            paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, a.Outline is { Count: >= 3 } corners
+                ? [.. corners.Select(xy => at + new Vec2(xy[0], xy[1]))]
+                : RoundedRect(at, a.Width, a.Height, (a.CornerRatio ?? 0) * Math.Min(a.Width, a.Height))));
         }
 
         // Gang relief (requests 20261219-2130, 20261221-2030): one mask opening over a row of pads;

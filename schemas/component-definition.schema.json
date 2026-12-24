@@ -6640,6 +6640,16 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "outline": {
+                    "description": "The aperture's shape where it is not a rectangle, in place of width, height and cornerRatio: its corners in order, each [x, y] relative to the aperture's x and y, which need not lie inside it. Give a curved edge as short straight segments. It may reach past the copper and over a hole, as a paste-in-hole overprint does (Samtec QSH -RT1: four quarters of a ring round each retention post).",
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
+                    }
                   }
                 },
                 "additionalProperties": false
