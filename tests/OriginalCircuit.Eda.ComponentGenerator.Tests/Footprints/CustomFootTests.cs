@@ -21,10 +21,11 @@ public class CustomFootTests
     private static ManufacturerPad Foot(string number, FootLeadType type, double toe, Dimension x, Dimension y, Dimension width, Dimension length, FootPoint? at = FootPoint.Toe) =>
         new() { Number = number, Foot = new FootDefinition { LeadType = type, Toe = toe, X = x, Y = y, Width = width, Length = length, At = at } };
 
-    private static List<FootprintResult> Generate(List<ManufacturerPad> pads, out IssueList issues, Dictionary<string, Dimension>? dims = null, Action<ManufacturerLandPattern>? change = null, List<NonPlatedHoleDefinition>? holes = null)
+    private static List<FootprintResult> Generate(List<ManufacturerPad> pads, out IssueList issues, Dictionary<string, Dimension>? dims = null, Action<ManufacturerLandPattern>? change = null, List<NonPlatedHoleDefinition>? holes = null, BoardEdgeDefinition? edge = null)
     {
         PackageDefinition p = PackageFamilyTests.Package("custom", dims ?? new() { ["D"] = 7.8, ["E"] = 14.7, ["A"] = 5.1 });
         p.Holes = holes;
+        p.BoardEdge = edge;
         var mfr = new ManufacturerLandPattern { Pads = pads };
         change?.Invoke(mfr);
         issues = new IssueList();
@@ -196,6 +197,80 @@ public class CustomFootTests
         // 0.9 mm below the near row's feet: clear of the feet, not of their lands.
         Generate(Lshm(FootLeadType.GullWing, 5.10, 2.25, 1.12, 1.05), out IssueList issues, holes: [new NonPlatedHoleDefinition { X = 0.25, Y = 0.1, Diameter = 1.1 }]);
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Warning && i.Message.Contains("less than the 0.2 mm minimum", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Amphenol SV 9311-60039 (request 20261224-0607), an edge-launch connector whose legs run from the
+    /// board edge at y -2.5019: no foot type's land goes past the edge, and the rest of the land stays.
+    /// </summary>
+    [Theory]
+    [InlineData(FootLeadType.FlatLug)]
+    [InlineData(FootLeadType.GullWing)]
+    [InlineData(FootLeadType.BottomOnly)]
+    [InlineData(FootLeadType.Butt)]
+    public void Lands_are_cut_at_the_board_edge(FootLeadType type)
+    {
+        const double at = -2.5019;
+        List<ManufacturerPad> pads =
+        [
+            Foot("1", type, 270, -1.8034, Dimension.Tolerance(-3.4925, 0.127), 0.3048, Dimension.Tolerance(0.9906, 0.127)),
+            Foot("2", type, 270, 1.8034, Dimension.Tolerance(-3.4925, 0.127), 0.3048, Dimension.Tolerance(0.9906, 0.127)),
+        ];
+        Dictionary<string, Dimension> body = new() { ["D"] = 3, ["E"] = 16.9672, ["A"] = 1.9558 };
+        List<FootprintResult> whole = Generate(pads, out _, body), cut = Generate(pads, out IssueList issues, body, edge: new BoardEdgeDefinition { Y = at });
+        Assert.DoesNotContain(issues.All, i => i.Severity != IssueSeverity.Info);
+        for (int i = 0; i < 3; i++)
+        {
+            Rect2 before = Land(whole[i], "1"), after = Land(cut[i], "1");
+            Assert.True(before.Max.Y > at + 0.05, $"{s_levels[i]} ended at {before.Max.Y}, short of the edge");
+            Same(new Rect2(before.Min, before.Max with { Y = at }), after, s_levels[i]);
+            Assert.Contains(cut[i].Notes, n => n.Contains("cut at the board edge (y = -2.502)", StringComparison.Ordinal));
+            Assert.DoesNotContain(whole[i].Notes, n => n.Contains("board edge", StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>The edge cuts a toe's fillet or a side's too, whichever way round the board lies, and a land clear of it stays.</summary>
+    [Fact]
+    public void The_board_edge_cuts_whichever_end_or_side_of_a_land_runs_past_it()
+    {
+        List<ManufacturerPad> pads =
+        [
+            Foot("1", FootLeadType.FlatLug, 180, -2.5, -1, 0.5, 1),
+            Foot("2", FootLeadType.FlatLug, 90, -2.3, 1.5, 0.4, 1),
+            Foot("3", FootLeadType.FlatLug, 0, 2.5, -1, 0.5, 1),
+        ];
+        List<FootprintResult> whole = Generate(pads, out _), cut = Generate(pads, out IssueList issues, edge: new BoardEdgeDefinition { X = -2.52 });
+        Assert.DoesNotContain(issues.All, i => i.Severity != IssueSeverity.Info);
+        for (int i = 0; i < 3; i++)
+        {
+            foreach (string number in new[] { "1", "2" })
+            {
+                Rect2 before = Land(whole[i], number);
+                Same(before with { Min = before.Min with { X = Math.Max(before.Min.X, -2.52) } }, Land(cut[i], number), $"{s_levels[i]} pad {number}");
+            }
+
+            Same(Land(whole[i], "3"), Land(cut[i], "3"), $"{s_levels[i]} pad 3");
+        }
+
+        Assert.Equal(-2.52, Land(cut[2], "1").Min.X, 6);
+        Assert.Equal(-2.52, Land(cut[2], "2").Min.X, 6);
+    }
+
+    [Fact]
+    public void A_foot_past_the_board_edge_is_warned_about_once_and_keeps_its_land()
+    {
+        List<ManufacturerPad> pads =
+        [
+            Foot("1", FootLeadType.FlatLug, 270, -1, -3, 0.4, 1),
+            Foot("2", FootLeadType.FlatLug, 270, 1, -3, 0.4, 1),
+            Foot("3", FootLeadType.FlatLug, 90, 0, 3, 0.4, 1),
+        ];
+        List<FootprintResult> whole = Generate(pads, out _), cut = Generate(pads, out IssueList issues, edge: new BoardEdgeDefinition { Y = -1.9 });
+        Issue warning = Assert.Single(issues.All, i => i.Severity == IssueSeverity.Warning);
+        Assert.Equal("package.boardEdge", warning.Path);
+        Assert.StartsWith("The feet of pads 3 are not on the same side of the board edge (y = -1.9)", warning.Message, StringComparison.Ordinal);
+        Same(Land(whole[1], "3"), Land(cut[1], "3"), "pad 3");
+        Assert.Equal(-1.9, Land(cut[1], "1").Max.Y, 6);
     }
 
     [Fact]

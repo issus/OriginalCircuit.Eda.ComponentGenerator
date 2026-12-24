@@ -2169,6 +2169,10 @@ Many connectors have dimensioned feet and no published land pattern. Give such a
   way work too (Samtec LSHM-DH).
 - **Gull-wing feet and the body.** As in the families, a foot whose heel reaches the body (`D`, `E`)
   takes the tables' smaller heel goals, and one wholly outside the body gets no copper under it.
+- **The board edge.** With `package.boardEdge`, no land of a foot of any type goes past the edge: what
+  runs over it is cut off, and the report says so. The board is on the side of the edge where most of
+  the feet are. A foot on the other side is warned about, and its land is left whole. Lands you give
+  yourself are never cut.
 - **Close feet.** Lands are narrowed to keep the profile's 0.2 mm between neighbours, and cut back,
   no further than their feet, where two in line would come closer than that. If even the least
   level's side fillet doesn't fit, a warning says that the lead type may not suit the feet. Table 3-10

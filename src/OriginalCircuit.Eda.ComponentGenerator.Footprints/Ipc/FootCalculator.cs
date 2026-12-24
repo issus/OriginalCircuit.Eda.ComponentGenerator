@@ -35,6 +35,9 @@ internal static class FootCalculator
         public (double Lo, double Hi) Turned(Foot other, double lo, double hi) => Vec2.Dot(Out, other.Out) > 0 ? (lo, hi) : (-hi, -lo);
 
         public double AcrossOf(Foot other) => Vec2.Dot(other.Across * other.V, Across);
+
+        /// <summary>The middle of the nominal foot, from the body centre.</summary>
+        public Vec2 Centre => (Out * ((Toe.Nominal + Heel.Nominal) / 2)) + (Across * V);
     }
 
     /// <summary>A foot's nominal rectangle on the board, in the drawing's frame.</summary>
@@ -122,12 +125,24 @@ internal static class FootCalculator
         (double[] inners, double[] outers) = Parted(feet, lands.Select(l => (l.Inner, l.Outer, l.Width)).ToList(), spacing, variant, issues);
         var rects = new Dictionary<int, Rect2>();
         var texts = new List<(string Number, string Text)>();
+        double board = BoardSide(package.BoardEdge, feet, issues);
         for (int i = 0; i < feet.Count; i++)
         {
             Foot foot = feet[i];
             double inner = Snap.Clean(inners[i]), outer = Snap.Clean(outers[i]), half = lands[i].Width / 2;
-            rects[foot.Index] = Rect2.Bounding([(foot.Out * inner) + (foot.Across * (foot.V - half)), (foot.Out * outer) + (foot.Across * (foot.V + half))]);
-            texts.Add((foot.Number, string.Format(System.Globalization.CultureInfo.InvariantCulture, lands[i].Text, Fmt(outer - inner), Fmt(inner), Fmt(outer))));
+            Rect2 land = Rect2.Bounding([(foot.Out * inner) + (foot.Across * (foot.V - half)), (foot.Out * outer) + (foot.Across * (foot.V + half))]);
+            string cut = "";
+            if (package.BoardEdge is BoardEdge edge && (Past(edge, foot.Centre) * board) > 0 && OnBoard(land, edge, board) is Rect2 kept && kept != land)
+            {
+                // A fillet has no copper to stand on past the board (request 20261224-0607).
+                cut = $"; cut at the board edge ({(edge.Vertical ? "x" : "y")} = {Fmt(edge.At)})";
+                land = kept;
+                double a = Vec2.Dot(land.Min, foot.Out), b = Vec2.Dot(land.Max, foot.Out);
+                (inner, outer) = (Snap.Clean(Math.Min(a, b)), Snap.Clean(Math.Max(a, b)));
+            }
+
+            rects[foot.Index] = land;
+            texts.Add((foot.Number, string.Format(System.Globalization.CultureInfo.InvariantCulture, lands[i].Text, Fmt(outer - inner), Fmt(inner), Fmt(outer)) + cut));
         }
 
         return new FootLands(rects, courtyard, [.. texts.GroupBy(t => t.Text).Select(t => $"{variant.Id()} {(t.Count() == 1 ? "pad" : "pads")} {List(t.Select(n => n.Number))}: {t.Key}")]);
@@ -186,6 +201,44 @@ internal static class FootCalculator
             own = Math.Max(own, 0);
             return lacks <= 1e-9 ? 0 : Math.Min(own, Math.Max(lacks / 2, lacks - Math.Max(others, 0)));
         }
+    }
+
+    /// <summary>How far a point is past the board edge, positive toward larger x or y.</summary>
+    private static double Past(BoardEdge edge, Vec2 point) => (edge.Vertical ? point.X : point.Y) - edge.At;
+
+    /// <summary>
+    /// The side of package.boardEdge the board is on, 1 or -1 toward larger or smaller x or y: the one
+    /// most of the feet stand on. A foot on the other side is warned about, and its land left whole.
+    /// </summary>
+    private static double BoardSide(BoardEdge? given, List<Foot> feet, IssueList issues)
+    {
+        if (given is not { } edge || feet.Count == 0)
+        {
+            return 0;
+        }
+
+        double side = feet.Sum(foot => Math.Sign(Past(edge, foot.Centre))) >= 0 ? 1 : -1;
+        List<string> off = [.. feet.Where(foot => Past(edge, foot.Centre) * side <= 0).Select(foot => foot.Number)];
+        if (off.Count > 0)
+        {
+            // Said once for the three levels.
+            string message = $"The feet of pads {List(off)} are not on the same side of the board edge ({(edge.Vertical ? "x" : "y")} = {Fmt(edge.At)}) as most of the feet: check package.boardEdge and where those feet are. Their lands are not cut at the edge.";
+            if (!issues.All.Any(i => i.Message == message))
+            {
+                issues.Warning("package.boardEdge", message);
+            }
+        }
+
+        return side;
+    }
+
+    /// <summary>The part of a land on the board.</summary>
+    private static Rect2 OnBoard(Rect2 land, BoardEdge edge, double side)
+    {
+        double Kept(double v) => side > 0 ? Math.Max(v, edge.At) : Math.Min(v, edge.At);
+        return edge.Vertical
+            ? new Rect2(land.Min with { X = Kept(land.Min.X) }, land.Max with { X = Kept(land.Max.X) })
+            : new Rect2(land.Min with { Y = Kept(land.Min.Y) }, land.Max with { Y = Kept(land.Max.Y) });
     }
 
     private static Foot Read(ManufacturerPad pad, int index, Vec2 offset)
