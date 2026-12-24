@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Definitions;
@@ -29,9 +30,31 @@ public static class DefinitionJson
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             WriteIndented = true,
             MaxDepth = 32,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutNulls } },
         };
         o.MakeReadOnly(populateMissingResolver: true);
         return o;
+    }
+
+    /// <summary>
+    /// Takes a null for a property that has none ("outputs", "part", "package.dims") as the property left
+    /// out: it keeps its default, and validation says what is missing.
+    /// </summary>
+    private static void LeaveOutNulls(JsonTypeInfo type)
+    {
+        foreach (JsonPropertyInfo property in type.Properties)
+        {
+            if (!property.PropertyType.IsValueType && !property.IsSetNullable && property.Set is { } set)
+            {
+                property.Set = (target, value) =>
+                {
+                    if (value is not null)
+                    {
+                        set(target, value);
+                    }
+                };
+            }
+        }
     }
 
     /// <summary>
@@ -54,15 +77,50 @@ public static class DefinitionJson
             if (definition is null)
             {
                 issues.Error("", "The definition is empty (null).");
+                return null;
             }
 
-            return definition;
+            using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = Options.ReadCommentHandling, AllowTrailingCommas = Options.AllowTrailingCommas, MaxDepth = Options.MaxDepth });
+            return CheckEntries(document.RootElement, "", issues) ? definition : null;
         }
         catch (JsonException ex)
         {
             issues.Error(CleanPath(ex.Path), Describe(ex));
             return null;
         }
+    }
+
+    /// <summary>
+    /// Reports the first null entry of each list: the serializer takes one in any list, and no list of a
+    /// definition has a use for it. Returns whether there was none.
+    /// </summary>
+    private static bool CheckEntries(JsonElement element, string path, IssueList issues)
+    {
+        bool sound = true;
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (JsonProperty property in element.EnumerateObject())
+            {
+                sound &= CheckEntries(property.Value, path.Length == 0 ? property.Name : $"{path}.{property.Name}", issues);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            int i = 0;
+            foreach (JsonElement entry in element.EnumerateArray())
+            {
+                if (entry.ValueKind == JsonValueKind.Null)
+                {
+                    issues.Error($"{path}[{i}]", "A list entry may not be null: give it a value, or leave it out.");
+                    return false;
+                }
+
+                sound &= CheckEntries(entry, $"{path}[{i}]", issues);
+                i++;
+            }
+        }
+
+        return sound;
     }
 
     /// <summary>Writes a definition as indented JSON.</summary>
