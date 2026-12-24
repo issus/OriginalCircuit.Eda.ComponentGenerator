@@ -9,7 +9,8 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
 
 /// <summary>
 /// IPC-7351's two chip tables are split by size code: 3-5 for 1608 (0603) and larger, 3-6 for
-/// smaller. params.sizeCode gives it, for an 0603 of nominal length 1.55 (Stackpole RMCF0603;
+/// smaller. params.sizeCode gives it; without it a nominal length of 1.5 mm or more does, so an 0603
+/// of nominal length 1.55 (Stackpole RMCF0603) is one of the larger (
 /// request 20261223-0325).
 /// </summary>
 public class ChipSizeCodeTests
@@ -43,11 +44,12 @@ public class ChipSizeCodeTests
     [InlineData("chip-diode")]
     public void The_code_picks_the_table_in_every_chip_family(string family)
     {
-        // Without a code the length decides, as before.
-        Assert.Equal(LeadType.ChipSmall, Read(family, 1.55, null).Type);
+        // Without a code the length decides: an 0505 is 1.4 long, the shortest 0603s 1.52 to 1.55.
+        Assert.Equal(LeadType.ChipSmall, Read(family, 1.4, null).Type);
+        Assert.Equal(LeadType.Chip, Read(family, 1.55, null).Type);
         Assert.Equal(LeadType.Chip, Read(family, 1.6, null).Type);
 
-        (LeadType? type, IssueList issues) = Read(family, 1.55, """{ "sizeCode": "0603" }""");
+        (LeadType? type, IssueList issues) = Read(family, 1.45, """{ "sizeCode": "0603" }""");
         Assert.True(type == LeadType.Chip, string.Join("; ", issues.All));
         Assert.Equal(LeadType.ChipSmall, Read(family, 1.0, """{ "sizeCode": "0402" }""").Type);
     }
@@ -77,7 +79,7 @@ public class ChipSizeCodeTests
         Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.sizeCode");
     }
 
-    /// <summary>RMCF0603: the toe goal at N is Table 3-5's 0.35 with the code, Table 3-6's 0.10 without it.</summary>
+    /// <summary>RMCF0603: the toe goal at N is Table 3-5's 0.35, with or without the code, not Table 3-6's 0.10.</summary>
     [Fact]
     public void The_lands_of_a_short_0603_reach_as_far_as_another_0603s()
     {
@@ -93,9 +95,8 @@ public class ChipSizeCodeTests
             return n.Footprint.Pads.Max(x => x.Bounds.Max.X) - n.Footprint.Pads.Min(x => x.Bounds.Min.X);
         }
 
-        Assert.Equal(1.95, Overall(null), 6);
-
         // Lmin 1.40 + 2 × 0.35 + √(0.3² + 0.1² + 0.05²) = 2.42, up to the table's next 0.2.
         Assert.Equal(2.6, Overall("""{ "sizeCode": "0603" }"""), 6);
+        Assert.Equal(2.6, Overall(null), 6);
     }
 }

@@ -1370,8 +1370,9 @@ so picks the table:
 "params": { "sizeCode": "0603" }
 ```
 
-- Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603 and Vishay RCS0603,
-  1.55 mm). Left out, `L` of 1.6 mm nominal or more takes Table 3-5, and anything shorter Table 3-6.
+- Left out, `L` of 1.5 mm nominal or more takes Table 3-5, and anything shorter Table 3-6. That puts
+  every usual 0603 in Table 3-5, the 1.55 mm ones too (Stackpole RMCF0603, Vishay RCS0603). Give the
+  code for a part its length would put on the wrong side.
 - `chip-resistor` (fuses too), `chip-capacitor`, `chip-inductor`, `chip-coil`, `chip-coil-4`,
   `chip-led` and `chip-diode` take it. It changes nothing on terminals under the part only
   (Table 3-8). `chip-array` always takes Table 3-5.

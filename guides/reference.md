@@ -77,7 +77,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `kind` | string | no | What the chip is: resistor (the default) or fuse, a ceramic chip fuse or square end-block fuse (Bel 0680L 2410, 0678L 3912), described as a chip fuse, named FUSE and drawn as a white ceramic block with flush silver ends One of: `resistor`, `fuse`. |
-| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5 |
+| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side |
 
 ### chip-capacitor
 
@@ -95,7 +95,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
-| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5 |
+| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side |
 
 ### chip-inductor
 
@@ -113,7 +113,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
-| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5 |
+| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side |
 
 ### chip-coil
 
@@ -137,7 +137,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 |---|---|---|---|
 | `terminations` | string | no | Which IPC-7351 lands: wraparound (the default: Tables 3-5 and 3-6, chip lands, for terminations that run up the flange ends) or bottom-only (Table 3-8, for terminations under the flanges only) One of: `wraparound`, `bottom-only`. |
 | `turns` | integer | no | The number of turns drawn on the 3D body (default as many as fit) |
-| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5 |
+| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side |
 
 ### chip-coil-4
 
@@ -164,7 +164,7 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 |---|---|---|---|
 | `terminations` | string | no | Which IPC-7351 lands: wraparound (the default: Tables 3-5 and 3-6, chip lands, for terminations that run up the flange ends) or bottom-only (Table 3-8, for terminations under the flanges only) One of: `wraparound`, `bottom-only`. |
 | `turns` | integer | no | The number of turns drawn on the 3D body (default as many as fit) |
-| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5 |
+| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side |
 
 ### soic
 
@@ -1294,7 +1294,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `anodeFirst` | boolean | no | Whether pin 1 is the anode (on the left), as some makers number them; default false (pin 1 the cathode). For the default two terminations only |
 | `pinFunctions` | string list | no | What each pin is, in pin order (default K, A; A, K with anodeFirst), such as ["A", "R", "G", "B"]: the pads take them as designators when they are distinct, 1 to 6 letters or digits |
 | `wrapRound` | boolean | no | Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only |
-| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5 |
+| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side |
 | `lens` | string | no | The lens's shape, for the 3D body: block (the default) or dome One of: `block`, `dome`. |
 | `fill` | string | no | What the lens is, for the 3D body: clear (the default), diffused or phosphor One of: `clear`, `diffused`, `phosphor`. |
 | `bottomMark` | string | no | The polarity mark on the underside, for the 3D body: bar (the default), triangle, tab or none One of: `none`, `bar`, `triangle`, `tab`. |
@@ -1326,7 +1326,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `anodeFirst` | boolean | no | Whether pin 1 is the anode (on the left), as some makers number them; default false (pin 1 the cathode) |
 | `pinFunctions` | string list | no | What each pin is, in pin order (default K, A; A, K with anodeFirst): the pads take them as designators when they are distinct, 1 to 6 letters or digits |
 | `wrapRound` | boolean | no | Whether the terminations wrap round the ends (default true); otherwise they are pads on the underside only |
-| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5 |
+| `sizeCode` | string | no | The maker's EIA inch size code, such as "0603" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side |
 | `bottomMark` | string | no | The polarity mark on the underside, for the 3D body: bar, triangle, tab or none (the default) One of: `none`, `bar`, `triangle`, `tab`. |
 | `polarised` | boolean | no | Whether the cathode is marked (default true). false for a part with no polarity, such as a bidirectional ESD diode: no bar on the silkscreen, no chamfer on the assembly outline, and no band on the body unless package.body.pin1Band asks for one (the bottom mark is as bottomMark gives it) |
 

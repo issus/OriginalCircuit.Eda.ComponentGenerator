@@ -1180,7 +1180,7 @@
                   },
                   "sizeCode": {
                     "type": "string",
-                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5"
+                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side"
                   }
                 },
                 "additionalProperties": false
@@ -1237,7 +1237,7 @@
                 "properties": {
                   "sizeCode": {
                     "type": "string",
-                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5"
+                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side"
                   }
                 },
                 "additionalProperties": false
@@ -1294,7 +1294,7 @@
                 "properties": {
                   "sizeCode": {
                     "type": "string",
-                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5"
+                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side"
                   }
                 },
                 "additionalProperties": false
@@ -1379,7 +1379,7 @@
                   },
                   "sizeCode": {
                     "type": "string",
-                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5"
+                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side"
                   }
                 },
                 "additionalProperties": false
@@ -1477,7 +1477,7 @@
                   },
                   "sizeCode": {
                     "type": "string",
-                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5"
+                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side"
                   }
                 },
                 "additionalProperties": false
@@ -5930,7 +5930,7 @@
                   },
                   "sizeCode": {
                     "type": "string",
-                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5"
+                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side"
                   },
                   "lens": {
                     "type": "string",
@@ -6061,7 +6061,7 @@
                   },
                   "sizeCode": {
                     "type": "string",
-                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5"
+                    "description": "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side"
                   },
                   "bottomMark": {
                     "type": "string",

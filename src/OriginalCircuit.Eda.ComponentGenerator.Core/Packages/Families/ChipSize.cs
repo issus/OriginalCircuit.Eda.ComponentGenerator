@@ -10,15 +10,20 @@ namespace OriginalCircuit.Eda.ComponentGenerator.Packages.Families;
 /// </summary>
 internal static class ChipSize
 {
-    /// <summary>The length (mm) that stands for 1608 where no size code is given.</summary>
-    private const double Length1608 = 1.6;
+    /// <summary>
+    /// The least nominal length (mm) taken as a 1608 where no size code is given. Makers give an 0603 a
+    /// nominal length from 1.52 (0.06 in) up: 1.55 for Stackpole RMCF0603 and Vishay RCS0603, 1.6 for
+    /// most. The next size down, the 0505, is 1.27 to 1.4 long. The standard gives no length, so this is a house
+    /// value between them (1.6 until profile 113).
+    /// </summary>
+    private const double Length1608 = 1.5;
 
     /// <summary>How far a chip's nominal length may be from its code's: a wire-wound 0603 is 1.8 mm against 1.52.</summary>
     private const double Tolerance = 0.3;
 
     /// <summary>The size code parameter of the chip families.</summary>
     public static ParameterSpec Parameter { get; } = new("sizeCode", ParameterType.String,
-        "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Give it for an 0603 whose nominal length is under 1.6 mm (Stackpole RMCF0603, Vishay RCS0603: 1.55). Left out, a nominal length of 1.6 mm or more takes Table 3-5");
+        "The maker's EIA inch size code, such as \"0603\" (1608 metric), which picks IPC-7351's chip table by the standard's own line: 0603 and larger take Table 3-5, smaller ones Table 3-6. Left out, a nominal length of 1.5 mm or more takes Table 3-5, which covers every usual 0603; give the code for a part its length would put on the wrong side");
 
     /// <summary>The chip lead type for a component of nominal length <paramref name="l"/>, by its size code where given.</summary>
     public static LeadType Type(PackageReader reader, Dimension l)
