@@ -2310,6 +2310,30 @@ size comes from the outline. A polygon pad is a surface pad: it takes no `drill`
 `maskOutline` or `cornerRatio`. The outline must be a simple polygon, with no edges crossing or doubling back, and
 at most 256 corners. `rotation` turns it about the anchor.
 
+A part that reaches round the edge of the board, such as an edge-mount SMA jack, has legs under it
+too. Give the pads for those legs `"side": "bottom"`. Their copper, solder mask and paste are then on
+the bottom layers. Every other property works as on a top pad, except that a bottom pad takes no
+`drill`, because a drilled pad is on both sides already.
+
+```json
+"pads": [
+  { "number": "1", "x": 0, "y": -2.54, "width": 2.286, "height": 5.08 },
+  { "number": "2", "x": -4.3815, "y": -2.54, "width": 2.413, "height": 5.08 },
+  { "number": "2", "x": 4.3815, "y": -2.54, "width": 2.413, "height": 5.08 },
+  { "number": "2", "x": -4.3815, "y": -2.54, "width": 2.413, "height": 5.08, "side": "bottom" },
+  { "number": "2", "x": 4.3815, "y": -2.54, "width": 2.413, "height": 5.08, "side": "bottom" }
+]
+```
+
+- `x`, `y`, `rotation` and `outline` are as seen from the top, as for every other pad.
+- A bottom pad may share its number and its place with a top pad. The two stay separate pads.
+- Pads on opposite sides are never too close or overlapping, and bottom pads don't break the top
+  silkscreen. The courtyard, on the top as always, covers the pads of both sides.
+- `pasteApertures` and `maskOpenings` are on the top.
+- At least one pad must be on the top or drilled. A part wholly on the bottom is an ordinary part that
+  is moved to the other side when it is placed.
+- `ocgen preview` draws a second picture of the bottom side, because the top pads can hide the bottom ones.
+
 Altium keeps such a land as a custom-shape pad: a 1 mil pad at the anchor, with a copper region
 of the outline linked to it. The footprint keeps one pad per pin. Altium makes the pad's solder
 mask and paste from the outline, using the pad's own `maskExpansion` and `pasteExpansion`.

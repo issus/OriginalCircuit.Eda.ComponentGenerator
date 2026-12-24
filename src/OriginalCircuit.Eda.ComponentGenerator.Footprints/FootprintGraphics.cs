@@ -15,7 +15,7 @@ public static class FootprintGraphics
 {
     /// <summary>Draws the graphics.</summary>
     /// <param name="package">The package.</param>
-    /// <param name="pads">The pads (silkscreen is kept clear of them; the courtyard encloses them).</param>
+    /// <param name="pads">The pads (silkscreen is kept clear of those with copper on the top; the courtyard encloses them all).</param>
     /// <param name="courtyardExcess">The courtyard excess around the body and pads.</param>
     /// <param name="style">The footprint style.</param>
     /// <param name="snapCourtyard">Whether the courtyard's edges move out to the courtyard grid (the IPC levels); the manufacturer pattern's courtyard sits exactly at the excess.</param>
@@ -27,6 +27,11 @@ public static class FootprintGraphics
         ArgumentNullException.ThrowIfNull(pads);
         ArgumentNullException.ThrowIfNull(style);
         var graphics = new List<FootprintGraphic>();
+
+        // Everything but the courtyard is drawn on the top: a pad on the bottom of the board neither
+        // breaks the silkscreen nor carries its marks. The one courtyard takes in every pad.
+        IReadOnlyList<Pad> all = pads;
+        pads = [.. all.Where(p => !p.Bottom)];
         FootprintStyle silkscreenStyle = SilkscreenStyle(package, style);
         IReadOnlyList<RoundedShape> shapes = package.InnerOutlines.Count > 0 || package.ClipToShapes
             ? ShapeDrawing.KeepClear(package, pads, openings ?? [], silkscreenStyle.SilkscreenToPadClearance, silkscreenStyle.SilkscreenLineWidth)
@@ -34,7 +39,7 @@ public static class FootprintGraphics
         List<FootprintGraphic> silkscreen = [.. Silkscreen(package, pads, silkscreenStyle, shapes)];
         graphics.AddRange(silkscreen);
         graphics.AddRange(Assembly(package, pads, style));
-        Rect2 courtyard = CourtyardRect(package, pads, courtyardExcess, style, snapCourtyard);
+        Rect2 courtyard = CourtyardRect(package, all, courtyardExcess, style, snapCourtyard);
         if (silkscreen.Count > 0 && style.CourtyardSilkscreenFamilies.Contains(package.Family, StringComparer.Ordinal))
         {
             // The profile's families whose courtyard takes in the silkscreen too (a PLCC LED's cathode bar

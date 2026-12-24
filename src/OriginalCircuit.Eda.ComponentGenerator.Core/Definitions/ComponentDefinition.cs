@@ -1068,6 +1068,19 @@ public enum PadShapeName
     Octagon,
 }
 
+/// <summary>The side of the board a surface pad is on.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PadSide>))]
+public enum PadSide
+{
+    /// <summary>The top, where the part is mounted.</summary>
+    [JsonStringEnumMemberName("top")]
+    Top,
+
+    /// <summary>The bottom, under the part (an edge-mount connector's lower legs).</summary>
+    [JsonStringEnumMemberName("bottom")]
+    Bottom,
+}
+
 /// <summary>One pad of a manufacturer land pattern.</summary>
 public sealed class ManufacturerPad
 {
@@ -1112,6 +1125,10 @@ public sealed class ManufacturerPad
     /// <summary>The Y size.</summary>
     [Description("The Y size.")]
     public double Height { get; set; }
+
+    /// <summary>The side of the board a surface pad is on (default top).</summary>
+    [Description("The side of the board a surface pad is on: top (default) or bottom, for a part that reaches round the board's edge (an edge-mount SMA jack's lower ground legs). A bottom pad's copper, solder mask and paste are on the bottom layers; its x, y, rotation and outline are still as seen from the top, and it may share its number and place with a top pad. It takes no drill, as a drilled pad is on both sides.")]
+    public PadSide? Side { get; set; }
 
     /// <summary>The shape (default the profile's pad shape).</summary>
     [Description("The shape (default the profile's pad shape).")]

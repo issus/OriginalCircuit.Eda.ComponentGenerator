@@ -90,7 +90,7 @@ public sealed partial class Home : IDisposable
     private static string Caption(PreviewImage image) => image.Kind switch
     {
         PreviewKind.Symbol => image.Part is int p ? $"{image.Name}, part {p}" : image.Name,
-        PreviewKind.Footprint => image.Name,
+        PreviewKind.Footprint => image.Bottom ? $"{image.Name}, bottom side" : image.Name,
         _ => "3D model",
     };
 

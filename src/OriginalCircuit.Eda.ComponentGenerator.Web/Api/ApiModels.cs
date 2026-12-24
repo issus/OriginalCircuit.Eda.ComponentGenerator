@@ -23,6 +23,9 @@ public sealed record FileResponse(string Name, string Kind, int Size, string Con
 /// <param name="Content">SVG text, or base64-encoded PNG.</param>
 public sealed record PreviewResponse(string Kind, string Name, int? Part, string MediaType, string Content)
 {
+    /// <summary>"bottom" for a footprint's second picture, of the pads on the bottom of the board; else absent.</summary>
+    public string? Side { get; init; }
+
     /// <summary>Converts a preview.</summary>
     public static PreviewResponse From(PreviewImage image)
     {
@@ -30,7 +33,7 @@ public sealed record PreviewResponse(string Kind, string Name, int? Part, string
         string content = image.MediaType == "image/svg+xml"
             ? System.Text.Encoding.UTF8.GetString(image.Content).TrimStart('﻿')
             : Convert.ToBase64String(image.Content);
-        return new(image.Kind.ToString().ToLowerInvariant(), image.Name, image.Part, image.MediaType, content);
+        return new(image.Kind.ToString().ToLowerInvariant(), image.Name, image.Part, image.MediaType, content) { Side = image.Bottom ? "bottom" : null };
     }
 }
 

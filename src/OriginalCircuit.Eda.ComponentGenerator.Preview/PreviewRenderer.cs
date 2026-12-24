@@ -2,10 +2,15 @@ using System.Text;
 using OriginalCircuit.Altium;
 using OriginalCircuit.Altium.Models.Pcb;
 using OriginalCircuit.Altium.Models.Sch;
+using OriginalCircuit.Altium.Rendering;
 using OriginalCircuit.Altium.Rendering.Svg;
+using OriginalCircuit.Eda.ComponentGenerator.Altium;
+using OriginalCircuit.Eda.Rendering;
+using OriginalCircuit.Eda.Rendering.Svg;
 using OriginalCircuit.Mech.STEP.Render;
 using OriginalCircuit.Mech.STEP.Schema;
 using OriginalCircuit.Mech.STEP.Tessellation;
+using ColorHelper = OriginalCircuit.Eda.Rendering.ColorHelper;
 using AltiumRenderOptions = OriginalCircuit.Eda.Rendering.RenderOptions;
 using StepRenderOptions = OriginalCircuit.Mech.STEP.Render.RenderOptions;
 
@@ -30,7 +35,14 @@ public enum PreviewKind
 /// <param name="Part">The symbol part, for a multi-part symbol.</param>
 /// <param name="MediaType">image/svg+xml or image/png.</param>
 /// <param name="Content">The picture.</param>
-public sealed record PreviewImage(PreviewKind Kind, string Name, int? Part, string MediaType, byte[] Content);
+public sealed record PreviewImage(PreviewKind Kind, string Name, int? Part, string MediaType, byte[] Content)
+{
+    /// <summary>
+    /// Whether this is a footprint's second picture, of its bottom side as seen through the board from
+    /// the top: made only for a footprint with pads on the bottom, which its top pads may hide.
+    /// </summary>
+    public bool Bottom { get; init; }
+}
 
 /// <summary>Preview settings.</summary>
 public sealed class PreviewOptions
@@ -109,6 +121,13 @@ public static class PreviewRenderer
                             text.Text = designator;
                         }
 
+                        if (component.Pads.Cast<PcbPad>().Any(p => p.Layer == PcbLibWriter.BottomLayer))
+                        {
+                            images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", BothSides(component, render, bottomOnly: false)));
+                            images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", BothSides(component, render, bottomOnly: true)) { Bottom = true });
+                            continue;
+                        }
+
                         images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", await SvgAsync(svg, component, render, cancellationToken).ConfigureAwait(false)));
                     }
 
@@ -132,6 +151,26 @@ public static class PreviewRenderer
         }
 
         return images;
+    }
+
+    // A footprint with pads on the bottom of the board, seen from the top: both sides together, or the
+    // bottom without what is only on the top (copper, overlay, paste and mask), which may hide it. The
+    // SvgRenderer's own component view, used for every other footprint, leaves the bottom layers out;
+    // this one frames the footprint as it does.
+    private static byte[] BothSides(PcbComponent component, AltiumRenderOptions options, bool bottomOnly)
+    {
+        var context = new SvgRenderContext(options.Width, options.Height);
+        context.Clear(ColorHelper.EdaColorToArgb(options.BackgroundColor));
+        var transform = new CoordTransform { ScreenWidth = options.Width, ScreenHeight = options.Height, Scale = options.Scale };
+        transform.AutoZoom(component.Bounds, 0.9);
+        new PcbComponentRenderer(transform)
+        {
+            ViewSide = PcbViewSide.Both,
+            LayerFilter = bottomOnly ? layer => layer is not (PcbLibWriter.TopLayer or PcbLibWriter.TopOverlay or PcbLibWriter.TopPaste or PcbLibWriter.TopSolder) : null,
+        }.Render(component, context);
+        using var output = new MemoryStream();
+        context.WriteTo(output);
+        return output.ToArray();
     }
 
     // The designator a board would give the first instance of the symbol that links this footprint

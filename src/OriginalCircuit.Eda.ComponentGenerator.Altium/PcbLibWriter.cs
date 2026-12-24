@@ -18,6 +18,13 @@ public static class PcbLibWriter
     /// <summary>Altium's top copper layer id.</summary>
     public const int TopLayer = 1;
 
+    /// <summary>
+    /// Altium's bottom copper layer id: a surface pad on the bottom of the board is an ordinary pad on
+    /// it, with its own mask and paste expansions, as read from the v2 library's Taoglas
+    /// EMPCB.SMAFSTJ.B.HT and Linx CONREVSMA003.062 edge-mount SMA footprints.
+    /// </summary>
+    public const int BottomLayer = 32;
+
     /// <summary>Altium's top overlay (silkscreen) layer id.</summary>
     public const int TopOverlay = 33;
 
@@ -29,6 +36,12 @@ public static class PcbLibWriter
 
     /// <summary>Altium's top solder mask layer id.</summary>
     public const int TopSolder = 37;
+
+    /// <summary>Altium's bottom paste layer id.</summary>
+    public const int BottomPaste = 36;
+
+    /// <summary>Altium's bottom solder mask layer id.</summary>
+    public const int BottomSolder = 38;
 
     /// <summary>Builds the library.</summary>
     /// <param name="footprints">The footprints, in the order they appear in the library.</param>
@@ -80,6 +93,8 @@ public static class PcbLibWriter
             FootprintLayer.TopSilkscreen => TopOverlay,
             FootprintLayer.TopPaste => TopPaste,
             FootprintLayer.TopSolderMask => TopSolder,
+            FootprintLayer.BottomPaste => BottomPaste,
+            FootprintLayer.BottomSolderMask => BottomSolder,
             FootprintLayer.TopAssembly => PcbMechanicalLayer.LayerIdOf(style.Assembly[0]),
             FootprintLayer.TopDesignator => PcbMechanicalLayer.LayerIdOf(style.Designator[0]),
             FootprintLayer.TopCourtyard => PcbMechanicalLayer.LayerIdOf(style.Courtyard[0]),
@@ -129,7 +144,7 @@ public static class PcbLibWriter
         // regions follow the pads.
         foreach ((PcbPad pad, IReadOnlyList<Vec2> outline) in customPads)
         {
-            var shape = new PcbRegion { Layer = TopLayer };
+            var shape = new PcbRegion { Layer = pad.Layer == BottomLayer ? BottomLayer : TopLayer };
             shape.SetOutline(outline.Select(P));
             component.AddCustomPad(pad, shape);
         }
@@ -291,7 +306,7 @@ public static class PcbLibWriter
         }
         else
         {
-            p.Layer = TopLayer;
+            p.Layer = pad.Bottom ? BottomLayer : TopLayer;
             p.HoleSize = Coord.Zero;
         }
 

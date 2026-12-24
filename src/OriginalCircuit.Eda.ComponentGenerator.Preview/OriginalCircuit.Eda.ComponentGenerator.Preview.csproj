@@ -14,6 +14,8 @@
   <ItemGroup>
     <ProjectReference Include="..\OriginalCircuit.Eda.ComponentGenerator\OriginalCircuit.Eda.ComponentGenerator.csproj" />
     <ProjectReference Include="..\..\shared\AltiumSharp\src\OriginalCircuit.Altium.Rendering.Svg\OriginalCircuit.Altium.Rendering.Svg.csproj" />
+    <!-- The drawing surface AltiumSharp's SVG renderer uses, for the views it has no call for (a footprint's bottom side). -->
+    <ProjectReference Include="..\..\shared\AltiumSharp\shared\OriginalCircuit.Eda.Rendering\src\OriginalCircuit.Eda.Rendering.Svg\OriginalCircuit.Eda.Rendering.Svg.csproj" />
     <ProjectReference Include="..\..\shared\OriginalCircuit.Mech.STEP\src\OriginalCircuit.Mech.STEP.Render\OriginalCircuit.Mech.STEP.Render.csproj" />
   </ItemGroup>
 

@@ -26,10 +26,10 @@ internal sealed record FootLands(IReadOnlyDictionary<int, Rect2> Lands, double C
 internal static class FootCalculator
 {
     /// <summary>One foot along its own direction: u runs toward the toe, v across it.</summary>
-    private sealed record Foot(int Index, string Number, LeadType Type, Vec2 Out, Vec2 Across, double V, Dimension Toe, Dimension Heel, Dimension Width, double LengthSpread)
+    private sealed record Foot(int Index, string Number, LeadType Type, Vec2 Out, Vec2 Across, double V, Dimension Toe, Dimension Heel, Dimension Width, double LengthSpread, bool Bottom)
     {
-        /// <summary>Whether another foot lies along the same axis, pointing the same way or the opposite.</summary>
-        public bool Parallel(Foot other) => Math.Abs(Vec2.Dot(Out, other.Across)) < 0.5;
+        /// <summary>Whether another foot lies along the same axis on the same side of the board, pointing the same way or the opposite.</summary>
+        public bool Parallel(Foot other) => Bottom == other.Bottom && Math.Abs(Vec2.Dot(Out, other.Across)) < 0.5;
 
         /// <summary>A span along another foot's direction, in this one's.</summary>
         public (double Lo, double Hi) Turned(Foot other, double lo, double hi) => Vec2.Dot(Out, other.Out) > 0 ? (lo, hi) : (-hi, -lo);
@@ -215,7 +215,7 @@ internal static class FootCalculator
             heel = new Dimension(at.Min - (length.Max / 2), at.Nominal - (length.Nominal / 2), at.Max - (length.Min / 2));
         }
 
-        return new Foot(index, pad.Numbers?.FirstOrDefault() ?? pad.Number, (LeadType)d.LeadType!.Value, toe, across, v, tip, heel, d.Width!.Value, length.Spread);
+        return new Foot(index, pad.Numbers?.FirstOrDefault() ?? pad.Number, (LeadType)d.LeadType!.Value, toe, across, v, tip, heel, d.Width!.Value, length.Spread, pad.Side == PadSide.Bottom);
     }
 
     /// <summary>Whether two feet lie side by side: their nominal lengths overlap, and they aren't in line.</summary>

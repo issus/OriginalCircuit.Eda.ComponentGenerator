@@ -1316,6 +1316,7 @@ public static class LandPatterns
             {
                 Rotation = polygon ? 0 : mp.Rotation ?? 0,
                 Role = mp.ExposedPad ? PadRole.ExposedPad : mp.Number == PackageGeometry.MechanicalDesignator ? PadRole.Mechanical : PadRole.Terminal,
+                Bottom = mp.Side == PadSide.Bottom,
                 PasteEnabled = mp.Paste ?? true,
                 PasteExpansion = mp.PasteExpansion,
                 SolderMaskExpansion = mp.MaskExpansion,
@@ -1333,12 +1334,12 @@ public static class LandPatterns
             if (mp.MaskWidth is double mw && mp.MaskHeight is double mh)
             {
                 (pad, IReadOnlyList<FootprintGraphic> openings) = MaskDefined(pad, mw, mh, mp.Paste ?? true, mp.PasteExpansion ?? 0);
-                paste.AddRange(openings);
+                paste.AddRange(OnSideOf(pad, openings));
             }
             else if (mp.MaskOutline is { Count: >= 3 } maskOutline)
             {
                 (pad, IReadOnlyList<FootprintGraphic> openings) = MaskOutlined(pad, [.. maskOutline.Select(xy => new Vec2(xy[0], xy[1]))], mp.Paste ?? true);
-                paste.AddRange(openings);
+                paste.AddRange(OnSideOf(pad, openings));
             }
             else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.PlacedOutline is { } outline && (mfr.PasteApertures?.Count ?? 0) == 0)
             {
@@ -1349,7 +1350,7 @@ public static class LandPatterns
                 if (windows.Count > 0)
                 {
                     pad = pad with { PasteEnabled = false };
-                    paste.AddRange(windows);
+                    paste.AddRange(OnSideOf(pad, windows));
                 }
             }
             else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.Shape is PadShape.Rectangle or PadShape.RoundedRectangle && pad.Rotation == 0 && (mfr.PasteApertures?.Count ?? 0) == 0)
@@ -1359,12 +1360,13 @@ public static class LandPatterns
                 if (windows.Count > 0)
                 {
                     pad = pad with { PasteEnabled = false };
-                    paste.AddRange(windows);
+                    paste.AddRange(OnSideOf(pad, windows));
                 }
             }
 
             // A pad replaces the uniform pad of its number, once: another of the same number (four MP
-            // corner pads) is added, as are those of a number no lead has.
+            // corner pads) is added, as are those of a number no lead has and a pad on the bottom,
+            // which the uniform pads never are.
             // A land of several numbers is one piece of copper written once for each; the paste
             // opening goes with the first only.
             IEnumerable<Pad> copies = [pad, .. (explicitPads[i].Numbers ?? []).Skip(1).Select(n => pad with
@@ -1375,7 +1377,7 @@ public static class LandPatterns
             })];
             foreach (Pad each in copies)
             {
-                int existing = Enumerable.Range(0, pads.Count).FirstOrDefault(j => replaceable.Contains(j) && pads[j].Designator == each.Designator, -1);
+                int existing = Enumerable.Range(0, pads.Count).FirstOrDefault(j => !each.Bottom && replaceable.Contains(j) && pads[j].Designator == each.Designator, -1);
                 if (existing >= 0)
                 {
                     pads[existing] = each;
@@ -1386,6 +1388,14 @@ public static class LandPatterns
                     pads.Add(each);
                 }
             }
+        }
+
+        if (pads.Count > 0 && pads.All(p => p.Bottom))
+        {
+            // Everything but the pads is drawn for a part on the top, and Altium flips a placed
+            // component to the other side whole.
+            issues.Error($"{path}.pads", "Every pad is on the bottom of the board. Draw the part as mounted on the top, its pads without \"side\": Altium puts a placed component on the other side whole.");
+            return new LandPattern([], []);
         }
 
         if (!uniform && explicitPads.Count == 0)
@@ -1416,7 +1426,7 @@ public static class LandPatterns
         {
             MaskOpeningDefinition m = mfr.MaskOpenings![i];
             Rect2 opening = Rect2.Centred(new Vec2(m.X + offset.X, m.Y + offset.Y), m.Width, m.Height);
-            List<int> within = [.. Enumerable.Range(0, pads.Count).Where(k => pads[k].Drill is null && opening.Inflate(1e-6).Contains(pads[k].Bounds.Min, 0) && opening.Inflate(1e-6).Contains(pads[k].Bounds.Max, 0))];
+            List<int> within = [.. Enumerable.Range(0, pads.Count).Where(k => pads[k].Drill is null && !pads[k].Bottom && opening.Inflate(1e-6).Contains(pads[k].Bounds.Min, 0) && opening.Inflate(1e-6).Contains(pads[k].Bounds.Max, 0))];
             if (within.Count == 0)
             {
                 issues.Warning($"{path}.maskOpenings[{i}]", "The mask opening covers no pad whole: check its place and size against the pads.");
@@ -1427,7 +1437,7 @@ public static class LandPatterns
                 pads[k] = pads[k] with { SolderMaskExpansion = -Math.Ceiling(Math.Max(pads[k].Width, pads[k].Height) * 50) / 100 };
             }
 
-            if (pads.Where((p, k) => !within.Contains(k) && p.Bounds.Overlaps(opening)).Select(p => p.Designator).ToList() is { Count: > 0 } partly)
+            if (pads.Where((p, k) => !within.Contains(k) && !p.Bottom && p.Bounds.Overlaps(opening)).Select(p => p.Designator).ToList() is { Count: > 0 } partly)
             {
                 issues.Warning($"{path}.maskOpenings[{i}]", $"The mask opening covers only part of pad(s) {string.Join(", ", partly.Distinct(StringComparer.Ordinal))}: those keep their own openings as well.");
             }
@@ -1455,6 +1465,12 @@ public static class LandPatterns
 
         return new LandPattern(pads, paste);
     }
+
+    /// <summary>A pad's separate mask and paste openings on its own side of the board.</summary>
+    private static IEnumerable<FootprintGraphic> OnSideOf(Pad pad, IReadOnlyList<FootprintGraphic> openings) =>
+        pad.Bottom
+            ? openings.Select(g => g with { Layer = g.Layer switch { FootprintLayer.TopSolderMask => FootprintLayer.BottomSolderMask, FootprintLayer.TopPaste => FootprintLayer.BottomPaste, _ => g.Layer } })
+            : openings;
 
     /// <summary>
     /// A solder-mask-defined pad (TI's PowerPAD thermal land: copper larger than its mask opening).
@@ -1491,7 +1507,7 @@ public static class LandPatterns
     private static List<FootprintGraphic> BallStencil(List<Pad> pads, PackageGeometry package, BallStencilDefinition stencil, IssueList issues, string path)
     {
         var balls = package.Points.Select(p => p.Designator).ToHashSet(StringComparer.Ordinal);
-        var lands = Enumerable.Range(0, pads.Count).Where(i => balls.Contains(pads[i].Designator) && pads[i].Drill is null).ToList();
+        var lands = Enumerable.Range(0, pads.Count).Where(i => balls.Contains(pads[i].Designator) && pads[i].Drill is null && !pads[i].Bottom).ToList();
         var openings = new List<FootprintGraphic>();
         if (lands.Count == 0)
         {

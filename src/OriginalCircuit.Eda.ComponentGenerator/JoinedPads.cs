@@ -151,9 +151,10 @@ internal static class JoinedPads
         var pads = footprint.Pads.ToList();
         var graphics = footprint.Graphics.ToList();
         bool changed = false;
-        foreach (string number in pads.Select(p => p.Designator).Distinct(StringComparer.Ordinal).ToList())
+        foreach ((string number, bool bottom) in pads.Select(p => (p.Designator, p.Bottom)).Distinct().ToList())
         {
-            List<int> pieces = [.. Enumerable.Range(0, pads.Count).Where(i => pads[i].Designator == number && Plain(pads[i]))];
+            // Pads on opposite sides of the board are separate copper, wherever they lie.
+            List<int> pieces = [.. Enumerable.Range(0, pads.Count).Where(i => pads[i].Designator == number && pads[i].Bottom == bottom && Plain(pads[i]))];
             foreach (List<int> group in Touching(pads, pieces).Where(g => g.Count > 1))
             {
                 Pad first = pads[group[0]];
@@ -172,12 +173,13 @@ internal static class JoinedPads
                 if (!ownPaste)
                 {
                     graphics.AddRange(group.Select(i => pads[i]).Where(p => p.PasteEnabled)
-                        .Select(p => new FootprintPolygon(FootprintLayer.TopPaste, p.Bounds.Inflate(p.PasteExpansion ?? 0).Corners)));
+                        .Select(p => new FootprintPolygon(bottom ? FootprintLayer.BottomPaste : FootprintLayer.TopPaste, p.Bounds.Inflate(p.PasteExpansion ?? 0).Corners)));
                 }
 
                 Pad united = Pad.Polygon(number, largest.Centre, [.. outline.Select(v => new Vec2(Snap.Clean(v.X - largest.Centre.X), Snap.Clean(v.Y - largest.Centre.Y)))]) with
                 {
                     Role = largest.Role,
+                    Bottom = bottom,
                     SolderMaskExpansion = largest.SolderMaskExpansion,
                     PasteExpansion = ownPaste ? largest.PasteExpansion : null,
                     PasteEnabled = ownPaste,
@@ -340,5 +342,5 @@ internal static class JoinedPads
     private static bool SameLand(Pad a, Pad b) =>
         a.Shape == b.Shape && Math.Abs(a.Centre.X - b.Centre.X) < 1e-6 && Math.Abs(a.Centre.Y - b.Centre.Y) < 1e-6
         && Math.Abs(a.Width - b.Width) < 1e-6 && Math.Abs(a.Height - b.Height) < 1e-6 && Math.Abs(a.Rotation - b.Rotation) < 1e-6
-        && a.Drill == b.Drill;
+        && a.Drill == b.Drill && a.Bottom == b.Bottom;
 }

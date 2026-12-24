@@ -6395,6 +6395,14 @@
                     "description": "The Y size.",
                     "type": "number"
                   },
+                  "side": {
+                    "description": "The side of the board a surface pad is on: top (default) or bottom, for a part that reaches round the board's edge (an edge-mount SMA jack's lower ground legs). A bottom pad's copper, solder mask and paste are on the bottom layers; its x, y, rotation and outline are still as seen from the top, and it may share its number and place with a top pad. It takes no drill, as a drilled pad is on both sides.",
+                    "enum": [
+                      "top",
+                      "bottom",
+                      null
+                    ]
+                  },
                   "shape": {
                     "description": "The shape (default the profile's pad shape).",
                     "enum": [

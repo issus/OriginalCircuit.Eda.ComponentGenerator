@@ -65,6 +65,20 @@ public sealed record Pad(string Designator, Vec2 Centre, double Width, double He
     /// <summary>The hole, for a through-hole pad; null for SMD.</summary>
     public PadDrill? Drill { get; init; }
 
+    /// <summary>
+    /// Whether a surface pad lies on the bottom of the board, under a part that reaches round its
+    /// edge (an edge-mount SMA jack's lower ground legs; request 20261224-0509). Its place, outline
+    /// and rotation are still as seen from the top. A drilled pad is on both sides and leaves this false.
+    /// </summary>
+    public bool Bottom { get; init; }
+
+    /// <summary>Whether two pads have copper on the same side of the board, so that they can meet.</summary>
+    public bool SharesSide(Pad other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return Bottom == other.Bottom || Drill is not null || other.Drill is not null;
+    }
+
     /// <summary>The hole's centre in the footprint: the pad centre, moved by the drill's offset turned with the pad.</summary>
     public Vec2 HoleCentre => Drill?.Offset is Vec2 offset ? Centre + Geometry.Rotation.FromDegrees(Rotation).Apply(offset) : Centre;
 

@@ -202,6 +202,11 @@ public static class DefinitionValidator
                 issues.Error($"{pp}.lead", "A pad's lead is the lead through its plated hole: give it with drill, over zero and at most 20 mm.");
             }
 
+            if (p.Side == PadSide.Bottom && p.Drill is not null)
+            {
+                issues.Error($"{pp}.side", "A pad with a hole is on both sides of the board: side is for a surface pad. Leave out side, or drill.");
+            }
+
             if (p.MaskWidth is null != p.MaskHeight is null)
             {
                 issues.Error($"{pp}.{(p.MaskWidth is null ? "maskWidth" : "maskHeight")}", "Give both maskWidth and maskHeight for a solder-mask-defined pad.");

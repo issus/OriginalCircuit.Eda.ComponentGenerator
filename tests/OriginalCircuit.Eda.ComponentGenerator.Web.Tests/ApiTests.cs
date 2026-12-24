@@ -120,6 +120,23 @@ public sealed class ApiTests : IClassFixture<WebFactory>
         Assert.Equal(0x89, Convert.FromBase64String(model.GetProperty("content").GetString()!)[0]);
     }
 
+    /// <summary>A footprint with pads on the bottom has a second picture, marked as that side's (request 20261224-0509).</summary>
+    [Fact]
+    public async Task Preview_marks_the_picture_of_the_bottom_side()
+    {
+        const string definition = """
+            { "part": { "manufacturer": "X", "partNumber": "EDGE" }, "outputs": ["pcblib"], "orientation": { "rotation": 0 },
+              "package": { "family": "custom", "name": "EDGE", "dims": { "D": 4, "E": 4, "A": 2 } },
+              "landPatterns": { "manufacturer": { "pads": [
+                { "number": "1", "x": 0, "y": -1, "width": 1, "height": 2 },
+                { "number": "2", "x": 0, "y": -1, "width": 1, "height": 2, "side": "bottom" } ] } } }
+            """;
+        HttpResponseMessage response = await _factory.CreateClient().PostAsync("/api/v1/preview?model=false", Json(definition));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal([null, "bottom"], body.GetProperty("previews").EnumerateArray().Select(p => p.TryGetProperty("side", out JsonElement side) ? side.GetString() : null));
+    }
+
     [Fact]
     public async Task Multipart_takes_the_body_model_a_definition_names()
     {

@@ -317,7 +317,7 @@ public static class CliApp
     private static string PreviewName(PreviewImage p)
     {
         string name = p.Kind == PreviewKind.Model ? Path.GetFileNameWithoutExtension(p.Name) : p.Name;
-        string part = p.Part is int n ? $" part {n}" : "";
+        string part = p.Part is int n ? $" part {n}" : p.Bottom ? " bottom" : "";
         char[] invalid = [.. Path.GetInvalidFileNameChars(), '/', '\\', ':'];
         string safe = string.Concat($"{name}{part} {p.Kind.ToString().ToLowerInvariant()}".Select(c => invalid.Contains(c) ? '_' : c));
         return safe + (p.MediaType == "image/png" ? ".png" : ".svg");

@@ -179,7 +179,7 @@ public sealed class ComponentTools
             string label = image.Kind switch
             {
                 PreviewKind.Symbol => image.Part is int p ? $"Symbol {image.Name}, part {p}" : $"Symbol {image.Name}",
-                PreviewKind.Footprint => $"Footprint {image.Name}",
+                PreviewKind.Footprint => image.Bottom ? $"Footprint {image.Name}, bottom side" : $"Footprint {image.Name}",
                 _ => $"3D model {image.Name}",
             };
             content.Add(new TextContentBlock { Text = label });

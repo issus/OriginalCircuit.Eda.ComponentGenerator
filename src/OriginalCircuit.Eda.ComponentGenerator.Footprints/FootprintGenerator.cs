@@ -621,9 +621,10 @@ public static class FootprintGenerator
                 for (int j = i + 1; j < pads.Count && pads[j].Pad.Bounds.Min.X - pads[i].Pad.Bounds.Max.X < style.MinPadSpacing; j++)
                 {
                     (Pad first, Pad second) = pads[i].Index < pads[j].Index ? (pads[i].Pad, pads[j].Pad) : (pads[j].Pad, pads[i].Pad);
-                    if (Named(first) == Named(second) || Joined(first, second))
+                    if (Named(first) == Named(second) || Joined(first, second) || !first.SharesSide(second))
                     {
-                        // Lands of one terminal (a lead and its tab) may touch.
+                        // Lands of one terminal (a lead and its tab) may touch, and pads on opposite
+                        // sides of the board never do.
                         continue;
                     }
 

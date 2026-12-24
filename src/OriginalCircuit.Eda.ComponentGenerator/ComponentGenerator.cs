@@ -310,6 +310,21 @@ public sealed class ComponentGenerator
     }
 
     /// <summary>
+    /// The report's lines on pads on the bottom of the board: one for all the footprints where they
+    /// have the same ones, else one for those that do.
+    /// </summary>
+    private static IEnumerable<string> BottomPads(IReadOnlyList<Footprint> footprints)
+    {
+        static string List(Footprint f) => string.Join(", ", f.Pads.Where(p => p.Bottom).GroupBy(p => p.Designator, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, NaturalComparer.Instance).Select(g => g.Count() > 1 ? $"{g.Key} (x{g.Count()})" : g.Key));
+        foreach (IGrouping<string, Footprint> g in footprints.GroupBy(List, StringComparer.Ordinal).Where(g => g.Key.Length > 0))
+        {
+            string where = g.Count() == footprints.Count ? "" : $" of {string.Join(", ", g.Select(f => f.Name))}";
+            yield return $"bottom pads{where}: {g.Key}, on the bottom of the board (copper, solder mask and paste), placed as seen from the top";
+        }
+    }
+
+    /// <summary>
     /// Warns of each pair of pads of different numbers whose copper overlaps or touches, outline
     /// against outline: a custom pad's shape, not its bounds, which an L-shaped pad's neighbours lie
     /// within (request 20261214-2210).
@@ -329,7 +344,7 @@ public sealed class ComponentGenerator
         {
             for (int j = i + 1; j < pads.Count; j++)
             {
-                if (pads[i].Designator != pads[j].Designator && pads[i].Bounds.Inflate(1e-6).Overlaps(pads[j].Bounds) && Gap(pads[i], pads[j]) < 1e-6)
+                if (pads[i].Designator != pads[j].Designator && pads[i].SharesSide(pads[j]) && pads[i].Bounds.Inflate(1e-6).Overlaps(pads[j].Bounds) && Gap(pads[i], pads[j]) < 1e-6)
                 {
                     pairs.Add($"{pads[i].Designator} and {pads[j].Designator}");
                 }
@@ -516,9 +531,10 @@ public sealed class ComponentGenerator
         }
         else if (BodyGenerator.Supports(package.Family))
         {
-            // Bodies built around the pads (custom outlines) take the manufacturer's, in IPC zero orientation.
+            // Bodies built around the pads (custom outlines) take the manufacturer's, in IPC zero
+            // orientation. The templates stand on the board: nothing of theirs reaches a pad under it.
             IReadOnlyList<Pad>? pads = definition.LandPatterns?.Manufacturer is ManufacturerLandPattern mfr
-                ? LandPatterns.FromManufacturer(geometry, WithFeetForBody(mfr), _profile.Footprint, new IssueList()).Pads
+                ? [.. LandPatterns.FromManufacturer(geometry, WithFeetForBody(mfr), _profile.Footprint, new IssueList()).Pads.Where(p => !p.Bottom)]
                 : null;
             body = BodyGenerator.Generate(package, modelName, issues, pads);
             report.AddRange(body?.Notes.Select(n => $"body: {n}") ?? []);
@@ -679,6 +695,8 @@ public sealed class ComponentGenerator
         {
             WarnOverlappingPads(f, issues);
         }
+
+        report.AddRange(BottomPads(footprints));
 
         report.Add(string.Create(CultureInfo.InvariantCulture, $"orientation: pin 1 rotated {rotation.Value.Degrees:0.#}° from IPC zero orientation"));
         return new PackageOutputs(baseName, body, footprints) { Folded = folded };
