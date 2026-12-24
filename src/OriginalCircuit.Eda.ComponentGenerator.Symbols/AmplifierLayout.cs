@@ -151,7 +151,10 @@ public static partial class AmplifierLayout
 
         var parts = new List<SymbolPart>();
         double length = style.PinLengthMils;
-        PinElectrical Electrical(PinElectrical byRole) => style.PinElectricalTypes == "role" ? byRole : PinElectrical.Passive;
+
+        // A pin's own type counts only when the profile takes types from roles, as in every other
+        // layout: under the house profile every pin is passive, a comparator's open collector too.
+        PinElectrical Electrical(PinDefinition pin, PinElectrical byRole) => style.PinElectricalTypes == "role" ? pin.Electrical ?? byRole : PinElectrical.Passive;
         for (int c = 0; c < channels.Count; c++)
         {
             int id = c + 1;
@@ -165,7 +168,7 @@ public static partial class AmplifierLayout
                     Kind.Minus => ("-", new Vec2(Left, -InputY), SymbolSide.Left, PinElectrical.Input),
                     _ => (pin.Name, new Vec2(Shape.Apex, 0), SymbolSide.Right, PinElectrical.Output),
                 };
-                result.Add(new SymbolPin(pin.Number, name, pin.Electrical ?? Electrical(electrical), side, at, length)
+                result.Add(new SymbolPin(pin.Number, name, Electrical(pin, electrical), side, at, length)
                 {
                     ShowName = kind != Kind.Output,
                     NameMarginMils = kind == Kind.Output ? null : InputNameMargin,
@@ -177,7 +180,7 @@ public static partial class AmplifierLayout
 
             if (edge.TryGetValue(c, out SymbolGenerator.PlacedPin? other))
             {
-                result.Add(new SymbolPin(other.Pin.Number, other.DrawnName, style.PinElectricalTypes == "role" ? other.Pin.Electrical ?? other.Role.Electrical : PinElectrical.Passive, SymbolSide.Left, new Vec2(Left, 0), length)
+                result.Add(new SymbolPin(other.Pin.Number, other.DrawnName, Electrical(other.Pin, other.Role.Electrical), SymbolSide.Left, new Vec2(Left, 0), length)
                 {
                     NameMarginMils = InputNameMargin,
                     Description = other.Pin.Description,
@@ -187,7 +190,7 @@ public static partial class AmplifierLayout
 
             if (slope.TryGetValue(c, out SymbolGenerator.PlacedPin? enable))
             {
-                PinElectrical electrical = style.PinElectricalTypes == "role" ? enable.Pin.Electrical ?? enable.Role.Electrical : PinElectrical.Passive;
+                PinElectrical electrical = Electrical(enable.Pin, enable.Role.Electrical);
                 result.Add(OnSlopePin(enable, plan.EnableX!.Value, top: true, plan.Margin, electrical));
             }
 
@@ -195,7 +198,7 @@ public static partial class AmplifierLayout
             {
                 for (int i = 0; i < nulls.Count; i++)
                 {
-                    PinElectrical electrical = style.PinElectricalTypes == "role" ? nulls[i].Pin.Electrical ?? nulls[i].Role.Electrical : PinElectrical.Passive;
+                    PinElectrical electrical = Electrical(nulls[i].Pin, nulls[i].Role.Electrical);
                     result.Add(OnSlopePin(nulls[i], LowerStart + (100 * i), top: false, plan.Margin, electrical) with { ShowName = false });
                 }
 
@@ -205,7 +208,7 @@ public static partial class AmplifierLayout
             if (id == 1)
             {
                 // The supplies meet the slopes and reach the rows 200 mil beyond the triangle.
-                PinElectrical Power(SymbolGenerator.PlacedPin p) => style.PinElectricalTypes == "role" ? p.Pin.Electrical ?? PinElectrical.Power : PinElectrical.Passive;
+                PinElectrical Power(SymbolGenerator.PlacedPin p) => Electrical(p.Pin, PinElectrical.Power);
                 for (int i = 0; i < positive.Count; i++)
                 {
                     result.Add(OnSlopePin(positive[i], plan.PositiveX[i], top: true, plan.Margin, Power(positive[i])));

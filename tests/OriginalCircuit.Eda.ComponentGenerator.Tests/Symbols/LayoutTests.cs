@@ -94,6 +94,26 @@ public class LayoutTests
     }
 
     /// <summary>
+    /// A pin's own electrical type counts only under a profile that takes types from roles, as in the
+    /// other layouts. The house profile makes every pin passive: a comparator's inputs, supplies and
+    /// open-collector output alike (request 20261217-0100 item 1).
+    /// </summary>
+    [Theory]
+    [InlineData("passive", PinElectrical.Passive, PinElectrical.Passive, PinElectrical.Passive)]
+    [InlineData("role", PinElectrical.OpenCollector, PinElectrical.Input, PinElectrical.Power)]
+    public void A_comparators_electrical_types_follow_the_profile(string types, PinElectrical output, PinElectrical input, PinElectrical supply)
+    {
+        var profile = new StyleProfile();
+        profile.Symbol.PinElectricalTypes = types;
+        var issues = new IssueList();
+        ComponentDefinition definition = Definition([new { number = "1", name = "OUT", electrical = "open-collector" }, Pin("2", "VSS"), Pin("3", "VIN+"), Pin("4", "VIN-"), Pin("5", "VDD")], new { layout = "comparator" });
+        SymbolResult? r = SymbolGenerator.Generate(definition, profile, issues);
+        Assert.True(r is not null, string.Join("\n", issues.All));
+        Assert.Equal((output, input, input), (P(r, "1").Electrical, P(r, "3").Electrical, P(r, "4").Electrical));
+        Assert.Equal((supply, supply), (P(r, "2").Electrical, P(r, "5").Electrical));
+    }
+
+    /// <summary>
     /// The triangle keeps v2's 800 mil whatever the supply names (request 20261217-1510): VDD over
     /// GND, 3 mil too long at v2's 50 mil margins, comes 10 mil closer to the slopes.
     /// </summary>
