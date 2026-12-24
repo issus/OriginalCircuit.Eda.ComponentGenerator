@@ -1354,7 +1354,11 @@ crystals, oscillators, TCXOs and VCXOs. Enter the datasheet's top view as drawn:
 - `Lp` and `Wp` are the pad sizes along `L` and `W`.
 - `eL` and `eW` are the pads' centre distances. Drawings give the gaps between the pads, so
   each pitch is the gap plus the pad size.
-- `R` (corner castellation radius) and `C` (pad 1's index chamfer) shape the 3D model only.
+- `R` (corner castellation radius) and `C` (pad 1's index chamfer) shape the 3D model only. So do the
+  seal ring's thickness `Ts`, and the lid's thickness `Tl`, inset from the body's edge `Sl` and corner
+  radius `Rl`. A drawing seldom gives these four: scale them from its side and top views, or leave
+  them out for typical ones. Abracon's ABM8 is about `"Ts": 0.1, "Tl": 0.08, "Sl": 0.12, "Rl": 0.25`.
+- `body.colour` paints the ceramic, black by default. The seal ring is gold and the lid nickel.
 
 A four-pad part is turned a quarter turn clockwise into IPC zero orientation: pin 1 at the top
 left, with `L` along Y. `orientation.pin1: "bottom-left"` turns it back to the drawing's view.

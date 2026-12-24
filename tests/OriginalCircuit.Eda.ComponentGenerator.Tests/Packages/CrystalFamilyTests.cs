@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using OriginalCircuit.Eda.ComponentGenerator.Bodies;
 using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Footprints;
@@ -9,8 +11,23 @@ using OriginalCircuit.Eda.ComponentGenerator.Validation;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Tests.Packages;
 
-public class CrystalFamilyTests
+public partial class CrystalFamilyTests
 {
+    [GeneratedRegex(@"CARTESIAN_POINT\('[^']*',\(([-0-9.E+]+),([-0-9.E+]+),([-0-9.E+]+)\)\)")]
+    private static partial Regex PointPattern { get; }
+
+    private static BodyResult Body(PackageDefinition p)
+    {
+        var issues = new IssueList();
+        Assert.NotNull(PackageFamilies.Find(p.Family)!.Describe(p, issues));
+        BodyResult body = BodyGenerator.Generate(p, "X", issues)!;
+        Assert.DoesNotContain(issues.All, i => i.Severity != IssueSeverity.Info);
+        return body;
+    }
+
+    private static List<(double X, double Y, double Z)> Points(string step) =>
+        [.. PointPattern.Matches(step).Select(m => (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), double.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture)))];
+
     // Abracon ABM8G (3.2 × 2.5): pads 1.2 × 0.9, 0.1 in from the edges.
     internal static PackageDefinition Abm8g(string parameters = """{ "mark": "none" }""") => PackageFamilyTests.Package("crystal-4", new()
     {
@@ -158,5 +175,71 @@ public class CrystalFamilyTests
         var bad = new IssueList();
         PackageFamilies.Find("crystal-4")!.Describe(Abm8g("""{ "chamferedPad": 5 }"""), bad);
         Assert.Contains(bad.All, i => i.Severity == IssueSeverity.Error && i.Path == "package.params.chamferedPad");
+    }
+
+    /// <summary>
+    /// The lid and seal ring as Abracon's ABM8 drawing shows them (request 20261224-0626): ring 0.10 and
+    /// lid 0.08 thick, the lid 0.12 in from the edges with R0.25 corners.
+    /// </summary>
+    [Fact]
+    public void The_lid_and_seal_ring_take_the_drawings_sizes()
+    {
+        PackageDefinition p = Abm8g();
+        (p.Dims["R"], p.Dims["Ts"], p.Dims["Tl"], p.Dims["Sl"], p.Dims["Rl"]) = (0, 0.1, 0.08, 0.12, 0.25);
+        BodyResult body = Body(p);
+        foreach (string assumed in new[] { "seal ring thickness", "lid thickness", "lid inset", "lid corner radius" })
+        {
+            Assert.DoesNotContain(body.Notes, n => n.StartsWith($"assumed {assumed} =", StringComparison.Ordinal));
+            Assert.Contains(Body(Abm8g()).Notes, n => n.StartsWith($"assumed {assumed} =", StringComparison.Ordinal));
+        }
+
+        // Up from the board: the ceramic to 0.82, the ring to 0.92, the lid to 1.0. L runs along Y.
+        List<(double X, double Y, double Z)> points = Points(body.StepText);
+        Assert.Equal([0.82, 0.92], points.Select(v => Math.Round(v.Z, 4)).Where(z => z is > 0.5 and < 0.95).Distinct().Order());
+        List<(double X, double Y, double Z)> lid = [.. points.Where(v => v.Z > 0.93)];
+        Assert.Equal(1.25 - 0.12, lid.Max(v => v.X), 4);
+        Assert.Equal(1.6 - 0.12, lid.Max(v => v.Y), 4);
+        Assert.Equal(1.6 - 0.12 - 0.25, lid.Where(v => v.X > 1.129).Max(v => v.Y), 4);
+        Assert.Equal(1.0, body.Height, 6);
+    }
+
+    /// <summary>A lid closer to the edge than the ring's usual 0.05 takes the ring out with it.</summary>
+    [Fact]
+    public void A_lid_may_come_right_to_the_edge()
+    {
+        PackageDefinition p = Abm8g();
+        (p.Dims["R"], p.Dims["Sl"], p.Dims["Rl"]) = (0, 0.02, 0);
+        Assert.Equal(1.23, Points(Body(p).StepText).Where(v => v.Z > 0.93).Max(v => v.X), 4);
+    }
+
+    [Theory]
+    [InlineData("Ts", 0)]
+    [InlineData("Tl", -0.1)]
+    [InlineData("Sl", -0.1)]
+    [InlineData("Sl", 1.3)]
+    [InlineData("Rl", 1.25)]
+    public void A_lid_or_ring_size_that_cannot_be_is_an_error(string dim, double value)
+    {
+        PackageDefinition p = Abm8g();
+        p.Dims[dim] = value;
+        var issues = new IssueList();
+        Assert.Null(PackageFamilies.Find("crystal-4")!.Describe(p, issues));
+        Assert.Contains(issues.All, i => i.Severity == IssueSeverity.Error && i.Path == $"package.dims.{dim}");
+    }
+
+    /// <summary>The ceramic takes body.colour; it is black without one, and the lid and gold stay as they are.</summary>
+    [Theory]
+    [InlineData("crystal-4")]
+    [InlineData("crystal-2")]
+    public void The_body_colour_paints_the_ceramic(string family)
+    {
+        PackageDefinition p = family == "crystal-4" ? Abm8g() : Abs07();
+        string black = Body(p).StepText;
+        Assert.Contains("'black ceramic'", black, StringComparison.Ordinal);
+        p.Body = new BodyOptions { Colour = "#E8E4D8" };
+        string white = Body(p).StepText;
+        Assert.DoesNotContain("'black ceramic'", white, StringComparison.Ordinal);
+        Assert.Matches(@"COLOUR_RGB\('body',0\.9098", white);
+        Assert.Contains("'nickel lid'", white, StringComparison.Ordinal);
     }
 }

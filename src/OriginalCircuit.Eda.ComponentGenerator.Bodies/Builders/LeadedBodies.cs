@@ -681,6 +681,10 @@ internal static class LeadedBodies
             L = D(p, "L"), W = D(p, "W"), A = D(p, "A"), A1 = Opt(p, "A1"),
             PadLength = D(p, "Lp"), PadWidth = D(p, "Wp"), PitchX = D(p, "eL"), PitchY = four ? D(p, "eW") : null,
             CornerCastellation = Opt(p, "R"), Pin1Chamfer = Opt(p, "C"),
+            SealRingThickness = Opt(p, "Ts"), LidThickness = Opt(p, "Tl"), LidInset = Opt(p, "Sl"), LidCornerRadius = Opt(p, "Rl"),
+
+            // The ring reaches as far out as a lid nearer the edge than the template's own 0.05.
+            SealRingInset = p.Dims.TryGetValue("Sl", out Dimension inset) && inset.Nominal < 0.05 ? inset.Nominal : null,
             ChamferedPad = four && Int(p, "chamferedPad") is > 0 and var pad ? pad : null,
             Pin1 = Str(p, "mark") switch { "none" => Pin1Mark.None, "dot" => Pin1Mark.Dot, _ => null },
         };

@@ -25,6 +25,10 @@ internal static class CrystalReading
         .. four ? new DimensionSpec[] { new("eW", "Pad centre pitch along W: the gap between the pads plus Wp") } : [],
         new("R", "Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only)", Required: false),
         new("C", "Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none)", Required: false),
+        new("Ts", "Thickness of the seal ring between the ceramic and the lid (3D model only; default min(0.12, 0.1 A))", Required: false),
+        new("Tl", "Thickness of the lid (3D model only; default min(0.10, 0.08 A))", Required: false),
+        new("Sl", "How far the lid stops short of the body's edge, all round (3D model only; default 6 % of the smaller body side, 0.12 to 0.35)", Required: false),
+        new("Rl", "Radius of the lid's corners in plan (3D model only; default 8 % of the lid's smaller side, or more to clear the castellations; 0 for square)", Required: false),
     ];
 
     /// <summary>The terminations parameter, whose IPC-7351 table defaults by family: see <see cref="Crystal2Family"/> and <see cref="Crystal4Family"/>.</summary>
@@ -37,11 +41,19 @@ internal static class CrystalReading
         Dimension l = reader.Positive("L"), w = reader.Positive("W"), a = reader.Positive("A");
         Dimension lp = reader.Positive("Lp"), wp = reader.Positive("Wp"), el = reader.Positive("eL");
         Dimension? ew = four ? reader.Positive("eW") : null;
-        foreach (string optional in new[] { "A1", "R", "C" })
+        foreach (string optional in new[] { "A1", "R", "C", "Sl", "Rl" })
         {
             if (reader.OptionalDim(optional) is { Min: < 0 })
             {
                 reader.Issues.Error(reader.DimPath(optional), $"{optional} must not be negative.");
+            }
+        }
+
+        foreach (string thickness in new[] { "Ts", "Tl" })
+        {
+            if (reader.OptionalDim(thickness) is { Min: <= 0 })
+            {
+                reader.Issues.Error(reader.DimPath(thickness), $"{thickness} must be more than 0.");
             }
         }
 
@@ -57,6 +69,19 @@ internal static class CrystalReading
         }
 
         // The same checks as the STEP template, reported against the dimensions.
+        double smaller = Math.Min(l.Nominal, w.Nominal), inset = reader.OptionalDim("Sl")?.Nominal ?? 0;
+        if (2 * inset >= smaller)
+        {
+            reader.Issues.Error(reader.DimPath("Sl"), $"A lid {PackageReader.F(inset)} in from each edge leaves nothing of the {PackageReader.F(smaller)} side.");
+            return null;
+        }
+
+        if (reader.OptionalDim("Rl") is { } round && 2 * round.Nominal >= smaller - (2 * inset))
+        {
+            reader.Issues.Error(reader.DimPath("Rl"), $"Lid corners of radius {PackageReader.F(round.Nominal)} are too large for a lid {PackageReader.F(smaller - (2 * inset))} across.");
+            return null;
+        }
+
         if (el.Nominal <= lp.Nominal)
         {
             reader.Issues.Error(reader.DimPath("eL"), $"Pads {PackageReader.F(lp.Nominal)} long overlap at a pitch of {PackageReader.F(el.Nominal)}: eL is the gap plus Lp.");

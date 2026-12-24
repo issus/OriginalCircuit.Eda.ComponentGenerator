@@ -891,6 +891,10 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `eL` | yes | Pad centre pitch along L: the gap between the pads plus Lp |
 | `R` | no | Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only) |
 | `C` | no | Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none) |
+| `Ts` | no | Thickness of the seal ring between the ceramic and the lid (3D model only; default min(0.12, 0.1 A)) |
+| `Tl` | no | Thickness of the lid (3D model only; default min(0.10, 0.08 A)) |
+| `Sl` | no | How far the lid stops short of the body's edge, all round (3D model only; default 6 % of the smaller body side, 0.12 to 0.35) |
+| `Rl` | no | Radius of the lid's corners in plan (3D model only; default 8 % of the lid's smaller side, or more to clear the castellations; 0 for square) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -914,6 +918,10 @@ orientation.pin1 is a corner (top-left, top-right, bottom-left, bottom-right).
 | `eW` | yes | Pad centre pitch along W: the gap between the pads plus Wp |
 | `R` | no | Radius of the plated quarter-round castellations in the base's corners (0 for none; default proportional, 3D model only) |
 | `C` | no | Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none) |
+| `Ts` | no | Thickness of the seal ring between the ceramic and the lid (3D model only; default min(0.12, 0.1 A)) |
+| `Tl` | no | Thickness of the lid (3D model only; default min(0.10, 0.08 A)) |
+| `Sl` | no | How far the lid stops short of the body's edge, all round (3D model only; default 6 % of the smaller body side, 0.12 to 0.35) |
+| `Rl` | no | Radius of the lid's corners in plan (3D model only; default 8 % of the lid's smaller side, or more to clear the castellations; 0 for square) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|

@@ -379,13 +379,15 @@ public static class BodyGenerator
         }
 
         // The body colour paints the moulding: epoxy, a tantalum capacitor's, a resistor's overcoat,
-        // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP), and an electrolytic's sleeve.
+        // ceramic and ferrite (a black MnO2 tantalum such as Vishay TMCP), and an electrolytic's sleeve;
+        // on a crystal, the ceramic base (request 20261224-0626).
         Appearance? body = Colour(package.Body?.Colour, "package.body.colour", "body");
         // On an rf-transformer it paints the base only: the core is ferrite, whatever the base.
         if (body is Appearance a)
         {
             palette = package.Family == "rf-transformer"
                 ? palette with { PlasticBase = a }
+                : package.Family is "crystal-2" or "crystal-4" ? palette with { CeramicPackage = a }
                 : palette with { Epoxy = a, Tantalum = a, Overcoat = a, Ceramic = a, Ferrite = a, Sleeve = a };
         }
 

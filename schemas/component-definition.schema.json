@@ -804,7 +804,7 @@
           ],
           "properties": {
             "colour": {
-              "description": "The moulding colour as #RRGGBB: epoxy, a chip resistor's protective coat (default black; KOA SG73P is dark green), ceramic, ferrite, a tantalum body or an electrolytic's sleeve.",
+              "description": "The moulding colour as #RRGGBB: epoxy, a chip resistor's protective coat (default black; KOA SG73P is dark green), ceramic (a crystal's base included, default black), ferrite, a tantalum body or an electrolytic's sleeve.",
               "type": [
                 "string",
                 "null"
@@ -4352,6 +4352,22 @@
                   "C": {
                     "$ref": "#/$defs/dimension",
                     "description": "Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none)"
+                  },
+                  "Ts": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Thickness of the seal ring between the ceramic and the lid (3D model only; default min(0.12, 0.1 A))"
+                  },
+                  "Tl": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Thickness of the lid (3D model only; default min(0.10, 0.08 A))"
+                  },
+                  "Sl": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "How far the lid stops short of the body's edge, all round (3D model only; default 6 % of the smaller body side, 0.12 to 0.35)"
+                  },
+                  "Rl": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Radius of the lid's corners in plan (3D model only; default 8 % of the lid's smaller side, or more to clear the castellations; 0 for square)"
                   }
                 },
                 "required": [
@@ -4436,6 +4452,22 @@
                   "C": {
                     "$ref": "#/$defs/dimension",
                     "description": "Chamfer on the index pad's inner corner, seen from below (3D model only; default a quarter of the smaller pad side on four-pad parts; 0 for none)"
+                  },
+                  "Ts": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Thickness of the seal ring between the ceramic and the lid (3D model only; default min(0.12, 0.1 A))"
+                  },
+                  "Tl": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Thickness of the lid (3D model only; default min(0.10, 0.08 A))"
+                  },
+                  "Sl": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "How far the lid stops short of the body's edge, all round (3D model only; default 6 % of the smaller body side, 0.12 to 0.35)"
+                  },
+                  "Rl": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "Radius of the lid's corners in plan (3D model only; default 8 % of the lid's smaller side, or more to clear the castellations; 0 for square)"
                   }
                 },
                 "required": [
