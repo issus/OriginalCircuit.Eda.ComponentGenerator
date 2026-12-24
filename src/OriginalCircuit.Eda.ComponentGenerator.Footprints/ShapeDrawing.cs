@@ -31,7 +31,28 @@ internal static class ShapeDrawing
         .. pads.Select(p => Copper(p).Grown(Math.Max(clearance, p.SolderMaskExpansion ?? 0) + (lineWidth / 2))),
         .. package.BoardHoles.Select(h => new RoundedShape(h, clearance + (lineWidth / 2))),
         .. openings.OfType<FootprintPolygon>().Where(o => o.Layer == FootprintLayer.TopSolderMask).Select(o => new RoundedShape(o.Points, lineWidth / 2)),
+        .. ClearAreas(package, lineWidth),
     ];
+
+    /// <summary>The package's areas without silkscreen, as a line <paramref name="lineWidth"/> wide keeps its centre out of them.</summary>
+    public static IEnumerable<RoundedShape> ClearAreas(PackageGeometry package, double lineWidth) => package.SilkscreenClearAreas.Select(a => new RoundedShape(a, lineWidth / 2));
+
+    /// <summary>A silkscreen line or arc cut clear of <paramref name="areas"/>, in pieces no shorter than <paramref name="minLength"/>; a pin-1 or polarity mark, and anything clear of them already, as it is.</summary>
+    public static IEnumerable<FootprintGraphic> Outside(FootprintGraphic graphic, IReadOnlyList<RoundedShape> areas, double width, double minLength)
+    {
+        Stroke? stroke = IsMark(graphic, width) ? null : graphic switch
+        {
+            FootprintLine line => new LineStroke(line.Start, line.End),
+            FootprintArc arc => new ArcStroke(arc.Centre, arc.Radius, arc.StartAngle, arc.SweepAngle),
+            _ => null,
+        };
+        return stroke is null || stroke.Pieces(areas, t => !areas.Any(a => a.Contains(stroke.At(t)))) is [(0, 1)]
+            ? [graphic]
+            : Runs([stroke], closed: stroke is ArcStroke { Sweep: >= 360 - 1e-6 }, areas, minLength, 0).SelectMany(r => Graphics(graphic.Layer, r, width));
+    }
+
+    /// <summary>Whether a silkscreen graphic is a pin-1 dot, chamfer or polarity bar, not one of the thin outline lines and arcs.</summary>
+    public static bool IsMark(FootprintGraphic graphic, double thin) => Mark(graphic, thin) is not null;
 
     /// <summary>A pad's copper as its true shape, turned and placed.</summary>
     public static RoundedShape Copper(Pad pad)

@@ -188,6 +188,14 @@ public sealed class PackageDefinition
     [Description("What the silkscreen's body outline is kept clear of: box (default), each pad's and hole's bounding rectangle; or shape, its true shape, which leaves more of the outline beside round pads and peg holes. Inner outlines always take the true shapes. For custom and pin-header packages.")]
     public SilkscreenClipping? SilkscreenClipping { get; set; }
 
+    /// <summary>Whether the body outline is drawn on silkscreen (default true; request 20261224-0650).</summary>
+    [Description("Whether the body outline is drawn on silkscreen (default true). False leaves it off, where the maker wants the board clear or the outline would read as nothing: the pin-1 mark, inner outlines, board edge and assembly layer stay. For custom and pin-header packages.")]
+    public bool? SilkscreenOutline { get; set; }
+
+    /// <summary>Areas the silkscreen's lines keep out of (request 20261224-0650).</summary>
+    [Description("Areas the maker wants clear of silkscreen, or parts of the outline that lie off the board, x and y from the body centre in IPC zero orientation: the body outline, inner outlines, leads and board edge are cut clear of them on silkscreen. The pin-1 mark and the assembly layer stay. For custom and pin-header packages. At most 32.")]
+    public List<SilkscreenAreaDefinition>? SilkscreenClearAreas { get; set; }
+
     /// <summary>The colour of each emitter, for the 3D lens (request 20261214-0500).</summary>
     [Description("The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.")]
     public List<EmitterColour>? Emitters { get; set; }
@@ -548,6 +556,30 @@ public sealed class KeepoutDefinition
     /// <summary>What the area keeps out (default everything).</summary>
     [Description("What the area keeps out, any of vias, tracks, copper (polygon pours, fills and regions), smd-pads and through-hole-pads (default all of them). [\"vias\"] is for a low part under which vias are not recommended but tracks may run (Samtec SS4).")]
     public List<KeepoutObject>? Bars { get; set; }
+}
+
+/// <summary>An area to keep clear of silkscreen: a rectangle, or an outline.</summary>
+public sealed class SilkscreenAreaDefinition
+{
+    /// <summary>Its size along X.</summary>
+    [Description("A rectangle's size along X.")]
+    public double Width { get; set; }
+
+    /// <summary>Its size along Y.</summary>
+    [Description("A rectangle's size along Y.")]
+    public double Height { get; set; }
+
+    /// <summary>Its centre's X offset from the body centre.</summary>
+    [Description("The rectangle's centre's X offset from the body centre, or where an outline is measured from (default 0).")]
+    public double X { get; set; }
+
+    /// <summary>Its centre's Y offset from the body centre.</summary>
+    [Description("The rectangle's centre's Y offset from the body centre, or where an outline is measured from (default 0).")]
+    public double Y { get; set; }
+
+    /// <summary>An outline's corners, [x, y] from (x, y), in place of width and height.</summary>
+    [Description("An area's corners in order, each [x, y] measured from x and y, in place of width and height: one simple polygon, 3 to 256 corners.")]
+    public List<double[]>? Outline { get; set; }
 }
 
 /// <summary>What a keep-out area can keep out.</summary>

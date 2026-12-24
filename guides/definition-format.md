@@ -2138,6 +2138,13 @@ is soldered with.
     and hole's true shape, not its bounding rectangle. Use it where round pads or peg holes sit just
     inside the outline and take most of it away (C&K PTS820J 15P). It also applies to `pin-header`.
     Left out, or `"box"`, the outline is clipped as before.
+  - `package.silkscreenOutline: false` leaves the body outline off silkscreen, for a part whose
+    outline lies on its lands or in an area the maker wants clear. To leave off only part of it, list
+    `package.silkscreenClearAreas`: rectangles (`width`, `height`, centred at `x`, `y`) or an `outline`
+    of corners, as in `package.keepouts`. Silkscreen lines stop at the edge of each area: the body
+    outline, inner outlines, a header's leads and the board edge. The pin-1 mark and the assembly layer
+    are never changed by either. Both also apply to `pin-header`. For the open channel through a Cinch
+    142-0711-201 jack's ground lands: `"silkscreenClearAreas": [ { "width": 2.413, "height": 7.112 } ]`.
   - Pad 1 is marked with a silkscreen dot and an assembly-layer chamfer. Set `params.polarised`
     to `false` for a part with no polarity, such as a bidirectional TVS, to leave both off. For a
     diode, `params.polarityMark: "bar"` draws a cathode bar across the body's end at pad 1 in

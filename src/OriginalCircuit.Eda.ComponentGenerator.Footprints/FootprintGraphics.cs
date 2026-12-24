@@ -37,6 +37,11 @@ public static class FootprintGraphics
             ? ShapeDrawing.KeepClear(package, pads, openings ?? [], silkscreenStyle.SilkscreenToPadClearance, silkscreenStyle.SilkscreenLineWidth)
             : [];
         List<FootprintGraphic> silkscreen = [.. Silkscreen(package, pads, silkscreenStyle, shapes)];
+
+        // Areas without silkscreen (request 20261224-0650): the true-shape clipping has kept out of them already.
+        List<RoundedShape> clearAreas = package.ClipToShapes ? [] : [.. ShapeDrawing.ClearAreas(package, silkscreenStyle.SilkscreenLineWidth)];
+        IEnumerable<FootprintGraphic> OutsideAreas(FootprintGraphic g) => clearAreas.Count == 0 ? [g] : ShapeDrawing.Outside(g, clearAreas, silkscreenStyle.SilkscreenLineWidth, silkscreenStyle.SilkscreenMinSegment);
+        silkscreen = [.. silkscreen.SelectMany(OutsideAreas)];
         graphics.AddRange(silkscreen);
         graphics.AddRange(Assembly(package, pads, style));
         Rect2 courtyard = CourtyardRect(package, all, courtyardExcess, style, snapCourtyard);
@@ -124,7 +129,7 @@ public static class FootprintGraphics
             List<Rect2> padsOut = [.. pads.Select(p => p.Bounds.Inflate(clear)), .. package.BoardHoles.Select(h => Rect2.Bounding(h).Inflate(clear))];
             foreach ((Vec2 from, Vec2 to) in Clip(a, b, padsOut, style.SilkscreenMinSegment))
             {
-                graphics.Add(new FootprintLine(FootprintLayer.TopSilkscreen, Clean(from), Clean(to), style.SilkscreenLineWidth));
+                graphics.AddRange(OutsideAreas(new FootprintLine(FootprintLayer.TopSilkscreen, Clean(from), Clean(to), style.SilkscreenLineWidth)));
             }
         }
 
@@ -330,6 +335,11 @@ public static class FootprintGraphics
             List<Rect2> flipped = right ? [.. keepouts.Select(k => Rect2.Bounding([Flip(k.Min), Flip(k.Max)]))] : keepouts;
             foreach (FootprintGraphic g in TwoEndedSilkscreen(package, drawn, flipped, style, package.PolarityDesignator ?? "1"))
             {
+                if (!package.SilkscreenOutline && !ShapeDrawing.IsMark(g, w))
+                {
+                    continue;
+                }
+
                 yield return g is FootprintLine line ? line with { Start = Flip(line.Start), End = Flip(line.End) } : g;
             }
 
@@ -337,8 +347,8 @@ public static class FootprintGraphics
         }
 
         // The silkscreen lies on the body outline (nominal), broken where it would come near a pad:
-        // a round body's circle into arcs clear of them.
-        if (package.Round)
+        // a round body's circle into arcs clear of them. The definition may leave it off.
+        if (package.SilkscreenOutline && package.Round)
         {
             double r = body.Width / 2;
             foreach ((double start, double sweep) in FreeArcs(r, keepouts, style.SilkscreenMinSegment))
@@ -346,7 +356,7 @@ public static class FootprintGraphics
                 yield return sweep >= 360 ? Circle(FootprintLayer.TopSilkscreen, r, w) : new FootprintArc(FootprintLayer.TopSilkscreen, Vec2.Zero, Snap.Clean(r), Snap.Clean(start), Snap.Clean(sweep), w);
             }
         }
-        else if (package.ClipToShapes)
+        else if (package.SilkscreenOutline && package.ClipToShapes)
         {
             // Clipped to the pads' and holes' true shapes (request 20261223-0335 item 2: the round peg
             // holes just inside C&K PTS820J's outline).
@@ -357,7 +367,7 @@ public static class FootprintGraphics
                 yield return g;
             }
         }
-        else
+        else if (package.SilkscreenOutline)
         {
             IReadOnlyList<Vec2> outline = BodyOutline(package);
             for (int i = 0; i < outline.Count; i++)

@@ -703,6 +703,15 @@ public sealed class ComponentGenerator
         }
 
         report.AddRange(geometry.Keepouts.Select((k, i) => $"keep-out package.keepouts[{i}]: keeps out {k.BarsText}"));
+        if (!geometry.SilkscreenOutline)
+        {
+            report.Add("silkscreen: the body outline is left off (package.silkscreenOutline); the assembly layer has it");
+        }
+
+        if (geometry.SilkscreenClearAreas.Count > 0)
+        {
+            report.Add($"silkscreen: its lines keep out of {geometry.SilkscreenClearAreas.Count} {(geometry.SilkscreenClearAreas.Count == 1 ? "area" : "areas")} (package.silkscreenClearAreas); the pin-1 mark and the assembly layer don't");
+        }
 
         report.Add(string.Create(CultureInfo.InvariantCulture, $"orientation: pin 1 rotated {rotation.Value.Degrees:0.#}° from IPC zero orientation"));
         return new PackageOutputs(baseName, body, footprints) { Folded = folded };

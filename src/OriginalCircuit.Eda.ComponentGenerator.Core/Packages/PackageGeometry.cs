@@ -356,6 +356,12 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>Holes cut through the board under the part (a reverse-mount LED's lens hole), each a closed outline.</summary>
     public IReadOnlyList<IReadOnlyList<Vec2>> BoardHoles { get; init; } = [];
 
+    /// <summary>Whether the body outline is drawn on silkscreen (package.silkscreenOutline).</summary>
+    public bool SilkscreenOutline { get; init; } = true;
+
+    /// <summary>Areas the silkscreen's lines, but not its pin-1 mark, keep out of (package.silkscreenClearAreas).</summary>
+    public IReadOnlyList<IReadOnlyList<Vec2>> SilkscreenClearAreas { get; init; } = [];
+
     /// <summary>Keep-out areas under the part (package.keepouts), and what each keeps out on every layer.</summary>
     public IReadOnlyList<Keepout> Keepouts { get; init; } = [];
 

@@ -766,6 +766,52 @@
             null
           ]
         },
+        "silkscreenOutline": {
+          "description": "Whether the body outline is drawn on silkscreen (default true). False leaves it off, where the maker wants the board clear or the outline would read as nothing: the pin-1 mark, inner outlines, board edge and assembly layer stay. For custom and pin-header packages.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "silkscreenClearAreas": {
+          "description": "Areas the maker wants clear of silkscreen, or parts of the outline that lie off the board, x and y from the body centre in IPC zero orientation: the body outline, inner outlines, leads and board edge are cut clear of them on silkscreen. The pin-1 mark and the assembly layer stay. For custom and pin-header packages. At most 32.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "width": {
+                "description": "A rectangle's size along X.",
+                "type": "number"
+              },
+              "height": {
+                "description": "A rectangle's size along Y.",
+                "type": "number"
+              },
+              "x": {
+                "description": "The rectangle's centre's X offset from the body centre, or where an outline is measured from (default 0).",
+                "type": "number"
+              },
+              "y": {
+                "description": "The rectangle's centre's Y offset from the body centre, or where an outline is measured from (default 0).",
+                "type": "number"
+              },
+              "outline": {
+                "description": "An area's corners in order, each [x, y] measured from x and y, in place of width and height: one simple polygon, 3 to 256 corners.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "emitters": {
           "description": "The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.",
           "type": [

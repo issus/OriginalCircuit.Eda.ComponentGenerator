@@ -198,6 +198,13 @@ public abstract class PackageFamily
             issues.Error($"{path}.silkscreenClipping", $"The {Id} family clips its own silkscreen: only custom and pin-header take silkscreenClipping.");
         }
 
+        if (package.SilkscreenOutline is not null && !TakesOutline)
+        {
+            issues.Error($"{path}.silkscreenOutline", $"The {Id} family draws its own silkscreen: only custom and pin-header take silkscreenOutline.");
+        }
+
+        IReadOnlyList<IReadOnlyList<Geometry.Vec2>> clearAreas = ReadSilkscreenClearAreas(package, path, issues);
+
         PackageGeometry? geometry = Build(reader);
         if (geometry is not null && holes.Count > 0)
         {
@@ -213,6 +220,11 @@ public abstract class PackageFamily
         if (geometry is not null && (keepouts.Count > 0 || boardEdge is not null))
         {
             geometry = geometry with { Keepouts = keepouts, BoardEdge = boardEdge };
+        }
+
+        if (geometry is not null && (package.SilkscreenOutline == false || clearAreas.Count > 0))
+        {
+            geometry = geometry with { SilkscreenOutline = package.SilkscreenOutline != false, SilkscreenClearAreas = clearAreas };
         }
 
         if (geometry is not null && package.SilkscreenClipping == SilkscreenClipping.Shape)
@@ -369,53 +381,86 @@ public abstract class PackageFamily
                 continue;
             }
 
-            if (!double.IsFinite(k.X) || !double.IsFinite(k.Y) || Math.Abs(k.X) > 1000 || Math.Abs(k.Y) > 1000)
+            if (ReadArea(k.Width, k.Height, k.X, k.Y, k.Outline, at, issues) is { } points)
             {
-                issues.Error(at, "The area's x and y must be finite, within 1000 mm of the body centre.");
-                continue;
+                areas.Add(new Keepout(points, bars));
             }
-
-            List<Geometry.Vec2> points;
-            if (k.Outline is { } corners)
-            {
-                if (k.Width != 0 || k.Height != 0)
-                {
-                    issues.Error(at, "An area's outline replaces its width and height: give the corners only.");
-                    continue;
-                }
-
-                if (corners.Count is < 3 or > 256 || corners.Any(p => p is not { Length: 2 } || !double.IsFinite(p[0]) || !double.IsFinite(p[1]) || Math.Abs(p[0] + k.X) > 1000 || Math.Abs(p[1] + k.Y) > 1000))
-                {
-                    issues.Error($"{at}.outline", "The outline is 3 to 256 corners, each [x, y] in mm within 1000 mm of the body centre.");
-                    continue;
-                }
-
-                points = [.. corners.Select(p => new Geometry.Vec2(Geometry.Snap.Clean(p[0] + k.X), Geometry.Snap.Clean(p[1] + k.Y)))];
-                if (!Geometry.Polygon2.IsSimple(points) || Math.Abs(Geometry.Polygon2.SignedArea(points)) < 1e-6)
-                {
-                    issues.Error($"{at}.outline", "The outline must be a simple polygon with area: its edges may not cross or double back.");
-                    continue;
-                }
-
-                if (Geometry.Polygon2.SignedArea(points) < 0)
-                {
-                    points.Reverse();
-                }
-            }
-            else if (!(k.Width > 0) || !(k.Height > 0) || k.Width > 1000 || k.Height > 1000)
-            {
-                issues.Error(at, "The area needs a width and height greater than zero (at most 1000), or an outline.");
-                continue;
-            }
-            else
-            {
-                points = [.. Geometry.Rect2.Centred(new Geometry.Vec2(k.X, k.Y), k.Width, k.Height).Corners.Select(v => new Geometry.Vec2(Geometry.Snap.Clean(v.X), Geometry.Snap.Clean(v.Y)))];
-            }
-
-            areas.Add(new Keepout(points, bars));
         }
 
         return areas;
+    }
+
+    /// <summary>package.silkscreenClearAreas (request 20261224-0650): areas as package.keepouts gives them, at most 32. Refused for a family that draws its own silkscreen.</summary>
+    private IReadOnlyList<IReadOnlyList<Geometry.Vec2>> ReadSilkscreenClearAreas(PackageDefinition package, string path, IssueList issues)
+    {
+        if (package.SilkscreenClearAreas is not { Count: > 0 } list)
+        {
+            return [];
+        }
+
+        if (!TakesOutline)
+        {
+            issues.Error($"{path}.silkscreenClearAreas", $"The {Id} family draws its own silkscreen: only custom and pin-header take silkscreenClearAreas.");
+            return [];
+        }
+
+        if (list.Count > 32)
+        {
+            issues.Error($"{path}.silkscreenClearAreas", "At most 32 areas are supported.");
+            return [];
+        }
+
+        return [.. list.Select((a, i) => ReadArea(a.Width, a.Height, a.X, a.Y, a.Outline, $"{path}.silkscreenClearAreas[{i}]", issues)).OfType<List<Geometry.Vec2>>()];
+    }
+
+    /// <summary>
+    /// An area: a rectangle (width × height about x, y) or an outline of 3 to 256 corners from x, y, a
+    /// simple polygon with area, turned anticlockwise, within 1000 mm of the body centre. Null after an error.
+    /// </summary>
+    private static List<Geometry.Vec2>? ReadArea(double width, double height, double x, double y, List<double[]>? outline, string at, IssueList issues)
+    {
+        if (!double.IsFinite(x) || !double.IsFinite(y) || Math.Abs(x) > 1000 || Math.Abs(y) > 1000)
+        {
+            issues.Error(at, "The area's x and y must be finite, within 1000 mm of the body centre.");
+            return null;
+        }
+
+        if (outline is not { } corners)
+        {
+            if (!(width > 0) || !(height > 0) || width > 1000 || height > 1000)
+            {
+                issues.Error(at, "The area needs a width and height greater than zero (at most 1000), or an outline.");
+                return null;
+            }
+
+            return [.. Geometry.Rect2.Centred(new Geometry.Vec2(x, y), width, height).Corners.Select(v => new Geometry.Vec2(Geometry.Snap.Clean(v.X), Geometry.Snap.Clean(v.Y)))];
+        }
+
+        if (width != 0 || height != 0)
+        {
+            issues.Error(at, "An area's outline replaces its width and height: give the corners only.");
+            return null;
+        }
+
+        if (corners.Count is < 3 or > 256 || corners.Any(p => p is not { Length: 2 } || !double.IsFinite(p[0]) || !double.IsFinite(p[1]) || Math.Abs(p[0] + x) > 1000 || Math.Abs(p[1] + y) > 1000))
+        {
+            issues.Error($"{at}.outline", "The outline is 3 to 256 corners, each [x, y] in mm within 1000 mm of the body centre.");
+            return null;
+        }
+
+        List<Geometry.Vec2> points = [.. corners.Select(p => new Geometry.Vec2(Geometry.Snap.Clean(p[0] + x), Geometry.Snap.Clean(p[1] + y)))];
+        if (!Geometry.Polygon2.IsSimple(points) || Math.Abs(Geometry.Polygon2.SignedArea(points)) < 1e-6)
+        {
+            issues.Error($"{at}.outline", "The outline must be a simple polygon with area: its edges may not cross or double back.");
+            return null;
+        }
+
+        if (Geometry.Polygon2.SignedArea(points) < 0)
+        {
+            points.Reverse();
+        }
+
+        return points;
     }
 
     /// <summary>package.boardEdge (request 20261222-0846): one of x or y, finite, within 1000 mm of the body centre.</summary>
