@@ -2269,6 +2269,14 @@ each retention post, each a quarter of a ring. This one is drawn coarsely, with 
 ]
 ```
 
+Where paste is printed on both sides of the board, as for Samtec IP5's paste-in-hole pins, give the
+apertures of the bottom stencil `"side": "bottom"`. Their `x`, `y` and `outline` are still as seen from
+the top:
+
+```json
+{ "x": 0.99, "y": -0.99, "width": 1.04, "height": 1.04, "side": "bottom" }
+```
+
 One land may carry several pad numbers, as when a datasheet draws one cathode land over a tab and
 the exposed pad it is joined to. Give `numbers` (two or more) in place of `number`. The land is one
 pad, numbered with the lowest of them, carrying the land's paste (see one pad per land):
@@ -2352,10 +2360,11 @@ the bottom layers. Every other property works as on a top pad, except that a bot
 - A bottom pad may share its number and its place with a top pad. The two stay separate pads.
 - Pads on opposite sides are never too close or overlapping, and bottom pads don't break the top
   silkscreen. The courtyard, on the top as always, covers the pads of both sides.
-- `pasteApertures` and `maskOpenings` are on the top.
+- `maskOpenings` are on the top. A paste aperture has a `side` of its own.
 - At least one pad must be on the top or drilled. A part wholly on the bottom is an ordinary part that
   is moved to the other side when it is placed.
-- `ocgen preview` draws a second picture of the bottom side, because the top pads can hide the bottom ones.
+- `ocgen preview` draws a second picture of the bottom side, because the top pads can hide the bottom
+  ones. It does the same for paste apertures on the bottom.
 
 Altium keeps such a land as a custom-shape pad: a 1 mil pad at the anchor, with a copper region
 of the outline linked to it. The footprint keeps one pad per pin. Altium makes the pad's solder

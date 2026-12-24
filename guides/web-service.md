@@ -60,7 +60,7 @@ show, such as land patterns and pin placements, are kept, and you can edit them 
 | `GET /api/v1/reference`, `GET /api/v1/guide` | The reference and the format guide (Markdown). |
 | `POST /api/v1/validate` | `{ valid, issues }`: every problem generation would report. |
 | `POST /api/v1/generate` | A zip of the files (`?format=json` for JSON with base64 files, `&previews=true` to add pictures). |
-| `POST /api/v1/preview` | `{ success, issues, manifest, previews }`: an SVG of each symbol part and footprint, and a PNG of the 3D model (`?model=false` to skip the model). A footprint with pads on the bottom of the board has a second picture, of that side, marked `"side": "bottom"`. |
+| `POST /api/v1/preview` | `{ success, issues, manifest, previews }`: an SVG of each symbol part and footprint, and a PNG of the 3D model (`?model=false` to skip the model). A footprint with pads or paste on the bottom of the board has a second picture, of that side, marked `"side": "bottom"`. |
 | `GET /api/v1/importers` | The pin file formats import reads. |
 | `POST /api/v1/import` | `{ importer, success, issues, parts }`: a symbol-only definition for each part in a pin file (multipart `file`, optional `companion` parts; see [Importing pins](importing-pins.md)). |
 

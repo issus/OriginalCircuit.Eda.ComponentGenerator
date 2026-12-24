@@ -1233,6 +1233,9 @@ public static class LandPatterns
         var offset = new Vec2(mfr.OffsetX ?? 0, mfr.OffsetY ?? 0);
         var paste = new List<FootprintGraphic>();
         var explicitPads = mfr.Pads ?? [];
+
+        // A side whose stencil is given takes no windowpane of the profile's.
+        HashSet<PadSide> stencilled = [.. (mfr.PasteApertures ?? []).Select(a => a.Side ?? PadSide.Top)];
         var replaceable = Enumerable.Range(0, pads.Count).ToHashSet();
         for (int i = 0; i < explicitPads.Count; i++)
         {
@@ -1341,7 +1344,7 @@ public static class LandPatterns
                 (pad, IReadOnlyList<FootprintGraphic> openings) = MaskOutlined(pad, [.. maskOutline.Select(xy => new Vec2(xy[0], xy[1]))], mp.Paste ?? true);
                 paste.AddRange(OnSideOf(pad, openings));
             }
-            else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.PlacedOutline is { } outline && (mfr.PasteApertures?.Count ?? 0) == 0)
+            else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.PlacedOutline is { } outline && !stencilled.Contains(mp.Side ?? PadSide.Top))
             {
                 // A polygon exposed pad (a castellated drain land) takes the windowpane too: the grid
                 // over its bounds, keeping the apertures that lie wholly on the copper (request
@@ -1353,7 +1356,7 @@ public static class LandPatterns
                     paste.AddRange(OnSideOf(pad, windows));
                 }
             }
-            else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.Shape is PadShape.Rectangle or PadShape.RoundedRectangle && pad.Rotation == 0 && (mfr.PasteApertures?.Count ?? 0) == 0)
+            else if (mfr.ExposedPadPaste == ExposedPadPasteMode.Profile && mp.ExposedPad && mp.Paste is null && mp.PasteExpansion is null && pad.Shape is PadShape.Rectangle or PadShape.RoundedRectangle && pad.Rotation == 0 && !stencilled.Contains(mp.Side ?? PadSide.Top))
             {
                 // The profile's windowpane stencil, as the IPC patterns give an exposed pad.
                 IReadOnlyList<FootprintGraphic> windows = Windowpane(Rect2.Centred(pad.Centre, pad.Width, pad.Height), style);
@@ -1418,7 +1421,7 @@ public static class LandPatterns
         foreach (PasteApertureDefinition a in mfr.PasteApertures ?? [])
         {
             var at = new Vec2(a.X + offset.X, a.Y + offset.Y);
-            paste.Add(new FootprintPolygon(FootprintLayer.TopPaste, a.Outline is { Count: >= 3 } corners
+            paste.Add(new FootprintPolygon(a.Side == PadSide.Bottom ? FootprintLayer.BottomPaste : FootprintLayer.TopPaste, a.Outline is { Count: >= 3 } corners
                 ? [.. corners.Select(xy => at + new Vec2(xy[0], xy[1]))]
                 : RoundedRect(at, a.Width, a.Height, (a.CornerRatio ?? 0) * Math.Min(a.Width, a.Height))));
         }

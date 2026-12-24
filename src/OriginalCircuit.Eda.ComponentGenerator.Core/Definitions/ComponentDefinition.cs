@@ -1097,7 +1097,7 @@ public enum PadShapeName
     Octagon,
 }
 
-/// <summary>The side of the board a surface pad is on.</summary>
+/// <summary>The side of the board a surface pad or a paste aperture is on.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<PadSide>))]
 public enum PadSide
 {
@@ -1368,6 +1368,10 @@ public sealed class PasteApertureDefinition
     /// <summary>The aperture's shape where it is not a rectangle, its corners in order as [x, y] relative to its x and y.</summary>
     [Description("The aperture's shape where it is not a rectangle, in place of width, height and cornerRatio: its corners in order, each [x, y] relative to the aperture's x and y, which need not lie inside it. Give a curved edge as short straight segments. It may reach past the copper and over a hole, as a paste-in-hole overprint does (Samtec QSH -RT1: four quarters of a ring round each retention post).")]
     public List<double[]>? Outline { get; set; }
+
+    /// <summary>The side of the board the aperture is on (default top).</summary>
+    [Description("The side of the board the aperture is on: top (default) or bottom, for paste printed on both sides (Samtec IP5's paste-in-hole pins, a stencil of its own on each). Its x, y and outline are still as seen from the top.")]
+    public PadSide? Side { get; set; }
 }
 
 /// <summary>A corner or side of the footprint in the machine frame.</summary>

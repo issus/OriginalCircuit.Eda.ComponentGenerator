@@ -39,7 +39,8 @@ public sealed record PreviewImage(PreviewKind Kind, string Name, int? Part, stri
 {
     /// <summary>
     /// Whether this is a footprint's second picture, of its bottom side as seen through the board from
-    /// the top: made only for a footprint with pads on the bottom, which its top pads may hide.
+    /// the top: made only for a footprint with pads, paste or mask openings on the bottom, which the first picture
+    /// hides or leaves out.
     /// </summary>
     public bool Bottom { get; init; }
 }
@@ -122,7 +123,8 @@ public static class PreviewRenderer
                         }
 
                         List<PcbRegion> partial = [.. component.Regions.Cast<PcbRegion>().Where(r => r.IsKeepout && r.KeepoutRestrictions is int bars && bars != EveryRestriction)];
-                        bool bottom = component.Pads.Cast<PcbPad>().Any(p => p.Layer == PcbLibWriter.BottomLayer);
+                        bool bottom = component.Pads.Cast<PcbPad>().Any(p => p.Layer == PcbLibWriter.BottomLayer)
+                            || component.Regions.Cast<PcbRegion>().Any(r => OnBottomStencil(r.Layer));
                         if (bottom || partial.Count > 0)
                         {
                             foreach (PcbRegion area in partial)
@@ -130,7 +132,7 @@ public static class PreviewRenderer
                                 area.Layer = Hidden;
                             }
 
-                            images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", Draw(component, render, partial, bottom ? PcbViewSide.Both : PcbViewSide.Top, _ => true)));
+                            images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", Draw(component, render, partial, bottom ? PcbViewSide.Both : PcbViewSide.Top, layer => !OnBottomStencil(layer))));
                             if (bottom)
                             {
                                 images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", Draw(component, render, partial, PcbViewSide.Both, NotOnTop)) { Bottom = true });
@@ -172,6 +174,9 @@ public static class PreviewRenderer
 
     /// <summary>Every layer but those only on the top of the board: copper, overlay, paste and mask.</summary>
     private static bool NotOnTop(int layer) => layer is not (PcbLibWriter.TopLayer or PcbLibWriter.TopOverlay or PcbLibWriter.TopPaste or PcbLibWriter.TopSolder);
+
+    /// <summary>The bottom paste and mask, which only the picture of the bottom side shows: a stencil on each side would run together.</summary>
+    private static bool OnBottomStencil(int layer) => layer is PcbLibWriter.BottomPaste or PcbLibWriter.BottomSolder;
 
     // A footprint the SvgRenderer's own component view, used for the others, does not show as wanted: it
     // leaves the bottom layers out, and fills every keep-out solid over the pads. This one frames the

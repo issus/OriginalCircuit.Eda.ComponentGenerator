@@ -697,6 +697,11 @@ public sealed class ComponentGenerator
         }
 
         report.AddRange(BottomPads(footprints));
+        if (definition.LandPatterns?.Manufacturer?.PasteApertures is { } apertures && apertures.Count(a => a.Side == PadSide.Bottom) is > 0 and int below)
+        {
+            report.Add($"bottom paste: {below} of the {apertures.Count} paste apertures, on the bottom of the board, placed as seen from the top");
+        }
+
         report.AddRange(geometry.Keepouts.Select((k, i) => $"keep-out package.keepouts[{i}]: keeps out {k.BarsText}"));
 
         report.Add(string.Create(CultureInfo.InvariantCulture, $"orientation: pin 1 rotated {rotation.Value.Degrees:0.#}° from IPC zero orientation"));

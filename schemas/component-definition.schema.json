@@ -6666,6 +6666,14 @@
                     "items": {
                       "$ref": "#/properties/package/properties/boardHole/properties/outline/items"
                     }
+                  },
+                  "side": {
+                    "description": "The side of the board the aperture is on: top (default) or bottom, for paste printed on both sides (Samtec IP5's paste-in-hole pins, a stencil of its own on each). Its x, y and outline are still as seen from the top.",
+                    "enum": [
+                      "top",
+                      "bottom",
+                      null
+                    ]
                   }
                 },
                 "additionalProperties": false
