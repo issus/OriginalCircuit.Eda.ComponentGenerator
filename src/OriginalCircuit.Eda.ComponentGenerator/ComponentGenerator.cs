@@ -713,6 +713,18 @@ public sealed class ComponentGenerator
             report.Add($"silkscreen: its lines keep out of {geometry.SilkscreenClearAreas.Count} {(geometry.SilkscreenClearAreas.Count == 1 ? "area" : "areas")} (package.silkscreenClearAreas); the pin-1 mark and the assembly layer don't");
         }
 
+        if (geometry.SilkscreenPin1Dot is { } dot)
+        {
+            report.Add(string.Create(CultureInfo.InvariantCulture, $"silkscreen: the definition puts the pin-1 dot at ({dot.X}, {dot.Y}) (package.silkscreenPin1Dot)"));
+        }
+
+        if (geometry.SilkscreenPin1Triangle is { } triangle)
+        {
+            report.Add(triangle == SilkscreenTriangle.None
+                ? "silkscreen: no pin-1 triangle (package.silkscreenPin1Triangle); the assembly layer keeps its mark"
+                : "silkscreen: the definition gives the pin-1 triangle's corner (package.silkscreenPin1Triangle)");
+        }
+
         report.Add(string.Create(CultureInfo.InvariantCulture, $"orientation: pin 1 rotated {rotation.Value.Degrees:0.#}° from IPC zero orientation"));
         return new PackageOutputs(baseName, body, footprints) { Folded = folded };
     }

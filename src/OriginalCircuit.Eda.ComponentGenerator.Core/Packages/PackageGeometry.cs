@@ -362,6 +362,12 @@ public sealed record PackageGeometry(string Family, Dimension BodyLength, Dimens
     /// <summary>Areas the silkscreen's lines, but not its pin-1 mark, keep out of (package.silkscreenClearAreas).</summary>
     public IReadOnlyList<IReadOnlyList<Vec2>> SilkscreenClearAreas { get; init; } = [];
 
+    /// <summary>Where the definition puts the silkscreen's pin-1 dot (package.silkscreenPin1Dot), or null for the usual spot.</summary>
+    public Vec2? SilkscreenPin1Dot { get; init; }
+
+    /// <summary>The body corner the definition gives the silkscreen's pin-1 triangle, or none (package.silkscreenPin1Triangle); null for the corner nearest pad 1.</summary>
+    public SilkscreenTriangle? SilkscreenPin1Triangle { get; init; }
+
     /// <summary>Keep-out areas under the part (package.keepouts), and what each keeps out on every layer.</summary>
     public IReadOnlyList<Keepout> Keepouts { get; init; } = [];
 
@@ -444,12 +450,6 @@ public enum HeelStop
     /// wholly under a micro body (SOD-923; request 20261214-2000), while a SOD-123F keeps its heels.
     /// </summary>
     WhenClosed,
-}
-
-/// <summary>A closed shape of the part's plan view besides its outline (package.innerOutlines).</summary>
-/// <param name="Shape">The shape, in IPC zero orientation.</param>
-/// <param name="Silkscreen">Whether it is drawn on silkscreen as well as on the assembly layer.</param>
-public sealed record InnerOutline(RoundedShape Shape, bool Silkscreen);
 
     /// <summary>
     /// At the terminals' inner ends as the drawing places them (<see cref="LeadRow.InnerGap"/> at its
@@ -457,6 +457,12 @@ public sealed record InnerOutline(RoundedShape Shape, bool Silkscreen);
     /// 20261224-0710).
     /// </summary>
     AtStatedGap,
+}
+
+/// <summary>A closed shape of the part's plan view besides its outline (package.innerOutlines).</summary>
+/// <param name="Shape">The shape, in IPC zero orientation.</param>
+/// <param name="Silkscreen">Whether it is drawn on silkscreen as well as on the assembly layer.</param>
+public sealed record InnerOutline(RoundedShape Shape, bool Silkscreen);
 
 /// <summary>A straight board edge across the footprint (package.boardEdge).</summary>
 /// <param name="Vertical">Whether the edge runs along Y, at X = <paramref name="At"/>; otherwise along X at Y = <paramref name="At"/>.</param>

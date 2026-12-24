@@ -196,6 +196,14 @@ public sealed class PackageDefinition
     [Description("Areas the maker wants clear of silkscreen, or parts of the outline that lie off the board, x and y from the body centre in IPC zero orientation: the body outline, inner outlines, leads and board edge are cut clear of them on silkscreen. The pin-1 mark and the assembly layer stay. For custom and pin-header packages. At most 32.")]
     public List<SilkscreenAreaDefinition>? SilkscreenClearAreas { get; set; }
 
+    /// <summary>Where the pin-1 dot goes, in place of the usual spot (requests 20261224-0716 and 0722).</summary>
+    [Description("Where the silkscreen's pin-1 dot goes, its centre from the body centre in IPC zero orientation, in place of the usual spot at the body's end or beyond pad 1. Every footprint has it there; where a pad or hole comes too near, it moves to the nearest clear place, within 1 mm, and the report says so. For custom and pin-header packages.")]
+    public SilkscreenPointDefinition? SilkscreenPin1Dot { get; set; }
+
+    /// <summary>The corner of the body the filled pin-1 triangle goes to, or none (request 20261224-0722).</summary>
+    [Description("The corner of the body (dims E × D) that the silkscreen's filled pin-1 triangle goes to, in place of the one nearest pad 1; or none, for no triangle. The assembly layer keeps its own pin-1 mark. For custom and pin-header packages.")]
+    public SilkscreenTriangle? SilkscreenPin1Triangle { get; set; }
+
     /// <summary>The colour of each emitter, for the 3D lens (request 20261214-0500).</summary>
     [Description("The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.")]
     public List<EmitterColour>? Emitters { get; set; }
@@ -580,6 +588,43 @@ public sealed class SilkscreenAreaDefinition
     /// <summary>An outline's corners, [x, y] from (x, y), in place of width and height.</summary>
     [Description("An area's corners in order, each [x, y] measured from x and y, in place of width and height: one simple polygon, 3 to 256 corners.")]
     public List<double[]>? Outline { get; set; }
+}
+
+/// <summary>A place on the silkscreen (package.silkscreenPin1Dot).</summary>
+public sealed class SilkscreenPointDefinition
+{
+    /// <summary>Its X offset from the body centre.</summary>
+    [Description("Its X offset from the body centre.")]
+    public double? X { get; set; }
+
+    /// <summary>Its Y offset from the body centre.</summary>
+    [Description("Its Y offset from the body centre.")]
+    public double? Y { get; set; }
+}
+
+/// <summary>Where the silkscreen's filled pin-1 triangle goes (package.silkscreenPin1Triangle), in IPC zero orientation.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<SilkscreenTriangle>))]
+public enum SilkscreenTriangle
+{
+    /// <summary>The body's top left corner.</summary>
+    [JsonStringEnumMemberName("top-left")]
+    TopLeft,
+
+    /// <summary>The body's top right corner.</summary>
+    [JsonStringEnumMemberName("top-right")]
+    TopRight,
+
+    /// <summary>The body's bottom left corner.</summary>
+    [JsonStringEnumMemberName("bottom-left")]
+    BottomLeft,
+
+    /// <summary>The body's bottom right corner.</summary>
+    [JsonStringEnumMemberName("bottom-right")]
+    BottomRight,
+
+    /// <summary>No triangle.</summary>
+    [JsonStringEnumMemberName("none")]
+    None,
 }
 
 /// <summary>What a keep-out area can keep out.</summary>

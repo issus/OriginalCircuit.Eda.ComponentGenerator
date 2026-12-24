@@ -227,6 +227,11 @@ public abstract class PackageFamily
             geometry = geometry with { SilkscreenOutline = package.SilkscreenOutline != false, SilkscreenClearAreas = clearAreas };
         }
 
+        if (geometry is not null && (package.SilkscreenPin1Dot is not null || package.SilkscreenPin1Triangle is not null))
+        {
+            geometry = WithPin1Marks(package, geometry, path, issues);
+        }
+
         if (geometry is not null && package.SilkscreenClipping == SilkscreenClipping.Shape)
         {
             geometry = geometry with { ClipToShapes = true };
@@ -388,6 +393,41 @@ public abstract class PackageFamily
         }
 
         return areas;
+    }
+
+    /// <summary>
+    /// package.silkscreenPin1Dot and silkscreenPin1Triangle (requests 20261224-0716 and 0722): where the
+    /// definition puts the silkscreen's pin-1 marks. Refused for a family that places its own, and for a
+    /// part without them.
+    /// </summary>
+    private PackageGeometry WithPin1Marks(PackageDefinition package, PackageGeometry geometry, string path, IssueList issues)
+    {
+        foreach (string name in new[] { package.SilkscreenPin1Dot is null ? null : "silkscreenPin1Dot", package.SilkscreenPin1Triangle is null ? null : "silkscreenPin1Triangle" }.OfType<string>())
+        {
+            string? why = !TakesOutline ? $"The {Id} family places its own pin-1 marks: only custom and pin-header take {name}."
+                : !geometry.Polarised ? $"The part has no pin-1 mark (params.polarised is false): leave out {name}."
+                : geometry.PolarityBar ? $"The part is marked with a cathode bar (params.polarityMark), not a dot and triangle: leave out {name}."
+                : null;
+            if (why is not null)
+            {
+                issues.Error($"{path}.{name}", why);
+                return geometry;
+            }
+        }
+
+        Geometry.Vec2? dot = null;
+        if (package.SilkscreenPin1Dot is { } at)
+        {
+            if (at.X is not double x || at.Y is not double y || !double.IsFinite(x) || !double.IsFinite(y) || Math.Abs(x) > 1000 || Math.Abs(y) > 1000)
+            {
+                issues.Error($"{path}.silkscreenPin1Dot", "Give the dot's x and y, both within 1000 mm of the body centre.");
+                return geometry;
+            }
+
+            dot = new Geometry.Vec2(x, y);
+        }
+
+        return geometry with { SilkscreenPin1Dot = dot, SilkscreenPin1Triangle = package.SilkscreenPin1Triangle };
     }
 
     /// <summary>package.silkscreenClearAreas (request 20261224-0650): areas as package.keepouts gives them, at most 32. Refused for a family that draws its own silkscreen.</summary>

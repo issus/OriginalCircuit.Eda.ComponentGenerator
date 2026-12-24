@@ -85,7 +85,7 @@ public static class FootprintGenerator
                 // and the body (not moved out to the courtyard grid).
                 double excess = style.ManufacturerCourtyard;
                 string note = house ?? maker ?? $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {excess} mm from the pads and body (profile value).";
-                results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, body, [note]) with { HouseRule = house is not null });
+                results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, excess, rotation, profile, body, issues, [note]) with { HouseRule = house is not null });
             }
         }
         else if (package.ManufacturerOnly is not null)
@@ -118,7 +118,7 @@ public static class FootprintGenerator
             {
                 notes.Add($"{variant.Id()} balls: {grid.Explanation}; courtyard excess {pattern.CourtyardExcess} (area arrays: profile value, IPC-7351 gives none)");
             }
-            results.Add(Assemble(package, baseName, variant, lands, pattern.CourtyardExcess, rotation, profile, body, notes));
+            results.Add(Assemble(package, baseName, variant, lands, pattern.CourtyardExcess, rotation, profile, body, issues, notes));
         }
 
         CheckSizes(results, issues);
@@ -230,7 +230,7 @@ public static class FootprintGenerator
             if (lands.Pads.Count > 0)
             {
                 string note = maker ?? $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).";
-                results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, style.ManufacturerCourtyard, rotation, profile, body, [note]));
+                results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, lands, style.ManufacturerCourtyard, rotation, profile, body, issues, [note]));
             }
         }
 
@@ -263,7 +263,7 @@ public static class FootprintGenerator
             }
 
             LandPattern lands = SharedLands.Apply(package, LandPatterns.FromManufacturer(package, pattern, style, issues));
-            results.Add(Assemble(package, baseName, variants[i], lands, level.Courtyard, rotation, profile, body, [$"{variants[i].Id()} {note}"]));
+            results.Add(Assemble(package, baseName, variants[i], lands, level.Courtyard, rotation, profile, body, issues, [$"{variants[i].Id()} {note}"]));
         }
 
         CheckSizes(results, issues);
@@ -298,7 +298,7 @@ public static class FootprintGenerator
         if (manufacturer.Pads!.All(p => p.Foot is null || p.Width > 0))
         {
             string note = $"Manufacturer land pattern{(manufacturer.Source is { Length: > 0 } s ? $" ({s})" : "")}; courtyard {style.ManufacturerCourtyard} mm from the pads and body (profile value).";
-            results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer, style, issues)), style.ManufacturerCourtyard, rotation, profile, body, [note]));
+            results.Add(Assemble(package, baseName, FootprintVariant.Manufacturer, SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer, style, issues)), style.ManufacturerCourtyard, rotation, profile, body, issues, [note]));
         }
 
         var offset = new Vec2(manufacturer.OffsetX ?? 0, manufacturer.OffsetY ?? 0);
@@ -325,7 +325,7 @@ public static class FootprintGenerator
                 notes.Add(FormattableString.Invariant($"{variants[i].Id()} pads without a foot{(levels is null ? "" : " or a lead size")} are as given; courtyard {courtyard} mm, the largest the lands call for."));
             }
 
-            results.Add(Assemble(package, baseName, variants[i], SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer.WithPads(pads), style, issues)), courtyard, rotation, profile, body, notes));
+            results.Add(Assemble(package, baseName, variants[i], SharedLands.Apply(package, LandPatterns.FromManufacturer(package, manufacturer.WithPads(pads), style, issues)), courtyard, rotation, profile, body, issues, notes));
         }
 
         CheckSizes(results, issues);
@@ -547,10 +547,10 @@ public static class FootprintGenerator
         return least;
     }
 
-    private static FootprintResult Assemble(PackageGeometry package, string baseName, FootprintVariant variant, LandPattern lands, double courtyardExcess, Rotation rotation, StyleProfile profile, FootprintBody? body, IReadOnlyList<string> notes)
+    private static FootprintResult Assemble(PackageGeometry package, string baseName, FootprintVariant variant, LandPattern lands, double courtyardExcess, Rotation rotation, StyleProfile profile, FootprintBody? body, IssueList issues, IReadOnlyList<string> notes)
     {
         var drawn = new List<string>();
-        var graphics = FootprintGraphics.Draw(package, lands.Pads, courtyardExcess, profile.Footprint, snapCourtyard: variant != FootprintVariant.Manufacturer, lands.Openings, drawn).Concat(lands.Openings).ToList();
+        var graphics = FootprintGraphics.Draw(package, lands.Pads, courtyardExcess, profile.Footprint, snapCourtyard: variant != FootprintVariant.Manufacturer, lands.Openings, drawn, m => issues.Warning("package", $"{variant.Id()}: {m}")).Concat(lands.Openings).ToList();
         string suffix = profile.Naming.VariantSuffixes.GetValueOrDefault(variant.Id(), "");
         var footprint = new Footprint(baseName + suffix, variant)
         {

@@ -812,6 +812,41 @@
             "additionalProperties": false
           }
         },
+        "silkscreenPin1Dot": {
+          "description": "Where the silkscreen's pin-1 dot goes, its centre from the body centre in IPC zero orientation, in place of the usual spot at the body's end or beyond pad 1. Every footprint has it there; where a pad or hole comes too near, it moves to the nearest clear place, within 1 mm, and the report says so. For custom and pin-header packages.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "x": {
+              "description": "Its X offset from the body centre.",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "y": {
+              "description": "Its Y offset from the body centre.",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "silkscreenPin1Triangle": {
+          "description": "The corner of the body (dims E × D) that the silkscreen's filled pin-1 triangle goes to, in place of the one nearest pad 1; or none, for no triangle. The assembly layer keeps its own pin-1 mark. For custom and pin-header packages.",
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right",
+            "none",
+            null
+          ]
+        },
         "emitters": {
           "description": "The colour of each emitter, for the 3D lens: one per emitter, in the order they sit across the lens (where the package shows no order, the order of params.pinFunctions or package.terminals). The lens takes a tint of the colour, striped in that order when they differ; two alike give a plain lens. A white emitter keeps the phosphor yellow. For chip-led, plcc-led and radial.",
           "type": [
@@ -3091,6 +3126,10 @@
                   "El": {
                     "$ref": "#/$defs/dimension",
                     "description": "Lidded body: the lid's top width along X"
+                  },
+                  "G": {
+                    "$ref": "#/$defs/dimension",
+                    "description": "The gap between the two rows' terminals under the body, when the drawing states it: the IPC lands' inner ends stop at the terminals', this far apart, rather than run in by the tolerances of E and the lengths. For two opposite rows with no exposed pad (TTM C6N50Z4)"
                   }
                 },
                 "required": [
@@ -3126,10 +3165,6 @@
                     "description": "The corner of the D2 × E2 pad that exposedPadChamfer cuts, in top view: top-left (pin 1's, the default), top-right, bottom-left or bottom-right, or all four (all: NXP QFN48 98ASA00616D)",
                     "enum": [
                       "top-left",
-                  },
-                  "G": {
-                    "$ref": "#/$defs/dimension",
-                    "description": "The gap between the two rows' terminals under the body, when the drawing states it: the IPC lands' inner ends stop at the terminals', this far apart, rather than run in by the tolerances of E and the lengths. For two opposite rows with no exposed pad (TTM C6N50Z4)"
                       "top-right",
                       "bottom-left",
                       "bottom-right",

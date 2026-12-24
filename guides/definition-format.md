@@ -2156,6 +2156,14 @@ is soldered with.
     to `false` for a part with no polarity, such as a bidirectional TVS, to leave both off. For a
     diode, `params.polarityMark: "bar"` draws a cathode bar across the body's end at pad 1 in
     place of the dot: on the body's edge where it is clear of the pads, else just beyond pad 1.
+  - `package.silkscreenPin1Dot` says where the dot goes, for a part whose usual spot is far from pad 1,
+    under a lead or between two pads: its centre from the body centre, `{ "x": 4.2, "y": -3.51 }`, as
+    the pads are given (before `orientation.rotation` turns the footprint). Every footprint has it there. Where a pad or hole comes within the silkscreen
+    clearance (the IPC lands grow from L to M), it moves to the nearest clear place, within 1 mm, and the
+    report says how far. `package.silkscreenPin1Triangle` gives the corner of the `E` × `D` body the
+    filled triangle goes to (`"top-left"`, `"top-right"`, `"bottom-left"` or `"bottom-right"`), in place of
+    the one nearest pad 1, or `"none"`. The assembly layer's pin-1 mark stays as it is, and so does the
+    courtyard. Both also apply to `pin-header`.
   - A surface pad may give its `foot`, the terminal's foot on the board, for IPC-7351 least, nominal
     and most lands: see [Feet of a custom part](#feet-of-a-custom-part).
 

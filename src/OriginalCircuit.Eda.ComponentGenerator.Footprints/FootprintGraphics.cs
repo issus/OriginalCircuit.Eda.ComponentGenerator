@@ -1,3 +1,4 @@
+using OriginalCircuit.Eda.ComponentGenerator.Definitions;
 using OriginalCircuit.Eda.ComponentGenerator.Geometry;
 using OriginalCircuit.Eda.ComponentGenerator.Model;
 using OriginalCircuit.Eda.ComponentGenerator.Packages;
@@ -20,8 +21,9 @@ public static class FootprintGraphics
     /// <param name="style">The footprint style.</param>
     /// <param name="snapCourtyard">Whether the courtyard's edges move out to the courtyard grid (the IPC levels); the manufacturer pattern's courtyard sits exactly at the excess.</param>
     /// <param name="openings">The land pattern's separate mask and paste openings; true-shape clipping keeps silkscreen out of the mask's.</param>
-    /// <param name="notes">Collects notes for the report: how much of each inner outline silkscreen shows.</param>
-    public static IReadOnlyList<FootprintGraphic> Draw(PackageGeometry package, IReadOnlyList<Pad> pads, double courtyardExcess, FootprintStyle style, bool snapCourtyard = true, IReadOnlyList<FootprintGraphic>? openings = null, ICollection<string>? notes = null)
+    /// <param name="notes">Collects notes for the report: how much of each inner outline silkscreen shows, and a pin-1 dot moved clear of the pads.</param>
+    /// <param name="warn">Takes a warning about a pin-1 mark that can't go where the definition asks.</param>
+    public static IReadOnlyList<FootprintGraphic> Draw(PackageGeometry package, IReadOnlyList<Pad> pads, double courtyardExcess, FootprintStyle style, bool snapCourtyard = true, IReadOnlyList<FootprintGraphic>? openings = null, ICollection<string>? notes = null, Action<string>? warn = null)
     {
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(pads);
@@ -36,7 +38,7 @@ public static class FootprintGraphics
         IReadOnlyList<RoundedShape> shapes = package.InnerOutlines.Count > 0 || package.ClipToShapes
             ? ShapeDrawing.KeepClear(package, pads, openings ?? [], silkscreenStyle.SilkscreenToPadClearance, silkscreenStyle.SilkscreenLineWidth)
             : [];
-        List<FootprintGraphic> silkscreen = [.. Silkscreen(package, pads, silkscreenStyle, shapes)];
+        List<FootprintGraphic> silkscreen = [.. Silkscreen(package, pads, silkscreenStyle, shapes, PlacedDot(package, pads, silkscreenStyle, openings ?? [], notes, warn), warn)];
 
         // Areas without silkscreen (request 20261224-0650): the true-shape clipping has kept out of them already.
         List<RoundedShape> clearAreas = package.ClipToShapes ? [] : [.. ShapeDrawing.ClearAreas(package, silkscreenStyle.SilkscreenLineWidth)];
@@ -307,7 +309,7 @@ public static class FootprintGraphics
         return small;
     }
 
-    private static IEnumerable<FootprintGraphic> Silkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style, IReadOnlyList<RoundedShape> shapes)
+    private static IEnumerable<FootprintGraphic> Silkscreen(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style, IReadOnlyList<RoundedShape> shapes, Vec2? placedDot, Action<string>? warn)
     {
         double w = style.SilkscreenLineWidth;
         double clear = style.SilkscreenToPadClearance + (w / 2);
@@ -447,10 +449,19 @@ public static class FootprintGraphics
 
         if (package.Polarised && MarkedPad(package, pads) is Pad pin1)
         {
-            yield return Pin1Dot(package, pin1, keepouts, style);
+            yield return placedDot is Vec2 at ? Dot(at, style) : Pin1Dot(package, pin1, keepouts, style);
+            if (package.SilkscreenPin1Triangle == SilkscreenTriangle.None)
+            {
+                yield break;
+            }
+
             if (Pin1Chamfer(package, pads, pin1, style) is FootprintPolygon chamfer)
             {
                 yield return chamfer;
+            }
+            else if (package.SilkscreenPin1Triangle is not null)
+            {
+                warn?.Invoke("the pin-1 triangle doesn't fit at the corner given (package.silkscreenPin1Triangle), clear of the pads and inside the body, so it is left off.");
             }
         }
     }
@@ -673,14 +684,17 @@ public static class FootprintGraphics
     /// </summary>
     private static FootprintPolygon? Pin1Chamfer(PackageGeometry package, IReadOnlyList<Pad> pads, Pad pin1, FootprintStyle style)
     {
-        if (package.Round || MidEdge(package, pads.Count, pin1) is not null)
+        SilkscreenTriangle? asked = package.SilkscreenPin1Triangle;
+        if (package.Round || (asked is null && MidEdge(package, pads.Count, pin1) is not null))
         {
             return null;
         }
 
         Rect2 body = package.BodyRect;
         List<Rect2> keepouts = pads.Select(p => p.Bounds.Inflate(style.SilkscreenToPadClearance)).ToList();
-        Vec2 corner = body.Corners.OrderBy(c => (c - pin1.Centre).Length).ThenBy(c => c.X).ThenByDescending(c => c.Y).First();
+        Vec2 corner = asked is { } at
+            ? new Vec2(at is SilkscreenTriangle.TopLeft or SilkscreenTriangle.BottomLeft ? body.Min.X : body.Max.X, at is SilkscreenTriangle.TopLeft or SilkscreenTriangle.TopRight ? body.Max.Y : body.Min.Y)
+            : body.Corners.OrderBy(c => (c - pin1.Centre).Length).ThenBy(c => c.X).ThenByDescending(c => c.Y).First();
         var alongX = new Vec2(corner.X < 0 ? 1 : -1, 0);
         var alongY = new Vec2(0, corner.Y < 0 ? 1 : -1);
 
@@ -691,6 +705,9 @@ public static class FootprintGraphics
         (Vec2 first, double firstLength, Vec2 second, double secondLength) = rowAlongY
             ? (alongX, body.Width, alongY, body.Height)
             : (alongY, body.Height, alongX, body.Width);
+
+        // A triangle at a corner the definition gives stays in that corner's half of the edge.
+        double share = asked is null ? 2.0 / 3 : 0.5;
 
         // It never moves past pin 1's own pad, so no other pin sits between it and pin 1.
         Rect2 own = pin1.Bounds.Inflate(style.SilkscreenToPadClearance);
@@ -704,7 +721,7 @@ public static class FootprintGraphics
                 // Steps of 0.05 up to just past pin 1's pad, and that position itself.
                 double reach = Reach(along);
                 IEnumerable<double> offsets = Enumerable.Range(0, (int)Math.Floor((reach / 0.05) + 1e-9) + 1).Select(i => i * 0.05).Append(Snap.Clean(reach)).Distinct();
-                foreach (double offset in offsets.Where(o => o + size <= (length * 2 / 3) + 1e-9))
+                foreach (double offset in offsets.Where(o => o + size <= (length * share) + 1e-9))
                 {
                     Vec2 right = corner + (along * offset);
                     IReadOnlyList<Vec2> tri = CounterClockwise([right, right + (alongX * size), right + (alongY * size)]);
@@ -802,7 +819,60 @@ public static class FootprintGraphics
             centre += outward * 0.05;
         }
 
+        return Dot(centre, style);
+    }
+
+    /// <summary>A pin-1 dot: an arc of half its radius drawn with a stroke as wide as its radius.</summary>
+    private static FootprintArc Dot(Vec2 centre, FootprintStyle style)
+    {
+        double r = style.SilkscreenPin1DotDiameter / 2;
         return new FootprintArc(FootprintLayer.TopSilkscreen, Clean(centre), Snap.Clean(r / 2), 0, 360, Snap.Clean(r));
+    }
+
+    /// <summary>How far a dot the definition places may move to stay clear of the pads.</summary>
+    private const double DotReach = 1.0;
+
+    /// <summary>
+    /// The pin-1 dot where the definition puts it (package.silkscreenPin1Dot; requests 20261224-0716
+    /// and 0722), or, where a pad, hole or mask opening comes nearer than the silkscreen clearance on
+    /// this footprint (the IPC levels' lands grow from L to M), the nearest clear place, looking
+    /// first along the axis that leads away from the marked pad. Null, with a warning, where there is none within
+    /// <see cref="DotReach"/>: the dot then goes to the usual spot.
+    /// </summary>
+    private static Vec2? PlacedDot(PackageGeometry package, IReadOnlyList<Pad> pads, FootprintStyle style, IReadOnlyList<FootprintGraphic> openings, ICollection<string>? notes, Action<string>? warn)
+    {
+        if (package.SilkscreenPin1Dot is not Vec2 asked || MarkedPad(package, pads) is not Pad marked)
+        {
+            return null;
+        }
+
+        // The areas kept clear of lines don't move the mark.
+        List<RoundedShape> blocked = ShapeDrawing.KeepClear(package with { SilkscreenClearAreas = [] }, pads, openings, style.SilkscreenToPadClearance, style.SilkscreenPin1DotDiameter);
+        bool Free(Vec2 p) => !blocked.Any(b => b.Contains(p));
+        if (Free(asked))
+        {
+            return asked;
+        }
+
+        const int Steps = 36;
+        Vec2 away = asked - marked.Centre;
+        double start = Math.Round(Math.Atan2(away.Y, away.X) / (Math.PI / 2)) * (Math.PI / 2);
+        for (int ring = 1; ring * 0.05 <= DotReach + 1e-9; ring++)
+        {
+            for (int i = 0; i < Steps; i++)
+            {
+                double angle = start + ((i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 2 * Math.PI / Steps), d = ring * 0.05;
+                var p = new Vec2(Snap.Nearest(asked.X + (d * Math.Cos(angle)), 0.01), Snap.Nearest(asked.Y + (d * Math.Sin(angle)), 0.01));
+                if (Free(p))
+                {
+                    notes?.Add(FormattableString.Invariant($"silkscreen: the pin-1 dot is {Math.Round(d, 2)} mm from where package.silkscreenPin1Dot puts it, at ({p.X}, {p.Y}), to stay {style.SilkscreenToPadClearance} mm clear of the pads and holes"));
+                    return p;
+                }
+            }
+        }
+
+        warn?.Invoke(FormattableString.Invariant($"the pin-1 dot can't go at ({asked.X}, {asked.Y}) (package.silkscreenPin1Dot): pads or holes leave no clear place within {DotReach} mm, so it is at its usual spot."));
+        return null;
     }
 
     /// <summary>
