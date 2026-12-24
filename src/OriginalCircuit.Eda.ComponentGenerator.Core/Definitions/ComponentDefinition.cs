@@ -564,6 +564,10 @@ public sealed class KeepoutDefinition
     /// <summary>What the area keeps out (default everything).</summary>
     [Description("What the area keeps out, any of vias, tracks, copper (polygon pours, fills and regions), smd-pads and through-hole-pads (default all of them). [\"vias\"] is for a low part under which vias are not recommended but tracks may run (Samtec SS4).")]
     public List<KeepoutObject>? Bars { get; set; }
+
+    /// <summary>The one copper layer the area is on (default every layer; request 20261224-0740).</summary>
+    [Description("The one copper layer the area applies to, top (where the part is mounted) or bottom, for an area whose maker only wants the board's surface clear (a SIM socket's contacts): planes and tracks may run under it on the other layers. Default every layer.")]
+    public PadSide? Layer { get; set; }
 }
 
 /// <summary>An area to keep clear of silkscreen: a rectangle, or an outline.</summary>
@@ -1174,7 +1178,7 @@ public enum PadShapeName
     Octagon,
 }
 
-/// <summary>The side of the board a surface pad or a paste aperture is on.</summary>
+/// <summary>The side of the board a surface pad, a paste aperture or a keep-out area is on.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<PadSide>))]
 public enum PadSide
 {

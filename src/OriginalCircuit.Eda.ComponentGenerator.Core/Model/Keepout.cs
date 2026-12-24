@@ -2,7 +2,7 @@ using OriginalCircuit.Eda.ComponentGenerator.Geometry;
 
 namespace OriginalCircuit.Eda.ComponentGenerator.Model;
 
-/// <summary>What a keep-out area keeps out, on every layer.</summary>
+/// <summary>What a keep-out area keeps out.</summary>
 [Flags]
 public enum KeepoutBars
 {
@@ -31,8 +31,17 @@ public enum KeepoutBars
 /// <summary>A keep-out area under a part.</summary>
 /// <param name="Outline">The area's corners, anticlockwise.</param>
 /// <param name="Bars">What it keeps out.</param>
-public sealed record Keepout(IReadOnlyList<Vec2> Outline, KeepoutBars Bars = KeepoutBars.All)
+/// <param name="Layer">The layer it is on: the keep-out layer, which is every layer, or one of <see cref="FootprintLayer.TopKeepOut"/> and <see cref="FootprintLayer.BottomKeepOut"/>.</param>
+public sealed record Keepout(IReadOnlyList<Vec2> Outline, KeepoutBars Bars = KeepoutBars.All, FootprintLayer Layer = FootprintLayer.KeepOut)
 {
+    /// <summary>The one copper layer it is on, in words, or nothing for every layer.</summary>
+    public string LayerText => Layer switch
+    {
+        FootprintLayer.TopKeepOut => ", on the top copper layer only",
+        FootprintLayer.BottomKeepOut => ", on the bottom copper layer only",
+        _ => "",
+    };
+
     /// <summary>What it keeps out, in words: "vias only", "vias and tracks".</summary>
     public string BarsText
     {

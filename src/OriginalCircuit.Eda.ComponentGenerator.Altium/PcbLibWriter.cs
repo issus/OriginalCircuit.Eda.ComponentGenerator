@@ -103,6 +103,8 @@ public static class PcbLibWriter
             FootprintLayer.TopComponentOutline => PcbMechanicalLayer.LayerIdOf(style.ComponentOutline[0]),
             FootprintLayer.BoardCutout => KeepOutLayer,
             FootprintLayer.KeepOut => KeepOutLayer,
+            FootprintLayer.TopKeepOut => TopLayer,
+            FootprintLayer.BottomKeepOut => BottomLayer,
             _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, null),
         };
     }
@@ -175,9 +177,9 @@ public static class PcbLibWriter
                         break;
                     }
 
-                    if (polygon.Layer == FootprintLayer.KeepOut)
+                    if (polygon.Layer is FootprintLayer.KeepOut or FootprintLayer.TopKeepOut or FootprintLayer.BottomKeepOut)
                     {
-                        component.AddRegion(Keepout(polygon));
+                        component.AddRegion(Keepout(polygon, layer));
                         break;
                     }
 
@@ -217,14 +219,16 @@ public static class PcbLibWriter
     /// track 2, copper 4, SMD pad 8, through-hole pad 16) are as two readers of Altium's files have
     /// them: KiCad's importer (altium_parser_pcb.h, ALTIUM_KEEPOUT_VIA to _TH_PAD) and altium_monkey
     /// (altium_record_pcb__arc.py). No file at hand has another value than 31 to check them against.
+    /// One on a single copper layer (request 20261224-0740) is the same region on that layer, V7_LAYER
+    /// TOP, still flagged keep-out: a region so in the v2 library, and 29 fills there on layer 1.
     /// </summary>
-    private static PcbRegion Keepout(FootprintPolygon polygon)
+    private static PcbRegion Keepout(FootprintPolygon polygon, int layer)
     {
         var region = new PcbRegion
         {
-            Layer = KeepOutLayer,
+            Layer = layer,
             IsKeepout = true,
-            V7LayerName = "KEEPOUT",
+            V7LayerName = layer == TopLayer ? "TOP" : layer == BottomLayer ? "BOTTOM" : "KEEPOUT",
             Name = " ",
             Kind = 0,
             KeepoutRestrictions = Restrictions(polygon.Bars),

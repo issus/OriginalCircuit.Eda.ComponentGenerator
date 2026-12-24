@@ -352,7 +352,7 @@ public abstract class PackageFamily
     /// package.keepouts (request 20261222-0846): each a rectangle (width × height about x, y) or an
     /// outline of 3 to 256 corners from x, y, a simple polygon with area, turned anticlockwise; at
     /// most 32, within 1000 mm of the body centre. Each keeps out everything, or what its bars names
-    /// (request 20261224-0558).
+    /// (request 20261224-0558), on every layer or on one copper layer (request 20261224-0740).
     /// </summary>
     private static IReadOnlyList<Keepout> ReadKeepouts(PackageDefinition package, string path, IssueList issues)
     {
@@ -388,7 +388,7 @@ public abstract class PackageFamily
 
             if (ReadArea(k.Width, k.Height, k.X, k.Y, k.Outline, at, issues) is { } points)
             {
-                areas.Add(new Keepout(points, bars));
+                areas.Add(new Keepout(points, bars, k.Layer switch { PadSide.Top => FootprintLayer.TopKeepOut, PadSide.Bottom => FootprintLayer.BottomKeepOut, _ => FootprintLayer.KeepOut }));
             }
         }
 

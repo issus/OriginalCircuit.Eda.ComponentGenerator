@@ -97,6 +97,42 @@ public class KeepoutBoardEdgeTests
         Assert.Contains($"keep-out package.keepouts[0]: keeps out {text}\n", System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// An area on one copper layer (request 20261224-0740: a SIM socket's contacts come close to the
+    /// board, planes may run under them): the region on that layer, still flagged keep-out, as an
+    /// ESP32-C3-MINI-1 footprint drawn in Altium has it (V7_LAYER TOP).
+    /// </summary>
+    [Theory]
+    [InlineData("top", 1, "TOP", ", on the top copper layer only")]
+    [InlineData("bottom", 32, "BOTTOM", ", on the bottom copper layer only")]
+    [InlineData(null, 56, "KEEPOUT", "")]
+    public async Task A_keepout_may_be_on_one_copper_layer(string? layer, int id, string name, string text)
+    {
+        JsonObject definition = Definition(new JsonArray(new JsonObject { ["width"] = 1.3, ["height"] = 1.2, ["bars"] = new JsonArray("tracks", "copper", "vias"), ["layer"] = layer }), null);
+        PcbRegion area = Assert.Single((await Generate(definition)).Regions.Cast<PcbRegion>(), r => r.IsKeepout);
+        Assert.Equal((id, name, 7), (area.Layer, area.V7LayerName, area.KeepoutRestrictions));
+
+        GenerationResult result = await new ComponentGenerator().GenerateAsync(definition.ToJsonString());
+        Assert.Contains($"keep-out package.keepouts[0]: keeps out vias, tracks and copper{text}\n", System.Text.Encoding.UTF8.GetString(result.File(GeneratedFileKind.Report)!.Content), StringComparison.Ordinal);
+    }
+
+    /// <summary>One on a copper layer is hatched in that layer's colour, never filled like copper, whatever it bars.</summary>
+    [Fact]
+    public async Task The_picture_hatches_a_one_layer_keepout_in_its_layer_s_colour()
+    {
+        static async Task<List<string?>> HatchAsync(string? layer)
+        {
+            GenerationResult result = await new ComponentGenerator().GenerateAsync(Definition(new JsonArray(new JsonObject { ["width"] = 2.0, ["height"] = 2.0, ["layer"] = layer }), null).ToJsonString());
+            var image = Assert.Single(await Preview.PreviewRenderer.RenderAsync(result.Files, new Preview.PreviewOptions { Model = false }));
+            using var stream = new MemoryStream(image.Content);
+            return [.. System.Xml.Linq.XDocument.Load(stream).Descendants().Where(e => e.Name.LocalName == "line" && (string?)e.Attribute("stroke-width") == "1").Select(e => (string?)e.Attribute("stroke")).Distinct()];
+        }
+
+        Assert.Empty(await HatchAsync(null));
+        Assert.Equal("rgb(255,0,0)", Assert.Single(await HatchAsync("top")));
+        Assert.Equal("rgb(0,0,255)", Assert.Single(await HatchAsync("bottom")));
+    }
+
     [Fact]
     public async Task A_keepout_that_bars_nothing_or_something_unknown_is_refused()
     {
@@ -110,6 +146,9 @@ public class KeepoutBoardEdgeTests
         Assert.Contains(await IssuesAsync("[]"), i => i.Path == "package.keepouts[0].bars");
         Assert.Contains(await IssuesAsync("""["components"]"""), i => i.Path.StartsWith("package.keepouts[0].bars", StringComparison.Ordinal));
         Assert.Contains(await IssuesAsync("[null]"), i => i.Path.StartsWith("package.keepouts[0].bars", StringComparison.Ordinal));
+
+        GenerationResult unknown = await new ComponentGenerator().GenerateAsync(Definition(new JsonArray(new JsonObject { ["width"] = 1, ["height"] = 1, ["layer"] = "inner" }), null).ToJsonString());
+        Assert.Contains(unknown.Issues, i => i.Severity == IssueSeverity.Error && i.Path == "package.keepouts[0].layer");
     }
 
     /// <summary>A full keep-out is filled in the picture; one that bars only some objects is hatched, not filled.</summary>

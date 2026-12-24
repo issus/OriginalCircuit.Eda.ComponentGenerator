@@ -110,7 +110,7 @@ public static class FootprintGraphics
         }
 
         // The maker's keep-out areas (requests 20261222-0846, 20261224-0558): keep-out regions, nothing else.
-        graphics.AddRange(package.Keepouts.Select(k => new FootprintPolygon(FootprintLayer.KeepOut, k.Outline) { Bars = k.Bars }));
+        graphics.AddRange(package.Keepouts.Select(k => new FootprintPolygon(k.Layer, k.Outline) { Bars = k.Bars }));
 
         if (package.BoardEdge is BoardEdge edge)
         {

@@ -589,6 +589,14 @@
                     "through-hole-pads"
                   ]
                 }
+              },
+              "layer": {
+                "description": "The one copper layer the area applies to, top (where the part is mounted) or bottom, for an area whose maker only wants the board's surface clear (a SIM socket's contacts): planes and tracks may run under it on the other layers. Default every layer.",
+                "enum": [
+                  "top",
+                  "bottom",
+                  null
+                ]
               }
             },
             "additionalProperties": false

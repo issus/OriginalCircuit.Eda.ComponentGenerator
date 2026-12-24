@@ -749,8 +749,19 @@ not recommended but tracks may run:
 "keepouts": [ { "width": 6.0, "height": 1.2, "bars": ["vias"] } ]
 ```
 
-The report says what each area keeps out, and the footprint picture shows an area that bars only some
-of them hatched instead of solid.
+An area whose maker only wants the board's surface clear is on one copper layer: `"layer": "top"`, the
+side the part is mounted on, or `"bottom"`. Planes and tracks may then run under it on the other layers.
+Card sockets mark such areas where the contacts come close to the board:
+
+```json
+"keepouts": [ { "x": -3.71, "y": 0.81, "width": 1.30, "height": 2.75, "bars": ["tracks", "copper", "vias"], "layer": "top" } ]
+```
+
+Altium shows it as a region on that layer with its keep-out property set. Vias barred there are barred
+by the same restriction as on the Keep-Out layer.
+
+The report says what each area keeps out and on which layer. The footprint picture shows an area that
+bars only some of them, or is on one layer, hatched instead of solid, in the layer's colour.
 
 A connector that overhangs the board (USB, HDMI, RJ45) gives `package.boardEdge`: `{ "x": … }` for
 a vertical edge or `{ "y": … }` for a horizontal one, from the body centre. The edge is drawn across

@@ -702,7 +702,7 @@ public sealed class ComponentGenerator
             report.Add($"bottom paste: {below} of the {apertures.Count} paste apertures, on the bottom of the board, placed as seen from the top");
         }
 
-        report.AddRange(geometry.Keepouts.Select((k, i) => $"keep-out package.keepouts[{i}]: keeps out {k.BarsText}"));
+        report.AddRange(geometry.Keepouts.Select((k, i) => $"keep-out package.keepouts[{i}]: keeps out {k.BarsText}{k.LayerText}"));
         if (!geometry.SilkscreenOutline)
         {
             report.Add("silkscreen: the body outline is left off (package.silkscreenOutline); the assembly layer has it");

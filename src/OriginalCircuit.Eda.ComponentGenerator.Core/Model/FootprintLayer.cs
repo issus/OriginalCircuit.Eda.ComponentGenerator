@@ -42,6 +42,12 @@ public enum FootprintLayer
     /// <summary>A keep-out area: no tracks, vias, copper or pads on any layer (an Altium keep-out region).</summary>
     KeepOut,
 
+    /// <summary>A keep-out area on the top copper layer alone.</summary>
+    TopKeepOut,
+
+    /// <summary>A keep-out area on the bottom copper layer alone.</summary>
+    BottomKeepOut,
+
     /// <summary>Bottom solder paste, for a bottom pad whose opening is drawn separately.</summary>
     BottomPaste,
 

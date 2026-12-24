@@ -52,7 +52,7 @@ public sealed record FootprintArc(FootprintLayer Layer, Vec2 Centre, double Radi
 /// <param name="Points">The outline, counter-clockwise, not closed.</param>
 public sealed record FootprintPolygon(FootprintLayer Layer, IReadOnlyList<Vec2> Points) : FootprintGraphic(Layer)
 {
-    /// <summary>On <see cref="FootprintLayer.KeepOut"/>: what the area keeps out.</summary>
+    /// <summary>On <see cref="FootprintLayer.KeepOut"/>, or a copper layer's keep-out: what the area keeps out.</summary>
     public KeepoutBars Bars { get; init; } = KeepoutBars.All;
 
     /// <inheritdoc/>

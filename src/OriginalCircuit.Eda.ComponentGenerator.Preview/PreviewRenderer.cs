@@ -122,7 +122,8 @@ public static class PreviewRenderer
                             text.Text = designator;
                         }
 
-                        List<PcbRegion> partial = [.. component.Regions.Cast<PcbRegion>().Where(r => r.IsKeepout && r.KeepoutRestrictions is int bars && bars != EveryRestriction)];
+                        List<PcbRegion> partial = [.. component.Regions.Cast<PcbRegion>().Where(r => r.IsKeepout && (r.Layer != PcbLibWriter.KeepOutLayer || (r.KeepoutRestrictions is int bars && bars != EveryRestriction)))];
+                        List<uint> colours = [.. partial.Select(r => LayerColors.GetColor(r.Layer))];
                         bool bottom = component.Pads.Cast<PcbPad>().Any(p => p.Layer == PcbLibWriter.BottomLayer)
                             || component.Regions.Cast<PcbRegion>().Any(r => OnBottomStencil(r.Layer));
                         if (bottom || partial.Count > 0)
@@ -132,10 +133,10 @@ public static class PreviewRenderer
                                 area.Layer = Hidden;
                             }
 
-                            images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", Draw(component, render, partial, bottom ? PcbViewSide.Both : PcbViewSide.Top, layer => !OnBottomStencil(layer))));
+                            images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", Draw(component, render, [.. partial.Zip(colours)], bottom ? PcbViewSide.Both : PcbViewSide.Top, layer => !OnBottomStencil(layer))));
                             if (bottom)
                             {
-                                images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", Draw(component, render, partial, PcbViewSide.Both, NotOnTop)) { Bottom = true });
+                                images.Add(new PreviewImage(PreviewKind.Footprint, component.Name, null, "image/svg+xml", Draw(component, render, [.. partial.Zip(colours)], PcbViewSide.Both, NotOnTop)) { Bottom = true });
                             }
 
                             continue;
@@ -181,9 +182,10 @@ public static class PreviewRenderer
     // A footprint the SvgRenderer's own component view, used for the others, does not show as wanted: it
     // leaves the bottom layers out, and fills every keep-out solid over the pads. This one frames the
     // footprint as it does, seen from the top: both sides together, or the bottom without what is only on
-    // the top and may hide it; and it hatches the keep-outs that bar only some objects, hidden from the
-    // renderer beforehand, so they look different from full ones and what may lie under them shows.
-    private static byte[] Draw(PcbComponent component, AltiumRenderOptions options, IReadOnlyList<PcbRegion> partial, PcbViewSide side, Func<int, bool> shown)
+    // the top and may hide it; and it hatches the keep-outs that bar only some objects or are on one copper
+    // layer, in their layer's colour, hidden from the renderer beforehand, so they look different from full
+    // ones and what may lie under them shows.
+    private static byte[] Draw(PcbComponent component, AltiumRenderOptions options, IReadOnlyList<(PcbRegion Area, uint Colour)> partial, PcbViewSide side, Func<int, bool> shown)
     {
         var context = new SvgRenderContext(options.Width, options.Height);
         context.Clear(ColorHelper.EdaColorToArgb(options.BackgroundColor));
@@ -192,8 +194,7 @@ public static class PreviewRenderer
         new PcbComponentRenderer(transform) { ViewSide = side, LayerFilter = layer => layer != Hidden && shown(layer) }.Render(component, context);
 
         const double pitch = 8;
-        uint colour = LayerColors.GetColor(PcbLibWriter.KeepOutLayer);
-        foreach (PcbRegion area in partial)
+        foreach ((PcbRegion area, uint colour) in partial)
         {
             (double X, double Y)[] corners = [.. area.Outline.Select(transform.WorldToScreen)];
             double[] xs = [.. corners.Select(c => c.X)], ys = [.. corners.Select(c => c.Y)];
