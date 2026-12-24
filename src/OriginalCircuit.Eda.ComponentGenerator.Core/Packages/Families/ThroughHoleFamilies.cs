@@ -691,12 +691,14 @@ public sealed class RadialFamily : PackageFamily
         new("H0", "Formed leads: the height above the board where the kink ends and the leads run straight down (the clinch height). Left out, the kink sits just under the can, the can resting on it", Required: false),
         new("b", "Lead diameter (d on most datasheets)"),
         new("L", "Lead length below the seating plane, for the 3D model", Required: false),
-        new("Hs", "Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length))", Required: false),
+        new("Hs", "Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length)), or inside a bare can's rolled end (default 6 % of D)", Required: false),
     ];
 
     private static readonly string[] s_styles = ["plain", "electrolytic"];
     private static readonly string[] s_vents = ["none", "cross", "y", "k"];
     private static readonly string[] s_stripes = ["none", "negative", "both", "top"];
+    private static readonly string[] s_cans = ["sleeved", "bare"];
+    private static readonly string[] s_bareSizes = ["crimpDepth", "crimpHeight", "rimWidth"];
 
     /// <inheritdoc/>
     public override IReadOnlyList<ParameterSpec> Parameters { get; } =
@@ -705,7 +707,11 @@ public sealed class RadialFamily : PackageFamily
         new("style", ParameterType.String, "The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise, and for a through-hole LED that lists package.emitters, whose body takes their colour)", Allowed: s_styles),
         new("vent", ParameterType.String, "Electrolytic style: the vent stamped into the top, none (the default), cross, y or k. Give one only where the datasheet or photos show it", Allowed: s_vents),
         new("stripe", ParameterType.String, "Electrolytic style: the polarity mark, none, negative (a stripe down the sleeve over pin 2), both (a stripe over each lead, as some bipolar cans are marked) or top (a printed segment of the can's top on pin 2's side and no stripe, as laminated-case cans are marked). Default negative when polarised, none when not (a bipolar can)", Allowed: s_stripes),
-        new("topMarkInset", ParameterType.Number, "Electrolytic style with stripe top: the top mark's chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark"),
+        new("topMarkInset", ParameterType.Number, "Electrolytic style with stripe top, or a bare can: the top mark's chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark"),
+        new("can", ParameterType.String, "Electrolytic style: the can, sleeved (the default) or bare, as through-hole polymer capacitors are: satin aluminium, a flat top out to a rounded edge (body.topRound, default 6 % of D), the polarity printed on the top (stripe top, its default when polarised; none leaves it off), and a crimped neck above a rolled end with the seal set back inside. body.colour paints the can and body.markColour the mark", Allowed: s_cans),
+        new("crimpDepth", ParameterType.Number, "Bare can: how deep the crimped neck near the base is, in mm (default 6 % of D)"),
+        new("crimpHeight", ParameterType.Number, "Bare can: the height of the neck's narrowest part above the can's base, in mm (default just over the rolled end)"),
+        new("rimWidth", ParameterType.Number, "Bare can: how wide the can's rolled end is round the seal, seen from below, in mm (default 9 % of D)"),
         new("joggleAngle", ParameterType.Number, "Formed leads: the kink's lean from vertical, in degrees (over 0, at most 85). Left out, 45 where that fits between H0 (or the board) and the can, else the least that fits"),
     ];
 
@@ -715,7 +721,63 @@ public sealed class RadialFamily : PackageFamily
         ArgumentNullException.ThrowIfNull(package);
         return package.Params is not null && package.Params.TryGetValue("style", out System.Text.Json.JsonElement s) && s.ValueKind == System.Text.Json.JsonValueKind.String
             ? s.GetString() == "electrolytic"
-            : package.Emitters is null && LeadedReading.Flag(package, "polarised");
+            : package.Emitters is null && (LeadedReading.Flag(package, "polarised") || BareCan(package));
+    }
+
+    /// <summary>Whether the 3D model is a bare aluminium can, with no sleeve: params.can bare (request 20261224-0745).</summary>
+    public static bool BareCan(PackageDefinition package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return package.Params is not null && package.Params.TryGetValue("can", out System.Text.Json.JsonElement c) && c.ValueKind == System.Text.Json.JsonValueKind.String && c.GetString() == "bare";
+    }
+
+    /// <summary>
+    /// Checks a bare can's settings: it has no sleeve to print a stripe on, so its polarity is on its
+    /// top, and only it has a crimp and a rolled end to size.
+    /// </summary>
+    private static void CheckCan(PackageReader reader, bool bare)
+    {
+        foreach (string size in s_bareSizes)
+        {
+            if (reader.Number(size) is not double v)
+            {
+                continue;
+            }
+
+            if (!bare)
+            {
+                reader.Issues.Error(reader.ParamPath(size), $"{size} sizes a bare can: give can bare with it.");
+            }
+            else if (!(v > 0))
+            {
+                reader.Issues.Error(reader.ParamPath(size), $"{size} must be greater than zero.");
+            }
+        }
+
+        if (!bare)
+        {
+            return;
+        }
+
+        if (!Electrolytic(reader.Package))
+        {
+            reader.Issues.Error(reader.ParamPath("can"), "A bare can is an electrolytic style: leave out style plain and package.emitters.");
+        }
+
+        if (reader.String("stripe") is "negative" or "both")
+        {
+            reader.Issues.Error(reader.ParamPath("stripe"), "A bare can has no sleeve to print a stripe on: its polarity is on its top (stripe top, the default when polarised, or none).");
+        }
+
+        if (reader.Package.Body?.TopRound is double round && !(round > 0))
+        {
+            reader.Issues.Error($"{reader.Path}.body.topRound", "The top round is a radius greater than zero.");
+        }
+
+        if (reader.Package.Body?.StripeColour is not null)
+        {
+            reader.Issues.Warning($"{reader.Path}.body.stripeColour", "A bare can has no stripe to colour: body.markColour paints the mark on its top.");
+        }
     }
 
     /// <inheritdoc/>
@@ -731,7 +793,11 @@ public sealed class RadialFamily : PackageFamily
         }
 
         reader.String("vent");
-        if (reader.String("stripe") != "top" && reader.Number("topMarkInset") is not null)
+        reader.String("can");
+        bool bare = BareCan(reader.Package);
+        CheckCan(reader, bare);
+        bool topMark = reader.String("stripe") is string stripe ? stripe == "top" : bare && polarised;
+        if (!topMark && reader.Number("topMarkInset") is not null)
         {
             reader.Issues.Error(reader.ParamPath("topMarkInset"), "topMarkInset places the can top's polarity mark: give stripe top with it.");
         }

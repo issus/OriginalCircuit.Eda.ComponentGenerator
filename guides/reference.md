@@ -1110,7 +1110,7 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `H0` | no | Formed leads: the height above the board where the kink ends and the leads run straight down (the clinch height). Left out, the kink sits just under the can, the can resting on it |
 | `b` | yes | Lead diameter (d on most datasheets) |
 | `L` | no | Lead length below the seating plane, for the 3D model |
-| `Hs` | no | Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length)) |
+| `Hs` | no | Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length)), or inside a bare can's rolled end (default 6 % of D) |
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -1118,7 +1118,11 @@ Two-terminal: orientation.pin1 is a side (left, right, top, bottom).
 | `style` | string | no | The 3D model: electrolytic (an aluminium can: printed sleeve, a stripe over the negative lead, a rolled groove, a rubber seal and a vented top; the default when polarised) or plain (a cylinder; the default otherwise, and for a through-hole LED that lists package.emitters, whose body takes their colour) One of: `plain`, `electrolytic`. |
 | `vent` | string | no | Electrolytic style: the vent stamped into the top, none (the default), cross, y or k. Give one only where the datasheet or photos show it One of: `none`, `cross`, `y`, `k`. |
 | `stripe` | string | no | Electrolytic style: the polarity mark, none, negative (a stripe down the sleeve over pin 2), both (a stripe over each lead, as some bipolar cans are marked) or top (a printed segment of the can's top on pin 2's side and no stripe, as laminated-case cans are marked). Default negative when polarised, none when not (a bipolar can) One of: `none`, `negative`, `both`, `top`. |
-| `topMarkInset` | number | no | Electrolytic style with stripe top: the top mark's chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark |
+| `topMarkInset` | number | no | Electrolytic style with stripe top, or a bare can: the top mark's chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark |
+| `can` | string | no | Electrolytic style: the can, sleeved (the default) or bare, as through-hole polymer capacitors are: satin aluminium, a flat top out to a rounded edge (body.topRound, default 6 % of D), the polarity printed on the top (stripe top, its default when polarised; none leaves it off), and a crimped neck above a rolled end with the seal set back inside. body.colour paints the can and body.markColour the mark One of: `sleeved`, `bare`. |
+| `crimpDepth` | number | no | Bare can: how deep the crimped neck near the base is, in mm (default 6 % of D) |
+| `crimpHeight` | number | no | Bare can: the height of the neck's narrowest part above the can's base, in mm (default just over the rolled end) |
+| `rimWidth` | number | no | Bare can: how wide the can's rolled end is round the seal, seen from below, in mm (default 9 % of D) |
 | `joggleAngle` | number | no | Formed leads: the kink's lean from vertical, in degrees (over 0, at most 85). Left out, 45 where that fits between H0 (or the board) and the can, else the least that fits |
 
 ### axial

@@ -203,7 +203,11 @@ public static class ThroughHoleBodies
             string? vent = package.Params is not null && package.Params.TryGetValue("vent", out System.Text.Json.JsonElement v) ? v.GetString() : null;
             string? stripe = package.Params is not null && package.Params.TryGetValue("stripe", out System.Text.Json.JsonElement s) ? s.GetString() : null;
             bool polarised = package.Params is not null && package.Params.TryGetValue("polarised", out System.Text.Json.JsonElement p) && p.ValueKind == System.Text.Json.JsonValueKind.True;
-            return new RadialCapacitor
+            bool bare = RadialFamily.BareCan(package);
+            // A bare can has no sleeve for a stripe: its polarity is printed on its top.
+            stripe ??= !polarised ? "none" : bare ? "top" : "negative";
+            double? Size(string name) => package.Params!.TryGetValue(name, out System.Text.Json.JsonElement n) && n.ValueKind == System.Text.Json.JsonValueKind.Number ? n.GetDouble() : null;
+            var can = new RadialCapacitor
             {
                 Name = name,
                 D = BodyGenerator.ToDim(package.Dims["D"]),
@@ -217,7 +221,7 @@ public static class ThroughHoleBodies
                 LeadProtrusion = givenTail,
                 Standoff = g.Standoff > 0 ? new Dim(g.Standoff) : null,
                 // A bipolar can (not polarised) carries no stripe unless one is asked for.
-                StripeAngle = (stripe ?? (polarised ? "negative" : "none")) == "none" ? new Dim(0) : null,
+                StripeAngle = stripe == "none" ? new Dim(0) : null,
                 // A laminated-case can printed on its top instead (request 20261216-2300).
                 PolarityMark = stripe == "top" ? RadialPolarityMark.Top : RadialPolarityMark.Stripe,
                 TopMarkInset = stripe == "top" && package.Params!.TryGetValue("topMarkInset", out System.Text.Json.JsonElement inset) && inset.ValueKind == System.Text.Json.JsonValueKind.Number ? new Dim(inset.GetDouble()) : null,
@@ -226,7 +230,11 @@ public static class ThroughHoleBodies
                 // cross on cans that have none (request 20261216-2340).
                 Vent = vent switch { "cross" => VentShape.Cross, "y" => VentShape.Y, "k" => VentShape.K, _ => VentShape.None },
                 SealRecess = package.Dims.TryGetValue("Hs", out Dimension seal) ? BodyGenerator.ToDim(seal) : null,
-            }.Build(options);
+            };
+            return !bare ? can.Build(options) : new BareCan(can)
+            {
+                TopRound = package.Body?.TopRound, CrimpDepth = Size("crimpDepth"), CrimpHeight = Size("crimpHeight"), RimWidth = Size("rimWidth"),
+            }.Build(options, package.Body?.Colour is not null);
         }
 
         double radius = g.BodyLength.Nominal / 2, height = g.Height, standoff = g.Standoff;

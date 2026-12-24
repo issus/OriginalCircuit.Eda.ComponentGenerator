@@ -535,8 +535,9 @@ electrolytic's sleeve. `body.stripeColour` paints that sleeve's polarity stripe,
 cathode band: an `axial`, moulded or `chip-diode` diode's.
 A `qfn` of `params.kind` `LCC` is a ceramic leadless chip carrier: its body defaults to black ceramic
 and its terminals to gold, unless `body.colour` paints it.
-`body.markColour` paints the polarity mark on an SMD aluminium electrolytic's can top (KEMET
-prints it red), leaving the vent as it is. `body.pin1MarkDiameter` (mm) sizes the pin-1
+`body.markColour` paints the polarity mark on an aluminium electrolytic's can top (KEMET
+prints it red), leaving the vent as it is: an `aluminium-electrolytic`, and a `radial` marked on its
+top (`params.stripe` `top`, or a bare can). `body.stripeColour` does not paint that mark. `body.pin1MarkDiameter` (mm) sizes the pin-1
 dot on the top of an IC, crystal or BGA body, where the datasheet gives it (Skyworks Si5344's
 QFN-44 laser mark is 1.4 mm); bodies that draw no dot warn and ignore it.
 A `dip` body marks pin 1 with a half-round notch in its end. `body.pin1Dot: true` (or
@@ -2000,7 +2001,24 @@ is soldered with.
     some bipolar cans are marked) or `top` to choose. `top` marks a laminated-case can (Rubycon
     CZH and the like) with a printed segment of its top on the negative side and no stripe;
     `params.topMarkInset` (mm) sets that segment's chord's distance from the axis (default a
-    tenth of the radius).
+    tenth of the radius). `package.body.markColour` paints the segment; `stripeColour` paints only a
+    stripe.
+  - Through-hole polymer capacitors are bare aluminium cans with no sleeve: give `params.can` as
+    `bare`. The can is satin aluminium, with a flat top out to its rounded edge, a crimped neck near
+    the base, and below it the can's rolled end with the rubber seal set back inside. A polarised
+    one has the printed segment on its top, so `stripe` is `top` (or `none`):
+
+    ```json
+    "params": { "polarised": true, "can": "bare", "topMarkInset": 1.0 },
+    "body": { "markColour": "#C0282D" }
+    ```
+
+    Its sizes follow the diameter, and each can be given in mm: `package.body.topRound` (the edge,
+    default 6 % of `D`, from 0.3 to 0.8), `params.crimpDepth` (6 %), `params.crimpHeight` (the
+    neck's narrowest part above the base; just over the rolled end), `params.rimWidth` (the rolled
+    end seen from below, 9 %) and `Hs` (how far the seal is set back, 6 %). The defaults are
+    judged by eye from product photos, so give a size where the drawing has it.
+    `package.body.colour` paints the can. `vent` and formed leads work as on a sleeved can.
   - Formed leads (Rubycon TA and the like): give `e` as the formed pitch at the holes, `e1` as the
     pitch where the leads leave the can and `A1` as the can's height above the board. The
     electrolytic model draws the kink; the plain one draws the leads straight.

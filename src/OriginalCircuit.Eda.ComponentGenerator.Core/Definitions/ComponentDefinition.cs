@@ -825,15 +825,15 @@ public sealed class WettableFlank
 public sealed class BodyOptions
 {
     /// <summary>The moulding colour as #RRGGBB.</summary>
-    [Description("The moulding colour as #RRGGBB: epoxy, a chip resistor's protective coat (default black; KOA SG73P is dark green), ceramic (a crystal's base included, default black), ferrite, a tantalum body or an electrolytic's sleeve.")]
+    [Description("The moulding colour as #RRGGBB: epoxy, a chip resistor's protective coat (default black; KOA SG73P is dark green), ceramic (a crystal's base included, default black), ferrite, a tantalum body or an electrolytic's sleeve (a radial's bare can too).")]
     public string? Colour { get; set; }
 
     /// <summary>The polarity stripe's or band's colour as #RRGGBB.</summary>
     [Description("The polarity stripe's or band's colour as #RRGGBB: on a radial electrolytic's sleeve, and the cathode band of an axial, moulded or chip diode (default light grey; black on a glass axial body).")]
     public string? StripeColour { get; set; }
 
-    /// <summary>The polarity mark's colour as #RRGGBB, on an SMD aluminium electrolytic's can top.</summary>
-    [Description("The polarity mark's colour as #RRGGBB, on an SMD aluminium electrolytic's can top (default dark; KEMET prints it red).")]
+    /// <summary>The polarity mark's colour as #RRGGBB, on an aluminium electrolytic's can top.</summary>
+    [Description("The polarity mark's colour as #RRGGBB, printed on an aluminium electrolytic's can top: an aluminium-electrolytic, and a radial with params.stripe top or params.can bare (default dark; KEMET prints it red).")]
     public string? MarkColour { get; set; }
 
     /// <summary>The pin-1 mark's diameter in mm (the dot moulded or lasered on the top), where the datasheet gives it.</summary>
@@ -861,7 +861,7 @@ public sealed class BodyOptions
     public double? Pin1NotchDiameter { get; set; }
 
     /// <summary>The radius rounding the moulding's top perimeter, mm.</summary>
-    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor, do-218, a moulded bga's cap and a chip-array's ceramic edges (a concave array's notched long edges stay square), and an anti-vibration aluminium-electrolytic's holder posts. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.")]
+    [Description("The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor, do-218, a moulded bga's cap and a chip-array's ceramic edges (a concave array's notched long edges stay square), an anti-vibration aluminium-electrolytic's holder posts, and a radial's bare can (its top edge). Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.")]
     public double? TopRound { get; set; }
 
     /// <summary>The radius of the moulding's corners seen from above, mm.</summary>

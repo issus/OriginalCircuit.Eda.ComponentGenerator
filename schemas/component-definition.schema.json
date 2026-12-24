@@ -893,7 +893,7 @@
           ],
           "properties": {
             "colour": {
-              "description": "The moulding colour as #RRGGBB: epoxy, a chip resistor's protective coat (default black; KOA SG73P is dark green), ceramic (a crystal's base included, default black), ferrite, a tantalum body or an electrolytic's sleeve.",
+              "description": "The moulding colour as #RRGGBB: epoxy, a chip resistor's protective coat (default black; KOA SG73P is dark green), ceramic (a crystal's base included, default black), ferrite, a tantalum body or an electrolytic's sleeve (a radial's bare can too).",
               "type": [
                 "string",
                 "null"
@@ -907,7 +907,7 @@
               ]
             },
             "markColour": {
-              "description": "The polarity mark's colour as #RRGGBB, on an SMD aluminium electrolytic's can top (default dark; KEMET prints it red).",
+              "description": "The polarity mark's colour as #RRGGBB, printed on an aluminium electrolytic's can top: an aluminium-electrolytic, and a radial with params.stripe top or params.can bare (default dark; KEMET prints it red).",
               "type": [
                 "string",
                 "null"
@@ -967,7 +967,7 @@
               ]
             },
             "topRound": {
-              "description": "The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor, do-218, a moulded bga's cap and a chip-array's ceramic edges (a concave array's notched long edges stay square), and an anti-vibration aluminium-electrolytic's holder posts. Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.",
+              "description": "The radius rounding the moulded body's top perimeter, in mm, for a filleted look: gull-wing bodies (soic, sop, sot-23, qfp and the like), flat-lead, qfn and dfn (a lidded one rounds its lid), dip, sod, do-214, moulded-capacitor, do-218, a moulded bga's cap and a chip-array's ceramic edges (a concave array's notched long edges stay square), an anti-vibration aluminium-electrolytic's holder posts, and a radial's bare can (its top edge). Default: the template's, in proportion to the body (at most 0.1 mm on most); square on qfn, dfn and the holder. Other bodies ignore it with a warning.",
               "type": [
                 "number",
                 "null"
@@ -5297,7 +5297,7 @@
                   },
                   "Hs": {
                     "$ref": "#/$defs/dimension",
-                    "description": "Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length))"
+                    "description": "Electrolytic style: how far the rubber seal sits up inside the sleeve's bottom lip, for the 3D model (default min(0.3, 0.04 × the body length)), or inside a bare can's rolled end (default 6 % of D)"
                   }
                 },
                 "required": [
@@ -5344,7 +5344,27 @@
                   },
                   "topMarkInset": {
                     "type": "number",
-                    "description": "Electrolytic style with stripe top: the top mark's chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark"
+                    "description": "Electrolytic style with stripe top, or a bare can: the top mark's chord's distance from the can's axis, in mm (default a tenth of the radius); larger draws a narrower mark"
+                  },
+                  "can": {
+                    "type": "string",
+                    "description": "Electrolytic style: the can, sleeved (the default) or bare, as through-hole polymer capacitors are: satin aluminium, a flat top out to a rounded edge (body.topRound, default 6 % of D), the polarity printed on the top (stripe top, its default when polarised; none leaves it off), and a crimped neck above a rolled end with the seal set back inside. body.colour paints the can and body.markColour the mark",
+                    "enum": [
+                      "sleeved",
+                      "bare"
+                    ]
+                  },
+                  "crimpDepth": {
+                    "type": "number",
+                    "description": "Bare can: how deep the crimped neck near the base is, in mm (default 6 % of D)"
+                  },
+                  "crimpHeight": {
+                    "type": "number",
+                    "description": "Bare can: the height of the neck's narrowest part above the can's base, in mm (default just over the rolled end)"
+                  },
+                  "rimWidth": {
+                    "type": "number",
+                    "description": "Bare can: how wide the can's rolled end is round the seal, seen from below, in mm (default 9 % of D)"
                   },
                   "joggleAngle": {
                     "type": "number",
