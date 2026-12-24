@@ -2242,7 +2242,8 @@ Many connectors have dimensioned feet and no published land pattern. Give such a
 The datasheet's recommended land pattern becomes the footprint without a suffix, beside the
 three IPC levels. It is given in IPC zero orientation: pin 1 at the top left, with the rows
 vertical (left and right) for dual-row parts. Its courtyard is 0.2 mm from every pad's bounding box
-and from the largest body, not moved out to the courtyard grid.
+and from the largest body, not moved out to the courtyard grid. A paste opening that reaches past the
+courtyard takes it out that far.
 
 Uniform pads, the usual case:
 
@@ -2335,6 +2336,9 @@ the top:
 ```json
 { "x": 0.99, "y": -0.99, "width": 1.04, "height": 1.04, "side": "bottom" }
 ```
+
+The courtyard takes in the paste of both sides. Where an opening reaches past it, as an overprint can,
+the courtyard goes out just far enough to hold it, and the report says so.
 
 One land may carry several pad numbers, as when a datasheet draws one cathode land over a tab and
 the exposed pad it is joined to. Give `numbers` (two or more) in place of `number`. The land is one

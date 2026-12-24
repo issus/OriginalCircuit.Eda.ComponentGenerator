@@ -46,7 +46,7 @@ public static class FootprintGraphics
         silkscreen = [.. silkscreen.SelectMany(OutsideAreas)];
         graphics.AddRange(silkscreen);
         graphics.AddRange(Assembly(package, pads, style));
-        Rect2 courtyard = CourtyardRect(package, all, courtyardExcess, style, snapCourtyard);
+        Rect2 courtyard = AroundPaste(CourtyardRect(package, all, courtyardExcess, style, snapCourtyard), openings ?? [], style, snapCourtyard, notes);
         if (silkscreen.Count > 0 && style.CourtyardSilkscreenFamilies.Contains(package.Family, StringComparer.Ordinal))
         {
             // The profile's families whose courtyard takes in the silkscreen too (a PLCC LED's cathode bar
@@ -189,6 +189,27 @@ public static class FootprintGraphics
         Rect2 extent = pads.Aggregate(package.Extent is Rect2 reach ? package.BodyMaxRect.Union(reach) : package.BodyMaxRect, (r, p) => r.Union(p.Bounds));
         extent = package.BoardHoles.Aggregate(extent, (r, h) => r.Union(Rect2.Bounding(h))).Inflate(excess);
         return snap ? extent.SnapOutward(style.CourtyardGrid) : extent;
+    }
+
+    /// <summary>
+    /// The courtyard taken out to the paste openings that reach past it, on either side of the board,
+    /// so that no neighbouring part is placed on printed paste (request 20261224-0820: Samtec ERF8's
+    /// overprint round its plated holes). It ends at the opening, with no excess of its own: a
+    /// courtyard that holds the openings already stays as it is.
+    /// </summary>
+    private static Rect2 AroundPaste(Rect2 courtyard, IReadOnlyList<FootprintGraphic> openings, FootprintStyle style, bool snap, ICollection<string>? notes)
+    {
+        Rect2 grown = openings.Where(g => g.Layer is FootprintLayer.TopPaste or FootprintLayer.BottomPaste)
+            .Select(g => g.Bounds).Where(b => !courtyard.Contains(b.Min, 1e-6) || !courtyard.Contains(b.Max, 1e-6))
+            .Aggregate(courtyard, (r, b) => r.Union(b));
+        if (grown == courtyard)
+        {
+            return courtyard;
+        }
+
+        double past = new[] { courtyard.Min.X - grown.Min.X, courtyard.Min.Y - grown.Min.Y, grown.Max.X - courtyard.Max.X, grown.Max.Y - courtyard.Max.Y }.Max();
+        notes?.Add(FormattableString.Invariant($"courtyard taken out to hold the paste openings, which would reach up to {Snap.Clean(past)} mm past it."));
+        return snap ? grown.SnapOutward(style.CourtyardGrid) : grown;
     }
 
     private static IEnumerable<FootprintGraphic> Centroid(PackageGeometry package, FootprintStyle style)
