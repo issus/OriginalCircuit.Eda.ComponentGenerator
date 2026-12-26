@@ -310,8 +310,6 @@ public static class PcbLibWriter
                     p.OffsetXFromHoleCenter[i] = dx;
                     p.OffsetYFromHoleCenter[i] = dy;
                 }
-
-                p.PadHasOffsetOnAny = true;
             }
         }
         else
