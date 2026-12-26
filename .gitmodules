@@ -1,6 +1,6 @@
 [submodule "shared/AltiumSharp"]
 	path = shared/AltiumSharp
-	url = ssh://git@192.168.1.209:2222/OriginalCircuitLimited/AltiumSharp.git
+	url = ../AltiumSharp.git
 [submodule "shared/OriginalCircuit.Mech.STEP"]
 	path = shared/OriginalCircuit.Mech.STEP
-	url = ssh://git@192.168.1.209:2222/OriginalCircuitLimited/OriginalCircuit.Mech.STEP.git
+	url = ../OriginalCircuit.Mech.STEP.git
